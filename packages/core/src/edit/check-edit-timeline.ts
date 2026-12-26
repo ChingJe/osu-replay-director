@@ -39,7 +39,7 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
-import { extentOf, playOf } from './plays.ts';
+import { comparesPlays, extentOf, playOf, rangeRead, sidesOf } from './plays.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { usedSkinEnvironments } from './clip-skins.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
@@ -286,7 +286,7 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
  */
 function checkReplayRanges(timeline: EditTimeline, path: string): void {
   const inside = (clip: VideoClip | AudioClip, from: number, at: string): void => {
-    const { start, end } = extentOf(timeline, playOf(clip));
+    const { start, end } = rangeRead(timeline, clip);
     if (from < start - TIME_EPSILON) {
       fail(at, `a range that starts inside the replay (${start} to ${end} ms of the beatmap)`);
     }
@@ -323,10 +323,12 @@ function checkSimultaneousPlays(
     // The play's end stands for the last judgement, which the time line does not know.
     const { end } = extentOf(timeline, playOf(clip));
     if (clip.disabled || !needsPlayback(clip, end) || !(to > from)) return;
-    const session = replaySession(clip, clockRate);
-    events.push({ at: from, change: 1, session });
-    // Touching clips (within the tolerance) are not drawn together.
-    events.push({ at: to - TIME_EPSILON, change: -1, session });
+    for (const play of comparesPlays(clip) ? sidesOf(clip) : [playOf(clip)]) {
+      const session = replaySession(clip, clockRate, play);
+      events.push({ at: from, change: 1, session });
+      // Touching clips (within the tolerance) are not drawn together.
+      events.push({ at: to - TIME_EPSILON, change: -1, session });
+    }
   };
   for (const track of video) {
     for (const clip of track.clips) draws(clip, clip.start, clipEnd(clip, clockRate));

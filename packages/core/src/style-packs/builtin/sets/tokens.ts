@@ -21,7 +21,11 @@ import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
  * The pp as it is written while it glides to each new value. The pp element and the live row of
  * the leaderboard both read it, so that the two always show the same number.
  */
-export const PP_GLIDE = 'transition(pp, 400ms, out-quint)';
+export const PP_GLIDE = ppGlide('pp');
+
+export function ppGlide(name: string): string {
+  return `transition(${name}, 400ms, out-quint)`;
+}
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
 
@@ -182,9 +186,12 @@ export function platePalette(tokens: SetTokens): PlatePalette {
 export interface SetVariant {
   readonly id: LookStyleVariant;
   readonly name: string;
-  /** The edges of a style for vertical videos, which draws them itself. */
+  /** The edges of a style for vertical videos or for two plays, which draws them itself. */
   readonly edge?: LineEdge | LinePlate | undefined;
 }
+
+/** The optional styles whose edges are those of the variant alone, drawn whatever the theme says. */
+const OWN_EDGES: readonly LookStyleVariant[] = ['vertical', 'pair', 'pair-vertical'];
 
 /** The id (without the namespace) and the name of the pack of `type` of a set, or of one of its optional styles. */
 export function setPackIdentity(
@@ -210,11 +217,11 @@ export function setManifest(
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
   variant?: SetVariant,
 ): StylePackManifest {
-  const own = variant?.id === 'vertical';
+  const own = OWN_EDGES.some((id) => id === variant?.id);
   // A graph is many shapes side by side, which edges would turn into a dark block.
   const graph = type === 'strainGraph' || variant?.id === 'histogram';
   const edged = graph ? undefined : tokens.edges?.[type as SetElementType];
-  const edge = own ? variant.edge : edged;
+  const edge = own ? variant?.edge : edged;
   const params = [...(tokens.ink === null ? [] : [INK_PARAM]), ...(spec.params ?? [])];
   const use = { ink: inkText(tokens), own };
   const root = edge === undefined ? spec.root : withEdges(spec.root, edge, use);

@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
+import { isUnlisted } from '../src/styles/unlisted.ts';
 import { copiedStyleName } from '../src/style-packs/copy-name.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
@@ -31,6 +32,8 @@ import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 const STYLE_SCHEMA = JSON.parse(STYLE_SCHEMA_TEXT) as Record<string, unknown>;
 const LAYOUT_SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
 
+const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !isUnlisted(manifest.id));
+
 function text(files: Map<string, string>, name: string): string {
   const found = files.get(name);
   if (found === undefined) throw new Error(`no ${name}`);
@@ -59,8 +62,8 @@ describe('the folder a new look starts from', () => {
     });
   }
 
-  it('turns every built-in style that is a pack into a style of the folder', () => {
-    for (const { manifest } of BUILTIN_PACKS) {
+  it('turns every built-in style that is a pack and offered into a style of the folder', () => {
+    for (const { manifest } of OFFERED) {
       const made = newFolder(manifest.id);
       if ('error' in made) throw new Error(made.error);
       const json = JSON.parse(text(made.files, 'style.json')) as Record<string, unknown>;
@@ -125,6 +128,15 @@ describe('the folder a new look starts from', () => {
     expect(guideText('look')).toContain(`from a built-in look (${list})`);
   });
 
+  it('knows no style that is offered nowhere', () => {
+    const unlisted = BUILTIN_PACKS.map(({ manifest }) => manifest.id).filter(isUnlisted);
+    expect(unlisted).toContain('builtin:comparison.arc');
+    for (const id of unlisted) {
+      const made = newFolder(id);
+      expect('error' in made && made.error).toContain(`"${id}" is not a built-in look`);
+    }
+  });
+
   it('says what is wrong with a start that does not exist', () => {
     const made = newFolder('nope');
     expect('error' in made && made.error).toContain('"nope" is not a built-in look (stable-plus');
@@ -171,7 +183,7 @@ describe('the folder a new look starts from', () => {
     expect(style.name).toBe('Small text (copy)');
     expect(style.id).toBe('mine:score.small');
     // Every built-in style: a name of its own that fits, and the same read of it by the checks.
-    for (const pack of BUILTIN_PACKS) {
+    for (const pack of OFFERED) {
       const each = newFolder(pack.manifest.id);
       if ('error' in each) throw new Error(each.error);
       const name = (JSON.parse(text(each.files, 'style.json')) as { name: string }).name;

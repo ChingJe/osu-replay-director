@@ -24,6 +24,7 @@ import type {
   Placement,
   PlanInput,
   ReplayData,
+  SideData,
 } from '../frame-plan.ts';
 import {
   finalFromOf,
@@ -34,7 +35,8 @@ import {
   replayTime,
 } from '../replay.ts';
 import type { ReplayClip } from '../replay.ts';
-import { extentOf, playField, playOf } from '../plays.ts';
+import { comparesPlays, extentOf, playField, playOf, sidesOf } from '../plays.ts';
+import type { PlayNumber } from '../plays.ts';
 import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
 import { cursorShiftAt, pictureShiftOf } from './follow.ts';
@@ -90,17 +92,29 @@ export function planOfSelection(
     return own;
   };
 
-  /** What a clip over the plays reads of the replay at the frame's time. */
-  const readAt = (clip: Readonly<ReplayClip>): ReplayData => {
-    const session = replaySession(clip, rate);
-    const range = extentOf(timeline, playOf(clip));
+  /** What a clip over the plays reads of the replay of `play` at the frame's time. */
+  const readAt = (clip: Readonly<ReplayClip>, play: PlayNumber = playOf(clip)): ReplayData => {
+    const session = replaySession(clip, rate, play);
+    const range = extentOf(timeline, play);
     const own = replayTime(replayInPoint(clip), clip.start, time, rate, range);
     return {
       kind: 'replay',
       time: sessionTime(session, own),
       session,
-      ...playField(playOf(clip)),
+      ...playField(play),
     };
+  };
+
+  const sidesAt = (clip: Readonly<ElementClip>): [SideData, SideData] => {
+    const sideOf = (play: PlayNumber): SideData => {
+      if (!readsReplay(clip)) return { kind: 'result', ...playField(play) };
+      const data = readAt(clip, play);
+      const { end } = extentOf(timeline, play);
+      const past = replayInPoint(clip) + (time - clip.start) * rate;
+      return { ...data, glideTime: data.time < end ? data.time : Math.max(end, past) };
+    };
+    const [left, right] = sidesOf(clip);
+    return [sideOf(left), sideOf(right)];
   };
 
   /**
@@ -221,6 +235,7 @@ export function planOfSelection(
           clock: elementClock(clip),
           offline: fileName === undefined ? null : { fileName },
           data,
+          ...(comparesPlays(clip) ? { sides: sidesAt(clip) } : {}),
         };
       }
     }

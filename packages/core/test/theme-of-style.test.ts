@@ -96,6 +96,8 @@ describe('themeOfStyle', () => {
   it('gives the optional styles of a set the theme of their set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = [
+      ['builtin:accuracy.arc-pair', 'arc'],
+      ['builtin:accuracy.arc-pair-vertical', 'arc'],
       ['builtin:accuracy.arc-vertical', 'arc'],
       ['builtin:accuracy.arcade-vertical', 'arcade'],
       ['builtin:accuracy.hairline-vertical', 'hairline'],
@@ -115,6 +117,8 @@ describe('themeOfStyle', () => {
       ['builtin:combo.riso-vertical', 'riso'],
       ['builtin:combo.visor-track', 'visor'],
       ['builtin:combo.visor-vertical', 'visor'],
+      ['builtin:comparison.arc', 'arc'],
+      ['builtin:comparison.arc-vertical', 'arc'],
       ['builtin:health.hairline-vertical', 'hairline'],
       ['builtin:health.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
@@ -159,6 +163,8 @@ describe('themeOfStyle', () => {
       ['builtin:leaderboard.riso-vertical', 'riso'],
       ['builtin:leaderboard.visor-chase', 'visor'],
       ['builtin:leaderboard.visor-vertical', 'visor'],
+      ['builtin:mapInfo.arc-pair', 'arc'],
+      ['builtin:mapInfo.arc-pair-vertical', 'arc'],
       ['builtin:mapInfo.arc-vertical', 'arc'],
       ['builtin:mapInfo.arcade-vertical', 'arcade'],
       ['builtin:mapInfo.block-vertical', 'block'],
@@ -166,6 +172,8 @@ describe('themeOfStyle', () => {
       ['builtin:mapInfo.hairline-vertical', 'hairline'],
       ['builtin:mapInfo.riso-vertical', 'riso'],
       ['builtin:mapInfo.visor-vertical', 'visor'],
+      ['builtin:playerInfo.arc-pair', 'arc'],
+      ['builtin:playerInfo.arc-pair-vertical', 'arc'],
       ['builtin:playerInfo.arc-vertical', 'arc'],
       ['builtin:playerInfo.arcade-vertical', 'arcade'],
       ['builtin:playerInfo.block-vertical', 'block'],
@@ -202,8 +210,8 @@ describe('themeOfStyle', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
     // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
-    // again too (five of them), and two of them the health and the strain graph.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4);
+    // again too (five of them), and two of them the health and the strain graph. Eight are for videos of two plays.
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + 8);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

@@ -93,6 +93,9 @@ function checkElementClip(
   }
   checkClipShared(fields, path);
   checkElementIdentity(fields, path);
+  if (fields.type === 'comparison') {
+    fail(`${path}.type`, 'one that shows one play: a layout preset is of one');
+  }
   if (fields.replay !== null) {
     const replay = object(fields.replay, `${path}.replay`, ['offset']);
     number(replay.offset, `${path}.replay.offset`, -MAX_SOURCE_MS, MAX_SOURCE_MS);

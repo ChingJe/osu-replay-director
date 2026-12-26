@@ -25,6 +25,8 @@ export interface FrameInput {
   time?: number;
   play?: PackPlayData | null;
   cursor?: PackCursor | null;
+  /** The plays of a comparison. */
+  sides?: FrameScope['sides'];
   box?: { width: number; height: number };
   /** What measures the texts; the fixed-width {@link MEASURER} when left out. */
   measurer?: TextMeasurer;
@@ -88,6 +90,7 @@ export function framesOf(
     scope.time = input.time ?? 0;
     scope.play = input.play ?? null;
     scope.cursor = input.cursor ?? null;
+    scope.sides = input.sides ?? null;
     scope.beginFrame();
     return evaluateFrame(program, scope, input.measurer ?? MEASURER, {
       colour: colourOfHex('#ffffff')!,

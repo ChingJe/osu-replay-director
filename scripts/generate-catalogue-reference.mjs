@@ -227,7 +227,7 @@ function versionAdditions() {
   added.set(FORMAT_VERSION_6, [
     ...(added.get(FORMAT_VERSION_6) ?? []),
     '`under` of a parameter',
-    'the element type `character`',
+    'the element types `character` and `comparison`',
   ]);
   return added;
 }

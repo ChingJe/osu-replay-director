@@ -6,6 +6,7 @@
 
 import { BOARD_SCORES_FROM_OPTION, boardDataOptionsFor } from './board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
+import { LEFT_PLAY_OPTION } from '../styles/comparison-option.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import { paramSpec } from './param-spec.ts';
 import { packBeatmapFields } from './beatmap-reads.ts';
@@ -24,7 +25,7 @@ import { packReads } from './validate.ts';
  * leaderboard has the mods filter and where its scores come from besides the order and size its
  * pack declares; a thumbnail has all
  * of it; a style that reads the play's place on a leaderboard (`needs` has `board`) or has a text
- * the user can write `{rank}` in has all of it too.
+ * the user can write `{rank}` in has all of it too. A comparison has which play is on its left.
  */
 function styleOptions(
   manifest: StylePackManifest,
@@ -35,6 +36,7 @@ function styleOptions(
   if (manifest.type === 'leaderboard') {
     return [...own, ...LEADERBOARD_FILTER_OPTIONS, BOARD_SCORES_FROM_OPTION];
   }
+  if (manifest.type === 'comparison') return [...own, LEFT_PLAY_OPTION];
   const hasBoard =
     manifest.type === 'thumbnail' ||
     needs.includes('board') ||

@@ -26,6 +26,7 @@ export const ELEMENT_TYPES = [
   'mapInfo',
   'mods',
   'character',
+  'comparison',
   'skip',
   'countdown',
   'text',
@@ -132,6 +133,11 @@ export const ELEMENT_TYPE_INFO: Readonly<Record<ElementType, Readonly<ElementTyp
   character: {
     ...info('Character', 'character'),
     defaultStyle: 'builtin:character.ink',
+    sizing: 'uniform',
+  },
+  comparison: {
+    ...info('Comparison', 'comparison'),
+    defaultStyle: 'builtin:comparison.arc',
     sizing: 'uniform',
   },
   skip: { ...hud('Skip button', 'skip'), defaultStyle: 'builtin:skip.skin' },

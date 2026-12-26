@@ -14,6 +14,7 @@ import { copyData } from '../field-checks.ts';
 import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultStyleId } from '../styles/registry.ts';
+import { isUnlisted } from '../styles/unlisted.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -82,8 +83,9 @@ function styleText(manifest: StylePackManifest, folder = '', name?: string): str
   return styleJsonText({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...own });
 }
 
-/** The built-in pack with the id `id`, or undefined (a native style has none). */
+/** The built-in pack a new folder may start from: undefined for a native style, and for one that is offered nowhere. */
 function builtinPack(id: string): StylePackManifest | undefined {
+  if (isUnlisted(id)) return undefined;
   return BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
 }
 

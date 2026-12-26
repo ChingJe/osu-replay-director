@@ -301,6 +301,8 @@ export const PACK_STATES: readonly PackState[] = [
     name: 'no-performance',
     values: {
       pp: NOTHING,
+      'left.pp': NOTHING,
+      'right.pp': NOTHING,
       'pp.fcNow': NOTHING,
       'pp.ss': NOTHING,
       stars: NOTHING,
@@ -361,6 +363,10 @@ export const PACK_STATES: readonly PackState[] = [
   },
   // The mods element: a play with one mod, with a speed of its own, with the icons of a skin (the
   // mod without an icon is a badge) and with no mod at all; and the row at each end of its box.
+  { name: 'right-ahead', only: ['comparison'], values: { 'left.pp': 371.2, 'right.pp': 400.4 } },
+  { name: 'level', only: ['comparison'], values: { 'left.pp': 400, 'right.pp': 400 } },
+  { name: 'far-ahead', only: ['comparison'], values: { 'left.pp': 640, 'right.pp': 12 } },
+  { name: 'one-unknown', only: ['comparison'], values: { 'right.pp': NOTHING } },
   { name: 'mods-one', only: ['mods'], values: { 'play.modList': [{ acronym: 'HD' }] } },
   {
     name: 'mods-speed',

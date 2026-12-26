@@ -50,7 +50,7 @@ import {
   VOLUME_LIMITS,
 } from './limits.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
-import { canNameAPlay } from './plays.ts';
+import { canNameAPlay, comparesPlays } from './plays.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
@@ -249,9 +249,9 @@ function checkReplayStart(value: unknown, path: string): void {
   number(replay.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
 }
 
-/** The field `play` where a clip of `kind` can have it: with no plays besides the first it is unknown. */
-function playKeys(kind: string, plays: ReadonlySet<OtherPlay>): string[] {
-  return plays.size > 0 && canNameAPlay(kind) ? ['play'] : [];
+/** The field `play` where `clip` can have it: with no plays besides the first it is unknown. */
+function playKeys(clip: Readonly<{ kind: string }>, plays: ReadonlySet<OtherPlay>): string[] {
+  return plays.size > 0 && canNameAPlay(clip.kind) && !comparesPlays(clip) ? ['play'] : [];
 }
 
 function checkPlay(fields: Fields, path: string, plays: ReadonlySet<OtherPlay>): void {
@@ -287,7 +287,7 @@ export function checkVideoClip(
     value,
     path,
     [...CLIP_KEYS, ...extra],
-    [...optional, ...playKeys(kind, plays)],
+    [...optional, ...playKeys(value as { kind: string }, plays)],
   );
   checkClipBase(fields, path);
   checkPlay(fields, path, plays);
@@ -374,6 +374,9 @@ export function checkVideoClip(
       break;
     case 'element': {
       checkElementIdentity(fields, path);
+      if (fields.type === 'comparison' && plays.size === 0) {
+        fail(`${path}.type`, 'one that shows one play: a comparison needs a second play');
+      }
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       if (fields.replay !== null) checkReplayStart(fields.replay, `${path}.replay`);
       const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
@@ -456,7 +459,7 @@ export function checkAudioClip(
     [...CLIP_KEYS, ...AUDIO_KEYS, ...extra, ...partKeys],
     [
       ...(kind === 'media' ? ['streams'] : kind === 'gameplayAudio' ? ['skinId'] : []),
-      ...playKeys(kind, plays),
+      ...playKeys(value as { kind: string }, plays),
     ],
   );
   checkClipBase(fields, path);

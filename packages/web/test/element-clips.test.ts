@@ -7,6 +7,7 @@ import { REFERENCE_FRAMES } from '@ord/core';
 import { applyEdit, elementClipsOf, onePlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { addableTypes, addedBox } from '../src/project/element-clips.ts';
+import { second } from '../../core/test/two-plays-fixtures.ts';
 import { FACTS, STYLE_CONTEXT, newTimeline } from './project-fixtures.ts';
 
 const CONTEXT = {
@@ -36,6 +37,13 @@ describe('the element types the library offers to add', () => {
     for (const type of offered) expect(present.has(type)).toBe(false);
     // The element types the user adds themselves (text, picture, video) are not listed.
     for (const type of ['text', 'image', 'video'] as const) expect(offered).not.toContain(type);
+  });
+
+  it('are without the comparison, of one play or of two', () => {
+    const alone = newTimeline();
+    const [entry] = second(0, 60_000);
+    for (const timeline of [alone, { ...alone, others: [entry!] }])
+      expect(addableTypes(timeline)).not.toContain('comparison');
   });
 
   it('offers a type again once its last clip is gone, and no longer while a clip is there', () => {

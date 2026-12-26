@@ -1,8 +1,15 @@
-import type { AudioClip, EditTimeline, OtherPlay, VideoClip } from './edit-timeline.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  OtherPlay,
+  VideoClip,
+} from './edit-timeline.ts';
 import type { ClipLayer } from './frame-plan.ts';
 import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { ReplayRange } from './replay.ts';
+import { LEFT_PLAY_KEY, SECOND_PLAY } from '../styles/comparison-option.ts';
 
 const PLAY_KINDS: readonly string[] = ['playfield', 'fail', 'element', 'gameplayAudio'];
 
@@ -58,6 +65,34 @@ export function soundExtentOf(extents: PlayExtents, play: PlayNumber): Readonly<
   if (play !== 1 || extents.others === undefined) return own;
   const end = Math.max(own.end, ...extents.others.map(({ playExtent }) => playExtent.end));
   return { start: own.start, end };
+}
+
+/** Whether `clip` shows two plays against each other: it is of both, and names neither. */
+export function comparesPlays(
+  clip: Readonly<{ kind: string }>,
+): clip is ElementClip & { type: 'comparison' } {
+  return clip.kind === 'element' && (clip as ElementClip).type === 'comparison';
+}
+
+/** The plays a comparison has on its left and on its right (above and below in a vertical video). */
+export function sidesOf(clip: Readonly<Pick<ElementClip, 'options'>>): [PlayNumber, PlayNumber] {
+  return clip.options[LEFT_PLAY_KEY] === SECOND_PLAY ? [2, 1] : [1, 2];
+}
+
+/**
+ * The beatmap range `clip` has something to read in: its play's; for a comparison, from the first
+ * start of its plays to the last end.
+ */
+export function rangeRead(
+  extents: PlayExtents,
+  clip: Readonly<VideoClip | AudioClip>,
+): Readonly<ReplayRange> {
+  if (!comparesPlays(clip)) return extentOf(extents, playOf(clip));
+  const ranges = sidesOf(clip).map((play) => extentOf(extents, play));
+  return {
+    start: Math.min(...ranges.map(({ start }) => start)),
+    end: Math.max(...ranges.map(({ end }) => end)),
+  };
 }
 
 /** The facts of every play of a time line; those of the song are the same in each. */
@@ -129,11 +164,12 @@ type Clips = Pick<EditTimeline, 'video' | 'audio' | 'others'>;
 
 /**
  * `timeline` with the clips of `play` alone. What names no play (a card, the storyboard, the
- * background) is the first's.
+ * background) is the first's; a comparison is of every play.
  */
 export function clipsOfPlay(timeline: Readonly<Clips>, play: PlayNumber): Readonly<Clips> {
   if (timeline.others === undefined) return timeline;
-  const own = (clip: Readonly<VideoClip | AudioClip>): boolean => playOf(clip) === play;
+  const own = (clip: Readonly<VideoClip | AudioClip>): boolean =>
+    playOf(clip) === play || comparesPlays(clip);
   return {
     others: timeline.others,
     video: timeline.video.map((track) => ({ ...track, clips: track.clips.filter(own) })),

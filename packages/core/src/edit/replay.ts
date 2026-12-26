@@ -8,7 +8,7 @@
 
 import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import { extentOf, factsOf, playOf } from './plays.ts';
+import { comparesPlays, extentOf, factsOf, playOf, rangeRead } from './plays.ts';
 import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 /** A clip that reads the replay. */
@@ -76,9 +76,12 @@ export function replayClipOrigin(clip: Readonly<ReplayClip>, clockRate: number):
   return replayOrigin(replayInPoint(clip), clip.start, clockRate);
 }
 
-/** The session key of the clips that read the same play with the same origin. */
-export function replaySession(clip: Readonly<ReplayClip>, clockRate: number): string {
-  const play = playOf(clip);
+/** The session key of the clips that read the same play (`play`: the clip's) with the same origin. */
+export function replaySession(
+  clip: Readonly<ReplayClip>,
+  clockRate: number,
+  play: PlayNumber = playOf(clip),
+): string {
   const origin = replayClipOrigin(clip, clockRate);
   return play === 1 ? `replay:${origin}` : `replay:${play}:${origin}`;
 }
@@ -142,6 +145,36 @@ export function stepWithPlay(
   const { start } = extentOf(timeline, play);
   return Math.max(start, playMomentAt(timeline, at, play) ?? start);
 }
+
+/** The beatmap time under `clip`, as `playfieldTimeAt`: under a comparison, of the first play that is there. */
+export function timeUnder(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<ElementClip | SceneClip>,
+): number | null {
+  for (const play of playsRead(clip)) {
+    const under = playfieldTimeAt(timeline, clip.start, play);
+    if (under !== null) return under;
+  }
+  return null;
+}
+
+/**
+ * The beatmap time `clip` would start at in step with what it shows. A comparison goes on with the
+ * play that is still there, and past both from where the later one stopped.
+ */
+export function stepOfClip(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<ElementClip | SceneClip>,
+): number {
+  const { start } = rangeRead(timeline, clip);
+  const under = timeUnder(timeline, clip);
+  if (under !== null) return Math.max(start, under);
+  const moments = playsRead(clip).map((play) => playMomentAt(timeline, clip.start, play) ?? start);
+  return Math.max(start, ...moments);
+}
+
+const playsRead = (clip: Readonly<ElementClip | SceneClip>): readonly PlayNumber[] =>
+  comparesPlays(clip) ? [1, 2] : [playOf(clip)];
 
 /**
  * `replay` for every results card of `timeline` that shows the result, so that it reads the replay

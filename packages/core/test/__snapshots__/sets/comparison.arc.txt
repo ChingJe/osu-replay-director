@@ -1,0 +1,236 @@
+## normal
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 720.78x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+17 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "498" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## low-health
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 720.78x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+17 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "498" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## after-break
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 720.78x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+17 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "498" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## kiai-beat
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 720.78x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+17 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "498" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## no-api
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 720.78x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+17 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "498" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## no-performance
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #c4cbd4
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 800x14 fill #c4cbd4
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 118.76,24.18 82.47x76
+        text#left-pp 0,60.8 0x0 "—" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 48.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 118.76,24.18 82.47x76
+        text#right-pp 0,60.8 0x0 "—" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 48.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## right-ahead
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 174,741 626x14 fill #c4cbd4
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 800x14 fill #4aa3df
+  text#gap 920,763.62 0x0 "+29 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "371" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "400" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## level
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #c4cbd4
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 800x14 fill #c4cbd4
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "400" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 80.76,24.18 158.47x76
+        text#right-pp 0,60.8 0x0 "400" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## far-ahead
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #4aa3df
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 320x14 fill #c4cbd4
+  text#gap 920,763.62 0x0 "+628 pp" numbers 44 w800 center/baseline #4aa3df shadow 1,2 blur 0 #000000
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "640" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 99.76,24.18 120.47x76
+        text#right-pp 0,60.8 0x0 "12" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 86.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+
+## one-unknown
+group#plays 2,2 0x0
+  rect#divider-edge 915.5,-1.5 9x711 fill none stroke 1.5 #000000
+  rect#divider 917,0 6x708 fill #c4cbd4
+  rect#left-bar-edge -1.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#left-bed 0,741 800x14 fill #ffffff@0.2
+  rect#left-bar 0,741 800x14 fill #c4cbd4
+  rect#right-bar-edge 1038.5,739.5 803x17 fill none stroke 1.5 #000000
+  rect#right-bed 1040,741 800x14 fill #ffffff@0.2
+  rect#right-bar 1040,741 800x14 fill #c4cbd4
+  group#left-plate 480,778 0x0
+    rect#left-surface 0,0 320x110 fill #16181b@0.92
+    group#left-line 0,0 320x110
+      group#left-fit 80.76,24.18 158.47x76
+        text#left-pp 0,60.8 0x0 "515" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#left-unit 124.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#right-plate 1040,778 0x0
+    rect#right-surface 0,0 320x110 fill #16181b@0.92
+    group#right-line 0,0 320x110
+      group#right-fit 118.76,24.18 82.47x76
+        text#right-pp 0,60.8 0x0 "—" numbers 76 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#right-unit 48.24,60.8 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000

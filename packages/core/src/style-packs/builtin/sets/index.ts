@@ -28,6 +28,7 @@ import type { SetTokens } from './token-types.ts';
 import { comboTrackSet } from './combo-track.ts';
 import { rankChaseSet } from './rank-chase.ts';
 import { starsBadgeSet } from './stars-badge.ts';
+import { pairManifests } from './pair/manifests.ts';
 import { verticalManifests } from './vertical/manifests.ts';
 
 /** The sets, in the order their packs are listed. */
@@ -87,6 +88,7 @@ export function variantManifests(tokens: SetTokens): StylePackManifest[] {
       ? []
       : [hitHistogramSet(tokens, variants.histogram.shape)]),
     ...(variants.vertical === undefined ? [] : verticalManifests(tokens, variants.vertical)),
+    ...(variants.pair === undefined ? [] : pairManifests(tokens, variants.pair)),
   ];
 }
 
