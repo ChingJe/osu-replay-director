@@ -156,6 +156,22 @@ describe('packing a style folder', () => {
     expect(names).toContain(path.basename(others));
   });
 
+  it('leaves a name with a digit too few or too many, or another character for the dot', async () => {
+    const out = path.join(root, 'short.ordstyle');
+    const given = path.basename(temporaryFor(out));
+    const kept = [
+      given.slice(0, -1),
+      `${given}a`,
+      `x${given.slice(1)}`,
+      'short.ordstyle.ord-tmp-0123456789a',
+      'short.ordstyle.ord-tmp-0123456789abc',
+      'short.ordstylexord-tmp-0123456789ab',
+    ];
+    for (const file of kept) await leave(path.join(root, file));
+    await removeLeftovers(out);
+    expect((await readdir(root)).sort()).toEqual([...kept].sort());
+  });
+
   it.each(['short', 'a'.repeat(215), 'a'.repeat(246), '譜'.repeat(72), '譜'.repeat(82)])(
     'removes what earlier versions left of %s, and no file of the user',
     async (name) => {
