@@ -32,20 +32,21 @@ export function bodyHashOf(file: Buffer | string): string {
 }
 
 /**
- * What the file written as `text` at `temporary` is, from the open file; undefined when it cannot
- * be looked at.
+ * What the file written as `text` at `temporary` is, from the open file. When it cannot be looked
+ * at, its size and time are NaN, which no file has: the next save compares the body.
  */
-export async function seenOf(temporary: string, text: string): Promise<Seen | undefined> {
+export async function seenOf(temporary: string, text: string): Promise<Seen> {
+  const bodyHash = bodyHashOf(text);
   try {
     const handle = await open(temporary, 'r');
     try {
       const info = await handle.stat();
-      return { size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(text) };
+      return { size: info.size, modifiedMs: info.mtimeMs, bodyHash };
     } finally {
       await handle.close();
     }
   } catch {
-    return undefined;
+    return { size: Number.NaN, modifiedMs: Number.NaN, bodyHash };
   }
 }
 
@@ -73,6 +74,8 @@ export async function isSameFile(
 /** By project id. */
 export class SeenFiles {
   readonly #seen = new Map<string, Seen>();
+  /** What a write that has not ended well put in place of what was seen, which it may have done. */
+  readonly #tried = new Map<string, Seen>();
   readonly #changes = new Map<string, number>();
 
   get(id: string): Seen | undefined {
@@ -97,7 +100,13 @@ export class SeenFiles {
     };
   }
 
+  /** A write of `id` is about to replace the file with `seen`: until a keep, the file may be either. */
+  tries(id: string, seen: Seen): void {
+    this.#tried.set(id, seen);
+  }
+
   #set(id: string, seen: Seen | undefined): void {
+    this.#tried.delete(id);
     if (seen === undefined) this.#seen.delete(id);
     else this.#seen.set(id, seen);
   }
@@ -108,8 +117,17 @@ export class SeenFiles {
    */
   async asSeen(id: string, info: Stats, handle: FileHandle): Promise<Checked | null> {
     const seen = this.#seen.get(id);
-    const checked = { size: info.size, modifiedMs: info.mtimeMs, bodyHash: seen?.bodyHash ?? null };
-    if (seen === undefined || (await isSameFile(seen, info, handle))) return checked;
-    return null;
+    const checked = (bodyHash: string | null): Checked => ({
+      size: info.size,
+      modifiedMs: info.mtimeMs,
+      bodyHash,
+    });
+    if (seen === undefined) return checked(null);
+    const known = [seen, this.#tried.get(id)].filter((one) => one !== undefined);
+    const same = known.find((one) => one.size === info.size && one.modifiedMs === info.mtimeMs);
+    if (same !== undefined) return checked(same.bodyHash);
+    if (info.size > MAX_PROJECT_BYTES * 2) return null;
+    const bodyHash = bodyHashOf(await readAll(handle, info.size));
+    return known.some((one) => one.bodyHash === bodyHash) ? checked(bodyHash) : null;
   }
 }

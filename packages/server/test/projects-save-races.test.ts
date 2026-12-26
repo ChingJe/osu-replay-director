@@ -20,6 +20,10 @@ const injected = vi.hoisted(() => ({
   holdRead: null as null | { opened: () => void; until: Promise<void> },
   /** Holds the next opening of a project file to read, before it opens, until it resolves. */
   holdOpen: null as null | { reached: () => void; until: Promise<void> },
+  /** How many of the next openings of a temporary file fail as a locked file does. */
+  lockedTemporaries: 0,
+  /** How many of the next renames onto a project file fail once they are done, as a lost reply does. */
+  lostRenames: 0,
   /** Runs at every listing of the projects folder, before it is read. */
   onReaddir: null as null | (() => Promise<void>),
 }));
@@ -52,6 +56,10 @@ vi.mock('node:fs/promises', async (original) => {
     rename: async (from: string, to: string) => {
       await actual.rename(from, to);
       if (to.endsWith('.json')) take('afterRename');
+      if (to.endsWith('.json') && injected.lostRenames > 0) {
+        injected.lostRenames--;
+        throw Object.assign(new Error('EIO: i/o error, rename'), { code: 'EIO' });
+      }
     },
     open: async (file: string, flags?: string) => {
       const waiting = injected.holdOpen;
@@ -59,6 +67,10 @@ vi.mock('node:fs/promises', async (original) => {
         injected.holdOpen = null;
         waiting.reached();
         await waiting.until;
+      }
+      if (String(file).endsWith('.tmp') && injected.lockedTemporaries > 0) {
+        injected.lockedTemporaries--;
+        throw Object.assign(new Error('EBUSY: resource busy or locked, open'), { code: 'EBUSY' });
       }
       if (String(file).endsWith('.json') && flags === 'r' && injected.lockedOpens > 0) {
         injected.lockedOpens--;
@@ -111,6 +123,8 @@ beforeEach(async () => {
     afterRename: null,
     holdRead: null,
     holdOpen: null,
+    lockedTemporaries: 0,
+    lostRenames: 0,
     onReaddir: null,
   });
 });
@@ -184,6 +198,30 @@ it('saves over a file whose time alone was moved while the save wrote, and still
   expect(await readFile(fileOf(), 'utf-8')).not.toBe(text);
   injected.afterTemporary = writeElsewhere;
   await expect(store.save(ID, META, { n: 2 }, false)).rejects.toMatchObject(CHANGED);
+});
+
+it('still catches a change elsewhere after a save whose new file could not be looked at', async () => {
+  const store = await opened();
+  injected.lockedTemporaries = 1;
+  await store.save(ID, META, { n: 1 }, false);
+  expect(injected.lockedTemporaries).toBe(0);
+  await store.save(ID, META, { n: 2 }, false);
+  injected.lockedTemporaries = 1;
+  await store.save(ID, META, { n: 3 }, false);
+  writeElsewhere();
+  await expect(store.save(ID, META, { n: 4 }, false)).rejects.toMatchObject(CHANGED);
+  expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
+});
+
+it('takes the file a save reported failed after it replaced it as its own, and still catches a change', async () => {
+  const store = await opened();
+  injected.lostRenames = 1;
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toThrow();
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
+  await store.save(ID, META, { n: 1 }, false);
+  await store.save(ID, META, { n: 2 }, false);
+  writeElsewhere();
+  await expect(store.save(ID, META, { n: 3 }, false)).rejects.toMatchObject(CHANGED);
 });
 
 it('catches a change made right after a save, at the next save', async () => {

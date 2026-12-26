@@ -430,6 +430,7 @@ export class ProjectStore {
       beforeRename: async (temporary) => {
         await options.check?.();
         written = await seenOf(temporary, text);
+        this.#seen.tries(id, written);
       },
     });
     this.#seen.keep(id, written);
