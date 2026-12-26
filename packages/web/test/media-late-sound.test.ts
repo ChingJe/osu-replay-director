@@ -10,6 +10,7 @@ import { planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixSources } from '../src/export/audio/mix-plan.ts';
 import { mix } from '../src/export/audio/mixer.ts';
 import type { SparsePcm } from '../src/render/media/sparse-pcm.ts';
+import { openTrack } from '../src/studio/timeline/wave/container-peaks.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const RATE = 48_000;
@@ -134,6 +135,15 @@ describe('a sound alone that starts after the file does', () => {
     expect((await opened()).files.get(FILE.sha256)?.durationMs).toBe(7000);
     track.startUs = 0;
     expect((await opened()).files.get(FILE.sha256)?.durationMs).toBe(2000);
+  });
+
+  it('has a waveform as long as the mix plays it', async () => {
+    track.startUs = START_US;
+    const wave = await openTrack(FILE.sha256, 0);
+    const mixedMs = (await opened()).files.get(FILE.sha256)?.durationMs;
+    wave?.close();
+    expect(mixedMs).toBe(7000);
+    expect(wave?.durationMs).toBe(mixedMs);
   });
 
   it('is mixed where it sounds, not cut at the length of its sound', async () => {
