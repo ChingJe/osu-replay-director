@@ -60,6 +60,35 @@ describe('a results card that writes whether its result is the final one', () =>
   });
 });
 
+describe('the flag of a country', () => {
+  const drawing = (version: number): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    root: [{ type: 'image', src: 'player.flag', width: '30 * player.flag.ratio', height: 30 }],
+  });
+
+  it('is of version 6', () => {
+    expect(problems(drawing(6))).toEqual([]);
+    const refused = problems(drawing(5));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag,.*formatVersion 6/));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag\.ratio.*formatVersion 6/));
+  });
+
+  const placing = (version: number, under: string): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    params: [{ key: 'as', kind: 'boolean', label: 'As', default: true, under }],
+  });
+
+  it('lets a parameter be placed under Country, from version 6', () => {
+    expect(problems(placing(6, 'country'))).toEqual([]);
+    expect(problems(placing(5, 'country'))).toEqual([
+      expect.stringMatching(/params\[0\]\.under.*6/),
+    ]);
+    expect(problems(placing(6, 'name'))).toEqual(['params[0].under: must be "country"']);
+  });
+});
+
 describe('the format versions of a style pack', () => {
   it('knows version 6 and refuses a later one', () => {
     expect(STYLE_PACK_FORMAT_VERSION).toBe(6);
