@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { paramValues } from '../src/style-packs/run/param-values.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { sceneClock, sceneTimingOf } from '../src/style-packs/scene-timing.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { EXITING_CARDS, exitsOf } from './card-exit-fixtures.ts';
 import { lookOfCard } from './card-fixtures.ts';
 import { scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { ok } from './edit-ops-fixtures.ts';
 import { FRAME, input, layersAt, ofKind } from './edit-plan-fixtures.ts';
+import { minimalPack } from './style-pack-fixtures.ts';
 
 const START = 2000;
 const LENGTH = 6000;
@@ -166,5 +171,33 @@ describe('a card that fades out, cut in two', () => {
     const first = clocks(cutAt('fade', 4000), 'fade', START, START + 4000);
     expect(first).toEqual(clocks(whole('fade', 4000), 'fade', START, START + 4000));
     expect(first.some(({ leaving }) => leaving)).toBe(true);
+  });
+
+  it('keeps to its pieces in an installed style, which the built-in ones do not have', () => {
+    const result = validateStylePack(
+      {
+        ...minimalPack(),
+        id: 'test:results.plain',
+        type: 'results',
+        box: { width: 1920, height: 1080, resize: 'scale' },
+        place: { x: 0, y: 0 },
+        scene: { natural: 4000 },
+        root: [{ type: 'text', text: '{player.name}', size: 40 }],
+      },
+      ['style.json'],
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { manifest: installed, needs } = result.pack;
+    const styles = registryWithPacks(BUILTIN_STYLES, [
+      packStyleDefinition(installed, needs, 'a'.repeat(64)),
+    ]);
+    const cut = cutAt('fade', 4000);
+    for (const piece of piecesOf(cut)) {
+      piece.styleId = 'test:results.plain';
+      piece.options = {};
+    }
+    const layer = ofKind(layersAt(input(cut, { styles }), START + 1000), 'scene')[0]!;
+    expect(layer.sceneDuration).toBe(4000);
+    expect(layer.timedLength).toBeUndefined();
   });
 });
