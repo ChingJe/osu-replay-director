@@ -6,7 +6,6 @@ import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { stillBox } from './layout.ts';
 import type { Box } from './layout.ts';
-import { untilValue } from './timing.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -80,39 +79,7 @@ export async function dragTo(
   await page.mouse.up();
 }
 
-/** The page's record of its last press. */
-interface PressClock {
-  lastPressAt?: number;
-}
-
-/** Longer than the timeline's window for a double press (450 ms) with some margin, ms. */
-const DOUBLE_PRESS_WINDOW_MS = 500;
-
-/**
- * Records the time of every press in the page (see `pressesApart`). A second press at nearly
- * the same place within the window is a double press: on a fade handle it removes the fade
- * instead of starting a drag.
- */
-export function trackPresses(page: Page): Promise<void> {
-  return page.evaluate(() => {
-    window.addEventListener(
-      'pointerdown',
-      (event) => ((window as unknown as PressClock).lastPressAt = event.timeStamp),
-      {
-        capture: true,
-      },
-    );
-  });
-}
-
-/** Waits until the last press in the page is older than the window for a double press. */
+/** Ends the timeline's window for a double press: the next press is one of its own. */
 export async function pressesApart(page: Page): Promise<void> {
-  await untilValue(
-    () =>
-      page.evaluate(
-        () =>
-          performance.now() - Number((window as unknown as PressClock).lastPressAt ?? -Infinity),
-      ),
-    (age) => age > DOUBLE_PRESS_WINDOW_MS,
-  );
+  await page.evaluate(() => window.__ordTestEndDoublePress?.());
 }

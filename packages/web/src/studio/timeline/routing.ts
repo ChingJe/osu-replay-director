@@ -91,8 +91,13 @@ export class PointerRouter {
     if (!near || now.time - last.time > 450) return false;
     this.pairBeganOnGap = last.onGap;
     // A third press is the start of a new pair.
-    this.lastPress = { time: 0, x: -100, y: -100, onGap: false };
+    this.endDoublePress();
     return true;
+  }
+
+  /** Makes the next press one of its own, however soon and close it comes. */
+  endDoublePress(): void {
+    this.lastPress = { time: 0, x: -100, y: -100, onGap: false };
   }
 
   /** The primary button went down on `event.target`; false when nothing here starts a drag. */

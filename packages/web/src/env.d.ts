@@ -313,6 +313,8 @@ declare global {
     __ordTestEdit?: (edit: TimelineEdit) => string | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the audio schedule of the open project's whole video, as the export plans it; null when none is open. */
     __ordTestSchedule?: () => AudioSchedule | null;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: ends the timeline's window for a double press, so that the next press is one of its own. */
+    __ordTestEndDoublePress?: () => void;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
     __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }
