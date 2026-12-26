@@ -478,3 +478,51 @@ describe('a frame of a style that finds rows and compares texts', () => {
     expect(threeFrames(manifest, [])).toEqual([true, true, true]);
   });
 });
+
+describe('a frame of a style that looks through a list too often', () => {
+  const board = (json: Json) => packWith({ formatVersion: 5, ...json }, 'leaderboard');
+  const rect = { type: 'rect', fill: '#ffffff' };
+
+  it('is not drawn when 101 rows find the live row too often', () => {
+    const rows = Array.from({ length: 101 }, (_, k) => ({ name: `Row ${k}`, live: k === 60 }));
+    const names = ['x', 'y', 'width', 'height', 'opacity'];
+    // Each indexOf() over 101 rows counts 7: 5,050 properties of `terms` calls each.
+    const finding = (terms: number) => {
+      const sum = Array.from({ length: terms }, () => "indexOf(leaderboard.rows, 'live')");
+      const props = Object.fromEntries(names.map((name) => [name, `1 + (${sum.join(' + ')}) * 0`]));
+      const rects = Array.from({ length: 10 }, (_, k) => ({ ...rect, id: `r${k}`, ...props }));
+      return board({
+        root: [
+          {
+            type: 'repeat',
+            each: 'leaderboard.rows',
+            max: 101,
+            item: { type: 'group', children: rects },
+          },
+        ],
+      });
+    };
+    const values: [string, unknown][] = [['leaderboard.rows', rows]];
+    expect(framesDrawn(finding(6), values)).toEqual([false, false, false]);
+    expect(framesDrawn(finding(4), values)).toEqual([true, true, true]);
+  });
+
+  /** `times` repeats of the first `count` of `length` rows, the last of them the live one. */
+  const taking = (length: number, count: number, times: number): boolean[] => {
+    const rows = Array.from({ length }, (_, k) => ({ name: 'Row', live: k === length - 1 }));
+    const taken = {
+      type: 'repeat',
+      each: `take(leaderboard.rows, ${count}, 'live')`,
+      max: 1,
+      item: rect,
+    };
+    const manifest = board({ root: [{ type: 'repeat', count: times, max: 200, item: taken }] });
+    return framesDrawn(manifest, [['leaderboard.rows', rows]]);
+  };
+
+  it('counts what take() with a field looks through past the items it gives', () => {
+    // One item given and 16,000 more looked through: about 1,000 each.
+    expect(taking(16_001, 1, 200)).toEqual([false, false, false]);
+    expect(taking(16_001, 1, 100)).toEqual([true, true, true]);
+  });
+});
