@@ -1,3 +1,4 @@
+import { HAIRLINE_EXITS } from '../exits/looks/hairline.ts';
 import { HAIRLINE_THEME } from '../../../../theme/theme.ts';
 import { RULE_COLOUR } from '../expr.ts';
 import type { CardTokens } from '../token-types.ts';
@@ -9,6 +10,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   name: 'Hairline',
   description: 'Figures and thin lines straight on the background, in serif italic and light type.',
   theme: HAIRLINE_THEME,
+  exits: HAIRLINE_EXITS,
   fitSpacing: 0.2,
   background: FLAT_BACKGROUND,
   radiusCap: 0,

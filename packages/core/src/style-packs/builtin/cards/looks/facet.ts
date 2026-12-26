@@ -1,3 +1,4 @@
+import { FACET_EXITS } from '../exits/looks/facet.ts';
 import { FACET_THEME } from '../../../../theme/theme.ts';
 import { CUT_COLOURS } from '../../cut-draw.ts';
 import type { CardTokens } from '../token-types.ts';
@@ -11,6 +12,7 @@ export const FACET_CARD_TOKENS: CardTokens = {
   name: 'Facet',
   description: 'Violet plates with two cut corners, a thin outline and shard bars.',
   theme: FACET_THEME,
+  exits: FACET_EXITS,
   fitSpacing: 0.1,
   background: { blur: 32, dim: 0.82, colour: '#0d0918' },
   panel: { kind: 'outlined', cut: 26, gap: 0 },

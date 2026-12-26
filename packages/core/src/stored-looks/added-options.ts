@@ -7,12 +7,12 @@
  *
  * - A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
  *   before it could dim the other rows it drew them as they were (a new one dims them).
- * - No look was a gem before `gemFacets`. A results card stored before 0.2.0 has no credit line.
+ * - No look was a gem before `gemFacets`, a card could only fade out before `exit`, and a results
+ *   card stored before 0.2.0 has no credit line.
  * - The Classic, Compact and Cards leaderboards, the Broadcast bar and the beatmap card did not
  *   write the mods before they could (`showMods`); a country was a code before `countryAs`.
- * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), which
- *   the editor offered only to leaderboards that had it: it is gone, and such a leaderboard dims
- *   its other rows the way a new one does.
+ * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), offered
+ *   only to leaderboards that had it: it is gone, and such a one dims them as a new one does.
  */
 
 import { acceptsValue } from '../styles/option-schema.ts';
@@ -32,8 +32,12 @@ const COUNTRY_AS_KEY = 'countryAs';
 const COUNTRY_AS_CODE = 'code';
 const COUNTRY_STYLE_TYPES: readonly string[] = ['playerInfo', 'playerCard', 'thumbnail'];
 
+/** The key of the option that says how a card leaves. */
+const EXIT_KEY = 'exit';
+const EXIT_FADE = 'fade';
+
 /** The options of which a project notes that one of its looks was stored before them. */
-const NOTED_KEYS = [GEM_FACETS_KEY, COUNTRY_AS_KEY] as const;
+const NOTED_KEYS = [GEM_FACETS_KEY, COUNTRY_AS_KEY, EXIT_KEY] as const;
 
 /** Under it, a project keeps the value its looks stored before `option` existed hold of it. */
 export const predatesKey = (option: string) => `predates:${option}` as const;
@@ -108,9 +112,15 @@ export function addedValues(
     };
   }
   // The results and player cards always drew their mods: a look stored without the option is read as on.
-  if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
-  if (style.type === 'results') return { credit: false, [GEM_FACETS_KEY]: false };
+  if (style.type === 'mapInfo') return { [SHOW_MODS_KEY]: false };
+  if (style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false, [EXIT_KEY]: EXIT_FADE };
+  if (style.type === 'results') {
+    return { credit: false, [GEM_FACETS_KEY]: false, [EXIT_KEY]: EXIT_FADE };
+  }
   if (style.type === 'pp') return { [GEM_FACETS_KEY]: false };
+  if (style.type === 'playerCard') {
+    return { [COUNTRY_AS_KEY]: COUNTRY_AS_CODE, [EXIT_KEY]: EXIT_FADE };
+  }
   if (COUNTRY_STYLE_TYPES.includes(style.type)) return { [COUNTRY_AS_KEY]: COUNTRY_AS_CODE };
   return FORMER_DEFAULTS[style.id] ?? {};
 }
@@ -122,7 +132,7 @@ export function addedValues(
  */
 export function unsaidInLayout(styleId: string): Readonly<Record<string, OptionValue>> {
   return styleId.startsWith('builtin:')
-    ? { [GEM_FACETS_KEY]: false, [COUNTRY_AS_KEY]: COUNTRY_AS_CODE }
+    ? { [GEM_FACETS_KEY]: false, [COUNTRY_AS_KEY]: COUNTRY_AS_CODE, [EXIT_KEY]: EXIT_FADE }
     : {};
 }
 

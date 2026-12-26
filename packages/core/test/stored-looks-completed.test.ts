@@ -41,16 +41,18 @@ const sample = (name: string): Json =>
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /**
- * `value` with `Shown as` in every look that has it, so that what is read lacks `Show mods` alone
- * (country-as-stored.test.ts reads looks without it).
+ * `value` with `Shown as` and `Exit` in every look that has them, so that what is read lacks
+ * `Show mods` alone (country-as-stored.test.ts and card-exit-stored.test.ts read looks without
+ * them).
  */
-function withCountryAs(value: Json): Json {
+function withOtherAdded(value: Json): Json {
   const complete = (entry: unknown): void => {
     if (typeof entry !== 'object' || entry === null) return;
     const { styleId, options } = entry as Json;
-    if (BUILTIN_STYLES.get(styleId)?.options.some((spec) => spec.key === 'countryAs')) {
-      options.countryAs = 'code';
-    }
+    const has = (key: string) =>
+      BUILTIN_STYLES.get(styleId)?.options.some((spec) => spec.key === key);
+    if (has('countryAs')) options.countryAs = 'code';
+    if (has('exit')) options.exit = 'fade';
     for (const part of Object.values(entry)) complete(part);
   };
   const made = copy(value);
@@ -71,7 +73,7 @@ const boardsOf = (project: Json): Json[] =>
     .filter((clip) => clip.type === 'leaderboard');
 
 describe('a project of the current format', () => {
-  const stored = withCountryAs(sample('project.json').project as Json);
+  const stored = withOtherAdded(sample('project.json').project as Json);
 
   it('has the beatmap cards of its clips and its scenes read without chips', () => {
     expect(cardsOf(stored, 'beatmapCard')[0]!.options).not.toHaveProperty('showMods');

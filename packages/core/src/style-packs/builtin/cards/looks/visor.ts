@@ -1,3 +1,4 @@
+import { VISOR_EXITS } from '../exits/looks/visor.ts';
 import { VISOR_THEME } from '../../../../theme/theme.ts';
 import { VISOR_INKS } from '../../visor-inks.ts';
 import type { CardBracket } from '../card-bracket-tokens.ts';
@@ -40,6 +41,7 @@ export const VISOR_CARD_TOKENS: CardTokens = {
   description:
     'Figures in corner brackets, tick scales and a teal phosphor, straight on the background.',
   theme: VISOR_THEME,
+  exits: VISOR_EXITS,
   fitSpacing: 0.16,
   background: FLAT_BACKGROUND,
   radiusCap: 0,

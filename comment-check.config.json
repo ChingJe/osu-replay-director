@@ -369,7 +369,6 @@
     "packages/core/src/style-packs/builtin-styles.ts": 6,
     "packages/core/src/style-packs/builtin/cards/beatmap-card.ts": 3,
     "packages/core/src/style-packs/builtin/cards/card-bracket-tokens.ts": 3,
-    "packages/core/src/style-packs/builtin/cards/card-pack.ts": 6,
     "packages/core/src/style-packs/builtin/cards/card-paper-tokens.ts": 3,
     "packages/core/src/style-packs/builtin/cards/expr.ts": 3,
     "packages/core/src/style-packs/builtin/cards/geometry.ts": 3,

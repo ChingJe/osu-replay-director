@@ -1,3 +1,4 @@
+import { RISO_EXITS } from '../exits/looks/riso.ts';
 import { RISO_THEME } from '../../../../theme/theme.ts';
 import { RISO_DARKER, RISO_INKS } from '../../riso-inks.ts';
 import type { CardPaper } from '../card-paper-tokens.ts';
@@ -46,6 +47,7 @@ export const RISO_CARD_TOKENS: CardTokens = {
   name: 'Riso',
   description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
   theme: RISO_THEME,
+  exits: RISO_EXITS,
   fitSpacing: 0.14,
   background: { blur: 28, dim: 0.72, colour: '#0c0a16' },
   banner: { ...PLATE_BANNER, tint: 'alpha(#0f2236, 0.74)' },

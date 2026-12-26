@@ -1,3 +1,4 @@
+import { BLOCK_EXITS } from '../exits/looks/block.ts';
 import { BLOCK_THEME } from '../../../../theme/theme.ts';
 import { ACCENT, RULE_COLOUR } from '../expr.ts';
 import type { BarTokens, CardTokens } from '../token-types.ts';
@@ -27,6 +28,7 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
   name: 'Block',
   description: 'Square blocks in black and yellow, with heavy frames.',
   theme: BLOCK_THEME,
+  exits: BLOCK_EXITS,
   fitSpacing: 0.12,
   background: FLAT_BACKGROUND,
   radiusCap: 0,

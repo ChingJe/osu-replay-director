@@ -1,23 +1,30 @@
 /**
- * Writes a card's style pack from what is particular to the card: its look (`CardTokens`), its
- * parameters, and a function that draws its nodes with the parts. What every card shares is done
- * here: the pack's scene timing (the card enters by itself and fades out), the exit that slides
- * the card to the left (not a vertical beatmap card), the variables of the entrances and tests,
- * the settle time worked out from the entrances, and a root group that centres the card
- * vertically on what is drawn of it.
+ * Writes a card's style pack from its look (`CardTokens`), its parameters and its nodes: the scene
+ * timing, the ways out, the variables of entrances and tests, and the root group that centres it.
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { REFERENCE_FRAMES } from '../../../styles/reference-frame.ts';
 import { builtinManifest } from '../shared.ts';
+import type { CardKind } from './exits/card-parts.ts';
+import { leavesBy, writeExits } from './exits/index.ts';
+import { FADE } from './exits/writer.ts';
 import { Motions } from './motion.ts';
 import type { PartContext } from './parts/common.ts';
 import { Tests } from './tests.ts';
 import type { CardTokens } from './token-types.ts';
 
 /** How long a card takes to fade out, and how far it slides to the left while it does. */
-const EXIT_MS = 400;
-const EXIT_SLIDE = -60;
+const FADE_MS = 400;
+const FADE_SLIDE = -60;
+
+/** How long before the end a card is out by a way other than the fade: a join fades over it. */
+const OUT_EARLY_MS: Readonly<Record<string, number>> = { beatmapCard: 300, results: 600 };
+
+function exitKind(spec: CardPackSpec): CardKind {
+  if (spec.type === 'results') return spec.vertical === true ? 'vertical-results' : 'results';
+  return spec.type === 'beatmapCard' ? 'beatmap' : 'player';
+}
 
 export interface CardPackSpec {
   readonly tokens: CardTokens;
@@ -46,6 +53,35 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
   const { id, name } = spec.tokens;
   // A vertical beatmap card fades where it stands: the elements under it come in as it goes.
   const stays = spec.vertical === true && spec.type === 'beatmapCard';
+  const card: StyleNode = {
+    type: 'group',
+    id: 'card',
+    x: 0,
+    y: 0,
+    width: frame.width,
+    height: frame.height,
+    ...(spec.centred ? { centerY: true } : {}),
+    ...(stays
+      ? {}
+      : {
+          animations: [
+            {
+              keyframes: 'exit',
+              on: 'scene.exit',
+              duration: `${leavesBy(FADE)} ? ${FADE_MS} : 0`,
+              easing: 'out-cubic',
+            },
+          ],
+        }),
+    // Parts may hand out one node object in two places, and each takes movements of its own.
+    children: JSON.parse(JSON.stringify(children)) as StyleNode[],
+  };
+  const exits = stays
+    ? null
+    : writeExits(spec.tokens.exits, exitKind(spec), card, {
+        fadeMs: FADE_MS,
+        early: OUT_EARLY_MS[spec.type] ?? 0,
+      });
   return builtinManifest({
     styleId: `${spec.kind}.${id}${spec.vertical === true ? '-vertical' : ''}`,
     type: spec.type,
@@ -58,30 +94,19 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
       natural: spec.natural,
       settle: motions.settle,
       in: 0,
-      out: EXIT_MS,
+      ...(exits === null ? { out: FADE_MS } : exits.scene),
       background: { ...spec.tokens.background },
     },
-    params: [...spec.params],
+    params: [...spec.params, ...(exits === null ? [] : [exits.param])],
     vars: { ...motions.vars, ...tests.vars },
-    ...(stays ? {} : { keyframes: { exit: { '100%': { translate: [EXIT_SLIDE, 0] } } } }),
-    root: [
-      {
-        type: 'group',
-        id: 'card',
-        x: 0,
-        y: 0,
-        width: frame.width,
-        height: frame.height,
-        ...(spec.centred ? { centerY: true } : {}),
-        ...(stays
-          ? {}
-          : {
-              animations: [
-                { keyframes: 'exit', on: 'scene.exit', duration: EXIT_MS, easing: 'out-cubic' },
-              ],
-            }),
-        children,
-      },
-    ],
+    ...(exits === null
+      ? {}
+      : {
+          keyframes: {
+            exit: { '100%': { translate: [FADE_SLIDE, 0] } },
+            ...exits.keyframes,
+          },
+        }),
+    root: [card],
   });
 }
