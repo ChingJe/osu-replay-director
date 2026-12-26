@@ -16,7 +16,14 @@ export function fittingName(name: string, ending: string): string {
   return kept + ending;
 }
 
+export const TEMPORARY_MARK = '.ord-tmp-';
+
+/** What {@link temporaryBeside} ends a name with. */
+export const TEMPORARY_ENDING = /\.ord-tmp-[0-9a-f]{12}$/;
+
+export const temporaryDigits = (): string => randomBytes(6).toString('hex');
+
 export function temporaryBeside(target: string): string {
-  const ending = `.ord-tmp-${randomBytes(6).toString('hex')}`;
+  const ending = TEMPORARY_MARK + temporaryDigits();
   return path.join(path.dirname(target), fittingName(path.basename(target), ending));
 }
