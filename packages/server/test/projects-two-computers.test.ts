@@ -188,6 +188,43 @@ describe('two computers on one library', () => {
   });
 });
 
+describe('a file set aside for a project made again', () => {
+  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+
+  it.each([
+    [
+      'saved by the other',
+      (b: ProjectStore) => open(b).then(() => b.save(ID, META, { edit: 'on b' }, false)),
+    ],
+    ['written by a newer version', () => writeFile(fileOf(), NEWER)],
+  ])(
+    'is refused as changed elsewhere when %s since, and stays byte for byte',
+    async (_name, change) => {
+      const a = computer();
+      const b = computer();
+      await a.save(ID, META, { edit: 1 }, true);
+      await open(a);
+      await change(b);
+      const written = await bytesOf();
+      await expect(a.setAside(ID)).rejects.toMatchObject(CHANGED);
+      expect(await bytesOf()).toEqual(written);
+      expect(await readdir(path.join(library, 'projects'))).toEqual([`${ID}.json`]);
+    },
+  );
+
+  it('is set aside as ever when unchanged, unread or not a project, and null when not there', async () => {
+    const a = computer();
+    await a.save(ID, META, { edit: 1 }, true);
+    await open(a);
+    expect(await a.setAside(ID)).toBe(`${ID}.json.damaged`);
+    expect(await a.setAside(ID)).toBeNull();
+    await computer().save(ID, META, { edit: 'unread' }, true);
+    expect(await a.setAside(ID)).toBe(`${ID}.json.damaged-2`);
+    await writeFile(fileOf(), 'not a project');
+    expect(await a.setAside(ID)).toBe(`${ID}.json.damaged-3`);
+  });
+});
+
 describe('one computer', () => {
   it('saves as ever after saves, a rename, a measure, an upgrade and a move, and still catches a change elsewhere', async () => {
     let folder = library;

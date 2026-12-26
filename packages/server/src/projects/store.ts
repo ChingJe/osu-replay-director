@@ -414,11 +414,16 @@ export class ProjectStore {
 
   /**
    * Sets the file of the project `id` aside (the page found it unusable): the name it was kept
-   * under, or null when there is no file.
+   * under, or null when there is no file. CHANGED_ELSEWHERE, the file left as it is, as for a save.
    */
   async setAside(id: string): Promise<string | null> {
     return this.#serial(async () => {
-      await refuseNewer(this.#file(id));
+      try {
+        await this.#openUnchanged(id);
+      } catch (error) {
+        if (error instanceof OrdError && error.code === 'NOT_FOUND') return null;
+        throw error;
+      }
       try {
         const aside = path.basename(await setAside(this.#file(id)));
         this.#seen.keep(id, undefined);
