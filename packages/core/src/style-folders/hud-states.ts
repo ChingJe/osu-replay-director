@@ -46,7 +46,11 @@ function previewCursor(): PreviewCursorPath {
   };
   for (let step = 0; step <= 75; step += 1) {
     const turn = (step / 75) * 2 * Math.PI;
-    at(CIRCLE_FROM + step * 16, 0.45 * Math.cos(turn), 0.45 * Math.sin(turn));
+    at(
+      CIRCLE_FROM + ((STOP_FROM - CIRCLE_FROM) * step) / 75,
+      0.45 * Math.cos(turn),
+      0.45 * Math.sin(turn),
+    );
   }
   for (let step = 0; step <= 20; step += 1) {
     at(SHAKE_FROM + step * 30, step % 2 === 0 ? 0.45 : -0.15, step % 2 === 0 ? 0 : 0.1);
