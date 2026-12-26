@@ -15,6 +15,7 @@ const fetchImageBitmap = vi.hoisted(() => vi.fn());
 vi.mock('../src/fetch-image.ts', () => ({ fetchImageBitmap }));
 
 const { youtubeFilesOf } = await import('../src/thumbnail/youtube-files.ts');
+const { ThumbnailStyleUndrawn } = await import('../src/thumbnail/style-layer.ts');
 
 const DATA: SourceData = {
   facts: {
@@ -198,6 +199,14 @@ describe('the files beside a video', () => {
     files.dispose();
     expect(await made).toBeNull();
     expect(thumbnailPng).not.toHaveBeenCalled();
+  });
+
+  it('say why when the style draws nothing of itself', async () => {
+    thumbnailPng.mockRejectedValue(new ThumbnailStyleUndrawn('Plain card', 'it draws too much'));
+    const { files } = filesOf(async () => DATA);
+    expect((await files.make())!.warning).toBe(
+      'The thumbnail could not be drawn (it draws too much): only the text was saved beside the video.',
+    );
   });
 
   it('are the text alone when the thumbnail cannot be drawn', async () => {

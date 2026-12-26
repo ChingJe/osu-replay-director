@@ -3,6 +3,7 @@ import type { BoardQuery, QueuedYoutube, ThumbnailDesign, YoutubeTemplates } fro
 import type { ThumbnailLack, YoutubeFilesMaker } from '../export-ui/youtube-row.ts';
 import { thumbnailPng } from './export-png.ts';
 import { loadThumbnailFonts } from './fonts.ts';
+import { ThumbnailStyleUndrawn } from './style-layer.ts';
 import { NO_FACTS } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
 import { DATA_UNREAD, PICTURE_UNREAD, ThumbnailSources } from './thumbnail-sources.ts';
@@ -12,7 +13,10 @@ const LACKING: Readonly<Record<ThumbnailLack, string>> = {
   pictures: PICTURE_UNREAD,
 };
 const TEXT_LACKING = `${DATA_UNREAD} the text lacks its values.`;
-const UNDRAWN = 'The thumbnail could not be drawn: only the text was saved beside the video.';
+function undrawn(error: unknown): string {
+  const why = error instanceof ThumbnailStyleUndrawn ? ` (${error.reason})` : '';
+  return `The thumbnail could not be drawn${why}: only the text was saved beside the video.`;
+}
 
 export interface YoutubeFilesSource {
   design(): Readonly<ThumbnailDesign>;
@@ -74,9 +78,10 @@ export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
         } catch (error) {
           if (ended.signal.aborted) return null;
           console.error('The thumbnail beside the video could not be drawn:', error);
+          const told = undrawn(error);
           return {
             files: { png: null, text },
-            warning: lacking === 'values' ? `${UNDRAWN} ${TEXT_LACKING}` : UNDRAWN,
+            warning: lacking === 'values' ? `${told} ${TEXT_LACKING}` : told,
           };
         }
       }),
