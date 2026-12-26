@@ -265,20 +265,21 @@ describeWithFfmpeg('the times of a converted copy', () => {
     ['1 a second', 'last1.mp4', 16, 'not(mod(n\\,60))+eq(n\\,90)+eq(n\\,950)', 0],
     ['5 a second, long after 0', 'late5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 600],
   ])(
-    'ends a copy of a video at about %s on the last picture, at most a frame after the original',
+    'ends a copy of a video at about %s on the last picture, on the frame nearest its time',
     async (_name, name, seconds, kept, shift) => {
       const file = ffmpegMade(name, [
         ...stampedPictureInput(seconds),
         ...markedSoundInput(seconds),
         ...['-map', '0:v', '-map', '1:a', '-vf', `select=${kept}`, '-fps_mode', 'passthrough'],
-        ...['-c:v', 'libx264', '-bf', '0', '-c:a', 'aac', '-output_ts_offset', String(shift)],
+        ...[...HEVC, '-c:a', 'aac', '-output_ts_offset', String(shift)],
       ]);
       const copy = await converted(file);
       expect(pictureStamps(copy).at(-1)!.stamp).toBe(pictureStamps(file).at(-1)!.stamp);
       // The sound's clocks lined up by its first mark, as above.
       const offset = ffmpegMarks(copy)[0]! - ffmpegMarks(file, ffmpegStart(file))[0]!;
       const over = pictureEnd(copy).end - offset - pictureEnd(file).end;
-      expect(over).toBeLessThan(pictureEnd(copy).frame + 0.001);
+      // The nearest frame is up to half a frame late, and the picture plays for one.
+      expect(over).toBeLessThan(1.5 * pictureEnd(copy).frame);
       within(
         ffmpegMarks(copy),
         ffmpegMarks(file, ffmpegStart(file)).map((time) => time + offset),
