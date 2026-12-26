@@ -33,6 +33,18 @@ describe('two plays when little is left of a clip', () => {
     ]);
   });
 
+  it('turn off a clip of which too little comes after the start of the video', () => {
+    const value = fields([[0, 1000, 61_000]], [[0, 1000, 61_000]]);
+    value.audio = [audioTrack('sound', [playAudio('early', 0, 1200, 6500)])];
+    const fitted = fitTimelineToPlay(value, to([6000, 61_000]));
+    expect(clipOf(fitted, 'early')).toMatchObject({
+      inPoint: 6000,
+      outPoint: 6500,
+      disabled: true,
+    });
+    expect(problemWithPlays(fitted)).toBeNull();
+  });
+
   it('keep the sound and HUD in step where no playfield is left', () => {
     const value = fields([[3000, 1000, 5000]], [[3000, 1000, 5000]]);
     value.audio = [audioTrack('sound', [playAudio('s', 3000, 1000, 61_000)])];
@@ -75,6 +87,15 @@ describe('two plays when little is left of a clip', () => {
 });
 
 describe('two plays with a clip that is off', () => {
+  it('do not go by it', () => {
+    const value = fields([[3000, 1000, 61_000]], [[12_000, 10_000, 61_000]]);
+    clipOf(value, 'a1')!.disabled = true;
+    expect(said(fitTimelineToPlay(value, to([6000, 61_000])))).toEqual([
+      'a1 8000: 6000-61000 off',
+      'a2 12000: 10000-61000',
+    ]);
+  });
+
   it('takes it along', () => {
     const value = fields([[3000, 1000, 61_000]], [[3000, 1000, 61_000]]);
     clipOf(value, 'a1')!.disabled = true;
