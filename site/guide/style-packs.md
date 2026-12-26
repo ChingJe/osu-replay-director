@@ -245,7 +245,7 @@ another state of the play does.
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
 
 Version 6 adds the `character` element, which a pack of an earlier version cannot style. It also adds
-the cursor, three functions and the flag of a country:
+the cursor, how long ago each key moved, three functions and the flag of a country:
 
 - `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
   1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
@@ -259,6 +259,11 @@ the cursor, three functions and the flag of a country:
   the latest moments weighing the most. The axis is `'x'` or `'y'` and the length a number written
   out, at most 1,000. At 1.5x the same length covers 1.5 times as much of the beatmap. Each call
   counts towards `frameWork`, one unit for every 8 ms it averages.
+- `k1.sinceDown` and `k2.sinceDown`, `k1.sinceUp` and `k2.sinceUp`: how many real milliseconds ago
+  the first or the second key last went down, or last came up. They measure as `since(key.down)`
+  and `since(key.up)` do, but of one key, and presses that are not counted (in a break, before the
+  first object) are measured too. A key that has not moved yet has no value, so write what to use
+  then: `k1.sinceUp ?? 10000`.
 - `sqrt(x)` and `atan2(y, x)`, the angle of a point in degrees (turning the way `rotate` does). A
   square root of a number below 0, and the angle of (0, 0), have no value.
 - `player.flag` (`token.flag` in a thumbnail): the flag of the player's country, a picture, with

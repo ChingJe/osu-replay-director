@@ -222,6 +222,24 @@ describe('the values a style pack reads of a frame', () => {
     expect(none.get('k2.bpm')).toBeNull();
   });
 
+  it('reads how long ago each key moved from the history of the play, and no value without one', () => {
+    const names = ['k1.sinceDown', 'k2.sinceDown', 'k1.sinceUp', 'k2.sinceUp'];
+    const ago: Record<string, number> = { 'k1.down': 30, 'k2.down': 700, 'k1.up': 250 };
+    const play = {
+      since: (event: string, time: number) => (event in ago ? time - 1000 + ago[event]! : null),
+    } as unknown as PackPlayData;
+    const into = new Map<string, Value>();
+    readPackValues(into, names, STATE, WINDOWS, 1000, play);
+    expect(Object.fromEntries(into)).toEqual({
+      'k1.sinceDown': 30,
+      'k2.sinceDown': 700,
+      'k1.sinceUp': 250,
+      'k2.sinceUp': null,
+    });
+    readPackValues(into, names, STATE, WINDOWS, 1000, null);
+    expect([...into.values()]).toEqual([null, null, null, null]);
+  });
+
   it('lists at most the newest 400 presses, oldest first', () => {
     // 460 presses of one key, 20 ms apart, all inside the window.
     const presses = Array.from({ length: 460 }, (_, at) => ({

@@ -75,6 +75,17 @@ function only(
   return { type, scope, description, ...options };
 }
 
+function sinceKey(what: string): ValueInfo {
+  return {
+    ...general(
+      'number',
+      `${what} (as \`since()\` measures it, of one key); no value before the first time, nor without key data.`,
+      { need: 'keys', unit: 'ms' },
+    ),
+    since: FORMAT_VERSION_6,
+  };
+}
+
 /** Every value a pack can read in play, by name. */
 export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   time: general(
@@ -231,6 +242,10 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     unit: 'BPM',
     need: 'keys',
   }),
+  'k1.sinceDown': sinceKey('Real ms since the first key last went down, counted or not'),
+  'k2.sinceDown': sinceKey('Real ms since the second key last went down, counted or not'),
+  'k1.sinceUp': sinceKey('Real ms since the first key last came up'),
+  'k2.sinceUp': sinceKey('Real ms since the second key last came up'),
   'k1.label': general('text', 'Label of the first key (`K1`).', { need: 'keys' }),
   'k2.label': general('text', 'Label of the second key (`K2`).', { need: 'keys' }),
   progress: general(
