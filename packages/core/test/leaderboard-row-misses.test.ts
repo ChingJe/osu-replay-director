@@ -1,7 +1,6 @@
 /**
- * The misses of a leaderboard row whose rows have a picture (Arc, Block, Facet) stay clear of the
- * accuracy on their right in every shipped font and of the combo on their left in the look's own,
- * also with a perfect accuracy beside them or five digits of misses.
+ * The misses of the leaderboard rows with a picture stay clear of the accuracy in every font, and
+ * of the combo in the look's own font and, from five digits of misses on, in every font.
  */
 import { describe, expect, it } from 'vitest';
 import { FONT_IDS } from '../src/theme/theme.ts';

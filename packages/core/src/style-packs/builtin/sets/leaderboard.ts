@@ -389,7 +389,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         colour: muted,
         tabular: true,
-        // 0 is no limit: only a perfect accuracy beside misses is shrunk, the others keep their size.
+        // 0 is no limit: only a perfect accuracy beside misses shrinks, the others keep their size.
         maxWidth: `${PERFECT_BESIDE_MISSES} ? ${fromRight.miss - fromRight.pp - MISSES_APART} : 0`,
         shrink: 'both',
       }),

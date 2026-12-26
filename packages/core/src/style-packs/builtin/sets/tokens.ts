@@ -66,7 +66,7 @@ export function contrastOf(one: string, other: string): string {
   return `(max(${a}, ${b}) + 0.05) / (min(${a}, ${b}) + 0.05)`;
 }
 
-/** Black or white, whichever `plate` takes, with a share `keep` of `colour` (less near the middle). */
+/** Black or white, whichever `plate` takes, with a share `keep` of `colour` (less on mid-tones). */
 function inkWith(plate: string, colour: string, keep: number): string {
   const under = `luma(${plate})`;
   const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
