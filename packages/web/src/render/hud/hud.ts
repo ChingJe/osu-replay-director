@@ -20,7 +20,7 @@ import { lookKey } from '@ord/core/edit';
 import type { OwnValues } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale, shapeOfSize } from '@ord/core';
-import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
+import type { Anchor, HitWindows, LayoutRect, PackCursor, SkinIni, StyleWarning } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import { TrackStack } from '../track-stack.ts';
@@ -105,10 +105,15 @@ function sameShown(a: Readonly<Shown> | null, b: Readonly<Shown> | null): boolea
 }
 
 /** The state a part is updated with: `timed`, with what its clip says of it. */
-function stateOf({ clip, fileClock, own }: Readonly<PlacedPart>, timed: HudState): HudState {
-  if (clip === null && fileClock === null && own === undefined) return timed;
+function stateOf(
+  { clip, fileClock, own, cursor }: Readonly<PlacedPart>,
+  timed: HudState,
+): HudState {
+  if (clip === null && fileClock === null && own === undefined && cursor === undefined)
+    return timed;
   return {
     ...timed,
+    ...(cursor === undefined ? {} : { cursor }),
     ...(clip === null ? {} : { clipId: clip }),
     // A moving picture plays from where its own clip starts.
     ...(fileClock === null ? {} : { videoTime: fileClock }),
@@ -166,6 +171,7 @@ interface PlacedPart {
   fileClock: number | null;
   /** The own values of its clip (see `ElementShown.own`). */
   own: OwnValues | undefined;
+  cursor: PackCursor | null | undefined;
   /** Whether the part was last told to show. */
   visible: boolean;
 }
@@ -295,6 +301,7 @@ export class Hud {
         clip: null,
         fileClock: null,
         own: undefined,
+        cursor: undefined,
         visible: false,
       });
     }
@@ -489,6 +496,7 @@ export class Hud {
       placed.clip = id;
       placed.fileClock = clip?.clock ?? null;
       placed.own = clip?.own;
+      placed.cursor = clip?.cursor;
       for (const holder of placed.holders) this.stack.dissolve(holder, clip?.side ?? null);
       const next = shownOf(placed, clip, frame.frame);
       if (sameShown(next, placed.shown)) continue;

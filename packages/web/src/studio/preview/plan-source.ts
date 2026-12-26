@@ -3,8 +3,15 @@
  * (the time line, the play's facts, the boxes the renderer draws), and the plan of a video time.
  */
 
-import type { LayoutRect } from '@ord/core';
-import { cursorShiftAt, framePlanAt, onePlay, placementOf } from '@ord/core/edit';
+import type { LayoutRect, PackCursor } from '@ord/core';
+import {
+  clipCursorAt,
+  cursorShiftAt,
+  framePlanAt,
+  onePlay,
+  PerPlay,
+  placementOf,
+} from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -92,6 +99,12 @@ export class PlanSource {
   /** Where a background that follows the cursor is at video time `ms`, -1 to 1 each way. */
   shiftAt(ms: number): { x: number; y: number } {
     return cursorShiftAt(this.config.state.timeline, onePlay(this.config.facts), ms);
+  }
+
+  /** What the clip `clipId` reads of the cursor at video time `ms`. */
+  cursorAt(clipId: string, ms: number): PackCursor | null {
+    const { state, facts } = this.config;
+    return clipCursorAt(state.timeline, new PerPlay(facts), clipId, ms);
   }
 
   playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {

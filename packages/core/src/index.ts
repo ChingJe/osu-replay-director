@@ -447,6 +447,7 @@ export type {
 } from './style-packs/run/frame-types.ts';
 export { compilePack } from './style-packs/run/program.ts';
 export type { PackProgram } from './style-packs/run/program.ts';
+export type { PackCursor } from './style-packs/run/scope.ts';
 export { scenePlayData } from './style-packs/run/scene-play.ts';
 export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
