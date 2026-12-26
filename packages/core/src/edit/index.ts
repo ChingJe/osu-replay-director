@@ -18,6 +18,7 @@ export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
 export { cursorPathOf } from './cursor-path.ts';
+export { clipCursorAt } from './cursor-reading.ts';
 export { cursorShiftAt, pictureShiftOf } from './plan/follow.ts';
 export {
   elementClipFile,
