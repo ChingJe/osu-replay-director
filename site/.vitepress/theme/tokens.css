@@ -21,6 +21,14 @@
   src: url('../../../packages/web/src/fonts/JetBrainsMono-latin.woff2') format('woff2');
 }
 
+/* The arrows the manual writes would fetch the whole symbols part of Inter for one character. */
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  src: local('Segoe UI'), local('Helvetica'), local('Arial'), local('DejaVu Sans');
+  unicode-range: U+2192;
+}
+
 :root {
   --ord-line-strong: #adadb4;
   --ord-fill: #4b59dc;

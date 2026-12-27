@@ -26,9 +26,10 @@ const HTML = [
   '<link rel="icon" href="/b/icon.svg">',
   '<script type="module" src="/b/assets/app.js"></script>',
   '<video preload="none" poster="/b/screenshots/hero.webp"></video>',
-  '<img src="/b/screenshots/now.webp">',
-  '<img src="/b/screenshots/later.webp" loading="lazy">',
-  '<img src="/b/screenshots/tab.webp" loading="lazy" data-deferred="tab">',
+  '<img src="data:image/svg+xml,x" data-src="/b/screenshots/now.webp">',
+  '<noscript><img src="/b/screenshots/never.webp"></noscript>',
+  '<img src="data:image/svg+xml,x" data-src="/b/screenshots/later.webp">',
+  '<img src="data:image/svg+xml,x" data-src="/b/screenshots/tab.webp" data-deferred="tab">',
 ].join('\n');
 
 describe('the download size of the site', () => {
@@ -67,18 +68,23 @@ describe('the download size of the site', () => {
       '/b/assets/theme.js',
       '/b/assets/app.js',
       '/b/screenshots/hero.webp',
-      '/b/screenshots/now.webp',
     ]);
+    expect(scrolled).toEqual(['/b/screenshots/now.webp', '/b/screenshots/later.webp']);
+  });
+
+  it('counts the first picture as shown at once on a page without a video above it', () => {
+    const { opening, scrolled } = pageRequests(HTML.replace(/<video.*\n/, ''));
+    expect(opening).toContain('/b/screenshots/now.webp');
     expect(scrolled).toEqual(['/b/screenshots/later.webp']);
   });
 
   it('adds up the files, with the latin upright fonts the style sheet names', () => {
     const { pages, video } = weigh(dist, '/b/');
     const [home] = pages;
-    // The font, the two pictures shown at once, and a little compressed text.
-    expect(home!.opening).toBeGreaterThan(90_000);
-    expect(home!.opening).toBeLessThan(91_000);
-    expect(home!.whole - home!.opening).toBe(50_000);
+    // The font, the still picture of the video, and a little compressed text.
+    expect(home!.opening).toBeGreaterThan(50_000);
+    expect(home!.opening).toBeLessThan(51_000);
+    expect(home!.whole - home!.opening).toBe(90_000);
     expect(video).toBe(60_000);
   });
 

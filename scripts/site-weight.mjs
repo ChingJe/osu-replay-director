@@ -18,13 +18,16 @@ const attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[
 
 /**
  * What one page asks for: when it opens (the page, what it preloads, its style sheets and fonts,
- * the pictures that are not lazy) and after that, scrolled to its end (the lazy pictures that are
- * not behind a tab).
+ * the first picture, unless a video stands before it) and after that, scrolled to its end (the other pictures that are not behind a
+ * tab).
  */
 export function pageRequests(html) {
   const opening = new Set();
   const scrolled = new Set();
-  for (const [tag, element] of html.matchAll(/<(link|script|img|video)\b[^>]*>/g)) {
+  let pictureSeen = false;
+  // What is in `noscript` is not asked for with scripting on.
+  const read = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+  for (const [tag, element] of read.matchAll(/<(link|script|img|video)\b[^>]*>/g)) {
     if (element === 'link') {
       const rel = attribute(tag, 'rel') ?? '';
       if (/preload|stylesheet/.test(rel)) opening.add(attribute(tag, 'href'));
@@ -32,10 +35,13 @@ export function pageRequests(html) {
       opening.add(attribute(tag, 'src'));
     } else if (element === 'video') {
       opening.add(attribute(tag, 'poster'));
-    } else if (attribute(tag, 'loading') !== 'lazy') {
-      opening.add(attribute(tag, 'src'));
+      pictureSeen = true;
     } else if (attribute(tag, 'data-deferred') === undefined) {
-      scrolled.add(attribute(tag, 'src'));
+      // A picture is held back until it is near the screen; the first of a page may be on it.
+      const held = attribute(tag, 'data-src');
+      if (held === undefined || !pictureSeen) opening.add(held ?? attribute(tag, 'src'));
+      else scrolled.add(held);
+      pictureSeen ||= held !== undefined;
     }
   }
   opening.delete(undefined);

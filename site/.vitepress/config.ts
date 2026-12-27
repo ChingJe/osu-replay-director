@@ -52,6 +52,7 @@ export default defineConfig({
     }
     return tags;
   },
+  head: [['noscript', {}, '<style>.deferred-picture{display:none!important}</style>']],
   markdown: { config: manualMarkdown },
   vite: {
     define: {
