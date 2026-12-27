@@ -551,6 +551,25 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await save('studio-vertical');
   };
 
+  steps['vertical-video-switch'] = async () => {
+    await page.mouse.move(2, 2);
+    const name = page.locator('[data-studio="project-name"]');
+    const shape = page.locator('[data-studio="shape"]');
+    await save('vertical-video-switch', { target: await boxOf(name, shape), margin: 10 });
+  };
+
+  steps['vertical-video-studio'] = async () => {
+    // Another layout and moment than the picture of the home page.
+    await applyVertical('block');
+    await previewHash(page, 45_000);
+    await page.mouse.move(2, 2);
+    await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
+    await save('vertical-video-studio');
+    // Back to what the pictures after this one show.
+    await applyVertical('arc');
+    await previewHash(page, 60_000);
+  };
+
   steps['studio-safe-areas'] = async () => {
     await chooseSafeAreas('shorts');
     // Open again, so that the picture names the other choices.
@@ -823,7 +842,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       target: {
         x: lanes,
         y: shown.y - 8,
-        width: shown.x + shown.width + 40 - lanes,
+        width: shown.x + shown.width + 20 - lanes,
         height: shown.height + 16,
       },
       margin: 0,
