@@ -32,7 +32,7 @@ These layouts come with the app. You can change one and save it as your own.
 <section class="home__band home__studio">
 <h2>Studio</h2>
 <HomeViews label="Studio">
-<HomePicture tab="16:9" picture="studio-overview" text="Click an element in the picture to move it or to change its style. The clips are on the timeline below, where you can cut them as in other video editors." alt="The studio with a horizontal video: the picture in the middle and the timeline below" />
+<HomePicture tab="16:9" picture="studio-editing" text="Click an element in the picture to move it or to change its style. The clips are on the timeline below, where you can cut them as in other video editors." alt="The studio with a horizontal video: the picture in the middle, the settings of the combo on the right and the timeline below" />
 <HomePicture tab="9:16" picture="studio-vertical" text="You can make a vertical version of the same replay for Shorts or TikTok. It is separate from the horizontal one, so you can lay it out differently." alt="The studio with a vertical video of the same replay" />
 </HomeViews>
 </section>

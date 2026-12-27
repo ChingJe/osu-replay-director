@@ -843,6 +843,12 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     });
   };
 
+  // For the home page: the whole studio, with the combo still selected.
+  steps['studio-editing'] = async () => {
+    await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
+    await save('studio-editing');
+  };
+
   steps['elements-style-list'] = async () => {
     await setStylesOpen(page, true);
     await saveFromHeading('elements-style-list', 'fold-style', 314);
