@@ -1,114 +1,85 @@
 # Playback
 
-The playback screen opens when you play a beatmap with Auto or play a replay. It shows the play the way the
-video will be able to show it, and it controls the playback. Press Esc to go back to the library.
+When you play a replay or let Auto play a beatmap, it opens on the playback screen. You can watch it there,
+change the skin and open the studio. <kbd>Esc</kbd> goes back to the library.
 
 <Shot name="playback-overview" caption="The playback screen during a replay" />
 
 ## Controls
 
-| Key                       | What it does                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| Space                     | Play or pause                                                                  |
-| Left and Right arrow keys | Go 1 second back or on (with Shift, 5 seconds); in the studio they step frames |
-| `,` and `.`               | While paused, one frame back or on                                             |
-| `1` to `6`                | Choose the preview speed                                                       |
-| `H`                       | Hide or show the HUD (score, combo and other elements)                         |
-| `N` and Shift+`N`         | Jump to the next or previous timeline marker                                   |
-| `E`                       | Open or close the [studio](/guide/studio)                                      |
-| F11                       | Fullscreen                                                                     |
-| Esc                       | Back to the library                                                            |
+| Key                                 | What it does                                               |
+| ----------------------------------- | ---------------------------------------------------------- |
+| <kbd>Space</kbd>                    | Play or pause                                              |
+| <kbd>←</kbd> and <kbd>→</kbd>       | 1 second back or on, or 5 seconds with <kbd>Shift</kbd>    |
+| <kbd>,</kbd> and <kbd>.</kbd>       | One frame back or on while paused                          |
+| <kbd>1</kbd> to <kbd>6</kbd>        | The [preview speed](#preview-speed)                        |
+| <kbd>N</kbd> and <kbd>Shift+N</kbd> | The next or the previous [marker](#timeline-markers)       |
+| <kbd>H</kbd>                        | Hides or shows the score, the combo and the other elements |
+| <kbd>E</kbd>                        | Opens the [studio](/guide/studio)                          |
+| <kbd>F11</kbd>                      | Fullscreen                                                 |
 
-`H` changes only what the playback screen shows. A video you export from the studio is the project as the
-studio shows it, whatever the playback screen hides, and the studio does not use `H`.
+You can also click the timeline to go to another place. The shading on it shows where the beatmap has the
+most objects.
 
-Click or drag on the timeline to go anywhere. Its shading shows how dense the objects are, and
-breaks are marked. F1 lists all the keys of the current screen, and the keys that take a single key
-can be changed in **Settings → Keyboard shortcuts**.
+Hiding the elements with <kbd>H</kbd> does not hide them in the video. <kbd>F1</kbd> lists all keys, and you
+can change them in [Settings](/guide/settings#keyboard-shortcuts).
 
 ## Preview speed
 
-The preview can be watched from 0.25× to 2× slower or faster. This changes only what you watch. It
-is not a mod, it does not change the replay, and the music keeps its pitch. The speed of a video is
-set by the play's mods, not by this.
+You can watch the replay at speeds from 0.25× to 2×. The music keeps its pitch, and the exported video is not
+affected.
 
 ## Volume
 
-The volume button on the playback screen opens three sliders: **Master** for everything, **Music** for the
-song and **Effects** for the hitsounds. Alt with the arrow keys or the mouse wheel changes them on
-every screen and shows small round meters in the bottom right corner. Ctrl+F4 mutes the Master
-volume until the app closes.
+The volume button has sliders for **Master**, **Music** and **Effects**, which are the hit sounds. You can also
+hold <kbd>Alt</kbd> and use the arrow keys or the mouse wheel, as in osu!. <kbd>Ctrl+F4</kbd> mutes the sound
+until you close the app.
 
-These volumes are what you hear. They never change an exported video. In the studio the preview
-plays at the Listen volume beside the In and Out controls instead.
+This is only the volume you hear. The volume of the video is set in the [Mixer](/guide/studio#mixer) of the
+studio.
 
 ## Timeline markers
 
-Marks above the timeline show where the replay missed, broke a slider, or hit a 100 or a 50. Hover
-one for details and click it to go there. Where the player failed, a flag marks the spot and the
-rest of the timeline is greyed out. The chips above the timeline choose which kinds are shown.
-Auto plays have no markers.
+The marks above the timeline show where the replay has a miss, a slider break, a 100 or a 50. Click one to go
+there. The buttons above the timeline choose which of them are shown.
+
+If the player failed, a flag shows where, and the rest of the timeline is grey.
 
 ## Skin and cursor
 
-The playback screen draws the project: each moment of the replay looks as the playfield clip that
-plays it looks, with that clip's skin, cursor size and 300s, over the Background clip with its
-dimming, blur, place and opacity. With the Playfield track hidden you see the background and the HUD
-alone, and an element on a track above the failure effect stays over it. The skin HUD elements, the
-failure effect and the hit sounds each use the skin of their own clip. The hit sounds follow the
-project's game sound as the export does: where a game sound clip is cut out, disabled or on a muted
-track, the playback screen plays no hit sounds there (nor the slider and spinner loops, the combo
-break or the failsound). The settings in **Settings → Playback** (the default skin, **Show 300s**
-and the rest) are only what a new project starts with; a project keeps its own, which you change on
-each playfield clip in the studio (see [the studio](/guide/studio#skin-gameplay)).
+Choose a skin in the **Skin** menu in the top bar. It changes every clip of the project that has a skin, except
+the ones on locked tracks. If your clips have different skins, the menu shows **Mixed**.
 
-The playback screen does not draw everything that is in the video: it leaves out the cards (and what
-**Behind the card** does), the storyboard, motion blur, the rotation and crop of the play, the crop
-of elements, the card shown for a missing file and the cross-fade at the end of a failure effect,
-and where two plays overlap it draws one. To see the picture as it is exported, open the
-[studio](/guide/studio) and pause.
+If the beatmap has its own skin, **Using beatmap skin** is next to the menu. To see your skin, tick
+**Ignore beatmap skin** at the end of the menu.
 
-The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
-differ). Choose one and every clip that has a skin and is not on a locked track takes it (the playfield
-clips, failure effects, game sound clips and skin elements, and the mod icons and the thumbnail that
-already use a skin; text badges stay), as one step you can undo in the studio (this screen has no undo key). The menu is greyed out while all of them are on locked
-tracks. It is the same menu in the studio.
+The cursor size and the other values of a project are changed [in the studio](/guide/skin). Those in
+**Settings → Playback** are only for new projects.
 
-Some beatmaps bring skin elements of their own, which are drawn over the chosen skin. When the
-beatmap has any, **Using beatmap skin** (an exclamation mark icon) appears left of the **Skin** menu
-(on a narrow window only the icon stays; hover over it for the words), and the menu ends with an
-**Ignore beatmap skin** checkbox (half ticked when the clips differ). Tick it to draw only the chosen
-skin; it is written to the same clips as the skin that have it (the playfield clips and the skin elements).
+### Auto
 
-For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
-once. The menu and the **Auto options** panel change the Auto play of the project you have open, as a
-step you can undo in the studio; the default cursor in **Settings → Playback → Default Auto cursor**
-is only what a new project starts with. The mods are the project's too: it took the library's Auto
-tab when it was made and keeps its own after that, whatever the defaults become. In the studio, the
-**Mods** button of the top bar opens the same picker as the library's Auto tab, with the video's
-length before and after; **Apply** writes the mods to the project, loads the play again and fits the
-timeline to it (what lies over the play stays on the same moment of the beatmap, the beatmap's
-video follows the new speed unless you changed its speed), and one **Undo** brings it all back.
-With the Natural cursor, **Auto options** opens its panel:
+When Auto plays, the top bar has a menu for the way its cursor moves: **Natural**, **lazer** or **Dancer**. With
+**Natural** you can open **Auto options** to change how it aims.
 
-- **Cursor feel** sets every option at once: Conservative (the default), Like players, Smooth,
-  Snappy or Loose.
-- **Key style** is Hybrid, Single tap or Alternate. The **seed** picks one virtual player: the same
-  seed always gives the same play, and **New** tries another.
-- The sliders fine-tune the movement, and **Reset all** goes back to the defaults. Each slider marks
-  where real players are and the default. Changing any option makes the preset show as **Custom**,
-  with a reset back to it.
-  - **Main options**: anticipation (how far the cursor heads for an object before it appears), jump
-    arc, departure angle spread, wait activity and slider follow.
-  - **Advanced**: the share of each kind of wait, the motion at rest, jump speeds and scatter,
-    stream jitter and spacing, the lean off a slider and the limits of the anticipation.
+| Option      | What it does                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Cursor feel | Changes all the others together: **Conservative**, **Like players**, **Smooth**, **Snappy** or **Loose** |
+| Key style   | **Hybrid**, **Single tap** or **Alternate**                                                              |
+| Seed        | Each number is another way to play the beatmap. The same number always gives the same play.              |
+| The sliders | Change the movement in detail. Each has a mark for what real players do.                                 |
 
-The options change how the cursor travels between presses. The scatter options also move where it
-presses, always within 0.85 of the circle's radius from its centre. They never change when it
-presses, and every object stays a 300. A change works the play out again at once, off the main
-thread, and is remembered: as a default outside the studio, as part of the project inside it.
+Auto still hits every object with a 300. The mods can be changed in the studio, under **Mods** in the top bar.
+The clips on the timeline are then moved to fit the new speed.
 
-## Next
+## What the playback screen leaves out
 
-The **Edit video** button at the bottom right opens the studio around the picture. The film icon in
-the top bar (tooltip **Export video…**) exports the video as it is; see [Export](/guide/export).
+Cards, the storyboard and motion blur are not drawn here. To see the picture as it is exported, press
+<kbd>E</kbd> and pause.
+
+::: details Other differences from the video
+
+- The rotation and crop of the play, and the crop of elements, are not shown.
+- If two plays overlap, only one of them is drawn.
+- What **Behind the card** does is not shown.
+
+:::
