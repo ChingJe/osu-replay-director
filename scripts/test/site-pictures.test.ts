@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readPictures } from '../../site/.vitepress/pictures.ts';
 import { rowSlot, sizesFor, widthsFor } from '../../site/.vitepress/slots.ts';
-import { FFMPEG } from '../../test-support/ffmpeg.ts';
+import { describeWithFfmpeg, FFMPEG } from '../../test-support/ffmpeg.ts';
 
 const { buildPictures } = (await import(new URL('../site-images.mjs', import.meta.url).href)) as {
   buildPictures: (of: {
@@ -41,7 +41,7 @@ describe('the widths a picture is offered at', () => {
   });
 });
 
-describe('the files the site serves', () => {
+describeWithFfmpeg('the files the site serves', () => {
   let folder = '';
   let out = '';
 
