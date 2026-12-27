@@ -1,137 +1,105 @@
-# Troubleshooting and FAQ
-
-## Where are the log files?
-
-**Settings → General → Log files** shows the folder where the app writes what went wrong: errors,
-warnings and files it could not read. Each video you export also leaves a few lines, one for each
-step (queued, started, loaded, the encoder set up, finished or failed), so that a report of an export
-that never finished shows how far it got. Each start of the app leaves a few lines too (the window
-shown, the page loaded, the library ready, each with the milliseconds since the program began), so
-that a start that never showed a window shows where it stopped. They hold no player names. The files stay on your computer.
-Attach them when you report a problem.
+# Troubleshooting
 
 ## The app does not start
 
-- **Windows says it protected your PC.** The app is not code-signed, so SmartScreen may stop it the
-  first time. Choose **More info**, then **Run anyway**. Do this only for a file you downloaded from the releases page.
-- **On Linux the app does not open, or stops with a message that `chrome-sandbox` must be owned by
-  root and have mode 4755.** Start `./osu-replay-director` from a terminal to see the message.
-  Some distributions (Ubuntu 24.04 and later, for example) restrict unprivileged user namespaces,
-  so the app's sandbox needs its helper program set up once. In the extracted folder, run (it asks
-  for your password):
+On Windows, a message may say that Windows protected your PC. Choose **More info** and then **Run anyway**. Only do this
+with a file from the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 
-  ```sh
-  sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
-  ```
+On Linux, start `./osu-replay-director` from a terminal to see the error. If it says that `chrome-sandbox` must be owned
+by root, run this in the extracted folder:
+
+```sh
+sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+```
 
 ## My osu! beatmaps or replays are not listed
 
-- The app looks for osu! stable and osu!lazer in their usual places, listed in
-  [Getting started](/guide/getting-started#how-the-app-finds-osu). If yours is somewhere else, or
-  is a Wine installation on Linux, choose its folder in **Settings → osu! folders** with **Browse…**, then choose **Rescan**.
-- Check that the installation has not been turned off with **Don't read** on the same page.
-- osu! stable writes its beatmap database when osu! closes. A beatmap you just downloaded may not be
-  in it yet. The app also reads the folders in `Songs` that the database does not list, and
-  **Rescan** reads everything again.
-- osu!lazer's data may have been moved. The app reads lazer's own setting that says where.
-
-The app never writes to your osu! folders.
+- Choose the folder of your osu! in **Settings → osu! folders** and press **Rescan**. The app does not find an osu! in an
+  unusual place or under Wine [by itself](/guide/getting-started#how-the-app-finds-osu).
+- Check on the same page that the folder is not set to **Don't read**.
+- If a beatmap you just downloaded in osu! stable is missing, close osu! and press **Rescan**. Stable saves its list of
+  beatmaps when it closes.
 
 ## A replay is listed as "(Unknown beatmap)"
 
-A replay names the exact version of the beatmap it was played on, by its hash. The library has no
-beatmap with that hash. Import the beatmap (the `.osz`) the replay was played on: the same song with
-another version of the difficulty will not do. If the [osu! API](/guide/getting-started#the-osu-api-optional)
-is set up, **Look up on osu!** shows which beatmap it is.
+The library does not have the beatmap of this replay. Import its `.osz` file. It has to be the same version of the
+beatmap, so if the mapper has changed it since, a newer download does not work.
+
+If the [osu! API](/guide/getting-started#the-osu-api-optional) is set up, **Look up on osu!** shows which beatmap it is.
 
 ## "Paste score link…" says it needs the osu! API
 
-Downloading a replay from a score link asks the osu! website, which needs an API client of your own.
-See [the osu! API](/guide/getting-started#the-osu-api-optional). Some scores have no replay on the
-website at all; the dialog says so.
+To download a replay from the website you need your own [key for the osu! API](/guide/getting-started#the-osu-api-optional),
+which is free. If the dialog says that a score has no replay, the website does not have it.
 
 ## The osu! API cannot be set up on Linux
 
-**Settings → osu! API** shows "This system offers no keychain (such as GNOME Keyring or KWallet)
-to keep the secret in, so the osu! API cannot be set up." The app never writes the client secret in
-a plain file, so it needs a keychain service. Install and start one (GNOME Keyring or KWallet, with
-a login that unlocks it), then open Settings again. Everything that does not use the API works as
-before.
+The app needs a keychain to save your secret. If the settings say that your system offers none, install GNOME Keyring or
+KWallet, log in to your desktop again so that it is unlocked, and open the settings again.
 
 ## The online leaderboard is empty or missing
 
-Only ranked, approved, qualified and loved beatmaps have an online leaderboard, and it needs the
-osu! API. The tab shows **Load leaderboard** until you ask for it, which uses some of the 30 requests
-a minute the app allows itself.
+Only ranked, approved, qualified and loved beatmaps have one, and you need the
+[osu! API](/guide/getting-started#the-osu-api-optional) to see it. Press **Load leaderboard** if the tab does not load
+it by itself.
 
 ## A dialog says media files are missing
 
-When you export, a project that uses files the library no longer has asks first: **Cancel**, or
-**Export anyway**. The video then shows a "Media offline" card where each file would show, and their
-sound is silent. See [Media](/guide/media) to relink them.
+A picture, video or sound of the project was moved or deleted. Choose **Cancel** and
+[show the app where the file is](/guide/media#when-a-linked-file-moves). If you choose **Export anyway**, the video shows a
+card that says "Media offline" in its place, and its sound is missing.
 
 ## The preview or the export is slow
 
-- Drawing uses your graphics card. On a computer without a usable one (a virtual machine, for
-  example) the app falls back to the processor, which is much slower.
-- Motion blur makes rendering take about as many times longer as the frames it blends.
-- A higher resolution and frame rate take longer too. The export dialog shows an estimate of the
-  render time.
-- A zoomed monitor is drawn at a lower resolution while the video plays.
+| If this is slow | Try this                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The preview     | Set **Preview frame rate** to 30 fps in [Settings](/guide/settings#performance)                                         |
+| The export      | Turn off **Blend**, or choose a lower size or frame rate. With 8 blended frames an export takes about 8 times as long.  |
+| Both            | Check that the computer uses its graphics card. In a virtual machine the processor does the work, which is much slower. |
 
 ## The export fails or the file does not open
 
-- Try the other **Encoder** in the export dialog. The built-in encoder needs nothing else; the
-  **ffmpeg** encoder needs FFmpeg, which **Settings → Video export → FFmpeg** finds or lets you
-  choose. That row shows only while **Encoder** there is set to **FFmpeg**.
-- Make sure the output **Folder** exists and has free space.
-- H.264 plays almost everywhere. AV1 is smaller but some players cannot show it.
+Check that the folder for the videos exists and that the disk is not full. Then try the other **Encoder** in the export
+dialog. For **ffmpeg** you have to [install it](/guide/export#ffmpeg-optional) first.
+
+If the video was exported but a program cannot open it, choose H.264 as the codec. Some players cannot play AV1.
 
 ## An export stays at "Rendering 0 / N"
 
-The built-in encoder usually uses the graphics card's video encoder, and on some computers its driver
-accepts frames and never gives anything back. The export then shows **Rendering 0 / N** and does not
-move. If the encoder gives nothing for 10 seconds, the app now starts the export over from the first
-frame with software encoding, which runs on the processor, and the row says **Hardware encoder stopped
-responding — retrying with software encoding**. It is slower, but otherwise unchanged.
+The driver of the graphics card has stopped answering. After 10 seconds the app starts the export again on the processor.
+That is slower, but the video is the same.
 
-If the export still fails or stops, choose **FFmpeg** as the **Encoder** in **Settings → Video export**,
-with **Software x264 (CPU)**, or with the encoder of your graphics card's maker (NVIDIA NVENC, Intel
-QSV or AMD AMF) after **Test encoders**. Updating the graphics driver, or installing another version of
-it, may also help. The log files (see above) show how far the export got.
+If the export still does not move, set **Encoder** to **FFmpeg** in **Settings → Video export** and choose
+**Software x264 (CPU)**. An update of the graphics driver can also help.
 
 ## I changed a style but the video looks the same
 
-Make sure the element is selected in the studio and that you are looking at the scene it shows in:
-the inspector says which scenes an element is in. Also check that the track of that element is not
-switched off with its eye on the timeline.
+Check that the right clip is selected, because a change only applies to the selected clips. The element may also be hidden
+at this moment. Look at whether the playhead is on its clip, and whether the eye of its track is on.
 
 ## Can I undo a mistake in the studio?
 
-Yes: Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes. Deleting an imported beatmap, skin or replay
-sends it to the system's trash, where you can restore it.
+Yes. <kbd>Ctrl+Z</kbd> undoes and <kbd>Ctrl+Shift+Z</kbd> redoes. A beatmap or replay you deleted from the library is in the
+trash of your system.
 
 ## Where are my projects, and can I move them to another computer?
 
-Projects are kept in the library folder (see [Privacy](/guide/privacy)). Export one with the project
-menu in the studio or the library's Projects tab, which writes a `.ordproject` file with the files it
-uses (and the [website data it keeps](/guide/privacy#website-data-kept-in-a-project), unless you
-untick it), and import it on the other computer with **Import project…**. On a new computer you can also
-point the app at a library folder you made before: **Use an existing library folder** in
-**Settings → Library** (nothing is copied or deleted; that folder's projects, layout presets and files
-are used from then on).
+They are in the [library folder](/guide/privacy#what-is-stored-and-where). To move one project,
+[export it as a file](/guide/projects#move-a-project-to-another-computer).
+
+To move everything, copy the library folder to the other computer and choose **Use an existing library folder** in
+**Settings → Library** there.
 
 ## Does it work with osu!lazer's replays?
 
-Yes. Replays are judged by the rules of the game that recorded them, stable or lazer, with their mods.
-A few lazer fun mods are not judged exactly the same way: the replay plays, but its result may differ
-from the game's.
+Yes. The app judges a replay by the rules of the game it was recorded in. With some of the fun mods of lazer the result can
+be different from the one in the game.
 
 ## Is the beatmap's storyboard shown?
 
-Yes, as a **Storyboard** clip behind the play, a **Storyboard (front)** clip for the layer in front of
-it, and a **Storyboard sounds** clip for what it plays (see [The studio](/guide/studio)).
-A beatmap set that was imported with an older version has no storyboard file: import its `.osz` again.
+Yes, in the video and in the studio. If you turned it off or deleted it, you can [add it again](/guide/skin#storyboard).
+
+If you imported the beatmap with an older version of the app, import its `.osz` file again to get the storyboard.
 
 ## Is macOS supported?
 
@@ -139,4 +107,10 @@ No. The app is made for Windows and Linux.
 
 ## Does it upload my videos or replays?
 
-No. See [Privacy](/guide/privacy).
+No. Which connections it makes is on [Privacy](/guide/privacy#the-connections-the-app-can-make).
+
+## Where are the log files?
+
+**Settings → General → Log files** shows the folder. Add the files when you report a problem on
+[GitHub](https://github.com/ChingJe/osu-replay-director/issues). They have errors and the steps of each export in them, and no
+player names.
