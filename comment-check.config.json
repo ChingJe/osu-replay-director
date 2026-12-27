@@ -1200,7 +1200,7 @@
     "scripts/read-imports.mjs": 7,
     "scripts/repeat-changed-tests.mjs": 13,
     "scripts/site-publish.mjs": 7,
-    "scripts/site-shots.mjs": 10,
+    "scripts/site-shots.mjs": 6,
     "scripts/smoke-leftovers.mjs": 5,
     "scripts/test-e2e.mjs": 11,
     "scripts/test-helper.mjs": 10,

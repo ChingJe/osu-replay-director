@@ -1,7 +1,5 @@
-// The files the site serves, made from the originals the app was photographed into: WebP copies of
-// each picture at the widths its pages show it, the PNGs the README links to, and the list of them
-// that the site build reads. Originals in `frames/` are cut from rendered frames at one device pixel
-// per pixel; the others were taken at two.
+// Makes the files the site serves from the originals. Those in `frames/` have one device pixel for
+// each pixel of the page, the others two.
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -60,12 +58,9 @@ function originalOf(originals, name) {
 }
 
 /**
- * Makes (or remakes) the served pictures of `out` from `originals`: those of `shots` (a name and
- * the slot it stands in) and those the README links to. A picture without an original is left out.
- * The video and its still picture (`hero*`) are not touched.
+ * A picture without an original is left out. Returns how many files were written.
  * @param {{ originals: string, out: string, shots: { name: string, slot: string }[],
  *   readme: readonly string[], copies: Record<string, string> }} of
- * @returns {number} how many files were written
  */
 export function buildPictures({ originals, out, shots, readme, copies }) {
   mkdirSync(out, { recursive: true });

@@ -1,7 +1,5 @@
-// How much a reader downloads from the built site (`site/.vitepress/dist`), against its limits.
-// Text files count compressed with gzip, pictures, fonts and the video as they are.
-//
-// Usage: node scripts/site-weight.mjs [dist folder]   exits 1 when a limit is passed
+// Compares what a reader downloads from the built site with its limits; exits 1 above one.
+// Usage: node scripts/site-weight.mjs [dist folder]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,10 +22,8 @@ const LATIN_FONT = /url\(([^)"']*-latin\.[^)"']*woff2)\)/g;
 const attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
 /**
- * What one page asks for: when it opens (the page, what it preloads, its style sheets and fonts,
- * the pictures that may be on the first screen) and after that, scrolled to its end (the other
- * pictures that are not behind a tab). The words between pictures are not counted, so more
- * pictures count as on the first screen than really are.
+ * What one page asks for when it opens, and after that when it is scrolled to its end. The words
+ * between pictures are not counted, so more of them count as on the first screen than really are.
  */
 export function pageRequests(html) {
   const opening = new Set();
