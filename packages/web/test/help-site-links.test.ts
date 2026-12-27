@@ -154,7 +154,7 @@ describe('the links between the pages of the site', () => {
     );
     expect(found.length).toBeGreaterThan(0);
     expect(
-      links.map(({ page, link }) => brokenLink(page, link)).filter((it) => it !== null),
+      found.map(({ page, link }) => brokenLink(page, link)).filter((it) => it !== null),
     ).toEqual([]);
   });
 });
