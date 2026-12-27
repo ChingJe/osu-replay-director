@@ -24,7 +24,7 @@ starts the gameplay where the skip button would go, and [Website data](#website-
 
 ## The monitor
 
-<Shot name="studio-select-element" caption="The strain graph is selected. Drag it to move it, or drag the square at its bottom right corner to resize it" />
+<Shot name="studio-select-element" caption="The strain graph is selected. The square at its bottom right corner resizes it" />
 
 Click an element in the picture to select it, then drag it to where you want it. It snaps to the
 other elements and to the edges of the frame.
@@ -224,7 +224,7 @@ Your work [is saved as a project](/guide/projects#saving), which can have severa
 
 ### Horizontal and vertical versions
 
-[Make a vertical video](/guide/vertical-video) goes through it step by step.
+The steps for making a vertical video are on [Make a vertical video](/guide/vertical-video).
 
 ## Shortcuts
 

@@ -12,25 +12,25 @@ video yet, start with [Make your first video](/guide/first-video).
    Open the replay in the studio and choose **9:16** in the top bar. This makes a separate version, so
    your horizontal video stays as it is. **16:9** takes you back to it.
 
-   In the library, **Make vertical version** in the **…** menu of a replay does the same.
+   You can also start from the library: open the **…** menu of a replay and choose **Make vertical version**.
 
 2. ## Pick a vertical layout
 
    Click a layout in the **Layouts** tab. It now lists the vertical ones, which have the gameplay in the
    middle and everything else above and below it.
 
-   <Shot name="vertical-video-studio" caption="The studio with a vertical video" />
+   <Shot name="vertical-video-studio" caption="The studio with a vertical video in the Block Vertical layout" />
 
 3. ## Mark a part (optional)
 
-   YouTube does not treat a video as a Short if it is longer than 3 minutes. To export only a part of the
-   replay, click the time ruler above the tracks where the video should start and press **In** below the
-   picture. Then click where it should end and press **Out**.
+   A YouTube Short can be at most 3 minutes long. To export only a part of the replay, click the time ruler
+   above the tracks where the video should start and press **In** below the picture. Then click where it
+   should end and press **Out**.
 
 4. ## Check what a phone covers
 
    Open **Safe areas** above the picture and choose the app you want to upload to. The shaded parts are
-   cut off by the phone or covered by the buttons of the app. The shading is not in the exported video.
+   cut off by the phone or covered by the text and buttons of the app. The shading is not in the exported video.
 
    If something important is in the shade, drag it out. You can also press **Move to edges**, which moves
    what is above and below the gameplay to the edges of the free part.
