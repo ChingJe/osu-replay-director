@@ -22,7 +22,7 @@ the player. This needs the [osu! API](/guide/getting-started#the-osu-api-optiona
 a play by Auto, the card has a title bar with the beatmap that is being played.
 
 In the **Player** section of the inspector you can type over the name, the ranks and the other
-values.
+values. See [Change the player's data](/guide/elements#change-the-player-s-data).
 
 ::: details Badges and plays per month
 
@@ -71,6 +71,24 @@ click one to change it, or press **+** to add your own.
   pp for the number of scores is not counted.
 - If the style shows the pp gain, you can type your own number in the **Player** section.
 - The list belongs to this card and is not saved in a layout.
+
+:::
+
+## How a card leaves
+
+The option **Exit** of a card chooses what happens at the end of its clip. **Fade** makes it
+transparent. Each set of styles also has two movements of its own, such as **Slide out** in Arcade, and
+a new card uses the first of them. Cards in projects from before version 0.5.0 keep **Fade**. Vertical
+beatmap cards do not have this option.
+
+::: details Cards that you cut or that have a transition
+
+- If you cut a card in two and the parts still touch, only the last part leaves. With **Fade**, each part
+  fades out at its own end.
+- If you trim the last part, the card leaves earlier, and the parts before it can play their animations at
+  another speed.
+- A beatmap card is gone 0.3 seconds before its clip ends and a results card 0.6 seconds, so that a
+  transition after it does not cover the movement.
 
 :::
 
