@@ -52,7 +52,7 @@ import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elem
 import { setStylesOpen } from './style-menu.ts';
 import { ffmpeg } from './test-videos.ts';
 import { setThemeOpen } from './theme-section.ts';
-import { markAt, rulerBox } from './timeline-parts.ts';
+import { markAt, rulerBox, xOfTime } from './timeline-parts.ts';
 import { calendarNow } from './timing.ts';
 
 /** The names of the `<Shot>` tags of the pages of the site. */
@@ -164,6 +164,49 @@ async function applyVertical(look: string): Promise<void> {
 async function openSettings(category: string): Promise<void> {
   await page.click('#settings-button');
   await page.click(`[data-category="${category}"]`);
+}
+
+/** The monitor with the bar over it, from `left` (CSS pixels of the window) or its own edge. */
+async function monitorFrom(left: number): Promise<Box> {
+  const head = (await page.locator('.studio-monhead').boundingBox())!;
+  const canvas = (await page.locator('.playback-stage .preview-canvas').boundingBox())!;
+  const x = Math.max(left, head.x);
+  // The marks at the corners stand a little outside the picture.
+  const bottom = canvas.y + canvas.height + 16;
+  return { x, y: head.y, width: head.x + head.width - x, height: bottom - head.y };
+}
+
+/** Chooses what the monitor shades of a vertical video. */
+async function chooseSafeAreas(platforms: string): Promise<void> {
+  await page.click('[data-select="platform-areas"] .select__btn');
+  await page.click(`[data-select="platform-areas"] [role="option"][data-value="${platforms}"]`);
+  await calm();
+}
+
+/** Scrolls the tracks of the time line `by` pixels down from the top. */
+async function scrollTimeline(by: number): Promise<void> {
+  await page.evaluate((to) => {
+    document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = to;
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, by);
+}
+
+/** Puts the playhead at video time `ms` with a click on the ruler. */
+async function clickRuler(ms: number): Promise<void> {
+  const ruler = await rulerBox(page);
+  // A pixel in, for the start of the video.
+  const x = Math.max(await xOfTime(page, ms), ruler.x + 2);
+  await page.mouse.click(x, ruler.y + ruler.height / 2);
+}
+
+/** Zooms the time line in until a second of video is `px` pixels wide or more. */
+async function zoomTimeline(px: number): Promise<void> {
+  const second = async () =>
+    1000 * Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+  for (let times = 0; times < 20 && (await second()) < px; times++) {
+    await page.click('[data-studio="zoom-in"]');
+  }
+  expect(await second()).toBeGreaterThanOrEqual(px);
 }
 
 /** The row of a replay of `title` in the Replays tab. */
@@ -508,6 +551,15 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await save('studio-vertical');
   };
 
+  steps['studio-safe-areas'] = async () => {
+    await chooseSafeAreas('shorts');
+    await settle(['.studio-monhead', '.playback-stage .preview-canvas']);
+    const canvas = (await page.locator('.playback-stage .preview-canvas').boundingBox())!;
+    // Without most of the black beside a vertical picture.
+    await save('studio-safe-areas', { target: await monitorFrom(canvas.x - 30), margin: 0 });
+    await chooseSafeAreas('off');
+  };
+
   steps['layout-presets-vertical'] = async () => {
     const momentMs = 20 * 1000;
     const frames: string[] = [];
@@ -547,7 +599,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     ).toBe('Strain graph');
     await calm();
     await settle(['.playback-stage .preview-canvas']);
-    await save('studio-select-element');
+    await save('studio-select-element', { target: await monitorFrom(0), margin: 0 });
   };
 
   steps['studio-timeline'] = async () => {
@@ -616,16 +668,19 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['first-video-in-out'] = async () => {
-    await markAt(page, 6000, 'KeyI');
-    await markAt(page, 24_000, 'KeyO');
+    // Under the buttons, so that both fit in one small picture.
+    await markAt(page, 62_000, 'KeyI');
+    await markAt(page, 80_000, 'KeyO');
     await page.waitForFunction(() =>
       document.querySelector('[data-studio="io-controls"]')?.textContent?.includes('OUT'),
     );
     await calm();
     await settle(['[data-studio="io-controls"]', '[data-studio="timeline"]']);
     const ruler = await rulerBox(page);
+    const buttons = (await page.locator('[data-studio="io-controls"]').boundingBox())!;
+    const x = buttons.x - 110;
     await save('first-video-in-out', {
-      target: union([(await page.locator('[data-studio="io-controls"]').boundingBox())!, ruler]),
+      target: { x, y: buttons.y, width: 400, height: ruler.y + ruler.height - buttons.y },
       margin: 6,
     });
   };
@@ -645,6 +700,8 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.click('button[aria-label="Clear In and Out"]');
+    // Where the pictures after this one show the playhead.
+    await clickRuler(24_000);
   };
 
   const saveDialog = 'dialog[data-dialog="layout-preset-save"]';
@@ -693,27 +750,29 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('[data-studio="razor-tool"]');
     await page.waitForSelector('[data-studio="razor-tool"][aria-pressed="true"]');
     await settle(['[data-studio="timeline"]']);
+    await page.mouse.move(2, 2);
+    const timeline = (await page.locator('[data-studio="timeline"]').boundingBox())!;
+    const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
+    // The tools at the left with the razor and Split, and the start of the first tracks.
     await save('timeline-razor', {
-      target: await boxOf(page.locator('.studio-tl__tools'), page.locator('[data-lane="cards"]')),
-      margin: 6,
+      target: { ...timeline, width: 430, height: lane.y + 2 * lane.height - timeline.y },
+      margin: 0,
     });
     await page.click('[data-studio="select-tool"]');
   };
 
   steps['timeline-clip-menu'] = async () => {
     const clip = page.locator('.tl-clip[data-kind="playfield"]').first();
-    await clip.click({ button: 'right' });
+    await clip.scrollIntoViewIfNeeded();
+    const before = (await clip.boundingBox())!;
+    // Past the name of the clip, so that the menu does not cover it.
+    await clip.click({ button: 'right', position: { x: 130, y: before.height / 2 } });
     await page.waitForSelector('[role="menu"] [data-item="ripple"]');
     await settle(['[role="menu"]']);
-    // Without the last 20 pixels of the time line: its status line still names the last edit.
-    const shown = await boxOf(
-      page.locator('[data-studio="timeline"]'),
-      page.locator('[role="menu"]'),
-    );
-    await save('timeline-clip-menu', {
-      target: { ...shown, height: shown.height - 20 },
-      margin: 0,
-    });
+    const menu = (await page.locator('[role="menu"]').boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual(WINDOW.height);
+    const named = { x: before.x - 12, y: before.y - 24, width: 142, height: before.height + 48 };
+    await save('timeline-clip-menu', { target: union([named, menu]), margin: 8 });
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="menu"]', { state: 'detached' });
   };
@@ -722,13 +781,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('button[data-tab="transitions"]');
     const row = page.locator('[data-transition-row="crossDissolve"]');
     await row.waitFor();
-    // The time line scrolled to its top, where the Cards lane is.
-    await page.evaluate(() => {
-      document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
-    });
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    );
+    await scrollTimeline(0);
     const from = (await row.boundingBox())!;
     const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
     const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
@@ -741,9 +794,35 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height / 2, { steps: 6 });
     await page.mouse.up();
     await page.waitForSelector('.tl-transition');
+    await page.mouse.move(2, 2);
     await calm();
+    await settle(['.studio-lib']);
+    const panel = (await page.locator('.studio-lib').boundingBox())!;
+    const last = (await page.locator('[data-transition-row]').last().boundingBox())!;
+    await save('timeline-transitions', {
+      target: { ...panel, height: last.y + last.height + 12 - panel.y },
+      margin: 0,
+    });
+  };
+
+  steps['timeline-transition-clip'] = async () => {
+    await clickRuler(0);
+    await zoomTimeline(60);
+    await page.mouse.move(2, 2);
     await settle(['[data-studio="timeline"]']);
-    await save('timeline-transitions');
+    const ruler = await rulerBox(page);
+    const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
+    // The start of the video: the cards, with the transition on the first.
+    await save('timeline-transition-clip', {
+      target: {
+        x: ruler.x - 8,
+        y: ruler.y,
+        width: 400,
+        height: lane.y + 2 * lane.height - ruler.y,
+      },
+      margin: 0,
+    });
+    await page.click('[data-studio="fit"]');
   };
 
   // The made-up video of the Media pictures: a test pattern with two sound tracks.
@@ -846,11 +925,21 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.evaluate(() => {
       document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
     });
+    await zoomTimeline(80);
+    // A taller time line, so that the new track and its sound show at once: the border between
+    // the panels moves with the arrows.
+    const border = page.locator('[data-border="timeline"]');
+    await border.focus();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await border.blur();
+    await page.mouse.move(2, 2);
     await settle(['[data-studio="timeline"]']);
-    await save('media-on-timeline', {
-      target: page.locator('[data-studio="timeline"]'),
-      margin: 0,
-    });
+    const timeline = (await page.locator('[data-studio="timeline"]').boundingBox())!;
+    await save('media-on-timeline', { target: { ...timeline, width: 800 }, margin: 0 });
+    await page.click('[data-studio="fit"]');
+    // Back to the height of the pictures after this one.
+    await border.dblclick();
   };
 
   steps['timeline-speed'] = async () => {
