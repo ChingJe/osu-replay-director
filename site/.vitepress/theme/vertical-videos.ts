@@ -171,7 +171,11 @@ export const VerticalVideos = defineComponent({
             ),
             h(
               'div',
-              { class: 'vertical__layouts', role: 'group', 'aria-label': 'Layout in the video' },
+              {
+                class: 'vertical__layouts',
+                role: 'group',
+                'aria-label': 'Layout in the vertical video',
+              },
               VERTICAL_LAYOUTS.map(({ id, name }, at) =>
                 h(
                   'button',
@@ -187,7 +191,12 @@ export const VerticalVideos = defineComponent({
             ),
             h(
               'button',
-              { type: 'button', class: 'vertical__play', onClick: () => playback?.player.toggle() },
+              {
+                type: 'button',
+                class: 'vertical__play',
+                'aria-label': `${playing.value ? 'Pause' : 'Play'} the vertical videos`,
+                onClick: () => playback?.player.toggle(),
+              },
               playing.value ? 'Pause' : 'Play',
             ),
           ]),

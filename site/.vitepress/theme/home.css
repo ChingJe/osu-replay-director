@@ -311,6 +311,8 @@
 .vertical__names {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  /* The gap of the wide file, 28 of 1676: each name stands under the middle of its picture. */
+  column-gap: 1.671%;
   flex-basis: 100%;
   margin: 0;
   padding: 0;
@@ -322,6 +324,17 @@
 
 .vertical__layouts {
   display: none;
+}
+
+/* Too narrow for the words beside three pictures, whose small print has to be read. */
+@media (max-width: 1000px) {
+  .vertical {
+    display: block;
+  }
+
+  .vertical__words {
+    margin-bottom: 14px;
+  }
 }
 
 /* The same screens as `SMALL_SCREEN`, which take the single video. */

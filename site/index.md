@@ -22,7 +22,7 @@ These layouts come with the app. You can change one and save it as your own.
 
 <section class="home__band">
 <VerticalVideos>
-The same replay can also be a vertical video for Shorts, TikTok or Reels. It has layouts of its own, and you can change them like any other.
+The same replay can also be a vertical video for Shorts, TikTok or Reels. Vertical videos have their own layouts, which you can change like any other.
 </VerticalVideos>
 </section>
 
