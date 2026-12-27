@@ -1,6 +1,6 @@
 # Make your own style
 
-A style folder has a style in it as files that you can edit with a text editor or another program. The
+A style folder holds a style as files that you can edit with a text editor or another program. The
 [studio](/guide/studio) watches the folder, and when you save a file, it draws your video with the change.
 
 | Kind         | What is in it                                                                                                        | Where to start                               |

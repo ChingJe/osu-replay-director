@@ -66,8 +66,8 @@ To check a download, compare its SHA-256 checksum with the one in `SHA256SUMS-wi
 
 ## First start
 
-If osu! is on your computer, the app finds it and lists your beatmaps and replays. If it finds nothing, you see
-these choices.
+The app looks for osu! on your computer and lists your beatmaps and replays. If it does not find any, you see these
+choices.
 
 | Choice                  | When to use it                                                                                                      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |

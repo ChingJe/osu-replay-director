@@ -16,10 +16,11 @@ If it says **Save failed · Retry**, click it to try again.
 
 <Shot name="projects-versions" caption="The version menu, and the switch between 16:9 and 9:16" side />
 
-A project can have several versions of the same replay. Choose **Save as…** before you try something
-new, and your work continues in the new version while the old one stays as it was.
+A project can have several versions of the same replay. Click the name of the project in the header to go to
+another version or to rename the one you are in.
 
-Click the name of the project in the header to go to another version or to rename the one you are in.
+Before you try something new, choose **Save as…** in the same menu. Your work continues in the new version, and the old
+one stays as it was.
 
 | To                 | Shortcut                |
 | ------------------ | ----------------------- |

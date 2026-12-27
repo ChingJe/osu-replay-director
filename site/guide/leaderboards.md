@@ -48,8 +48,7 @@ select them together before you change something.
 
 - **Data** is grey on a results card that shows no place. That happens when the card's **Top plays**
   option is off, when the play is by Auto and when the play failed.
-- With **Custom**, each combination of mods is asked for once with HD and once without. The section
-  shows how many requests to the website that takes. **Order** and **Leaderboard size** do not need
+- With **Custom**, each combination of mods takes a few requests to the website. The section shows how many. **Order** and **Leaderboard size** do not need
   another request.
 - The leaderboard is also sorted by score when the pp of your play cannot be calculated.
 

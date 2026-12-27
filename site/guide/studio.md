@@ -56,7 +56,7 @@ Choose a zoom in the menu above the monitor, or hold <kbd>Ctrl</kbd> and turn th
 the picture by dragging with the middle button, or with <kbd>Space</kbd> held down. <kbd>Shift+Z</kbd>
 goes back to **Fit**. With the DaVinci Resolve keys it is <kbd>Alt+Z</kbd>.
 
-While the video plays, the monitor draws it at most 1080 lines high and without motion blur. Pause to
+While the video plays, the monitor draws it in 1080p at most and without motion blur. Pause to
 see the frame as it is exported.
 
 ### Safe areas
@@ -78,8 +78,8 @@ it back.
   choose **Custom** and type how much is covered on each side, in pixels of a 1080 × 1920 video.
 - **Move to edges** leaves pictures, videos, the skip button of the skin and clips on locked tracks
   where they are.
-- It stops at the gameplay when there is not enough room, and a message says how many pixels are
-  missing. The message also names the elements that are still under a covered part.
+- If there is not enough room, the elements stop at the gameplay, and a message says how many pixels are missing. If one
+  of them already touches the gameplay, nothing on that side moves. The message also names the elements that are still under a covered part.
 - It moves things once. If you choose another platform later, press it again.
 - In a horizontal video, **Safe areas** shows the title and action safe areas.
 
@@ -89,7 +89,7 @@ it back.
 
 **Save frame** above the monitor saves the frame at the playhead as a PNG in the size of the
 exported video. The shortcut is <kbd>Ctrl+Shift+E</kbd>. The picture goes into the **Media** tab of
-the project, where **Show in library folder** in its menu opens the file. **Use in thumbnail** in the
+the project, where **Show in library folder** in its menu shows the file in its folder. **Use in thumbnail** in the
 message puts it on the [thumbnail](/guide/thumbnail).
 
 If you change the project while the frame is being saved, it is not saved and you have to press the
@@ -186,45 +186,45 @@ for media, so the app as a whole uses more than that.
 <Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
 
 Tracks that are higher on the timeline are drawn on top of the ones below. The eye of a track hides it
-in the monitor and in the exported video. How to cut, trim and move clips is on the page
+in the monitor and in the exported video. To cut, trim and move clips, see
 [Timeline](/guide/timeline).
 
 ## More about the studio
 
 ### Elements and styles
 
-The score, the combo and the other things you can place in the picture are on the page
-[Elements](/guide/elements), and leaderboards are on [Leaderboards](/guide/leaderboards).
+[Elements](/guide/elements) explains how to add something to the picture and change its style. Leaderboards have
+[a page of their own](/guide/leaderboards).
 
 ### Skin & gameplay
 
-How to give a clip another skin is on [Skin and gameplay](/guide/skin#choose-the-skin).
+To give a clip another skin, see [Skin and gameplay](/guide/skin#choose-the-skin).
 
 ### Mod icons
 
-How to draw the mods with the icons of a skin is on [Skin and gameplay](/guide/skin#mod-icons).
+Clips can draw mods with [the icons of a skin](/guide/skin#mod-icons).
 
 ### Behind the card
 
-How to dim or blur the picture under a card is on [Cards](/guide/cards#behind-the-card).
+A card can [dim or blur the picture under it](/guide/cards#behind-the-card).
 
 ### Layout presets
 
-The **Layouts** tab is explained on [Layout presets](/guide/layout-presets).
+For the **Layouts** tab, see [Layout presets](/guide/layout-presets).
 
 ### Media
 
-Pictures, videos and music of your own are on [Media](/guide/media).
+You can [add your own pictures, videos and music](/guide/media#add-a-file) to a video.
 
 ### In and Out
 
-How to mark a part of the video is on [Timeline](/guide/timeline#in-and-out).
+To mark a part of the video, see [Timeline](/guide/timeline#in-and-out).
 
 ### Projects and saving
 
-Saving and versions are on [Projects and versions](/guide/projects#saving).
+Your work [is saved as a project](/guide/projects#saving), which can have several versions.
 
 ### Horizontal and vertical versions
 
-How to make a vertical version is on
+To make a vertical version, see
 [Projects and versions](/guide/projects#horizontal-and-vertical-versions).

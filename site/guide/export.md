@@ -10,19 +10,19 @@ being made.
 Press <kbd>Ctrl+E</kbd> on the playback screen or in the studio, or click the film icon in the top bar.
 Check the settings and choose **Export**.
 
-| Setting       | What it does                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encoder       | **Built-in** is usually the fastest. **ffmpeg** has more codecs and options, but you have to [install it](#ffmpeg-optional).                      |
-| Codec         | H.264 plays everywhere. AV1 files are smaller but take longer to make.                                                                            |
-| Size          | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160. A vertical video has the same sizes upright.                                                 |
-| Frame rate    | 30, 60, 120 or 240 fps                                                                                                                            |
-| Quality       | **Draft**, **Balanced**, **High** or **Archive**. A higher quality makes a larger file.                                                           |
-| Blend         | Motion blur. It makes each frame from several others, and **Frames blended** sets how many. With 8 frames the export takes about 8 times as long. |
-| Shutter       | How much of the time of a frame is blurred when **Blend** is on. A smaller number looks sharper.                                                  |
-| Range         | **Whole video**, or **In to Out** for [a part of it](#writing-only-a-part)                                                                        |
-| YouTube files | Saves the [thumbnail and a text](#thumbnail-and-text-beside-the-video) with the video                                                             |
-| Folder        | Where the video is saved. The default is a folder named `osu-replay-director` in your Videos folder.                                              |
-| File name     | A template for the name. Click a token such as `{player}` to add it.                                                                              |
+| Setting       | What it does                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Encoder       | **Built-in** is usually the fastest. **ffmpeg** has more codecs and options, but you have to [install it](#ffmpeg-optional).                       |
+| Codec         | H.264 plays everywhere. AV1 files are smaller but take longer to make. With ffmpeg you choose an **ffmpeg encoder** and an **Audio bitrate** here. |
+| Size          | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160. A vertical video has the same sizes upright.                                                  |
+| Frame rate    | 30, 60, 120 or 240 fps                                                                                                                             |
+| Quality       | **Draft**, **Balanced**, **High** or **Archive**. A higher quality makes a larger file.                                                            |
+| Blend         | Motion blur. It makes each frame from several others, and **Frames blended** sets how many. With 8 frames the export takes about 8 times as long.  |
+| Shutter       | How much of the time of a frame is blurred when **Blend** is on. A smaller number looks sharper.                                                   |
+| Range         | **Whole video**, or **In to Out** for [a part of it](#writing-only-a-part)                                                                         |
+| YouTube files | Saves the [thumbnail and a text](#thumbnail-and-text-beside-the-video) with the video                                                              |
+| Folder        | Where the video is saved. The default is a folder named `osu-replay-director` in your Videos folder.                                               |
+| File name     | A template for the name. Click a token such as `{player}` to add it.                                                                               |
 
 What you choose is remembered for the next export, except **Range**. The defaults are also in
 [Settings](/guide/settings#video-export).
@@ -117,12 +117,12 @@ Both of these are in **Settings → Performance**.
 
 ## Thumbnail
 
-The editor for thumbnails is on [Thumbnail and YouTube text](/guide/thumbnail).
+To make a thumbnail, see [Thumbnail and YouTube text](/guide/thumbnail).
 
 ## YouTube title and description
 
-Titles and descriptions are on
-[Thumbnail and YouTube text](/guide/thumbnail#youtube-title-and-description).
+The studio can [write a title and a description](/guide/thumbnail#youtube-title-and-description) with the data of your
+replay.
 
 ## Export from the command line
 

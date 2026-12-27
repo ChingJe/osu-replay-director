@@ -24,7 +24,8 @@ menu and open **Choose parts…**.
   layout, the second that of the second. If there are more cards than in the layout, the rest get the
   last one.
 - Your cards keep their lengths, transitions and music, and a card you deleted does not come back.
-- The volume of the game sound and the **Master** volume come from the layout.
+- If the layout is one of your own, the volumes in the mixer come from it. The layouts that come with the app do not
+  change them.
 
 :::
 

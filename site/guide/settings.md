@@ -43,8 +43,8 @@ somewhere else, choose **Choose…** next to it.
 
 - You cannot move the library while videos are being exported or files are being imported.
 - If moving it fails, the files stay where they were.
-- If the drive of the library is not connected when the app starts, the app opens an empty default library and
-  says so. Connect the drive and choose **Try again**.
+- If the drive of the library is not connected when the app starts, the app opens the default library for now and says
+  so. Connect the drive and choose **Try again** in the library. Files you import before that go into the default library.
 - **Reset to default** moves the library back to the default folder.
 - If you chose **Don't ask again** when you imported a video, **Ask on import again** brings the question back.
 
@@ -64,7 +64,7 @@ These are for the files you [add in the studio](/guide/media#add-a-file).
 
 ## osu! API
 
-How to get a key is on [Getting started](/guide/getting-started#the-osu-api-optional).
+You need a key of your own for these. [Getting started](/guide/getting-started#the-osu-api-optional) shows how to get one.
 
 | Setting                          | What it does                                                                                            | Default |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------- | ------- |
@@ -86,7 +86,7 @@ These change how the app looks. Your videos stay the same.
 | Curved banner list      | Curves the list of banners                                        | On                   |
 | Background blur and dim | How the picture of the beatmap looks behind the library           | Depends on the theme |
 
-**Use the theme's layout** next to **Theme** sets the list and the panel to what the theme was made with.
+**Use the theme's layout** next to **Theme** sets the list and the panel the way the theme was designed.
 
 ## Playback
 
@@ -158,11 +158,13 @@ If the studio says that it is skipping frames while you watch, the computer cann
 
 ## Keyboard shortcuts
 
-Click a key and press the new one, or <kbd>Esc</kbd> to cancel. You can change the shortcuts that are a single key,
-and **Reset** brings back the default. If the key is already used on the same screen, you can swap the two.
+Click a key and press the new one, or <kbd>Esc</kbd> to cancel. If the key is already used on the same screen, you can
+swap the two. **Reset** brings back the default.
 
-For the timeline you can choose between the keys of Premiere and those of DaVinci Resolve.
+For the timeline you can choose between the keys of Premiere and those of DaVinci Resolve, and its shortcuts can use
+<kbd>Ctrl</kbd> and <kbd>Alt</kbd>. The others can only be a single key, with or without <kbd>Shift</kbd>. A few keys
+cannot be changed, such as <kbd>F11</kbd> and the ones for the volume.
 
 ## Privacy
 
-This category shows which connections the app can make. The details are on [Privacy](/guide/privacy).
+This category shows which connections the app can make. [Privacy](/guide/privacy) explains them.

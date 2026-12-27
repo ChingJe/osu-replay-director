@@ -84,8 +84,8 @@ The app only connects to **osu.ppy.sh** and its image hosts **a.ppy.sh** and **a
 - profile pictures, badges and the covers of beatmaps
 
 It sends at most 30 requests a minute and keeps the answers. Pictures are downloaded separately and do not count
-towards this limit. How your secret is kept is on
-[Getting started](/guide/getting-started#how-the-credentials-are-kept).
+towards this limit. Your secret is
+[encrypted by your system](/guide/getting-started#how-the-credentials-are-kept).
 
 ### GitHub: the update check
 

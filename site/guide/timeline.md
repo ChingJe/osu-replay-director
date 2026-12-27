@@ -77,7 +77,8 @@ You can also right-click the time ruler and choose **Start video here** or **End
   [Behind the card](/guide/cards#behind-the-card), the play goes on under it. Otherwise the play stops where
   the card starts.
 - If you press **End here** again further to the right, the play, its elements and its sound get longer
-  again. Your own clips keep the length they were cut to, and clips that were removed do not come back.
+  again. Your own clips keep the length they were cut to, unless they start together with the play. Clips that were
+  removed do not come back.
 - Locked tracks are not changed. A message says which of them are longer than the video.
 - You can give both buttons a key in [Settings](/guide/settings#keyboard-shortcuts).
 
@@ -135,12 +136,12 @@ and its elements next to them. If you change the transition of a card, change th
 
 ## Move around
 
-| Key                                | What it does                                     |
-| ---------------------------------- | ------------------------------------------------ |
-| <kbd>←</kbd> and <kbd>→</kbd>      | One frame back or on, or 5 with <kbd>Shift</kbd> |
-| <kbd>↑</kbd> and <kbd>↓</kbd>      | The previous or the next edge of a clip          |
-| <kbd>Home</kbd> and <kbd>End</kbd> | The start or the end of the video                |
-| <kbd>P</kbd>                       | Plays the whole video                            |
+| Key                                | What it does                                          |
+| ---------------------------------- | ----------------------------------------------------- |
+| <kbd>←</kbd> and <kbd>→</kbd>      | One frame back or forward, or 5 with <kbd>Shift</kbd> |
+| <kbd>↑</kbd> and <kbd>↓</kbd>      | The previous or the next edge of a clip               |
+| <kbd>Home</kbd> and <kbd>End</kbd> | The start or the end of the video                     |
+| <kbd>P</kbd>                       | Plays the whole video                                 |
 
 **Zoom in**, **Zoom out** and **Fit** are above the timeline.
 
@@ -152,5 +153,5 @@ plays it again and again. When you export, you can choose to
 
 ## Sound
 
-The volume of each sound track is in the [Mixer](/guide/studio#mixer). How to add music is on
-[Media](/guide/media).
+The volume of each sound track is in the [Mixer](/guide/studio#mixer). To add music of your own, see
+[Media](/guide/media#add-a-file).
