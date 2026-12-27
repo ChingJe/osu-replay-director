@@ -44,6 +44,9 @@ kind together, drag a box around their clips on the [timeline](/guide/timeline#s
 
 To change the style of the whole video, apply a [layout](/guide/layout-presets) instead.
 
+In Facet, the pp, the leaderboard and the results card have the option **Gem facets**, which gives them cut
+faces like a gem. It is on for new ones and off in projects from before version 0.5.0.
+
 ### Second versions of a style
 
 The elements in this table have a second version of most styles. It is right below the first one in
@@ -87,6 +90,65 @@ swatch.
   the thumbnail and the options that are set to **Custom**.
 - If you choose a style from another set, the theme changes with it unless you have edited the
   theme.
+- The Riso styles are on cool grey paper. For the cream paper of earlier versions, choose **Riso cream**
+  under **Based on**. Projects that already had it keep it.
+
+:::
+
+## Change the player's data
+
+A player card, a results card, the player info and other clips that show the player have a **Player**
+section in the inspector. It has the name, picture, country, ranks and the other values that the style
+shows. They come from the replay and the osu! website, and you can type over each of them.
+
+To use another picture, press **Choose…**. **No picture** leaves it out. The button at the end of a row
+brings back the original value, and the one in the heading does that for the whole section.
+
+The country of a player info, a player card or a thumbnail is drawn as a flag. If you want the two letters
+instead, set **Shown as** to **Code**. The Hairline styles start with the code.
+
+To change the player in the whole video, right-click a clip on the timeline and choose **Select Clips
+That Show the Player**. What you type then goes to all of them.
+
+::: details Ranks, countries without a flag, and older projects
+
+- You can type numbers with or without their signs, such as `#1,234` or `98.71%`. Type `none` to show no
+  rank.
+- A country that has no flag is written as its code.
+- Projects from before version 0.5.0 keep the code until you change **Shown as**.
+- These values belong to the clip and are not saved in a layout.
+
+:::
+
+### Use a player you looked up before
+
+The button with a person in the heading of the **Player** section lists the players the app has looked
+up before. Pick one, and the name, country, pictures and profile values go into the clips you have
+selected. This does not need a connection. The place and the pp gain stay, because they belong to this
+play.
+
+### Move and zoom a picture
+
+If you chose a picture yourself, you can move it in its frame. Select the clip, drag the picture on
+the monitor and turn the wheel over it to zoom. You can also do this on the small picture in the
+inspector. **Reset framing** centres it and fills the frame again.
+
+## The character
+
+The **Character** element is a black cat at a desk that plays along with the replay. Its pen follows
+the cursor, and its other paw presses the keys. You can change nine colours of the cat and the desk in the
+inspector.
+
+Add it from the **Elements** tab. No built-in layout has it, so if you apply one, the cat is removed. A
+layout you save yourself keeps it. Exports take longer with the character in the video.
+
+::: details Why the pen goes the other way, and plays without keys
+
+- The cat faces you, so its right is your left. When the cursor goes right, the pen goes to the left of
+  the picture, and when the cursor goes up, the pen comes toward you.
+- In fast alternating presses the paw stays near the middle and leans toward the key that is down.
+- A stable play with Relax has no keys, so that paw rests.
+- If the cursor leaves the playfield, the pen waits at the edge of the tablet.
 
 :::
 
