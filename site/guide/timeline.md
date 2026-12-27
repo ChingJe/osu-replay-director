@@ -111,7 +111,10 @@ The speed of the replay comes from its mods and cannot be changed here.
 
 ## Transitions
 
-<Shot name="timeline-transitions" caption="The Transitions tab, and a transition on the timeline" />
+<ShotRow>
+<Shot name="timeline-transitions" caption="The Transitions tab" />
+<Shot name="timeline-transition-clip" caption="A transition at the start of the player card" />
+</ShotRow>
 
 Open the **Transitions** tab and drag **Cross Dissolve** or **Dip to Black** onto the start or the end of a
 clip, or between two clips that touch. Click the transition to change its length in the inspector, or press

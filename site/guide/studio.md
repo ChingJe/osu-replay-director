@@ -24,7 +24,7 @@ starts the gameplay where the skip button would go, and [Website data](#website-
 
 ## The monitor
 
-<Shot name="studio-select-element" caption="An element selected on the monitor" />
+<Shot name="studio-select-element" caption="The strain graph is selected. Drag it to move it, or drag the square at its bottom right corner to resize it" />
 
 Click an element in the picture to select it, then drag it to where you want it. It snaps to the
 other elements and to the edges of the frame.
@@ -59,7 +59,7 @@ see the frame as it is exported.
 
 ### Safe areas
 
-<Shot name="studio-vertical" caption="A vertical video, with the vertical layouts on the left" />
+<Shot name="studio-safe-areas" caption="A vertical video with Safe areas set to YouTube Shorts. The shaded parts are covered" />
 
 Phones cut off the sides of a vertical video, and the app you watch it in puts its buttons over the
 picture. To see which parts are covered, open **Safe areas** above the monitor and choose
