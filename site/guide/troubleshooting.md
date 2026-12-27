@@ -77,6 +77,11 @@ If the export still does not move, set **Encoder** to **FFmpeg** in **Settings â
 Check that the right clip is selected, because a change only applies to the selected clips. The element may also be hidden
 at this moment. Look at whether the playhead is on its clip, and whether the eye of its track is on.
 
+## A video from my phone is out of time with its sound
+
+If you imported it with a version before 0.5.0, import it again and use the new file on the timeline. Phones often
+record with a frame rate that changes, and the older versions did not convert that correctly.
+
 ## Can I undo a mistake in the studio?
 
 Yes. <kbd>Ctrl+Z</kbd> undoes and <kbd>Ctrl+Shift+Z</kbd> redoes. A beatmap or replay you deleted from the library is in the

@@ -230,7 +230,7 @@ the cursor, how long ago each key moved, three functions and the flag of a count
 
 ### Version 6: how a card leaves
 
-A card that leaves by a movement of its own, or fades, as its **Exit** option says. `scene.out` is
+This card leaves by a movement of its own or fades, as its **Exit** option says. `scene.out` is
 how long before the end of the clip `scene.exit` happens, in milliseconds:
 
 ```json
