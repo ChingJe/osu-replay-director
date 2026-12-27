@@ -44,10 +44,14 @@ import {
 } from './site-app.ts';
 import { ffmpeg } from './test-videos.ts';
 
-/** Starts the app and opens the replay the videos show in the studio, `prepare` done first. */
-async function openPlay(prepare?: () => Promise<void>): Promise<void> {
+/**
+ * Starts the app and opens the replay the videos show in the studio, its background as dark as in
+ * the pictures of the manual: set first, for the project to be made with it.
+ */
+async function openPlay(): Promise<void> {
   await launchSiteApp({ connected: true });
-  await prepare?.();
+  await openSettings('playback');
+  await darkenBackgroundAndClose();
   const replays = maps.sets.flatMap((set) => set.replays);
   await checkReplays(replays);
   const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
@@ -56,6 +60,17 @@ async function openPlay(prepare?: () => Promise<void>): Promise<void> {
     timeout: 120_000,
   });
   await openSecondReplay();
+  await expectDarkBackground();
+}
+
+/** Fails unless the background under the play has the dim of the pictures; cards have their own. */
+async function expectDarkBackground(): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const [underPlay] = timeline.video
+    .flatMap((track) => track.clips)
+    .flatMap((clip) => (clip.kind === 'background' ? [clip] : []))
+    .sort((a, b) => b.duration - a.duration);
+  expect(underPlay?.dim).toBe(0.9);
 }
 
 /** Takes the playfield out of the picture, so that no hit object is behind the name. */
@@ -285,7 +300,7 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
     folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
   });
 
-  // Each video has a start of the app of its own: the vertical ones have a darker background.
+  // Each video starts the app anew: one leaves the project as the other must not find it.
   afterEach(async () => {
     await launched?.close();
   });
@@ -295,16 +310,9 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
   });
 
   it('makes the vertical videos of the home page and their still pictures', async () => {
-    await openPlay(async () => {
-      await openSettings('playback');
-      await darkenBackgroundAndClose();
-    });
+    await openPlay();
     await openShape('vertical');
-    const { timeline } = (await savedProject(page)).project;
-    const dims = timeline.video
-      .flatMap((track) => track.clips)
-      .flatMap((clip) => (clip.kind === 'background' ? [clip.dim] : []));
-    expect(new Set(dims)).toEqual(new Set([0.9]));
+    await expectDarkBackground();
     await page.click('[data-tab="layouts"]');
     // After what the other video shows, and past the break of the song.
     const from = Math.round((momentMs() + 50_000) / FRAME_MS) * FRAME_MS;
