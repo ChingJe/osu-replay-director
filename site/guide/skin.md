@@ -40,7 +40,8 @@ playfield before you choose.
 | Ignore beatmap colours   | Uses the combo colours of your skin                                           |
 | Ignore beatmap hitsounds | Plays the hit sounds of your skin. This one is on the clip of the game sound. |
 
-The button in the heading sets all of them back to what a new project starts with. To make the
+The button in the heading of **Skin & gameplay** sets the skin and the values of the playfield clip back to what
+a new project starts with. To make the
 background darker, select the **Background** clip and change its **Dim**.
 
 ## Mods
