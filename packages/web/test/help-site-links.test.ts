@@ -4,7 +4,7 @@
  * topic of the in-app manual has somewhere to go and that every place named exists.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -115,5 +115,46 @@ describe('the addresses that released versions link to', () => {
 
   it('include every link of this version', () => {
     expect(everyLink.filter((link) => !published.includes(link))).toEqual([]);
+  });
+});
+
+/** The site's own links of a page: `/page#heading` or `#heading`, as Markdown or HTML writes them. */
+function siteLinks(text: string): string[] {
+  const written = text.replace(/^ *```[\s\S]*?^ *```$/gm, '').replace(/`[^`\n]*`/g, '');
+  return [...written.matchAll(/\]\(([^)\s]+)[^)]*\)|\bhref="([^"]+)"/g)]
+    .map((match) => (match[1] ?? match[2])!)
+    .filter((link) => !/^[a-z]+:/i.test(link));
+}
+
+/** Null when the link leads somewhere. `from` is the page it is on. */
+function brokenLink(from: string, link: string): string | null {
+  const [target = '', anchor] = link.split('#');
+  if (target !== '' && !target.startsWith('/')) return `${from}: ${link} (start it with a slash)`;
+  const page = target === '' ? from : target.slice(1) || 'index';
+  if (!existsSync(path.join(SITE, `${page}.md`))) return `${from}: ${link} (no such page)`;
+  if (anchor !== undefined && !pageAnchors(page).has(anchor)) {
+    return `${from}: ${link} (no such heading)`;
+  }
+  return null;
+}
+
+describe('the links between the pages of the site', () => {
+  it('lead to pages and headings that exist', () => {
+    const pages = ['index'];
+    for (const folder of ['guide', 'reference']) {
+      for (const file of readdirSync(path.join(SITE, folder))) {
+        if (file.endsWith('.md')) pages.push(`${folder}/${file.slice(0, -'.md'.length)}`);
+      }
+    }
+    const found = pages.flatMap((page) =>
+      siteLinks(readFileSync(path.join(SITE, `${page}.md`), 'utf8')).map((link) => ({
+        page,
+        link,
+      })),
+    );
+    expect(found.length).toBeGreaterThan(0);
+    expect(
+      links.map(({ page, link }) => brokenLink(page, link)).filter((it) => it !== null),
+    ).toEqual([]);
   });
 });
