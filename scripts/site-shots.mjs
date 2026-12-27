@@ -1,8 +1,8 @@
 // The pictures of the manual site, marked on its pages with `<Shot name>` and `<HomePicture picture>`.
-// Usage: node scripts/site-shots.mjs [--list | --run]
+// Usage: node scripts/site-shots.mjs [--list | --run [pictures|video]]
 //   (no option) lists what is not made yet and exits 1 then; the publish command refuses with it
 //   --list      prints the pictures of the pages as JSON ([{ page, name, caption, home }])
-//   --run       takes them through e2e/site-screenshots.e2e.ts, then makes the WebP copies
+//   --run       takes them and the home page video through the app, then makes the WebP copies
 import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { root, run } from './lib.mjs';
@@ -49,13 +49,27 @@ function listShots() {
   return shots;
 }
 
+/** The files that drive the app, in the order they run; `--run <name>` runs one of them. */
+const RUNS = { pictures: 'e2e/site-screenshots.e2e.ts', video: 'e2e/site-video.e2e.ts' };
+
 if (process.argv.includes('--run')) {
-  // Through the end-to-end runner, which builds the app and provides the virtual display.
-  process.exitCode = await run(
-    process.execPath,
-    [path.join(root, 'scripts', 'test-e2e.mjs'), 'e2e/site-screenshots.e2e.ts'],
-    { cwd: root, env: { ...process.env, ORD_SITE_SHOTS: '1', ORD_MUTE_AUDIO: '1' } },
-  );
+  const asked = process.argv.slice(process.argv.indexOf('--run') + 1);
+  const unknown = asked.filter((name) => !(name in RUNS));
+  if (unknown.length > 0) {
+    console.error(`Unknown part "${unknown[0]}": ${Object.keys(RUNS).join(' or ')}.`);
+    process.exit(2);
+  }
+  process.exitCode = 0;
+  // One after the other, each with its own start of the app: together they take too much memory.
+  for (const name of asked.length > 0 ? asked : Object.keys(RUNS)) {
+    // Through the end-to-end runner, which builds the app and provides the virtual display.
+    const code = await run(
+      process.execPath,
+      [path.join(root, 'scripts', 'test-e2e.mjs'), RUNS[name]],
+      { cwd: root, env: { ...process.env, ORD_SITE_SHOTS: '1', ORD_MUTE_AUDIO: '1' } },
+    );
+    process.exitCode ||= code;
+  }
   for (const [copy, of] of Object.entries(PICTURE_COPIES)) {
     const source = path.join(SCREENSHOTS, `${of}.png`);
     if (existsSync(source)) copyFileSync(source, path.join(SCREENSHOTS, `${copy}.png`));

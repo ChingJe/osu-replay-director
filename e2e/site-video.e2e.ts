@@ -1,0 +1,206 @@
+// Makes the home page video, its still picture and the sharing preview: the same seconds of one
+// replay exported once in each built-in layout and joined, so that they show what the app writes.
+// Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- video`).
+import { writeFileSync } from 'node:fs';
+import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
+import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
+import { exportEnd, videoFile } from './export-run.ts';
+import { importFiles, invoke } from './launch.ts';
+import { previewHash } from './preview-rig.ts';
+import { appendResult } from './shots.ts';
+import {
+  applyLook,
+  calm,
+  checkReplays,
+  enabled,
+  framePng,
+  launched,
+  launchSiteApp,
+  maps,
+  momentMs,
+  openSecondReplay,
+  outDir,
+  page,
+  root,
+  siteDir,
+} from './site-app.ts';
+import { ffmpeg } from './test-videos.ts';
+
+/** How many layouts one start of the app exports. */
+const LAYOUTS_PER_LAUNCH = HERO_LAYOUTS.length;
+
+/** Starts the app and opens the replay the video shows in the studio. */
+async function openPlay(): Promise<void> {
+  await launchSiteApp({ connected: true });
+  const replays = maps.sets.flatMap((set) => set.replays);
+  await checkReplays(replays);
+  const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
+  expect(result.ok).toBe(true);
+  await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`, {
+    timeout: 120_000,
+  });
+  await openSecondReplay();
+}
+
+/** The memory of each process of the app, for the log: exports are long sessions. */
+async function noteMemory(after: string): Promise<void> {
+  const processes = await launched.app.evaluate(({ app }) =>
+    app
+      .getAppMetrics()
+      .map(
+        ({ type, pid, memory }) => `${type} ${pid} ${Math.round(memory.workingSetSize / 1024)} MB`,
+      ),
+  );
+  await appendResult('site-video-memory.txt', `${after}: ${processes.join(', ')}`);
+}
+
+/** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
+async function exportPart(from: number, to: number, folder: string): Promise<string> {
+  for (const [ms, key] of [
+    [from, 'KeyI'],
+    [to, 'KeyO'],
+  ] as const) {
+    // At the exact frame, which a click on the ruler cannot give.
+    await previewHash(page, ms);
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press(key);
+  }
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await page.click('[data-segmented="export-range"] [data-value="marks"]');
+  await page.click('[data-select="export-resolution"] .select__btn');
+  await page.click('[data-select="export-resolution"] [role="option"][data-value="1920x1080"]');
+  await page.click('[data-select="export-fps"] .select__btn');
+  await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+  await page.click('#export-start');
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const queue = await invoke(page, 'export.queue', {});
+  const item = await exportEnd(page, queue.items.at(-1)!.id);
+  expect(item.state).toBe('done');
+  const file = path.join(folder, `part-${Math.round(from)}.mp4`);
+  await copyFile(videoFile(path.join(launched.tempDir, 'videos'), item), file);
+  await calm();
+  return file;
+}
+
+/** Joins one part of each layout into the home page video, and takes its still picture. */
+function makeHero(parts: readonly string[], folder: string): void {
+  const frames = String(Math.round(HERO_SECONDS_PER_LAYOUT * 30));
+  // Each part is cut and scaled on its own first: a filter over all of them at once holds the
+  // decoded frames of every part in memory.
+  const cut = parts.map((file, at) => {
+    const small = path.join(folder, `cut-${at}.mp4`);
+    ffmpeg([
+      '-i',
+      file,
+      '-frames:v',
+      frames,
+      '-vf',
+      'scale=1280:720:flags=lanczos',
+      '-an',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-qp',
+      '0',
+      small,
+    ]);
+    return small;
+  });
+  const list = path.join(folder, 'cut.txt');
+  writeFileSync(list, cut.map((file) => `file '${path.basename(file)}'\n`).join(''));
+  ffmpeg([
+    '-f',
+    'concat',
+    '-i',
+    list,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '27',
+    '-g',
+    '84',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    path.join(outDir, 'hero.mp4'),
+  ]);
+  const still = HERO_LAYOUTS.findIndex((layout) => layout.name === HERO_STARTS_AT);
+  ffmpeg([
+    '-i',
+    parts[still]!,
+    '-frames:v',
+    '1',
+    '-vf',
+    'scale=1280:720:flags=lanczos',
+    '-c:v',
+    'libwebp',
+    '-quality',
+    '82',
+    path.join(outDir, 'hero.webp'),
+  ]);
+}
+
+/** The picture shown where a link to the site is shared: a frame, the logo and the name. */
+async function savePreview(): Promise<void> {
+  const frame = (await readFile(await framePng())).toString('base64');
+  const logo = (await readFile(path.join(root, 'packages/desktop/assets/icon.svg'))).toString(
+    'base64',
+  );
+  await page.evaluate(
+    async (pictures) => {
+      const cover = document.createElement('div');
+      cover.id = 'site-preview';
+      cover.style.cssText =
+        "position:fixed;left:0;top:0;z-index:99999;width:1280px;height:640px;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Saira Semi Condensed',sans-serif";
+      cover.innerHTML = `<img src="data:image/png;base64,${pictures.frame}" style="position:absolute;inset:0;width:1280px;height:640px;object-fit:cover;filter:brightness(0.35)"><div style="position:relative;display:flex;align-items:center;gap:24px"><img src="data:image/svg+xml;base64,${pictures.logo}" style="width:96px;height:96px"><span style="font-size:64px;font-weight:700;text-transform:uppercase">osu-replay-director</span></div><p style="position:relative;margin:28px 0 0;font-size:34px;font-weight:600">A video studio for osu! replays</p>`;
+      document.body.append(cover);
+      await Promise.all([...cover.querySelectorAll('img')].map((img) => img.decode()));
+      await document.fonts.ready;
+    },
+    { frame, logo },
+  );
+  await page.screenshot({
+    path: path.join(siteDir, 'public', 'social-preview.png'),
+    clip: { x: 0, y: 0, width: 1280, height: 640 },
+  });
+  await page.evaluate(() => document.getElementById('site-preview')?.remove());
+}
+
+describe.skipIf(!enabled)('the video of the manual site', () => {
+  let folder = '';
+
+  afterAll(async () => {
+    await launched?.close();
+    if (folder !== '') await rm(folder, { recursive: true, force: true });
+  });
+
+  it('makes the home page video, its still picture and the sharing preview', async () => {
+    folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
+    const segments: string[] = [];
+    let from = 0;
+    for (const [at, layout] of HERO_LAYOUTS.entries()) {
+      if (at % LAYOUTS_PER_LAUNCH === 0) {
+        await launched?.close();
+        await openPlay();
+        from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
+      }
+      await applyLook(layout.id.slice('builtin:'.length));
+      const start = from + at * HERO_SECONDS_PER_LAYOUT * 1000;
+      segments.push(await exportPart(start, start + HERO_SECONDS_PER_LAYOUT * 1000, folder));
+      await noteMemory(layout.name);
+    }
+    makeHero(segments, folder);
+    await applyLook('arc');
+    await previewHash(page, from + 8000);
+    await savePreview();
+  }, 900_000);
+});

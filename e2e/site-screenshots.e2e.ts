@@ -1,8 +1,8 @@
 // Takes the pictures of the manual site. Every `<Shot name>` and `<HomePicture picture>` of the
 // pages under `site/` has one step here that drives the app to what the text describes and saves
 // `site/public/screenshots/<name>.png`; a name without a step, or a step without a name, fails.
-// Also makes the home page video, its still picture and the sharing preview.
-// Runs only when ORD_SITE_SHOTS is set (`npm run site:shots`).
+// The video and the sharing preview are `site-video.e2e.ts`.
+// Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- pictures`).
 //
 // The pictures are public, so nothing of this computer may be in them, and of players only the one
 // who agreed to it: the app starts on temporary data folders with no osu! installation. Every
@@ -12,56 +12,47 @@
 // the name, the picture and the profile. The osu! API and the update check are the application's
 // only connections of its own; both are answered by fakes in the main process, so no request
 // leaves the machine and no real key is typed. The other players of the leaderboard are made up.
-import { copyFile, mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { ElectronApplication, Locator, Page } from 'playwright';
+import type { Locator } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { parseBeatmap, processBeatmap, readOsrHeader } from '../packages/core/src/index.ts';
-import type {
-  OsuBeatmap,
-  OsuLeaderboard,
-  OsuUser,
-  ThemeItemId,
-} from '../packages/core/src/index.ts';
+import { lookKey } from '../packages/core/src/edit/clip-look.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
-import { API_SAMPLE } from '../packages/web/src/ui/api-sample.ts';
-import { HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
-import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
-import { md5Hex } from '../test-support/hashes.ts';
-import {
-  SITE_LEADERBOARD_NAMES,
-  siteBeatmap,
-  siteLeaderboard,
-} from '../test-support/site-leaderboard.ts';
-import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
-import type { SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
-import { fakeImageHost } from './fake-online.ts';
-import { exportEnd, videoFile } from './export-run.ts';
-import { answerImportDialog, importFiles, invoke, launchApp } from './launch.ts';
-import type { LaunchedApp } from './launch.ts';
+import type { ThemeItemId } from '../packages/core/src/index.ts';
+import { answerImportDialog, importFiles } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
 import { clickTimeline, pausePlayback, playbackSnapshot, waitForPlayback } from './player.ts';
 import { previewHash, waitForPreview } from './preview-rig.ts';
 import { waitForInspector } from './inspector.ts';
 import { leaveToLibrary } from './screen-report.ts';
+import { writeResult } from './shots.ts';
+import {
+  applyLook,
+  calm,
+  checkReplays,
+  enabled,
+  framePng,
+  launched,
+  launchSiteApp,
+  maps,
+  momentMs,
+  openSecondReplay,
+  outDir,
+  page,
+  selectInLibrary,
+  settle,
+  siteDir,
+  studioIsReady,
+  WINDOW,
+} from './site-app.ts';
+import { SITE_LEADERBOARD_NAMES } from '../test-support/site-leaderboard.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
+import { setStylesOpen } from './style-menu.ts';
+import { ffmpeg } from './test-videos.ts';
 import { setOutlineOpen, setShadowOpen, setThemeOpen } from './theme-section.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
-import { ffmpeg } from './test-videos.ts';
 import { calendarNow } from './timing.ts';
-import { writeResult } from './shots.ts';
-import { setStylesOpen } from './style-menu.ts';
-
-const enabled = process.env.ORD_SITE_SHOTS !== undefined && process.env.ORD_SITE_SHOTS !== '';
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const siteDir = path.join(root, 'site');
-const outDir = path.join(siteDir, 'public', 'screenshots');
-
-/** The window every picture is taken in (CSS pixels; the pictures are at 1×). */
-const WINDOW = { width: 1600, height: 1000 };
 
 /** The names of the `<Shot>` tags of the pages of the site. */
 async function shotNames(): Promise<string[]> {
@@ -86,167 +77,6 @@ async function shotNames(): Promise<string[]> {
   return [...new Set(names)];
 }
 
-/** Where the picture of the player is, on the image host. */
-const PLAYER_PICTURE = 'https://a.ppy.sh/0?1.jpeg';
-
-/** The website's profile of the player: the numbers the app itself shows as its sample. */
-const PLAYER: OsuUser = {
-  ...API_SAMPLE.player.online!,
-  // An export refuses the sample's id 0.
-  userId: 4_200_000_001,
-  avatarUrl: PLAYER_PICTURE,
-};
-
-/** Refuses a replay of anyone but the player who agreed to be shown. */
-async function checkReplays(files: readonly string[]): Promise<void> {
-  for (const file of files) {
-    const { playerName } = readOsrHeader(await readFile(file));
-    if (playerName !== PLAYER.username) {
-      throw new Error(`${path.basename(file)} was played by someone the pictures may not show`);
-    }
-  }
-}
-
-/** The website's record and leaderboard of the played difficulty, made up around its real facts. */
-async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
-  const { set, difficulty } = sets.play;
-  const bytes = await readArchiveFile(set.archive, difficulty.file);
-  const beatmap = processBeatmap(parseBeatmap(bytes.toString('utf8'), 'stable'));
-  const facts = {
-    md5: md5Hex(bytes),
-    version: difficulty.name,
-    title: set.title,
-    artist: set.artist,
-    creator: set.creator,
-    objects: beatmap.hitObjects.length,
-    maxCombo: beatmap.maxCombo,
-    stars: difficulty.stars,
-  };
-  const now = calendarNow();
-  return {
-    beatmap: siteBeatmap(facts),
-    leaderboard: siteLeaderboard(facts, now),
-    player: PLAYER,
-    now,
-  };
-}
-
-/** What the fake website knows: the played beatmap and its leaderboard (see `site-leaderboard.ts`). */
-interface FakeOnline {
-  beatmap: OsuBeatmap;
-  leaderboard: OsuLeaderboard;
-  player: OsuUser;
-  /** When everything was fetched and the connection checked, by the calendar. */
-  now: number;
-}
-
-/**
- * Answers every `osuApi.*` channel, and the `updates.*` channels, in the main process: a made-up
- * API client that is never connected to a real account and knows one player, one beatmap and its
- * leaderboard (no other beatmap, score or player exists for it), and an update check that finds
- * nothing. Through these channels no request goes to osu! or GitHub.
- */
-async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<void> {
-  await app.evaluate(({ ipcMain }, known) => {
-    type Handler = (event: unknown, ...args: unknown[]) => unknown;
-    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
-      ._invokeHandlers;
-    const original = handlers.get('ord:invoke')!;
-    let clientId: number | null = null;
-    const status = () => ({
-      state: clientId === null ? 'notConfigured' : 'connected',
-      clientId,
-      requestsLastMinute: clientId === null ? 0 : 3,
-      requestsPerMinute: 30,
-      keychain: 'the system keychain',
-      checkedAt: clientId === null ? null : known.now,
-    });
-    /** The leaderboard rows with exactly the mods asked for, at most `limit`. */
-    const leaderboardFor = (request: { beatmapId: number; mods: string[]; limit: number }) => {
-      if (request.beatmapId !== known.leaderboard.beatmapId) return null;
-      const wanted = [...request.mods].sort().join();
-      const scores = known.leaderboard.scores
-        .filter(
-          (score) =>
-            request.mods.length === 0 ||
-            score.mods
-              .map((mod) => mod.acronym)
-              .sort()
-              .join() === wanted,
-        )
-        .slice(0, request.limit);
-      return { ...known.leaderboard, mods: request.mods, scores };
-    };
-    const answered = (value: unknown) => ({
-      ok: true,
-      value: { value, fetchedAt: known.now, expired: null },
-    });
-    handlers.set('ord:invoke', async (event, channel, request) => {
-      switch (String(channel)) {
-        // The update check is answered with "no update" and never asks GitHub: no banner shows.
-        case 'updates.status':
-        case 'updates.check':
-        case 'updates.dismiss': {
-          const real = (await original(event, 'updates.status', {})) as {
-            ok: boolean;
-            value?: Record<string, unknown>;
-          };
-          return real.ok
-            ? { ok: true, value: { ...real.value, available: null, failed: false } }
-            : real;
-        }
-        case 'osuApi.status':
-        case 'osuApi.test':
-          return { ok: true, value: status() };
-        case 'osuApi.connect':
-          clientId = (request as { clientId: number }).clientId;
-          return { ok: true, value: status() };
-        case 'osuApi.disconnect':
-          clientId = null;
-          return { ok: true, value: status() };
-        case 'osuApi.beatmap':
-          return answered(
-            (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
-          );
-        case 'osuApi.cachedBeatmap':
-          return {
-            ok: true,
-            value: (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
-          };
-        case 'osuApi.cachedLeaderboard':
-          return {
-            ok: true,
-            value: leaderboardFor(request as { beatmapId: number; mods: string[]; limit: number }),
-          };
-        case 'osuApi.leaderboard': {
-          const board = leaderboardFor(
-            request as { beatmapId: number; mods: string[]; limit: number },
-          );
-          return board === null
-            ? { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } }
-            : answered(board);
-        }
-        case 'osuApi.user':
-          return (request as { username?: string }).username === known.player.username
-            ? answered(known.player)
-            : { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } };
-        // Downloaded as usual, from the fake image host.
-        case 'osuApi.pictures':
-          return original(event, channel, request);
-        default:
-          // Every other data channel is refused; none reaches the real handler.
-          if (String(channel).startsWith('osuApi.')) {
-            return { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } };
-          }
-          return original(event, channel, request);
-      }
-    });
-  }, online);
-}
-
-let launched: LaunchedApp;
-let page: Page;
-let maps: SiteMaps;
 /** Where the horizontal version stood when the vertical one was opened, video ms. */
 let horizontalAtMs = 0;
 const shown = new Set<string>();
@@ -312,69 +142,6 @@ async function save(
   shown.add(name);
 }
 
-/** Lets the pointer rest where it cannot light anything up, and the page settle. */
-async function settle(selectors: readonly string[]): Promise<void> {
-  await page.mouse.move(WINDOW.width - 2, WINDOW.height - 2);
-  await waitForStableLayout(page, selectors);
-}
-
-/**
- * Waits until the studio is calm: no toast, no tip left from a click (the button that was
- * pressed keeps the focus, and with it its tip), and no save under way.
- */
-async function calm(): Promise<void> {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.waitForSelector('.toast', { state: 'detached', timeout: 20_000 });
-  await page.waitForFunction(() => !document.body.innerText.includes('Saving…'), undefined, {
-    timeout: 20_000,
-  });
-}
-
-/** Waits for `locator` to match, then fails with a clear message unless it matches one element. */
-async function exactlyOne(locator: Locator, what: string): Promise<void> {
-  await locator.first().waitFor();
-  const count = await locator.count();
-  if (count !== 1) throw new Error(`Expected one ${what} in the library, found ${count}`);
-}
-
-/**
- * Selects `set` in the library and then `difficulty` of it. The list only holds the rows in view,
- * so the search narrows it to the set first, and is cleared again afterwards.
- */
-async function selectInLibrary(choice: SiteMapChoice): Promise<void> {
-  await page.fill('#library-search', choice.set.title);
-  const row = page.locator('#beatmap-sets .library-set').filter({
-    has: page.locator('.library-set__title').getByText(choice.set.title, { exact: true }),
-  });
-  await exactlyOne(row, `set row "${choice.set.title}"`);
-  await row.click();
-  const difficulty = page.locator('#detail [data-md5]').filter({
-    has: page.locator('.difficulty-row__name').getByText(choice.difficulty.name, { exact: true }),
-  });
-  await exactlyOne(difficulty, `difficulty row "${choice.difficulty.name}"`);
-  await difficulty.click();
-  await page.fill('#library-search', '');
-  await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`);
-  // Back in the full list, scrolled to the selected set (a row that is out of view is not drawn).
-  const reached = await page.evaluate(async () => {
-    const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
-    const frames = () =>
-      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    for (let top = 0; top < list.scrollHeight; top += list.clientHeight / 2) {
-      list.scrollTop = top;
-      await frames();
-      const row = list.querySelector('[data-set-id][aria-selected="true"]');
-      if (row !== null) {
-        row.scrollIntoView({ block: 'center' });
-        return true;
-      }
-    }
-    return false;
-  });
-  expect(reached).toBe(true);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-}
-
 async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   const side = `[data-studio="shape"] [data-shape="${shape}"]`;
   await page.click(side);
@@ -398,38 +165,9 @@ async function openSettings(category: string): Promise<void> {
   await page.click(`[data-category="${category}"]`);
 }
 
-/** A moment with a full screen of elements, video ms. */
-const momentMs = () => maps.playMomentMs - 20_000;
-
 /** The row of a replay of `title` in the Replays tab. */
 const replayRow = (title: string): Locator =>
   page.locator('#replay-table [data-replay]', { hasText: title }).first();
-
-async function studioIsReady(): Promise<void> {
-  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
-  await waitForPreview(page, (now) => now.ready, 120_000);
-}
-
-/** Opens in the studio the replay of the played difficulty that the player screen did not. */
-async function openSecondReplay(): Promise<void> {
-  await page.click('[data-tab="beatmaps"]');
-  await selectInLibrary(maps.play);
-  await page.click('#detail [data-replay] >> nth=1 >> [data-action="play-replay"]');
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await pausePlayback(page);
-  await page.keyboard.press('KeyE');
-  await studioIsReady();
-}
-
-/** Applies a built-in layout to the horizontal version. */
-async function applyLook(look: string): Promise<void> {
-  const row = `[data-layout-preset="builtin:${look}"]`;
-  await page.click('[data-tab="layouts"]');
-  await page.click(row);
-  await page.waitForSelector(`${row}[aria-pressed="true"]`);
-  await calm();
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-}
 
 async function edit(change: TimelineEdit): Promise<void> {
   const refused = await page.evaluate((asked) => window.__ordTestEdit!(asked), change);
@@ -437,19 +175,13 @@ async function edit(change: TimelineEdit): Promise<void> {
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }
 
-/** Where the element of a clip is in the frame on show, in the pixels of a 1920 wide frame. */
+/** The box a clip draws its element in, in the pixels of a 1920 wide frame. */
 async function elementBox(id: string): Promise<Box> {
-  const box = (await page.evaluate(() => window.__ordTestPreview!.rects()))[id];
+  const clip = (await savedElementClips(page)).find((entry) => entry.id === id)!;
+  const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
+  const box = clip.transform.rect ?? rects[lookKey(clip)];
   if (box === undefined) throw new Error('The element is not in the frame on show');
   return box;
-}
-
-/** The frame on show as a PNG file. */
-async function framePng(): Promise<string> {
-  const url = await page.evaluate(() => window.__ordTestPreview!.png());
-  const file = path.join(launched.tempDir, 'frame.png');
-  await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
-  return file;
 }
 
 /** Saves a part of the frame on show, given on a 1920 wide frame, as the picture `name`. */
@@ -519,118 +251,11 @@ async function cardRange(name: string): Promise<{ from: number; to: number }> {
   throw new Error(`No range of the card "${name}" in the inspector`);
 }
 
-/** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
-async function exportPart(from: number, to: number): Promise<string> {
-  for (const [ms, key] of [
-    [from, 'KeyI'],
-    [to, 'KeyO'],
-  ] as const) {
-    // At the exact frame, which a click on the ruler cannot give.
-    await previewHash(page, ms);
-    await page.locator('[data-studio="timeline"]').focus();
-    await page.keyboard.press(key);
-  }
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
-  await page.click('[data-segmented="export-range"] [data-value="marks"]');
-  await page.click('[data-select="export-resolution"] .select__btn');
-  await page.click('[data-select="export-resolution"] [role="option"][data-value="1920x1080"]');
-  await page.click('[data-select="export-fps"] .select__btn');
-  await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
-  await page.click('#export-start');
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const queue = await invoke(page, 'export.queue', {});
-  const item = await exportEnd(page, queue.items.at(-1)!.id);
-  expect(item.state).toBe('done');
-  const file = path.join(launched.tempDir, `part-${Math.round(from)}.mp4`);
-  await copyFile(videoFile(path.join(launched.tempDir, 'videos'), item), file);
-  await calm();
-  return file;
-}
-
-/** Joins one part of each layout into the home page video, and takes its still picture. */
-function makeHero(parts: readonly string[]): void {
-  const frames = Math.round(HERO_SECONDS_PER_LAYOUT * 30);
-  const trimmed = parts.map(
-    (_, at) =>
-      `[${at}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS,scale=1280:720:flags=lanczos[v${at}];`,
-  );
-  const joined = `${parts.map((_, at) => `[v${at}]`).join('')}concat=n=${parts.length}:v=1[out]`;
-  ffmpeg([
-    ...parts.flatMap((file) => ['-i', file]),
-    '-filter_complex',
-    `${trimmed.join('')}${joined}`,
-    '-map',
-    '[out]',
-    '-an',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'slow',
-    '-crf',
-    '27',
-    '-g',
-    '84',
-    '-pix_fmt',
-    'yuv420p',
-    '-movflags',
-    '+faststart',
-    path.join(outDir, 'hero.mp4'),
-  ]);
-  const still = HERO_LAYOUTS.findIndex((layout) => layout.name === HERO_STARTS_AT);
-  ffmpeg([
-    '-i',
-    parts[still]!,
-    '-frames:v',
-    '1',
-    '-vf',
-    'scale=1280:720:flags=lanczos',
-    '-c:v',
-    'libwebp',
-    '-quality',
-    '82',
-    path.join(outDir, 'hero.webp'),
-  ]);
-}
-
-/** The picture shown where a link to the site is shared: a frame, the logo and the name. */
-async function savePreview(): Promise<void> {
-  const frame = (await readFile(await framePng())).toString('base64');
-  const logo = (await readFile(path.join(root, 'packages/desktop/assets/icon.svg'))).toString(
-    'base64',
-  );
-  await page.evaluate(
-    async (pictures) => {
-      const cover = document.createElement('div');
-      cover.id = 'site-preview';
-      cover.style.cssText =
-        "position:fixed;left:0;top:0;z-index:99999;width:1280px;height:640px;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Saira Semi Condensed',sans-serif";
-      cover.innerHTML = `<img src="data:image/png;base64,${pictures.frame}" style="position:absolute;inset:0;width:1280px;height:640px;object-fit:cover;filter:brightness(0.35)"><div style="position:relative;display:flex;align-items:center;gap:24px"><img src="data:image/svg+xml;base64,${pictures.logo}" style="width:96px;height:96px"><span style="font-size:64px;font-weight:700;text-transform:uppercase">osu-replay-director</span></div><p style="position:relative;margin:28px 0 0;font-size:34px;font-weight:600">A video studio for osu! replays</p>`;
-      document.body.append(cover);
-      await Promise.all([...cover.querySelectorAll('img')].map((img) => img.decode()));
-      await document.fonts.ready;
-    },
-    { frame, logo },
-  );
-  await page.screenshot({
-    path: path.join(siteDir, 'public', 'social-preview.png'),
-    clip: { x: 0, y: 0, width: 1280, height: 640 },
-  });
-  await page.evaluate(() => document.getElementById('site-preview')?.remove());
-}
-
 describe.skipIf(!enabled)('the pictures of the manual site', () => {
   const steps: Record<string, () => Promise<void>> = {};
 
   beforeAll(async () => {
-    // Before the app starts: without the real sets there is nothing to take pictures of.
-    maps = readSiteMaps();
-    await checkSiteMapArchives(maps);
-    launched = await launchApp();
-    page = launched.page;
-    await page.setViewportSize(WINDOW);
-    await fakeApi(launched.app, await playedOnline(maps));
-    await fakeImageHost(launched, { [PLAYER_PICTURE]: await readFile(maps.playerPicture) });
+    await launchSiteApp({ connected: false });
   }, 300_000);
 
   afterEach(async () => {
@@ -1385,19 +1010,4 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       expect(shown.has(name)).toBe(true);
     });
   }
-
-  it('makes the home page video, its still picture and the sharing preview', async () => {
-    await openSecondReplay();
-    const from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
-    const segments: string[] = [];
-    for (const [at, layout] of HERO_LAYOUTS.entries()) {
-      await applyLook(layout.id.slice('builtin:'.length));
-      const start = from + at * HERO_SECONDS_PER_LAYOUT * 1000;
-      segments.push(await exportPart(start, start + HERO_SECONDS_PER_LAYOUT * 1000));
-    }
-    makeHero(segments);
-    await applyLook('arc');
-    await previewHash(page, from + 8000);
-    await savePreview();
-  }, 900_000);
 });
