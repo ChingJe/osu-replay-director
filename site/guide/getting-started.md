@@ -2,163 +2,158 @@
 
 ## Install
 
-The app runs on 64-bit Windows 10 or 11 and on 64-bit Linux. It is not installed: it runs from the
-folder you extract.
+The app runs on 64-bit Windows 10 and 11 and on 64-bit Linux. There is no installer. You extract a folder and
+start the app from it.
+
+You do not need osu! on the computer, because you can also import beatmaps and replays as files. The graphics
+driver has to support WebGL 2.
 
 ### Windows
 
+::: steps
+
 1. Download [osu-replay-director-win-x64.zip](https://github.com/ChingJe/osu-replay-director/releases/latest/download/osu-replay-director-win-x64.zip).
-   Other versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 2. Right-click the zip and choose **Extract All…**.
 3. Open the extracted folder and run **osu-replay-director.exe**.
 
-If Windows says it protected your PC, choose **More info**, then **Run anyway** (the app is not
-code-signed; see [Is it safe?](#is-it-safe)).
+:::
+
+If Windows says it protected your PC, choose **More info** and then **Run anyway**. Windows shows this because
+the app is not code-signed.
 
 ### Linux
 
+::: steps
+
 1. Download [osu-replay-director-linux-x64.tar.gz](https://github.com/ChingJe/osu-replay-director/releases/latest/download/osu-replay-director-linux-x64.tar.gz).
-   Other versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
-2. Extract it: `tar -xzf osu-replay-director-linux-x64.tar.gz`
-3. Run `./osu-replay-director` in the extracted folder. Starting it from a terminal shows any
-   error message; if you open it from the file manager and nothing appears, start it from a
-   terminal.
-4. If the terminal says that `chrome-sandbox` must be owned by root and have mode 4755, run this
-   in the extracted folder (it asks for your password), then start the app again:
+2. Extract it with `tar -xzf osu-replay-director-linux-x64.tar.gz`.
+3. Run `./osu-replay-director` in the extracted folder.
 
-   ```sh
-   sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
-   ```
+:::
 
-   Ubuntu 24.04 and later restrict unprivileged user namespaces, which the app's sandbox may need
-   (see "Unprivileged user namespace restrictions" in the Ubuntu 24.04 LTS release notes);
-   other distributions may too. Many systems do not need this step.
+If nothing appears, start it from a terminal to see the error message.
+
+::: details The terminal says that chrome-sandbox must be owned by root
+
+Run this in the extracted folder, then start the app again. It asks for your password.
+
+```sh
+sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+```
+
+This happens on Ubuntu 24.04 and later, and on some other distributions, because they restrict the user
+namespaces that the sandbox of the app needs.
+
+:::
 
 ### Update or remove
 
-To update, extract the new version and delete the old folder. Your library and settings are kept
-elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so nothing is lost. The app tells you
-when a new version is out (see [GitHub: the update check](/guide/privacy#github-the-update-check)).
-To remove the app and everything it saved, see
+To update, download the new version, extract it and delete the old folder. Your library and your settings are
+in [another folder](/guide/privacy#what-is-stored-and-where), so you keep them. The app tells you when there is
+a new version.
+
+To remove everything, see
 [Removing the app and its data](/guide/privacy#removing-the-app-and-its-data).
 
 ### Is it safe?
 
-- Download it only from the releases page. A copy from anywhere else may have been changed.
-- The app never asks for passwords, keys or payments. Only the optional online features use your own
-  osu! API credentials ([how they are kept](#how-the-credentials-are-kept)).
-- To check a download, compare its SHA-256 checksum with the release's `SHA256SUMS-win.txt` or
-  `SHA256SUMS-linux.txt` (`Get-FileHash <file>` in PowerShell, `sha256sum <file>` on Linux).
+Only download the app from its [releases page](https://github.com/ChingJe/osu-replay-director/releases), where
+you can also find older versions. The app never asks for your osu! password.
 
-You need a graphics driver with WebGL 2. FFmpeg is optional, for exporting with a hardware encoder
-(see [Export](/guide/export#ffmpeg-optional)).
-
-You do not need osu! installed to use the app: you can import files instead (see
-[Bring in beatmaps, skins and replays](#bring-in-beatmaps-skins-and-replays)).
+To check a download, compare its SHA-256 checksum with the one in `SHA256SUMS-win.txt` or
+`SHA256SUMS-linux.txt` on the releases page. `Get-FileHash <file>` in PowerShell shows it, and so does
+`sha256sum <file>` on Linux.
 
 ## First start
 
-If the app finds an osu! installation, it lists its beatmaps and replays at once. If it finds none
-and nothing was imported yet, it shows a welcome with four cards:
+The app looks for osu! on your computer and lists your beatmaps and replays. If it does not find any, you see these
+choices.
 
-- **Drop or choose files**: `.osz` beatmap sets, `.osk` skins and `.osr` replays.
-- **Paste a score link**: downloads a replay from the osu! website. It needs the
-  [osu! API](#the-osu-api-optional); the card says so until it is set up.
-- **Locate osu! folder**: for an osu! in a non-default place or on an external drive.
-- **Use an existing library**: on a new computer, takes the projects, layout presets and settings
-  from a library folder you made before.
+| Choice                  | When to use it                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Drop or choose files    | You have beatmaps (`.osz`), skins (`.osk`) or replays (`.osr`) as files                                             |
+| Paste a score link      | You want to download the replay of a score from the osu! website. This needs the [osu! API](#the-osu-api-optional). |
+| Locate osu! folder      | osu! is on the computer, but in an unusual place or on another drive                                                |
+| Use an existing library | You used the app on another computer and copied its library folder                                                  |
 
-<Shot name="getting-started-welcome" caption="The welcome cards on a computer without osu!" />
+<Shot name="getting-started-welcome" caption="The choices on a computer without osu!" />
 
 ## How the app finds osu!
 
-The app looks for osu! stable and osu!lazer in these places:
+If your osu! was not found, open **Settings → osu! folders**, choose **Browse…** next to osu! stable or osu!lazer
+and pick its folder. For osu! stable under Wine, pick the folder in the Wine prefix that has `osu!.db` or `Songs`
+in it. Then press **Rescan** in the library.
+
+If you do not want the app to read one of them, choose **Don't read** on the same page.
+
+::: details Where the app looks
 
 |         | osu! stable                                                                                     | osu!lazer                                             |
 | ------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Windows | The folder of the program that opens osu! files (from the registry), then `%LOCALAPPDATA%\osu!` | `%APPDATA%\osu`                                       |
 | Linux   | `~/.local/share/osu!`, then `~/.osu`                                                            | `~/.local/share/osu` (or `osu` under `XDG_DATA_HOME`) |
 
-If lazer's data was moved, the app follows the setting that says where. A portable lazer is not
-searched. Wine installations of osu! stable on Linux are not searched either. If yours is
-somewhere else, or runs under Wine:
+If you moved the data of lazer in its settings, the app finds the new place. It does not look for a portable
+lazer or for Wine.
 
-1. Open the settings (the gear icon in the top bar) and choose **osu! folders**.
-2. Next to osu! stable or osu! lazer, choose **Browse…** and pick the folder (for Wine, the osu!
-   folder inside the Wine prefix, the one with `osu!.db` or `Songs`).
-3. Choose **Rescan** in the library to read it again.
-
-The same page can turn either installation off (**Don't read**) and **Open** shows its folder in
-your file manager.
+:::
 
 ### osu! folders are read-only
 
-The app only reads your osu! folders. It never creates, changes, moves or deletes anything in them,
-and it never reads the files that hold your account settings. Items from osu! are shown with a lock
-in the library, and they cannot be deleted from the app.
+The app only reads your osu! folders and never changes anything in them. It does not read the files with your
+account settings. In the library, what comes from osu! has a lock and cannot be deleted.
 
 ## Bring in beatmaps, skins and replays
 
-Besides what it finds in osu!, the app has its own library folder. To put something in it:
+Drop the files on the window, or choose **Import** in the top bar and then **Choose files…**. You can import
+beatmaps (`.osz`), skins (`.osk`) and replays (`.osr`). The app copies them into its library folder, and your
+files stay where they are.
 
-- Choose **Import** in the top bar, then **Choose files…**, or drop the files anywhere on the window.
-- Import `.osz` beatmap sets, `.osk` skins and `.osr` replays.
+A replay needs its beatmap. If the library does not have it, the replay is listed as **(Unknown beatmap)** until
+you import the beatmap.
 
-The files are copied into the library folder; the originals stay where they were. A replay plays as
-soon as the library has its beatmap. If it does not, the Replays tab lists it as
-"(Unknown beatmap)"; import the beatmap it was played on.
-
-Where the library folder is, and how to move it, is in the **Library location** row of **Settings → Library**.
+To see where the library folder is or to move it, go to **Settings → Library → Library location**.
 
 ## The osu! API (optional)
 
-A few features ask the osu! website: the online leaderboard of a beatmap, downloading a replay from
-a score link, and looking up the beatmap of a replay. They need an osu! API key of your own, which is
-free. The app works without it.
+With a key for the osu! API, the app can show online leaderboards and player profiles, and download the replay of a
+score. The key is free. To get one, open **Settings → osu! API** in the app and follow the steps there.
 
-In the app, open **Settings → osu! API**. Under **Connect to the osu! API** a three-step wizard
-walks through it:
+<ApiKeySteps />
 
 1. **Create an OAuth application**
-   - Open the osu! account settings: the wizard's **Open the osu! account settings** button, or
-     your picture → **Settings** on the website.
+   - Open the osu! account settings with the button in the app, or click your picture and then
+     **Settings** on the website.
    - Under **OAuth**, press **New OAuth Application**. Any name will do; leave **Application
      Callback URLs** empty.
    - Press **Show client secret** and copy the **Client ID** and the **Client Secret**. The website
      shows the secret only right after registering; if you missed it, press **Reset client secret**
      there.
-   - Back in the app, choose **I've created it — next**.
-2. **Paste the client id and secret**: enter the **Client ID** and the **Client Secret**.
-3. **Test**: choose **Test connection**. The credentials are saved only when the test works.
+2. **Paste the client id and secret** in the app.
+3. Choose **Test connection**. The key is saved when the test works.
 
-<ApiKeySteps />
-
-The secret is stored with your system's keychain, never in a plain file. On Linux that needs a
-keychain service such as GNOME Keyring or KWallet. Without one, **Settings → osu! API** says the
-system offers no keychain and the API cannot be set up; everything else works without it.
-
-The app sends at most 30 requests a minute and keeps the answers, so the website is not asked
-twice. [Privacy](/guide/privacy) lists what the app stores and the connections it can make.
-
-<Shot name="getting-started-api" caption="Settings, osu! API, before and after connecting" />
+<Shot name="getting-started-api" caption="The osu! API page in the settings, before and after connecting" />
 
 ### How the credentials are kept
 
-The client id and the encrypted secret are in `osu-api-credentials.json` in the application's
-settings folder. The client id is stored in clear. The secret is encrypted by the system: with
-Windows data protection (DPAPI), tied to your Windows account, or with GNOME Keyring or KWallet on
-Linux. Without one of these, nothing is stored and the API cannot be set up.
+The secret is encrypted by your system, with DPAPI on Windows and with GNOME Keyring or KWallet on Linux. If your
+Linux has neither of them, you cannot set up the API, but the rest of the app works.
 
-The access token that the website gives in return (valid for about a day) is kept in memory only,
-never on disk. The secret is sent only to osu.ppy.sh, to get that token.
+The app only sends the secret to osu.ppy.sh. Everything it saves and every connection it makes is listed on
+[Privacy](/guide/privacy).
+
+::: details The file, the token and the number of requests
+
+- The client id and the encrypted secret are in `osu-api-credentials.json` in the settings folder of the app.
+- The website gives the app a token that is valid for about a day. It is only kept in memory.
+- The app sends at most 30 requests a minute and keeps the answers.
+
+:::
 
 ### If the secret leaks
 
-Treat the secret like a password: anyone who has it can use the osu! API in your name, and if they
-misuse it, your osu! account can be restricted. It cannot be used to log in to your account or
-change your password, but requests made with it count as yours.
+Somebody who has your secret can use the osu! API in your name, and your account can be restricted if they misuse
+it. They cannot log in with it or change your password.
 
-If it may have leaked, press **Reset client secret** for the application on the osu! website (your
-picture → **Settings**, under **OAuth**), then choose **Remove** in **Settings → osu! API** and connect again with the
-new secret. **Remove** deletes `osu-api-credentials.json` and forgets the token; the online
-features stop until you connect again.
+Press **Reset client secret** on the osu! website, where you created it. Then choose **Remove** in
+**Settings → osu! API** and connect again with the new one.

@@ -4,7 +4,7 @@
  * topic of the in-app manual has somewhere to go and that every place named exists.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +24,11 @@ const links = JSON.parse(
   readFileSync(path.join(HERE, '../src/help/manual-topics.json'), 'utf8'),
 ) as HelpLinks;
 
+/** Every place a released version of the app links to. A link never leaves this list. */
+const published = JSON.parse(
+  readFileSync(path.join(HERE, 'published-manual-links.json'), 'utf8'),
+) as readonly string[];
+
 /** The heading anchor VitePress makes for `heading` (its markdown plugin's slug rules). */
 function slug(heading: string): string {
   return heading
@@ -40,7 +45,7 @@ function slug(heading: string): string {
 /** The text of a heading line without its Markdown (emphasis, code, links). */
 function headingText(line: string): string {
   return line
-    .replace(/^#+\s+/, '')
+    .replace(/^(?:\d+\.\s+)?#+\s+/, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '')
     .trim();
@@ -53,7 +58,7 @@ function pageAnchors(page: string): Set<string> {
   let fenced = false;
   for (const line of text.split('\n')) {
     if (line.startsWith('```')) fenced = !fenced;
-    else if (!fenced && /^#{1,6}\s/.test(line)) anchors.add(slug(headingText(line)));
+    else if (!fenced && /^(?:\d+\.\s+)?#{1,6}\s/.test(line)) anchors.add(slug(headingText(line)));
   }
   return anchors;
 }
@@ -62,6 +67,16 @@ function pageAnchors(page: string): Set<string> {
 function parse(link: string): { page: string; anchor: string | null } {
   const [page = '', anchor] = link.split('#');
   return { page, anchor: anchor ?? null };
+}
+
+const everyLink = [...new Set([...Object.values(links.chapters), ...Object.values(links.topics)])];
+
+function expectPlaces(places: readonly string[]): void {
+  for (const link of places) {
+    const { page, anchor } = parse(link);
+    const anchors = pageAnchors(page);
+    if (anchor !== null) expect(anchors, link).toContain(anchor);
+  }
 }
 
 describe('help links to the manual site', () => {
@@ -89,11 +104,57 @@ describe('help links to the manual site', () => {
   });
 
   it('points to pages that exist, at headings that exist', () => {
-    const everyLink = [...Object.values(links.chapters), ...Object.values(links.topics)];
-    for (const link of new Set(everyLink)) {
-      const { page, anchor } = parse(link);
-      const anchors = pageAnchors(page);
-      if (anchor !== null) expect(anchors, `${link}`).toContain(anchor);
+    expectPlaces(everyLink);
+  });
+});
+
+describe('the addresses that released versions link to', () => {
+  it('still lead to a page and a heading', () => {
+    expectPlaces(published);
+  });
+
+  it('include every link of this version', () => {
+    expect(everyLink.filter((link) => !published.includes(link))).toEqual([]);
+  });
+});
+
+/** The site's own links of a page: `/page#heading` or `#heading`, as Markdown or HTML writes them. */
+function siteLinks(text: string): string[] {
+  const written = text.replace(/^ *```[\s\S]*?^ *```$/gm, '').replace(/`[^`\n]*`/g, '');
+  return [...written.matchAll(/\]\(([^)\s]+)[^)]*\)|\bhref="([^"]+)"/g)]
+    .map((match) => (match[1] ?? match[2])!)
+    .filter((link) => !/^[a-z]+:/i.test(link));
+}
+
+/** Null when the link leads somewhere. `from` is the page it is on. */
+function brokenLink(from: string, link: string): string | null {
+  const [target = '', anchor] = link.split('#');
+  if (target !== '' && !target.startsWith('/')) return `${from}: ${link} (start it with a slash)`;
+  const page = target === '' ? from : target.slice(1) || 'index';
+  if (!existsSync(path.join(SITE, `${page}.md`))) return `${from}: ${link} (no such page)`;
+  if (anchor !== undefined && !pageAnchors(page).has(anchor)) {
+    return `${from}: ${link} (no such heading)`;
+  }
+  return null;
+}
+
+describe('the links between the pages of the site', () => {
+  it('lead to pages and headings that exist', () => {
+    const pages = ['index'];
+    for (const folder of ['guide', 'reference']) {
+      for (const file of readdirSync(path.join(SITE, folder))) {
+        if (file.endsWith('.md')) pages.push(`${folder}/${file.slice(0, -'.md'.length)}`);
+      }
     }
+    const found = pages.flatMap((page) =>
+      siteLinks(readFileSync(path.join(SITE, `${page}.md`), 'utf8')).map((link) => ({
+        page,
+        link,
+      })),
+    );
+    expect(found.length).toBeGreaterThan(0);
+    expect(
+      found.map(({ page, link }) => brokenLink(page, link)).filter((it) => it !== null),
+    ).toEqual([]);
   });
 });

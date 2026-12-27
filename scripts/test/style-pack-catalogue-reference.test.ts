@@ -36,7 +36,7 @@ const REFERENCE = fileURLToPath(
 const SITE_PAGE = fileURLToPath(
   new URL('../../site/reference/style-pack-catalogue.md', import.meta.url),
 );
-const GUIDE = fileURLToPath(new URL('../../site/guide/style-packs.md', import.meta.url));
+const FORMAT = fileURLToPath(new URL('../../site/reference/style-pack-format.md', import.meta.url));
 const GENERATOR = fileURLToPath(new URL('../generate-catalogue-reference.mjs', import.meta.url));
 
 function check(...args: string[]) {
@@ -150,13 +150,13 @@ describe('the generated catalogue reference', () => {
   });
 
   it('is told of in the guide to writing a pack, with the version that has it', () => {
-    const guide = readFileSync(GUIDE, 'utf8').replace(/\r\n/g, '\n');
-    expect(guide).toContain('Version 3 adds five properties of a text:');
-    const item = guide.split('\n- ').find((entry) => entry.startsWith('`fitSpacing`'));
+    const page = readFileSync(FORMAT, 'utf8').replace(/\r\n/g, '\n');
+    expect(page).toContain('Version 3 adds five properties of a text:');
+    const item = page.split('\n- ').find((entry) => entry.startsWith('`fitSpacing`'));
     expect(item).toBeDefined();
     expect(item).toContain('letterSpacing');
     expect(item!.replace(/\s+/g, ' ')).toContain('cannot be used on a text that wraps');
-    expect(guide).toContain('writing one of the five properties counts whatever its value');
+    expect(page).toContain('Writing one of the five properties counts whatever its value');
   });
 
   it('is the page of the site too: the site includes this file and holds no copy of its own', () => {

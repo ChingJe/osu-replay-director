@@ -1,72 +1,60 @@
 # Make your first video
 
-This page is the shortest way from a replay to a video file. Each step links to the page that
-explains it.
+You need a beatmap in the library and a replay of it. If you do not have a replay, Auto can play the
+beatmap instead. See [how to add beatmaps and replays](/guide/getting-started#bring-in-beatmaps-skins-and-replays).
 
-You need a beatmap and a replay (or none: Auto plays the beatmap for you) in the
-[library](/guide/library). If the library is empty, see
-[Bring in beatmaps, skins and replays](/guide/getting-started#bring-in-beatmaps-skins-and-replays).
+::: steps
 
-## Open the play on the playback screen
+1. ## Choose a replay
 
-1. In the library, choose a beatmap.
-2. Choose the replay you want. **Play** opens it on the [playback screen](/guide/playback). For a play by Auto,
-   choose **Play with Auto** instead.
+   Select a beatmap in the library and press **Play** next to one of its replays, or choose
+   **Play with Auto**.
 
-**Open in studio**, in the replay's panel, skips the playback screen and opens the replay in the studio at once.
+   <Shot name="first-video-choose-replay" caption="The replays of a difficulty, each with a Play button" />
 
-## Open the studio
+   You can also choose one in the **Replays** tab, which lists all of your replays. If you press
+   **Open in studio** there, you can skip the next step.
 
-Choose **Edit video** at the bottom right of the playback screen, or press `E`.
+2. ## Open the studio
 
-<Shot name="first-video-edit-button" caption="The Edit video button, at the bottom right of the playback screen" />
+   While the replay is open, choose **Edit video** at the bottom right.
 
-The studio shows the video as it will be exported. You can leave it as it is and go to
-[Export](#export): a new project already has everything an export needs.
+   <Shot name="first-video-edit-button" caption="The Edit video button on the playback screen" />
 
-## Pick a layout preset
+3. ## Pick a layout
 
-A layout preset is a look for the whole video: the score, the combo, the cards and the background.
-Open the **Layouts** tab at the left and choose one. It applies at once, and you can undo it with
-Ctrl+Z.
+   <Shot name="first-video-layouts" caption="The Layouts tab" side />
 
-<Shot name="first-video-layouts" caption="The Layouts tab: click a layout preset to apply it" />
+   Click a layout in the **Layouts** tab and the picture changes to it. If you liked the previous
+   one better, press <kbd>Ctrl+Z</kbd> to go back.
 
-Try a few. What they do is explained in [Layout presets](/guide/layout-presets).
+4. ## Mark a part (optional)
 
-## Trim the video
+   If you want the whole play in the video, you can skip this step. Otherwise go to the time
+   ruler above the tracks, click where the video should start and press **In** below the picture. Then
+   click where it should end and press **Out**.
 
-A video starts with the intro cards and ends with the results card. To write only a part of it:
+   <Shot name="first-video-in-out" caption="The In and Out buttons, and the marked part on the ruler of the timeline" />
 
-1. Move the playhead to where the video should start (click the time ruler, or use the arrow
-   keys) and press `I`, or choose **Mark In** under the monitor.
-2. Move it to where the video should end and press `O`, or choose **Mark Out**.
+5. ## Export
 
-The marks show on the ruler of the time line, and **LEN** shows the length between them. **Loop**
-plays that part over and over. The **Clear** (×) button next to them takes the marks away.
+   Click the film icon at the top right to open the export dialog. If you marked a part, set **Range** to
+   **In to Out** before you choose **Export**.
 
-In a narrow window these controls show only icons (and **LEN** is hidden); their names are the
-tooltips. A wider window shows **In** and **Out**, and a wider one still **Mark In**, **Mark Out**
-and **Clear**.
+   <Shot name="first-video-export-button" caption="The export button at the top right of the studio" />
 
-<Shot name="first-video-in-out" caption="The In and Out marks on the timeline" />
+   <Shot name="first-video-export-end" caption="The end of the export dialog, with Range set to In to Out" />
 
-To cut clips on the timeline instead, see [Time line](/guide/timeline).
+   The video is saved in the folder shown under **Folder**. If you have not changed it, that is a
+   folder named **osu-replay-director** in your Videos folder.
 
-## Export
+:::
 
-1. Choose the film icon in the top bar (its tooltip reads **Export video…**), or press Ctrl+E.
-2. If you marked a part, set **Range** to **In to Out**. Otherwise leave it on **Whole video**.
-3. Choose **Export**.
+## Other things you can do
 
-<Shot name="first-video-export-range" caption="The Export video dialog, set to write the part between In and Out" />
-
-The dialog starts from the choices in **Settings → Video export**. The video is written to the
-**Folder** the dialog shows. Every setting is explained in [Export](/guide/export).
-
-## What next
-
-- [Studio](/guide/studio): the parts of the screen.
-- [Time line](/guide/timeline): cut, trim and move clips.
-- [Media](/guide/media): add your own pictures, videos and music.
-- [Style packs](/guide/style-packs): more looks for the elements.
+| If you want to                     | Read                                     |
+| ---------------------------------- | ---------------------------------------- |
+| Add an element or change its style | [Elements](/guide/elements)              |
+| Cut a clip or add a transition     | [Timeline](/guide/timeline)              |
+| Add your own music or pictures     | [Media](/guide/media)                    |
+| Make a vertical version for Shorts | [Projects and versions](/guide/projects) |

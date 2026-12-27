@@ -47,7 +47,7 @@
     "generate:catalogue": "node scripts/generate-catalogue-reference.mjs",
     "generate:site-licences": "node scripts/generate-site-licences.mjs",
     "site:dev": "vitepress dev site",
-    "site:build": "vitepress build site",
+    "site:build": "vitepress build site && node scripts/site-weight.mjs",
     "site:preview": "vitepress preview site",
     "site:shots": "node scripts/site-shots.mjs --run",
     "site:publish": "node scripts/site-publish.mjs",
