@@ -74,7 +74,16 @@ describe('screenshot placeholders of the manual site', () => {
         'public/screenshots/pictures.json',
         JSON.stringify({ 'a-b': { width: 10, height: 10, widths: [10, 20] } }),
       );
-      const videos = ['hero.mp4', 'hero-720.mp4', 'hero.webp', 'hero-1920.webp'];
+      const videos = [
+        'hero.mp4',
+        'hero-720.mp4',
+        'hero.webp',
+        'hero-1920.webp',
+        'home-vertical.mp4',
+        'home-vertical-720.mp4',
+        'home-vertical.webp',
+        'home-vertical-wide.webp',
+      ];
       const files = ['a-b-10.webp', ...README_PICTURES.map((name) => `${name}.png`), ...videos];
       for (const file of files) put(`public/screenshots/${file}`);
       put('public/social-preview.png');
@@ -82,8 +91,12 @@ describe('screenshot placeholders of the manual site', () => {
       expect(missingFiles(site).map((entry) => entry.name)).toEqual(['a-b']);
       put('public/screenshots/a-b-20.webp');
       expect(missingFiles(site)).toEqual([]);
-      rmSync(path.join(site, 'public/screenshots/hero.mp4'));
-      expect(missingFiles(site).map((entry) => entry.name)).toEqual(['screenshots/hero.mp4']);
+      // Any file of the videos that is not there stops the publishing.
+      for (const video of videos) {
+        rmSync(path.join(site, 'public/screenshots', video));
+        expect(missingFiles(site).map((entry) => entry.name)).toEqual([`screenshots/${video}`]);
+        put(`public/screenshots/${video}`);
+      }
     } finally {
       rmSync(site, { recursive: true, force: true });
     }

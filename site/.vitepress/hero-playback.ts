@@ -1,6 +1,6 @@
 /**
- * When the home video is asked for, played and paused. The file is asked for only once the rest of
- * the page has loaded and the video is in view; with `mayStart` false (less motion, a thrifty
+ * When a video of the home page is asked for, played and paused. The file is asked for only once the
+ * rest of the page has loaded and the video is in view; with `mayStart` false (less motion, a thrifty
  * connection) only a press of a button asks for it.
  */
 
@@ -19,16 +19,19 @@ export interface HeroElement {
 
 export interface HeroSettings {
   readonly element: HeroElement;
-  /** The file for this screen, asked for once: what plays is not changed later. */
+  /** The file for this screen, asked for when the element has none. */
   readonly source: () => string;
   /** The layout the video is at. */
   readonly layout: () => number;
   readonly hidden: () => boolean;
   mayStart: boolean;
+  /** Where a layout starts in the file, seconds; the home video's cuts when not given. */
+  readonly startsAt?: (layout: number) => number;
 }
 
 export function heroPlayback(settings: HeroSettings) {
   const { element } = settings;
+  const startOf = settings.startsAt ?? startsAt;
   let loaded = false;
   let inView = false;
   /** The reader paused it: it does not start again by itself. */
@@ -39,7 +42,7 @@ export function heroPlayback(settings: HeroSettings) {
     element.preload = 'auto';
     element.src = settings.source();
     // Set before the metadata is here, this is where playback starts.
-    element.currentTime = startsAt(layout);
+    element.currentTime = startOf(layout);
     return true;
   };
   // A browser may refuse to autoplay; the Play button stays.
@@ -64,7 +67,7 @@ export function heroPlayback(settings: HeroSettings) {
       update();
     },
     jumpTo(layout: number) {
-      if (!attach(layout)) element.currentTime = startsAt(layout);
+      if (!attach(layout)) element.currentTime = startOf(layout);
     },
     toggle() {
       stopped = !element.paused;

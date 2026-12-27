@@ -62,7 +62,7 @@ function originalOf(originals, name) {
 /**
  * Makes (or remakes) the served pictures of `out` from `originals`: those of `shots` (a name and
  * the slot it stands in) and those the README links to. A picture without an original is left out.
- * The video and its still picture (`hero*`) are not touched.
+ * The videos of the home page and their still pictures (`hero*`, `home-*`) are not touched.
  * @param {{ originals: string, out: string, shots: { name: string, slot: string }[],
  *   readme: readonly string[], copies: Record<string, string> }} of
  * @returns {number} how many files were written
@@ -70,7 +70,7 @@ function originalOf(originals, name) {
 export function buildPictures({ originals, out, shots, readme, copies }) {
   mkdirSync(out, { recursive: true });
   for (const file of readdirSync(out)) {
-    if (/\.(png|webp)$/.test(file) && !file.startsWith('hero')) rmSync(path.join(out, file));
+    if (/\.(png|webp)$/.test(file) && !/^(hero|home-)/.test(file)) rmSync(path.join(out, file));
   }
   const manifest = {};
   let made = 0;

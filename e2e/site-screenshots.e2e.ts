@@ -46,6 +46,10 @@ import {
   siteDir,
   studioIsReady,
   WINDOW,
+  applyVertical,
+  darkenBackgroundAndClose,
+  openSettings,
+  openShape,
 } from './site-app.ts';
 import { SITE_LEADERBOARD_NAMES } from '../test-support/site-leaderboard.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
@@ -146,29 +150,6 @@ async function save(
     });
   }
   shown.add(name);
-}
-
-async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
-  const side = `[data-studio="shape"] [data-shape="${shape}"]`;
-  await page.click(side);
-  await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
-  await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
-  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
-  await waitForPreview(page, (now) => now.ready);
-}
-
-async function applyVertical(look: string): Promise<void> {
-  const row = `[data-layout-preset="builtin:${look}-vertical"]`;
-  await page.click(row);
-  await page.waitForSelector(`${row}[aria-pressed="true"]`);
-  await calm();
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-}
-
-/** Opens a category of the settings. */
-async function openSettings(category: string): Promise<void> {
-  await page.click('#settings-button');
-  await page.click(`[data-category="${category}"]`);
 }
 
 /** The monitor with the bar over it, from `left` (CSS pixels of the window) or its own edge. */
@@ -441,9 +422,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.settings');
     await settle(['.settings']);
     await save('settings-window');
-    await page.fill('[data-setting-slider="background-dim"]', '90');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.settings', { state: 'detached' });
+    await darkenBackgroundAndClose();
   };
 
   steps['library-overview'] = async () => {

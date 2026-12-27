@@ -8,6 +8,7 @@ import { HERO_FILES } from './hero.ts';
 import { manualMarkdown } from './markdown.ts';
 import { MANUAL_GROUPS } from './pages.ts';
 import { readPictures } from './pictures.ts';
+import { VERTICAL_FILES } from './vertical.ts';
 import { REPO_URL, SITE_BASE, SITE_URL } from './site-config.ts';
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,6 +19,7 @@ const SCREENSHOT_FOLDER = path.join(siteRoot, 'public', 'screenshots');
 
 const made = (file: string) => existsSync(path.join(SCREENSHOT_FOLDER, file));
 const hasHero = Object.values(HERO_FILES).every(made);
+const hasVertical = Object.values(VERTICAL_FILES).every(made);
 const hasPreview = existsSync(path.join(siteRoot, 'public', 'social-preview.png'));
 
 const DESCRIPTION =
@@ -69,7 +71,7 @@ export default defineConfig({
     [
       'noscript',
       {},
-      '<style>.deferred-picture,.hero-video video,.hero-video__layouts,.hero-video__play{display:none!important}.hero-video__still{position:static!important}</style>',
+      '<style>.deferred-picture,.hero-video video,.hero-video__layouts,.hero-video__play,.vertical video,.vertical__layouts,.vertical__play{display:none!important}.hero-video__still,.vertical__plain img{position:static!important}</style>',
     ],
   ],
   // The sidebar links every page: fetched ahead, they would all count against the page on show.
@@ -79,6 +81,7 @@ export default defineConfig({
     define: {
       __PICTURES__: JSON.stringify(readPictures(SCREENSHOT_FOLDER)),
       __HERO_LAYOUTS__: JSON.stringify(hasHero ? HERO_LAYOUTS.map((layout) => layout.name) : []),
+      __HAS_VERTICAL__: JSON.stringify(hasVertical),
     },
     // The spec pages include files of the repository's `docs/` folder, which is outside `site/`.
     server: { fs: { allow: [repoRoot] } },
