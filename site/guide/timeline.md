@@ -1,171 +1,156 @@
-# Time line
+# Timeline
 
-The time line is at the bottom of the [studio](/guide/studio). It works like the time line of a video
-editor. Each **track** draws one layer of the picture, and a **clip** is a piece of a track. This page
-is about cutting, moving and trimming clips.
+The timeline is at the bottom of the [studio](/guide/studio). It works like the one in other video
+editors: you cut, move and trim clips on tracks.
 
 ## Tracks and clips
 
-From the bottom up:
+A track that is higher on the timeline is drawn in front of the ones below it. Drag a track up to bring
+it to the front.
 
-- **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim and
-  blur.
-- **Playfield** holds the play, and the failure effect after a failed one.
-- Every element of the game's HUD (the score, the combo and so on) and every widget has a track of its
-  own.
-- **Cards** holds the intro cards and the results.
-- **Overlays** holds your own text, pictures and videos.
-- Sound tracks hold the game's sound and your own sounds.
+| Track      | What is on it                                                                  |
+| ---------- | ------------------------------------------------------------------------------ |
+| Overlays   | Your own texts, pictures and videos                                            |
+| Cards      | The intro cards and the results                                                |
+| Elements   | A track for each element, such as the score or the combo                       |
+| Playfield  | The play, and the failure effect after a failed one                            |
+| Background | The picture of the beatmap. Select a clip to change how dark or blurred it is. |
+| Sound      | The sound of the game, and your own music                                      |
 
-A higher track is drawn in front of a lower one, in the monitor and in the export. To put a track in
-front, drag it up.
-
-A clip that shows the replay has its own range of it. The inspector shows it as **Replay in**. Drag
-the clip's edges to show another part, or drag the right edge past the end to hold the last state.
+The eye of a track hides it in the monitor and in the exported video. To hide a single clip, select it and
+press <kbd>Shift+E</kbd>. A locked track cannot be cut or moved. You can lock one by right-clicking its
+name.
 
 ## Select clips
 
-- Click a clip to select it. The inspector then shows it.
-- To select several, drag a box from empty space on the lanes (Shift adds, Ctrl toggles), or click
-  clips with Ctrl or Shift.
-- A linked clip is selected with the clips it is linked to: click a video and its sound is selected
-  too. A box, Shift or Ctrl does the same.
-- Hold Alt to select or act on one clip alone, out of its link.
-- Ctrl+A selects every clip on the unlocked tracks.
+Click a clip to select it. To select several, drag a box around them, or hold <kbd>Ctrl</kbd> and click
+each of them. <kbd>Ctrl+A</kbd> selects every clip that is not on a locked track.
 
-A locked track is never cut or moved. Right-click a track's head to lock it.
+Some clips are linked, like a video and its sound, so clicking one selects both. If you only want one of
+them, hold <kbd>Alt</kbd> while you click.
 
 ## Cut and trim
 
-| What                       | How                                                                                                                              |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Split at the playhead      | Select the clips and press Ctrl+K, or choose **Split** (right-click: **Split at the playhead**)                                  |
-| Split every unlocked track | Ctrl+Shift+K                                                                                                                     |
-| Razor tool                 | Press `C` or choose **Razor**, then click a clip to split it there. Shift cuts every unlocked track. `V` or **Select** goes back |
-| Trim                       | Drag the edge of a clip                                                                                                          |
-| Delete, leaving a gap      | Select and press Del                                                                                                             |
-| Ripple delete              | Shift+Del: take the time of the selected clips out of every track and close up                                                   |
-| Undo and redo              | Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y                                                                                               |
+<ShotRow>
+<Shot name="timeline-razor" caption="The Razor tool" />
+<Shot name="timeline-clip-menu" caption="The menu of a clip" />
+</ShotRow>
 
-The keys are the Premiere set, which is the default. **Settings → Keyboard shortcuts** switches to the
-DaVinci Resolve set and lets you rebind any key; F1 lists them all. Splitting a clip copies its style,
-options and transform, so the two halves can then look different.
+| To                               | Do this                                                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Split a clip at the playhead     | Select it and press <kbd>Ctrl+K</kbd>                                                                                                        |
+| Split all tracks at the playhead | <kbd>Ctrl+Shift+K</kbd>                                                                                                                      |
+| Split a clip where you click     | Press <kbd>C</kbd> for the **Razor** and click the clip. <kbd>Shift</kbd>+click splits all tracks, and <kbd>V</kbd> goes back to **Select**. |
+| Trim a clip                      | Drag one of its edges                                                                                                                        |
+| Delete a clip and leave a gap    | <kbd>Del</kbd>                                                                                                                               |
+| Delete a clip and close the gap  | <kbd>Shift+Del</kbd>. This takes the same time out of all tracks.                                                                            |
+| Undo or redo                     | <kbd>Ctrl+Z</kbd> or <kbd>Ctrl+Shift+Z</kbd>                                                                                                 |
 
-To trim several clips together, select them and drag an edge of one: the same edge of every selected clip
-moves by the same length, and the drag stops where the first of them can go no further.
+These are the keys of Premiere. In [Settings](/guide/settings#keyboard-shortcuts) you can switch to those of
+DaVinci Resolve or choose your own. <kbd>F1</kbd> shows the list.
 
-<Shot name="timeline-razor" caption="The Razor tool is on: click a clip to cut it" />
+::: details Linked clips, several clips, and showing another part of the replay
 
-<Shot name="timeline-clip-menu" caption="The right-click menu of a clip" />
+- If you split or delete a linked clip, the clips it is linked to are split or deleted too. Hold
+  <kbd>Alt</kbd>, or choose **Split this side only** in its menu, to cut only that one.
+- To trim several clips by the same length, select them and drag the edge of one.
+- A clip that shows the replay has **Replay in** in the inspector, which is the part of the replay it shows.
+  If you drag its right edge past the end of the replay, it holds the last moment.
 
-A split or a delete on a linked clip applies to the whole link. Hold Alt, or choose **Split this
-side only** from the right-click menu, to cut one side of a link alone.
-
-Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose when it
-shows.
+:::
 
 ### Start or end the video at the playhead
 
-Two buttons after **Split** cut the whole video in one step. Ctrl+Z takes it back.
+**Start here** and **End here** are next to **Split**. They change the whole video, and <kbd>Ctrl+Z</kbd>
+takes that back.
 
-- **End here** ends the video at the playhead. The results card moves there and keeps its length, and
-  every unlocked track ends with the video. When the card has something in **Behind the card** (see
-  [the studio](/guide/studio#behind-the-card)), the play goes on under it until the card ends; when it has
-  none, the play stops where the card starts. Without a results card the video ends at the playhead
-  itself. Move the playhead and press it again to end the video earlier or later. When you end it
-  later, the play, its HUD, sound and background, and the clips that start together with the play grow
-  back to the end. Other texts, pictures, videos and sounds keep the length they were cut to, and a
-  clip that was removed does not come back.
-- **Start here** starts the play at the playhead. The time before it is taken out of every unlocked
-  track. The cards that start with the play or before it stay as they are; a card later in the play is
-  cut like any other clip.
+| Button     | What it does                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Start here | The play starts at the playhead. What was before it is cut out, but the intro cards stay.                         |
+| End here   | The results card moves to the playhead, and the video ends with it. Without a results card, the video ends there. |
 
-Right-click the time ruler for the same two commands at the time under the pointer: **Start video
-here** and **End video here**. A button that can do nothing now is greyed out, and says why when you point at it. Locked
-tracks are left alone; a message names those that run past the new end. Neither command has a key at first:
-choose one in **Settings → Keyboard shortcuts**.
+You can also right-click the time ruler and choose **Start video here** or **End video here**.
+
+::: details What happens under the results, and ending the video later again
+
+- If the results card uses **Dim** or **Blur** under
+  [Behind the card](/guide/cards#behind-the-card), the play goes on under it. Otherwise the play stops where
+  the card starts.
+- If you press **End here** again further to the right, the play, its elements and its sound get longer
+  again. Your own clips keep the length they were cut to, and clips that were removed do not come back.
+- Locked tracks are not changed. A message says which of them are longer than the video.
+- You can give both buttons a key in [Settings](/guide/settings#keyboard-shortcuts).
+
+:::
 
 ### Snapping
 
-Clips and the playhead snap to the edges of other clips, to the playhead and to the marks. Choose
-**Snap**, or press `S`, to turn it off and on.
+Clips and the playhead snap to the edges of other clips and to the In and Out marks. Press <kbd>S</kbd> to
+turn that off or on.
 
 ## Link and group
 
-- **Link** (Ctrl+L) ties the selected clips together, for example a video and its sound. A linked clip
-  moves, cuts and is deleted with the clips it is linked to. The same button takes clips out of
-  their links.
-- **Group** puts the selected tracks in a folder row that you can collapse. **Ungroup** takes them out.
-  Right-click a group to rename, collapse or delete it.
-- A video placed without its sound can get it later: right-click the video clip and choose **Add the
-  video's sound**. The item is greyed out when the video already has its sound, or when the file has
-  no sound track.
+| Button | What it does                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Link   | Links the selected clips, so that they are moved, cut and deleted together. Press it again to separate them. The key is <kbd>Ctrl+L</kbd>. |
+| Group  | Puts the selected tracks in a folder that you can collapse. The eye of the group hides all of them. Right-click it for **Ungroup**.        |
 
-## Hide a track
-
-The eye at a track's head switches the track on or off in the monitor and in the exported video.
-Hide Playfield and the HUD and the background stay. The same eye on a group switches all its tracks.
-The eye is also in the right-click menu of a track (**Hide the track** and **Show the track**).
-To switch off one clip only, select it and press Shift+E.
+If you added a video without its sound, right-click the clip and choose **Add the video's sound**.
 
 ## Speed and duration
 
-Right-click a clip that plays a video or a sound file and choose **Speed/Duration…** (or press Ctrl+R). Two numbers
-are shown: **Speed** in percent and **Duration**. By default they are chained: change one and the
-other follows. Click the chain to unlink them; then a new speed keeps the clip's length and shows
-more or less of its file. For sound, **Maintain audio pitch** keeps the pitch the same at another
-speed. Nothing changes until you choose **OK**.
+<Shot name="timeline-speed" caption="The Speed/Duration dialog" side />
 
-The speed of the replay is set by the play's mods, not here.
+Right-click a video or a sound and choose **Speed/Duration…**, or press <kbd>Ctrl+R</kbd>. If you change the
+speed, the duration changes with it. Click the chain between them to change the speed and keep the length of
+the clip.
 
-<Shot name="timeline-speed" caption="The Speed/Duration dialog of a video clip" />
+**Maintain audio pitch** keeps a sound from getting higher or lower.
+
+The speed of the replay comes from its mods and cannot be changed here.
 
 ## Transitions
 
-A transition blends one clip into the next, or fades a clip in or out. Open the **Transitions** tab
-and drag **Cross Dissolve** or **Dip to Black** onto the time line. While you drag, every unlocked
-video track marks where one can go: the start of a clip, its end, or the cut between two clips that
-touch.
+<Shot name="timeline-transitions" caption="The Transitions tab, and a transition on the timeline" />
 
-<Shot name="timeline-transitions" caption="The Transitions tab, and a transition on the time line" />
+Open the **Transitions** tab and drag **Cross Dissolve** or **Dip to Black** onto the start or the end of a
+clip, or between two clips that touch. Click the transition to change its length in the inspector, or press
+<kbd>Del</kbd> to remove it.
 
-Click the transition's block to change its type, length and alignment in the inspector. Del removes
-it. A transition never changes the sound: fade a sound clip with its own fade handles, the square
-handles at the top corners of a clip.
+Transitions only change the picture. To fade a sound, drag the square handles at the top corners of its
+clip.
 
 ### The play fades with the cards
 
-A new project puts Cross Dissolve transitions on the play too: the playfield and the HUD clips
-that start with the play fade in after the card before it fades out, and the ones that end with the
-play fade out before the results card fades in. Each is as long as the card's own transition (a
-card's Dip to Black becomes a Cross Dissolve here: a dip would darken every track under it again and
-again). The play's sound fades in over the same time. A card with no transition, a card that is switched off, and the end of a play
-that failed get no fade. These are ordinary transitions: change or delete them like any other. Change
-the card's transition afterwards and the play's stay as they are; change them as well when they should
-match. Applying a [layout preset](/guide/layout-presets) leaves them alone too: only the tracks it
-adds get these fades, by the transitions the cards have then. The results card's music, when it
-carries on from the play, does not fade in.
+In a new project, the intro cards and the results have a transition of half a second, and so do the play
+and its elements next to them. If you change the transition of a card, change the ones of the play as well.
 
-A new project's intro card fades out, and its results card fades in, with a 0.5 s Cross Dissolve, so
-the play's start and end fade over 0.5 s too.
+::: details Which clips do not fade
+
+- A card without a transition has no fade next to it, and neither has the end of a failed play.
+- If you apply a layout later, only the tracks it adds get these transitions.
+- The music of the results card does not fade in when it goes on from the play.
+
+:::
 
 ## Move around
 
-| Key                                | What it does                                                        |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| Left and Right arrow keys          | One frame back or on (with Shift, 5 frames)                         |
-| Home and End                       | Go to the start or the end of the video                             |
-| Up and Down arrow keys             | Go to the previous or next edit point                               |
-| P                                  | Preview the whole video                                             |
-| **Zoom in**, **Zoom out**, **Fit** | The tools along the top: zoom the time line, or fit the whole video |
+| Key                                | What it does                                     |
+| ---------------------------------- | ------------------------------------------------ |
+| <kbd>←</kbd> and <kbd>→</kbd>      | One frame back or on, or 5 with <kbd>Shift</kbd> |
+| <kbd>↑</kbd> and <kbd>↓</kbd>      | The previous or the next edge of a clip          |
+| <kbd>Home</kbd> and <kbd>End</kbd> | The start or the end of the video                |
+| <kbd>P</kbd>                       | Plays the whole video                            |
+
+**Zoom in**, **Zoom out** and **Fit** are above the timeline.
 
 ## In and Out
 
-`I` and `O` (or the **Mark In** and **Mark Out** buttons under the monitor) mark a part of the video at the playhead. **Loop**
-plays that part over and over, and the [export dialog](/guide/export#writing-only-a-part) can write
-only that part.
+Press <kbd>I</kbd> and <kbd>O</kbd> to mark a part of the video. **LEN** shows how long it is, and **Loop**
+plays it again and again. When you export, you can choose to
+[write only that part](/guide/export#writing-only-a-part). The **×** next to the buttons removes the marks.
 
 ## Sound
 
-The [Mixer](/guide/studio#mixer) tab next to the time line has a fader for each sound track. How to
-bring in sound is in [Media](/guide/media).
+The volume of each sound track is in the [Mixer](/guide/studio#mixer). How to add music is on
+[Media](/guide/media).
