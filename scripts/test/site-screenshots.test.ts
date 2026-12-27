@@ -7,6 +7,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +21,10 @@ interface Shot {
   /** On the home page, which shows pictures other pages name. */
   readonly home: boolean;
 }
+
+const { README_PICTURES, PICTURE_COPIES } = (await import(
+  new URL('../site-readme-pictures.mjs', import.meta.url).href
+)) as { README_PICTURES: string[]; PICTURE_COPIES: Record<string, string> };
 
 const shots = JSON.parse(
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/site-shots.mjs'), '--list'], {
@@ -50,5 +55,14 @@ describe('screenshot placeholders of the manual site', () => {
     for (const { page, name, caption } of shots) {
       expect(caption, `${name} on ${page}`).toBeTruthy();
     }
+  });
+
+  it('include every picture the README links to, taken by a step or copied from one', () => {
+    const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    for (const [, name] of readme.matchAll(/screenshots\/([a-z0-9-]+)\.png/g)) {
+      expect(README_PICTURES).toContain(name);
+    }
+    const names = shots.map((shot) => shot.name);
+    for (const name of README_PICTURES) expect(names).toContain(PICTURE_COPIES[name] ?? name);
   });
 });

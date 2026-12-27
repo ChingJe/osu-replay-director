@@ -3,10 +3,11 @@
 //   (no option) lists what is not made yet and exits 1 then; the publish command refuses with it
 //   --list      prints the pictures of the pages as JSON ([{ page, name, caption, home }])
 //   --run       takes them through e2e/site-screenshots.e2e.ts, then makes the WebP copies
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { root, run } from './lib.mjs';
 import { makeWebpCopies } from './site-images.mjs';
+import { PICTURE_COPIES, README_PICTURES } from './site-readme-pictures.mjs';
 
 const SITE = path.join(root, 'site');
 const SCREENSHOTS = path.join(SITE, 'public', 'screenshots');
@@ -55,6 +56,10 @@ if (process.argv.includes('--run')) {
     [path.join(root, 'scripts', 'test-e2e.mjs'), 'e2e/site-screenshots.e2e.ts'],
     { cwd: root, env: { ...process.env, ORD_SITE_SHOTS: '1', ORD_MUTE_AUDIO: '1' } },
   );
+  for (const [copy, of] of Object.entries(PICTURE_COPIES)) {
+    const source = path.join(SCREENSHOTS, `${of}.png`);
+    if (existsSync(source)) copyFileSync(source, path.join(SCREENSHOTS, `${copy}.png`));
+  }
   // Also after a failed step, so that the pictures that were taken are shown as they are now.
   console.log(`${makeWebpCopies(SCREENSHOTS)} WebP copies made.`);
 } else if (process.argv.includes('--list')) {
@@ -63,6 +68,12 @@ if (process.argv.includes('--run')) {
   const missing = listShots().filter(
     ({ name }) => name === null || !existsSync(path.join(SCREENSHOTS, `${name}.png`)),
   );
+  for (const name of README_PICTURES) {
+    const listed = missing.some((entry) => entry.name === name);
+    if (!listed && !existsSync(path.join(SCREENSHOTS, `${name}.png`))) {
+      missing.push({ page: 'README.md', name });
+    }
+  }
   for (const file of OTHER_FILES) {
     if (!existsSync(path.join(SITE, 'public', file)))
       missing.push({ page: 'index.md', name: file });
