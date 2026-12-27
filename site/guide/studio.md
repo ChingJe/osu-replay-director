@@ -59,7 +59,7 @@ see the frame as it is exported.
 
 ### Safe areas
 
-<Shot name="studio-safe-areas" caption="A vertical video with Safe areas set to YouTube Shorts. The shaded parts are covered" />
+<Shot name="studio-safe-areas" caption="The Safe areas menu over a vertical video, with YouTube Shorts chosen. The shaded parts of the picture are covered" />
 
 Phones cut off the sides of a vertical video, and the app you watch it in puts its buttons over the
 picture. To see which parts are covered, open **Safe areas** above the monitor and choose
