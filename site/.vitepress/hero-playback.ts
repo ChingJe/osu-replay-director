@@ -25,10 +25,13 @@ export interface HeroSettings {
   readonly layout: () => number;
   readonly hidden: () => boolean;
   mayStart: boolean;
+  /** Where a layout starts in the file, seconds; the home video's cuts when not given. */
+  readonly startsAt?: (layout: number) => number;
 }
 
 export function heroPlayback(settings: HeroSettings) {
   const { element } = settings;
+  const startOf = settings.startsAt ?? startsAt;
   let loaded = false;
   let inView = false;
   /** The reader paused it: it does not start again by itself. */
@@ -39,7 +42,7 @@ export function heroPlayback(settings: HeroSettings) {
     element.preload = 'auto';
     element.src = settings.source();
     // Set before the metadata is here, this is where playback starts.
-    element.currentTime = startsAt(layout);
+    element.currentTime = startOf(layout);
     return true;
   };
   // A browser may refuse to autoplay; the Play button stays.
@@ -64,7 +67,7 @@ export function heroPlayback(settings: HeroSettings) {
       update();
     },
     jumpTo(layout: number) {
-      if (!attach(layout)) element.currentTime = startsAt(layout);
+      if (!attach(layout)) element.currentTime = startOf(layout);
     },
     toggle() {
       stopped = !element.paused;

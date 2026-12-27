@@ -96,7 +96,12 @@ describe('the download size of the site', () => {
     expect(home!.opening).toBeGreaterThan(120_000);
     expect(home!.opening).toBeLessThan(121_000);
     expect(home!.whole - home!.opening).toBe(50_000);
-    expect(videos).toEqual({ 'hero.mp4': 60_000, 'hero-720.mp4': 30_000 });
+    expect(videos).toEqual({
+      'hero.mp4': 60_000,
+      'hero-720.mp4': 30_000,
+      'home-vertical.mp4': 0,
+      'home-vertical-720.mp4': 0,
+    });
   });
 
   it('names what passes a limit', () => {
