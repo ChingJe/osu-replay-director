@@ -2,16 +2,17 @@
 // replay exported once in each built-in layout and joined, so that they show what the app writes.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- video`).
 import { writeFileSync } from 'node:fs';
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
 import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
-import { exportEnd, videoFile } from './export-run.ts';
-import { importFiles, invoke } from './launch.ts';
-import { previewHash } from './preview-rig.ts';
-import { savedProject } from './saved.ts';
+import { exportEnd, probe, videoFile } from './export-run.ts';
+import { importFiles, invoke, screenshotDir } from './launch.ts';
+import { FRAME_MS, previewHash } from './preview-rig.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
+import { writeResult } from './shots.ts';
 import {
   applyLook,
   calm,
@@ -54,67 +55,77 @@ async function hidePlayfield(): Promise<void> {
   await page.evaluate((known) => window.__ordTestEdit!(known), change);
 }
 
-/** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
-async function exportPart(from: number, to: number, folder: string): Promise<string> {
+/**
+ * Puts the In and Out points at `from` and `to`, fails unless the saved project has them, and
+ * returns where the play is at the In point (beatmap ms).
+ */
+async function markPart(from: number, to: number): Promise<number> {
+  // The Out point first: the app refuses an In point that is not before the Out point it has, and
+  // each part starts where the one before it ended.
   for (const [ms, key] of [
-    [from, 'KeyI'],
     [to, 'KeyO'],
+    [from, 'KeyI'],
   ] as const) {
     // At the exact frame, which a click on the ruler cannot give.
     await previewHash(page, ms);
     await page.locator('[data-studio="timeline"]').focus();
     await page.keyboard.press(key);
   }
+  const is = (mark: number | null, ms: number) => mark !== null && Math.abs(mark - ms) < 1;
+  const { project } = await savedProjectWhen(
+    page,
+    (saved) => is(saved.project.inOut.in, from) && is(saved.project.inOut.out, to),
+  );
+  const playfield = project.timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'playfield')!;
+  // No rate mods: a millisecond of the video is one of the play.
+  return playfield.inPoint + from - playfield.start;
+}
+
+/** Exports what is between the In and Out points at 1920×1080, 30 frames a second, at its best. */
+async function exportMarked(file: string): Promise<void> {
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
-  await page.click('[data-select="export-resolution"] .select__btn');
-  await page.click('[data-select="export-resolution"] [role="option"][data-value="1920x1080"]');
-  await page.click('[data-select="export-fps"] .select__btn');
-  await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+  for (const [name, value] of [
+    ['export-resolution', '1920x1080'],
+    ['export-fps', '30'],
+    ['export-quality', 'archive'],
+  ] as const) {
+    await page.click(`[data-select="${name}"] .select__btn`);
+    await page.click(`[data-select="${name}"] [role="option"][data-value="${value}"]`);
+  }
   await page.click('#export-start');
   await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   const queue = await invoke(page, 'export.queue', {});
   const item = await exportEnd(page, queue.items.at(-1)!.id);
   expect(item.state).toBe('done');
-  const file = path.join(folder, `part-${Math.round(from)}.mp4`);
   await copyFile(videoFile(path.join(launched.tempDir, 'videos'), item), file);
   await calm();
-  return file;
 }
 
-/** Joins one part of each layout into the home page video, and takes its still picture. */
-function makeHero(parts: readonly string[], folder: string): void {
-  const frames = String(Math.round(HERO_SECONDS_PER_LAYOUT * 30));
-  // Each part is cut and scaled on its own first: a filter over all of them at once holds the
-  // decoded frames of every part in memory.
-  const cut = parts.map((file, at) => {
-    const small = path.join(folder, `cut-${at}.mp4`);
-    ffmpeg([
-      '-i',
-      file,
-      '-frames:v',
-      frames,
-      '-vf',
-      'scale=1280:720:flags=lanczos',
-      '-an',
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-qp',
-      '0',
-      small,
-    ]);
-    return small;
+/** Joins the parts without loss, encodes the home page video once and takes its still picture. */
+async function makeHero(parts: readonly string[], folder: string): Promise<void> {
+  // Each part is written again on its own: a filter over all of them at once holds the decoded
+  // frames of every part in memory. All of them then have the same settings and join by copying.
+  const lossless = parts.map((file, at) => {
+    const copy = path.join(folder, `lossless-${at}.mp4`);
+    ffmpeg(['-i', file, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-qp', '0', copy]);
+    return copy;
   });
-  const list = path.join(folder, 'cut.txt');
-  writeFileSync(list, cut.map((file) => `file '${path.basename(file)}'\n`).join(''));
+  const list = path.join(folder, 'parts.txt');
+  writeFileSync(list, lossless.map((file) => `file '${path.basename(file)}'\n`).join(''));
+  const joined = path.join(folder, 'joined.mkv');
+  ffmpeg(['-f', 'concat', '-i', list, '-c', 'copy', joined]);
+  // Kept with the results of the run: what another choice of encoding is tried on.
+  await mkdir(screenshotDir, { recursive: true });
+  await copyFile(joined, path.join(screenshotDir, 'site-hero-joined.mkv'));
   ffmpeg([
-    '-f',
-    'concat',
     '-i',
-    list,
+    joined,
+    '-vf',
+    'scale=1280:720:flags=lanczos',
     '-c:v',
     'libx264',
     '-preset',
@@ -209,14 +220,31 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
   it('makes the home page video, its still picture and the sharing preview', async () => {
     folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
     await openPlay();
-    const segments: string[] = [];
-    const from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
+    const parts: string[] = [];
+    const length = HERO_SECONDS_PER_LAYOUT * 1000;
+    // On a frame of the studio, so that every part ends on the frame the next one starts on.
+    const from =
+      Math.round((momentMs() - (HERO_LAYOUTS.length * length) / 4) / FRAME_MS) * FRAME_MS;
+    const played: number[] = [];
     for (const [at, layout] of HERO_LAYOUTS.entries()) {
       await applyLook(layout.id.slice('builtin:'.length));
-      const start = from + at * HERO_SECONDS_PER_LAYOUT * 1000;
-      segments.push(await exportPart(start, start + HERO_SECONDS_PER_LAYOUT * 1000, folder));
+      const start = from + at * length;
+      played.push(await markPart(start, start + length));
+      // Each part carries on the play where the one before it stopped, whatever its layout.
+      expect(played[at]! - played[0]!).toBeCloseTo(at * length, 0);
+      const part = path.join(folder, `part-${at}.mp4`);
+      await exportMarked(part);
+      expect(probe(part).video!.frames).toBe(HERO_SECONDS_PER_LAYOUT * 30);
+      parts.push(part);
     }
-    makeHero(segments, folder);
+    await writeResult(
+      'site-video-parts.txt',
+      HERO_LAYOUTS.map(
+        ({ name }, at) =>
+          `${name}: video ${Math.round(from + at * length)}-${Math.round(from + (at + 1) * length)} ms, play ${Math.round(played[at]!)}-${Math.round(played[at]! + length)} ms`,
+      ).join('\n'),
+    );
+    await makeHero(parts, folder);
     await applyLook('arc');
     await hidePlayfield();
     await previewHash(page, from + 8000);
