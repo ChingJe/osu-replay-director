@@ -30,8 +30,8 @@
   <img src="https://chingje.github.io/osu-replay-director/screenshots/studio-overview.png" alt="The studio: the video in the middle, the elements on the left, the timeline below" width="880">
 </p>
 
-It opens osu!standard replays from stable and lazer, and you decide how the screen looks before you
-export the video. If you do not have a replay of a beatmap, Auto can play it.
+The app opens osu!standard replays from stable and lazer, and you decide how the screen looks before
+you export the video. If you do not have a replay of a beatmap, Auto can play it.
 
 > [!NOTE]
 > The project is in early development.
@@ -40,8 +40,8 @@ export the video. If you do not have a replay of a beatmap, Auto can play it.
 
 ### Library
 
-The beatmaps, skins and replays from your stable and lazer folders are in the library. The app opens
-those folders read-only. You can also import `.osz`, `.osk` and `.osr` files, or download a replay
+The library lists the beatmaps and replays from your stable and lazer folders, and you can use the
+skins in those folders too. The app opens the folders read-only. You can also import `.osz`, `.osk` and `.osr` files, or download a replay
 from the osu! website after you connect your own osu! API client.
 
 ![The library](https://chingje.github.io/osu-replay-director/screenshots/library-overview.png)
@@ -69,13 +69,13 @@ Press **9:16** in the studio to make a vertical version of the same replay for S
 TikTok. Vertical versions have [their own layout presets](https://chingje.github.io/osu-replay-director/guide/layout-presets#vertical-projects).
 
 <p align="center">
-  <img src="https://chingje.github.io/osu-replay-director/screenshots/layout-presets-vertical.png" alt="One moment of a play as a vertical video, in three of the built-in layouts" width="720">
+  <img src="https://chingje.github.io/osu-replay-director/screenshots/layout-presets-vertical.png" alt="One moment of a play as a vertical video, in three of the built-in layout presets" width="720">
 </p>
 
 ### Export
 
-The app exports MP4 files. It has its own encoder, and if you install FFmpeg it can use the hardware
-encoders of FFmpeg instead. You can also [export from the command line](https://chingje.github.io/osu-replay-director/guide/export#export-from-the-command-line).
+The app exports MP4 files. It has its own encoder, and if you install FFmpeg you can export with it
+instead, which gives you more codecs and options. You can also [export from the command line](https://chingje.github.io/osu-replay-director/guide/export#export-from-the-command-line).
 
 <img src="https://chingje.github.io/osu-replay-director/screenshots/export-dialog.png" alt="The export dialog" width="60%">
 
@@ -94,9 +94,9 @@ These links always download the newest version. What changed is in the
 [release notes](https://github.com/ChingJe/osu-replay-director/releases/latest), and older versions
 are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 
-There is no installer. Extract the file into a folder you can write to, and run the app from the
-folder inside it (`osu-replay-director-<version>-<platform>-x64`). You need a graphics driver with
-WebGL 2. macOS is not supported.
+There is no installer. Extract the file into a folder you can write to. It holds one folder
+(`osu-replay-director-<version>-<platform>-x64`), and you run the app from there. You need a graphics
+driver with WebGL 2. macOS is not supported.
 
 On Linux, if the app does not open, start `./osu-replay-director` from a terminal to see why. If it
 says that `chrome-sandbox` must be owned by root and have mode 4755 (Ubuntu 24.04 and later
@@ -110,7 +110,8 @@ sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
 Download the app only from the releases page. It is not code-signed, so Windows cannot tell a genuine
 copy from a modified one, and a copy from a mirror or a chat message may have been changed. Each
 release lists the SHA-256 checksum of every file in `SHA256SUMS-win.txt` and `SHA256SUMS-linux.txt`.
-Compare it with `Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux.
+To check your download, run `Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux and
+compare the result.
 
 The app does not ask for passwords, payments or the keys of other services. The only credentials it
 can use are the client id and secret of your own osu! API application, which the optional online
