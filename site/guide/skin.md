@@ -33,8 +33,8 @@ playfield before you choose.
 
 | Setting                  | What it does                                                                  |
 | ------------------------ | ----------------------------------------------------------------------------- |
-| Cursor size              | How large the cursor is. It also gets smaller on beatmaps with small circles. |
-| Follow circle size       | How large the follow circle of a slider is                                    |
+| Cursor size              | How large the cursor is, compared to the one of the skin                      |
+| Follow circle size       | Makes the cursor smaller on beatmaps with small circles, as osu! does         |
 | Show 300s                | Draws the 300 judgements, which osu! normally hides                           |
 | Ignore beatmap skin      | Uses your skin where the beatmap has pictures of its own                      |
 | Ignore beatmap colours   | Uses the combo colours of your skin                                           |
