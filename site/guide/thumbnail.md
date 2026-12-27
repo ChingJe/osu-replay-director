@@ -48,7 +48,7 @@ The **Data** tab lists the values of your replay that the thumbnail uses. If you
 there, it changes in the style and in your own texts.
 
 The styles that come with the app write a sentence at the bottom, which starts with your place on the
-leaderboard. You can write your own under **Caption**. Words in braces, such as `{FL}`, are drawn in the
+leaderboard. To change it, write your own `{caption}` in the **Data** tab. Words in braces, such as `{FL}`, are drawn in the
 accent colour.
 
 ::: details Mods on the thumbnail
