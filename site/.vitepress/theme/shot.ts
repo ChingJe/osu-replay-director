@@ -1,8 +1,5 @@
 import { defineComponent, h } from 'vue';
-import { withBase } from 'vitepress';
-
-/** The names of the screenshots that were made when the site was built (see `config.ts`). */
-declare const __SCREENSHOTS__: readonly string[];
+import { pictureNode, pictureOf } from './picture.ts';
 
 /**
  * A screenshot of the app. `name` is the file's name without its extension in
@@ -15,24 +12,33 @@ export const Shot = defineComponent({
   props: {
     name: { type: String, required: true },
     caption: { type: String, required: true },
+    /** The picture at the left and the text after it at the right. */
+    side: { type: Boolean, default: false },
   },
   setup(props) {
     return () => {
-      if (__SCREENSHOTS__.includes(props.name)) {
-        return h('figure', { class: 'shot', 'data-shot': props.name }, [
-          h('img', {
-            src: withBase(`/screenshots/${props.name}.png`),
-            alt: props.caption,
-            loading: 'lazy',
-          }),
+      const picture = pictureOf(props.name);
+      if (picture === undefined && !import.meta.env.DEV) return null;
+      return h(
+        'figure',
+        {
+          class: ['shot', props.side && 'shot--side'],
+          'data-shot': props.name,
+          style: picture === undefined ? undefined : { '--shot-width': `${picture.width}px` },
+        },
+        [
+          pictureNode(props.name, props.caption) ??
+            h('div', { class: 'shot__placeholder' }, `Screenshot: ${props.caption}`),
           h('figcaption', props.caption),
-        ]);
-      }
-      if (!import.meta.env.DEV) return null;
-      return h('figure', { class: 'shot', 'data-shot': props.name }, [
-        h('div', { class: 'shot__placeholder' }, `Screenshot: ${props.caption}`),
-        h('figcaption', props.caption),
-      ]);
+        ],
+      );
     };
+  },
+});
+
+/** Several `<Shot>` side by side. */
+export const ShotRow = defineComponent({
+  setup(_, { slots }) {
+    return () => h('div', { class: 'shot-row' }, slots.default?.());
   },
 });
