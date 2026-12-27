@@ -50,7 +50,7 @@ import { SITE_LEADERBOARD_NAMES } from '../test-support/site-leaderboard.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
 import { setStylesOpen } from './style-menu.ts';
 import { ffmpeg } from './test-videos.ts';
-import { setOutlineOpen, setShadowOpen, setThemeOpen } from './theme-section.ts';
+import { setThemeOpen } from './theme-section.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
 import { calendarNow } from './timing.ts';
 
@@ -903,7 +903,6 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     const [combo] = await savedClipIdsOfType(page, 'combo');
     await themeItem([combo!], 'textOutline', 0.08);
     await themeItem([combo!], 'textOutlineColour', '#4e5ce0');
-    await setOutlineOpen(page, false);
     await comboFrame('elements-text-outline');
   };
 
@@ -914,7 +913,6 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await themeItem([combo!], 'shadowColour', '#4e5ce0');
     await themeItem([combo!], 'shadowDistance', 0.08);
     await themeItem([combo!], 'shadowBlur', 0);
-    await setShadowOpen(page, false);
     await comboFrame('elements-text-shadow');
   };
 
