@@ -111,7 +111,7 @@ The speed of the replay comes from its mods and cannot be changed here.
 
 ## Transitions
 
-<Shot name="timeline-transitions" caption="The Transitions tab, and a transition on the timeline" />
+<Shot name="timeline-transitions" caption="The Transitions tab" side />
 
 Open the **Transitions** tab and drag **Cross Dissolve** or **Dip to Black** onto the start or the end of a
 clip, or between two clips that touch. Click the transition to change its length in the inspector, or press
@@ -121,6 +121,8 @@ Transitions only change the picture. To fade a sound, drag the square handles at
 clip.
 
 ### The play fades with the cards
+
+<Shot name="timeline-transition-clip" caption="The half-second transition at the end of the Beatmap card" />
 
 In a new project, the intro cards and the results have a transition of half a second, and so do the play
 and its elements next to them. If you change the transition of a card, change the ones of the play as well.

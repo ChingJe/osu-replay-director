@@ -33,7 +33,7 @@ desktop on the timeline.
 
 ## Put it on the timeline
 
-<Shot name="media-on-timeline" caption="A video on the timeline with its sound" />
+<Shot name="media-on-timeline" caption="A video on the timeline with its two sound tracks" />
 
 You can [cut and trim](/guide/timeline#cut-and-trim) the clip like any other, and set its position, size and opacity
 in the [inspector](/guide/studio#the-inspector). If a picture should last longer, drag its right edge.

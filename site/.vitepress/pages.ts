@@ -14,6 +14,7 @@ export const MANUAL_GROUPS: readonly ManualGroup[] = [
   group('Start', 'guide', [
     ['getting-started', 'Getting started'],
     ['first-video', 'Make your first video'],
+    ['vertical-video', 'Make a vertical video'],
     ['troubleshooting', 'Troubleshooting'],
   ]),
   group('Find and watch', 'guide', [
