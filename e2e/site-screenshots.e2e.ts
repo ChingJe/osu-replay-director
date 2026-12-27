@@ -1,6 +1,7 @@
-// Takes the pictures of the manual site. Every `<Shot name="..." />` of the pages under `site/`
-// has one step here that drives the app to what the page's text describes and saves
-// `site/public/screenshots/<name>.png`; a name without a step, or a step without a `<Shot>`, fails.
+// Takes the pictures of the manual site. Every `<Shot name>` and `<HomePicture picture>` of the
+// pages under `site/` has one step here that drives the app to what the text describes and saves
+// `site/public/screenshots/<name>.png`; a name without a step, or a step without a name, fails.
+// Also makes the home page video, its still picture and the sharing preview.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots`).
 //
 // The pictures are public, so nothing of this computer may be in them, and of players only the one
@@ -11,14 +12,22 @@
 // the name, the picture and the profile. The osu! API and the update check are the application's
 // only connections of its own; both are answered by fakes in the main process, so no request
 // leaves the machine and no real key is typed. The other players of the leaderboard are made up.
-import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseBeatmap, processBeatmap, readOsrHeader } from '../packages/core/src/index.ts';
-import type { OsuBeatmap, OsuLeaderboard, OsuUser } from '../packages/core/src/index.ts';
+import type {
+  OsuBeatmap,
+  OsuLeaderboard,
+  OsuUser,
+  ThemeItemId,
+} from '../packages/core/src/index.ts';
+import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
 import { API_SAMPLE } from '../packages/web/src/ui/api-sample.ts';
+import { HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
+import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
 import { md5Hex } from '../test-support/hashes.ts';
 import {
   SITE_LEADERBOARD_NAMES,
@@ -28,14 +37,17 @@ import {
 import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
 import type { SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
 import { fakeImageHost } from './fake-online.ts';
-import { answerImportDialog, importFiles, launchApp } from './launch.ts';
+import { exportEnd, videoFile } from './export-run.ts';
+import { answerImportDialog, importFiles, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
 import { clickTimeline, pausePlayback, playbackSnapshot, waitForPlayback } from './player.ts';
 import { previewHash, waitForPreview } from './preview-rig.ts';
 import { waitForInspector } from './inspector.ts';
-import { savedClipIdsOfType } from './studio-elements.ts';
+import { leaveToLibrary } from './screen-report.ts';
+import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
+import { setOutlineOpen, setShadowOpen, setThemeOpen } from './theme-section.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
 import { calendarNow } from './timing.ts';
@@ -60,24 +72,30 @@ async function shotNames(): Promise<string[]> {
     if (!file.endsWith('.md') || ['.vitepress', 'node_modules', 'public'].includes(parts[0]!))
       continue;
     const text = await readFile(path.join(siteDir, file), 'utf8');
-    for (const tag of text.match(/<Shot\b[^>]*>/g) ?? []) {
-      const name = /\sname\s*=\s*"([^"]*)"/.exec(tag)?.[1];
+    for (const [tag, element] of text.matchAll(/<(Shot|HomePicture)\b[^>]*>/g)) {
+      const attribute = element === 'Shot' ? /\sname\s*=\s*"([^"]*)"/ : /\spicture\s*=\s*"([^"]*)"/;
+      const name = attribute.exec(tag)?.[1];
       if (name === undefined) continue;
       // The name becomes a file name under `site/public/screenshots`: never a path.
       if (path.basename(name) !== name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) {
-        throw new Error(`<Shot name="${name}"> in ${file} is not a plain file name`);
+        throw new Error(`The picture "${name}" of ${file} is not a plain file name`);
       }
       names.push(name);
     }
   }
-  return names;
+  return [...new Set(names)];
 }
 
 /** Where the picture of the player is, on the image host. */
 const PLAYER_PICTURE = 'https://a.ppy.sh/0?1.jpeg';
 
 /** The website's profile of the player: the numbers the app itself shows as its sample. */
-const PLAYER: OsuUser = { ...API_SAMPLE.player.online!, avatarUrl: PLAYER_PICTURE };
+const PLAYER: OsuUser = {
+  ...API_SAMPLE.player.online!,
+  // An export refuses the sample's id 0.
+  userId: 4_200_000_001,
+  avatarUrl: PLAYER_PICTURE,
+};
 
 /** Refuses a replay of anyone but the player who agreed to be shown. */
 async function checkReplays(files: readonly string[]): Promise<void> {
@@ -380,6 +398,227 @@ async function openSettings(category: string): Promise<void> {
   await page.click(`[data-category="${category}"]`);
 }
 
+/** A moment with a full screen of elements, video ms. */
+const momentMs = () => maps.playMomentMs - 20_000;
+
+/** The row of a replay of `title` in the Replays tab. */
+const replayRow = (title: string): Locator =>
+  page.locator('#replay-table [data-replay]', { hasText: title }).first();
+
+async function studioIsReady(): Promise<void> {
+  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  await waitForPreview(page, (now) => now.ready, 120_000);
+}
+
+/** Opens in the studio the replay of the played difficulty that the player screen did not. */
+async function openSecondReplay(): Promise<void> {
+  await page.click('[data-tab="beatmaps"]');
+  await selectInLibrary(maps.play);
+  await page.click('#detail [data-replay] >> nth=1 >> [data-action="play-replay"]');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await pausePlayback(page);
+  await page.keyboard.press('KeyE');
+  await studioIsReady();
+}
+
+/** Applies a built-in layout to the horizontal version. */
+async function applyLook(look: string): Promise<void> {
+  const row = `[data-layout-preset="builtin:${look}"]`;
+  await page.click('[data-tab="layouts"]');
+  await page.click(row);
+  await page.waitForSelector(`${row}[aria-pressed="true"]`);
+  await calm();
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+}
+
+async function edit(change: TimelineEdit): Promise<void> {
+  const refused = await page.evaluate((asked) => window.__ordTestEdit!(asked), change);
+  expect(refused).toBeNull();
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+}
+
+/** Where the element of a clip is in the frame on show, in the pixels of a 1920 wide frame. */
+async function elementBox(id: string): Promise<Box> {
+  const box = (await page.evaluate(() => window.__ordTestPreview!.rects()))[id];
+  if (box === undefined) throw new Error('The element is not in the frame on show');
+  return box;
+}
+
+/** The frame on show as a PNG file. */
+async function framePng(): Promise<string> {
+  const url = await page.evaluate(() => window.__ordTestPreview!.png());
+  const file = path.join(launched.tempDir, 'frame.png');
+  await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
+  return file;
+}
+
+/** Saves a part of the frame on show, given on a 1920 wide frame, as the picture `name`. */
+async function saveFrame(name: string, part: Box, width?: number): Promise<void> {
+  await mkdir(outDir, { recursive: true });
+  const frame = await framePng();
+  const drawn = (await page.evaluate(() => window.__ordTestPreview!.status().size))!.width;
+  const k = drawn / 1920;
+  const x = Math.max(0, Math.round(part.x * k));
+  const y = Math.max(0, Math.round(part.y * k));
+  const crop = `crop=min(${Math.round(part.width * k)}\\,iw-${x}):min(${Math.round(part.height * k)}\\,ih-${y}):${x}:${y}`;
+  const scale = width === undefined ? '' : `,scale=${width}:-2:flags=lanczos`;
+  ffmpeg(['-i', frame, '-vf', `${crop}${scale}`, path.join(outDir, `${name}.png`)]);
+  shown.add(name);
+}
+
+/** A picture of the inspector from the heading that folds `fold` down, `height` pixels of it. */
+async function saveFromHeading(name: string, fold: string, height: number): Promise<void> {
+  const inspector = page.locator('[data-studio="inspector"]');
+  const heading = inspector.locator(`[data-studio="${fold}"]`);
+  await heading.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await calm();
+  await settle(['[data-studio="inspector"]']);
+  const panel = (await inspector.boundingBox())!;
+  const top = (await heading.boundingBox())!.y - 6;
+  await save(name, {
+    target: { ...panel, y: top, height: Math.min(height, panel.y + panel.height - top) },
+    margin: 0,
+  });
+}
+
+/** A picture of the inspector's section headed `title`, down to the next heading. */
+async function saveSection(name: string, title: string): Promise<void> {
+  const inspector = page.locator('[data-studio="inspector"]');
+  const heading = inspector.locator('.studio-sec', { hasText: title }).first();
+  await heading.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await settle(['[data-studio="inspector"]']);
+  const box = await heading.evaluate((start) => {
+    let end: Element = start;
+    while (end.nextElementSibling?.matches(':not(.studio-sec)') === true) {
+      end = end.nextElementSibling;
+    }
+    const panel = start.closest('[data-studio="inspector"]')!.getBoundingClientRect();
+    const { top } = start.getBoundingClientRect();
+    const bottom = Math.min(end.getBoundingClientRect().bottom + 8, panel.bottom);
+    return { x: panel.x, y: top, width: panel.width, height: bottom - top };
+  });
+  await save(name, { target: box, margin: 0 });
+}
+
+/** The part of the video the card `name` of the Cards track covers, ms. */
+async function cardRange(name: string): Promise<{ from: number; to: number }> {
+  const clips = page.locator('[data-lane="cards"] [data-clip]');
+  for (let at = 0; at < (await clips.count()); at++) {
+    await clips.nth(at).click();
+    await waitForInspector(page);
+    const inspector = page.locator('[data-studio="inspector"]');
+    if ((await inspector.locator('.studio-insp__name').first().innerText()) !== name) continue;
+    const times = /(\d+):(\d\d(?:\.\d+)?)\s*–\s*(\d+):(\d\d(?:\.\d+)?)/.exec(
+      await inspector.innerText(),
+    );
+    if (times === null) break;
+    const ms = (minutes: string, seconds: string) =>
+      (Number(minutes) * 60 + Number(seconds)) * 1000;
+    return { from: ms(times[1]!, times[2]!), to: ms(times[3]!, times[4]!) };
+  }
+  throw new Error(`No range of the card "${name}" in the inspector`);
+}
+
+/** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
+async function exportPart(from: number, to: number): Promise<string> {
+  for (const [ms, key] of [
+    [from, 'KeyI'],
+    [to, 'KeyO'],
+  ] as const) {
+    // At the exact frame, which a click on the ruler cannot give.
+    await previewHash(page, ms);
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press(key);
+  }
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await page.click('[data-segmented="export-range"] [data-value="marks"]');
+  await page.click('[data-select="export-resolution"] .select__btn');
+  await page.click('[data-select="export-resolution"] [role="option"][data-value="1920x1080"]');
+  await page.click('[data-select="export-fps"] .select__btn');
+  await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+  await page.click('#export-start');
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const queue = await invoke(page, 'export.queue', {});
+  const item = await exportEnd(page, queue.items.at(-1)!.id);
+  expect(item.state).toBe('done');
+  const file = path.join(launched.tempDir, `part-${Math.round(from)}.mp4`);
+  await copyFile(videoFile(path.join(launched.tempDir, 'videos'), item), file);
+  await calm();
+  return file;
+}
+
+/** Joins one part of each layout into the home page video, and takes its still picture. */
+function makeHero(parts: readonly string[]): void {
+  const frames = Math.round(HERO_SECONDS_PER_LAYOUT * 30);
+  const trimmed = parts.map(
+    (_, at) =>
+      `[${at}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS,scale=1280:720:flags=lanczos[v${at}];`,
+  );
+  const joined = `${parts.map((_, at) => `[v${at}]`).join('')}concat=n=${parts.length}:v=1[out]`;
+  ffmpeg([
+    ...parts.flatMap((file) => ['-i', file]),
+    '-filter_complex',
+    `${trimmed.join('')}${joined}`,
+    '-map',
+    '[out]',
+    '-an',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '27',
+    '-g',
+    '84',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    path.join(outDir, 'hero.mp4'),
+  ]);
+  const still = HERO_LAYOUTS.findIndex((layout) => layout.name === HERO_STARTS_AT);
+  ffmpeg([
+    '-i',
+    parts[still]!,
+    '-frames:v',
+    '1',
+    '-vf',
+    'scale=1280:720:flags=lanczos',
+    '-c:v',
+    'libwebp',
+    '-quality',
+    '82',
+    path.join(outDir, 'hero.webp'),
+  ]);
+}
+
+/** The picture shown where a link to the site is shared: a frame, the logo and the name. */
+async function savePreview(): Promise<void> {
+  const frame = (await readFile(await framePng())).toString('base64');
+  const logo = (await readFile(path.join(root, 'packages/desktop/assets/icon.svg'))).toString(
+    'base64',
+  );
+  await page.evaluate(
+    async (pictures) => {
+      const cover = document.createElement('div');
+      cover.id = 'site-preview';
+      cover.style.cssText =
+        "position:fixed;left:0;top:0;z-index:99999;width:1280px;height:640px;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Saira Semi Condensed',sans-serif";
+      cover.innerHTML = `<img src="data:image/png;base64,${pictures.frame}" style="position:absolute;inset:0;width:1280px;height:640px;object-fit:cover;filter:brightness(0.35)"><div style="position:relative;display:flex;align-items:center;gap:24px"><img src="data:image/svg+xml;base64,${pictures.logo}" style="width:96px;height:96px"><span style="font-size:64px;font-weight:700;text-transform:uppercase">osu-replay-director</span></div><p style="position:relative;margin:28px 0 0;font-size:34px;font-weight:600">A video studio for osu! replays</p>`;
+      document.body.append(cover);
+      await Promise.all([...cover.querySelectorAll('img')].map((img) => img.decode()));
+      await document.fonts.ready;
+    },
+    { frame, logo },
+  );
+  await page.screenshot({
+    path: path.join(siteDir, 'public', 'social-preview.png'),
+    clip: { x: 0, y: 0, width: 1280, height: 640 },
+  });
+  await page.evaluate(() => document.getElementById('site-preview')?.remove());
+}
+
 describe.skipIf(!enabled)('the pictures of the manual site', () => {
   const steps: Record<string, () => Promise<void>> = {};
 
@@ -405,9 +644,8 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await launched?.close();
   });
 
-  it('has a step for every <Shot> and a <Shot> for every step', async () => {
+  it('has a step for every picture of the pages and a page for every step', async () => {
     const names = (await shotNames()).sort();
-    expect(names).toEqual([...new Set(names)]);
     expect(Object.keys(steps).sort()).toEqual(names);
   });
 
@@ -509,6 +747,27 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('#detail [data-replay]');
     await settle(['#beatmap-sets', '#detail']);
     await save('library-overview');
+  };
+
+  steps['first-video-choose-replay'] = async () => {
+    await selectInLibrary(maps.play);
+    await page.waitForSelector('#detail [data-replay]');
+    await settle(['#detail']);
+    const detail = (await page.locator('#detail').boundingBox())!;
+    const art = (await page.locator('#detail .detail__head').boundingBox())!;
+    const top = art.y + art.height;
+    await save('first-video-choose-replay', {
+      target: { x: detail.x, y: top, width: detail.width, height: 500 },
+      margin: 0,
+    });
+  };
+
+  steps['library-replays'] = async () => {
+    await page.click('[data-tab="replays"]');
+    await replayRow(maps.play.set.title).click();
+    await settle(['#replay-table', '#replay-panel']);
+    await save('library-replays');
+    await page.click('[data-tab="beatmaps"]');
   };
 
   steps['playback-overview'] = async () => {
@@ -655,7 +914,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   };
 
-  steps['export-thumbnail'] = async () => {
+  steps['thumbnail-editor'] = async () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
     // The button that is now where the click was opens its tooltip, over the switches.
@@ -663,7 +922,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.mouse.move(WINDOW.width / 2, WINDOW.height - 10);
     await page.waitForSelector('.tooltip.is-open', { state: 'detached' });
     await settle(['[data-thumb="canvas"]']);
-    await save('export-thumbnail');
+    await save('thumbnail-editor');
   };
 
   // The task pages: back in the video workspace, with the Showcase layout preset on the project.
@@ -692,14 +951,17 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     });
   };
 
-  steps['first-video-export-range'] = async () => {
+  steps['first-video-export-end'] = async () => {
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');
     await page.click('[data-segmented="export-range"] [data-value="marks"]');
     await settle(['dialog[data-dialog="export"]']);
-    await save('first-video-export-range', {
-      target: page.locator('dialog[data-dialog="export"]'),
-      margin: 16,
+    const dialog = (await page.locator('dialog[data-dialog="export"]').boundingBox())!;
+    const range = (await page.locator('[data-segmented="export-range"]').boundingBox())!;
+    const top = range.y - 12;
+    await save('first-video-export-end', {
+      target: { ...dialog, y: top, height: dialog.y + dialog.height - top },
+      margin: 0,
     });
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
@@ -927,6 +1189,186 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.keyboard.press('Escape');
   };
 
+  // The Elements, Leaderboards, Cards, Skin and Projects pages: a new project of the other replay
+  // of the same difficulty, so that nothing the steps above put on the time line shows.
+  steps['elements-tab'] = async () => {
+    await leaveToLibrary(page);
+    await openSecondReplay();
+    await applyLook('arc');
+    await previewHash(page, momentMs());
+    await page.click('[data-tab="elements"]');
+    await calm();
+    await settle(['.studio-lib']);
+    const panel = (await page.locator('.studio-lib').boundingBox())!;
+    await save('elements-tab', { target: { ...panel, height: 290 }, margin: 0 });
+  };
+
+  steps['elements-selected'] = async () => {
+    const [combo] = await savedClipIdsOfType(page, 'combo');
+    await selectClip(page, combo!);
+    await calm();
+    await settle(['[data-studio="inspector"]']);
+    const library = (await page.locator('.studio-lib').boundingBox())!;
+    const inspector = (await page.locator('[data-studio="inspector"]').boundingBox())!;
+    const transport = (await page.locator('[data-studio="io-controls"]').boundingBox())!;
+    const x = library.x + library.width;
+    await save('elements-selected', {
+      target: { x, y: inspector.y, width: WINDOW.width - x, height: transport.y - 8 - inspector.y },
+      margin: 0,
+    });
+  };
+
+  steps['elements-style-list'] = async () => {
+    await setStylesOpen(page, true);
+    await saveFromHeading('elements-style-list', 'fold-style', 314);
+    await setStylesOpen(page, false);
+  };
+
+  steps['elements-theme'] = async () => {
+    await setThemeOpen(page, true);
+    await saveFromHeading('elements-theme', 'fold-theme', 546);
+    await setThemeOpen(page, false);
+  };
+
+  const themeItem = async (clips: readonly string[], item: ThemeItemId, value: string | number) => {
+    await edit({ op: 'setThemeItem', clips: [...clips], item, value });
+  };
+
+  for (const look of ['arc', 'block', 'riso', 'visor']) {
+    steps[`elements-board-${look}`] = async () => {
+      await applyLook(look);
+      await previewHash(page, momentMs());
+      const [board] = await savedClipIdsOfType(page, 'leaderboard');
+      await saveFrame(`elements-board-${look}`, await elementBox(board!));
+    };
+  }
+
+  /** The bar at the top of the picture, where the Arc layout's accent colour shows. */
+  const TOP_BAR = { x: 430, y: 0, width: 1060, height: 112 };
+
+  steps['elements-accent-before'] = async () => {
+    await applyLook('arc');
+    await previewHash(page, momentMs());
+    await saveFrame('elements-accent-before', TOP_BAR);
+  };
+
+  steps['elements-accent-after'] = async () => {
+    const clips = (await savedElementClips(page)).map((clip) => clip.id);
+    await themeItem(clips, 'accent', '#ff8a3d');
+    await previewHash(page, momentMs());
+    await saveFrame('elements-accent-after', TOP_BAR);
+  };
+
+  /** A box around the combo, wide enough for its outline and shadow. */
+  const comboFrame = async (name: string) => {
+    const [combo] = await savedClipIdsOfType(page, 'combo');
+    const box = await elementBox(combo!);
+    const x = Math.round(box.x + box.width / 2 - 125);
+    const y = Math.round(box.y + box.height / 2 - 42);
+    await saveFrame(name, { x, y, width: 250, height: 84 });
+  };
+
+  steps['elements-text-plain'] = async () => {
+    await applyLook('hairline');
+    await previewHash(page, momentMs());
+    await comboFrame('elements-text-plain');
+  };
+
+  steps['elements-text-outline'] = async () => {
+    const [combo] = await savedClipIdsOfType(page, 'combo');
+    await themeItem([combo!], 'textOutline', 0.08);
+    await themeItem([combo!], 'textOutlineColour', '#4e5ce0');
+    await setOutlineOpen(page, false);
+    await comboFrame('elements-text-outline');
+  };
+
+  steps['elements-text-shadow'] = async () => {
+    const [combo] = await savedClipIdsOfType(page, 'combo');
+    await themeItem([combo!], 'textOutline', 0);
+    await themeItem([combo!], 'textShadow', 1);
+    await themeItem([combo!], 'shadowColour', '#4e5ce0');
+    await themeItem([combo!], 'shadowDistance', 0.08);
+    await themeItem([combo!], 'shadowBlur', 0);
+    await setShadowOpen(page, false);
+    await comboFrame('elements-text-shadow');
+  };
+
+  steps['leaderboards-data'] = async () => {
+    await applyLook('arc');
+    await previewHash(page, momentMs());
+    const [board] = await savedClipIdsOfType(page, 'leaderboard');
+    await selectClip(page, board!);
+    await calm();
+    await saveSection('leaderboards-data', 'Data');
+  };
+
+  steps['leaderboards-rows'] = async () => {
+    const rows =
+      '[data-studio="inspector"] [data-studio="rows-list"] [data-row]:not([data-row="live"])';
+    await page.locator(`${rows} .studio-rows__name`).nth(1).click();
+    await calm();
+    await saveSection('leaderboards-rows', 'Rows');
+  };
+
+  for (const [name, card, at] of [
+    ['cards-player', 'Player card', 0.5],
+    ['cards-beatmap', 'Beatmap card', 0.5],
+    // Late, when the score has counted up.
+    ['cards-results', 'Results', 0.85],
+  ] as const) {
+    steps[name] = async () => {
+      const { from, to } = await cardRange(card);
+      await previewHash(page, from + (to - from) * at);
+      await saveFrame(name, { x: 0, y: 0, width: 1920, height: 1080 }, 1280);
+    };
+  }
+
+  steps['skin-section'] = async () => {
+    await previewHash(page, momentMs());
+    await page.locator('.tl-clip[data-kind="playfield"]').first().click();
+    await waitForInspector(page);
+    await calm();
+    await saveSection('skin-section', 'Skin & gameplay');
+  };
+
+  steps['projects-versions'] = async () => {
+    await openShape('vertical');
+    await page.click('[data-tab="layouts"]');
+    await applyVertical('arc');
+    await openShape('horizontal');
+    await calm();
+    await page.click('[data-studio="project-name"]');
+    await page.waitForSelector('[role="menu"]');
+    await page.mouse.move(WINDOW.width - 2, WINDOW.height - 2);
+    const shown = await boxOf(
+      page.locator('[data-studio="project-name"]'),
+      page.locator('[data-studio="shape"]'),
+      page.locator('[role="menu"]'),
+    );
+    await save('projects-versions', { target: shown, margin: 10 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="menu"]', { state: 'detached' });
+  };
+
+  steps['library-projects'] = async () => {
+    await leaveToLibrary(page);
+    const others = maps.sets.filter((set) => set !== maps.play.set && set.replays.length > 0);
+    for (const [at, set] of others.slice(0, 4).entries()) {
+      await page.click('[data-tab="replays"]');
+      await replayRow(set.title).click();
+      await page.click('#replay-panel [data-action="open-replay-in-studio"]');
+      await studioIsReady();
+      await applyLook(['hairline', 'block', 'visor', 'riso'][at]!);
+      if (at === 2) await openShape('vertical');
+      await calm();
+      await leaveToLibrary(page);
+    }
+    await page.click('[data-tab="projects"]');
+    await page.waitForSelector('#project-list [data-play]');
+    await settle(['#project-list']);
+    await save('library-projects');
+  };
+
   // The steps run in the order they are written above: each leaves the app where the next begins.
   for (const name of Object.keys(steps)) {
     it(`takes ${name}`, async () => {
@@ -943,4 +1385,19 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       expect(shown.has(name)).toBe(true);
     });
   }
+
+  it('makes the home page video, its still picture and the sharing preview', async () => {
+    await openSecondReplay();
+    const from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
+    const segments: string[] = [];
+    for (const [at, layout] of HERO_LAYOUTS.entries()) {
+      await applyLook(layout.id.slice('builtin:'.length));
+      const start = from + at * HERO_SECONDS_PER_LAYOUT * 1000;
+      segments.push(await exportPart(start, start + HERO_SECONDS_PER_LAYOUT * 1000));
+    }
+    makeHero(segments);
+    await applyLook('arc');
+    await previewHash(page, from + 8000);
+    await savePreview();
+  }, 900_000);
 });
