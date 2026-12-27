@@ -1,6 +1,6 @@
 /**
- * When the home video is asked for, played and paused. The file is asked for only once the rest of
- * the page has loaded and the video is in view; with `mayStart` false (less motion, a thrifty
+ * When a video of the home page is asked for, played and paused. The file is asked for only once the
+ * rest of the page has loaded and the video is in view; with `mayStart` false (less motion, a thrifty
  * connection) only a press of a button asks for it.
  */
 
@@ -19,7 +19,7 @@ export interface HeroElement {
 
 export interface HeroSettings {
   readonly element: HeroElement;
-  /** The file for this screen, asked for once: what plays is not changed later. */
+  /** The file for this screen, asked for when the element has none. */
   readonly source: () => string;
   /** The layout the video is at. */
   readonly layout: () => number;

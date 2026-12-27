@@ -109,7 +109,12 @@ export const HeroVideo = defineComponent({
           ),
           h(
             'button',
-            { type: 'button', class: 'hero-video__play', onClick: () => playback?.player.toggle() },
+            {
+              type: 'button',
+              class: 'hero-video__play',
+              'aria-label': `${playing.value ? 'Pause' : 'Play'} the horizontal video`,
+              onClick: () => playback?.player.toggle(),
+            },
             playing.value ? 'Pause' : 'Play',
           ),
         ]),
