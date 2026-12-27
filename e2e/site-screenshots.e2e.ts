@@ -46,6 +46,8 @@ import {
   siteDir,
   studioIsReady,
   WINDOW,
+  applyVertical,
+  openShape,
 } from './site-app.ts';
 import { SITE_LEADERBOARD_NAMES } from '../test-support/site-leaderboard.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
@@ -146,23 +148,6 @@ async function save(
     });
   }
   shown.add(name);
-}
-
-async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
-  const side = `[data-studio="shape"] [data-shape="${shape}"]`;
-  await page.click(side);
-  await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
-  await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
-  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
-  await waitForPreview(page, (now) => now.ready);
-}
-
-async function applyVertical(look: string): Promise<void> {
-  const row = `[data-layout-preset="builtin:${look}-vertical"]`;
-  await page.click(row);
-  await page.waitForSelector(`${row}[aria-pressed="true"]`);
-  await calm();
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }
 
 /** Opens a category of the settings. */
