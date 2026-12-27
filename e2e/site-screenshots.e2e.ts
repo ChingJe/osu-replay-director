@@ -47,6 +47,8 @@ import {
   studioIsReady,
   WINDOW,
   applyVertical,
+  darkenBackgroundAndClose,
+  openSettings,
   openShape,
 } from './site-app.ts';
 import { SITE_LEADERBOARD_NAMES } from '../test-support/site-leaderboard.ts';
@@ -148,12 +150,6 @@ async function save(
     });
   }
   shown.add(name);
-}
-
-/** Opens a category of the settings. */
-async function openSettings(category: string): Promise<void> {
-  await page.click('#settings-button');
-  await page.click(`[data-category="${category}"]`);
 }
 
 /** The monitor with the bar over it, from `left` (CSS pixels of the window) or its own edge. */
@@ -426,9 +422,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.settings');
     await settle(['.settings']);
     await save('settings-window');
-    await page.fill('[data-setting-slider="background-dim"]', '90');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.settings', { state: 'detached' });
+    await darkenBackgroundAndClose();
   };
 
   steps['library-overview'] = async () => {

@@ -332,6 +332,22 @@ export async function openSecondReplay(): Promise<void> {
   await studioIsReady();
 }
 
+/** Opens a category of the settings. */
+export async function openSettings(category: string): Promise<void> {
+  await page.click('#settings-button');
+  await page.click(`[data-category="${category}"]`);
+}
+
+/**
+ * Sets the background dim of the manual's pictures and of the vertical videos in the settings,
+ * open on Playback, and closes them. A project keeps the dim it was made with.
+ */
+export async function darkenBackgroundAndClose(): Promise<void> {
+  await page.fill('[data-setting-slider="background-dim"]', '90');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.settings', { state: 'detached' });
+}
+
 export async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   const side = `[data-studio="shape"] [data-shape="${shape}"]`;
   await page.click(side);

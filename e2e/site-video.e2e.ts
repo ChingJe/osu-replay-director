@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HERO_FILES, HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
 import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
 import {
@@ -27,6 +27,7 @@ import {
   applyVertical,
   calm,
   checkReplays,
+  darkenBackgroundAndClose,
   enabled,
   framePng,
   launched,
@@ -34,6 +35,7 @@ import {
   maps,
   momentMs,
   openSecondReplay,
+  openSettings,
   openShape,
   outDir,
   page,
@@ -42,9 +44,10 @@ import {
 } from './site-app.ts';
 import { ffmpeg } from './test-videos.ts';
 
-/** Starts the app and opens the replay the video shows in the studio. */
-async function openPlay(): Promise<void> {
+/** Starts the app and opens the replay the videos show in the studio, `prepare` done first. */
+async function openPlay(prepare?: () => Promise<void>): Promise<void> {
   await launchSiteApp({ connected: true });
+  await prepare?.();
   const replays = maps.sets.flatMap((set) => set.replays);
   await checkReplays(replays);
   const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
@@ -147,10 +150,14 @@ function encodeForWeb(source: string, name: string, crf: string, scale: readonly
   const encode = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', crf, '-g', '84'];
   const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(outDir, name)];
   // Longer than `ffmpeg` waits: the slowest preset takes its time over 1080p.
-  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', source, ...scale, ...encode, ...web], {
+  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', source, '-an', ...scale, ...encode, ...web], {
     timeout: 600_000,
     windowsHide: true,
   });
+  // The page plays it muted, so a sound stream would be downloaded for nothing.
+  const made = probe(path.join(outDir, name));
+  expect(made.video).not.toBeNull();
+  expect(made.audio).toBeNull();
 }
 
 /** Writes frame `frame` of the export `source` as a still picture of the page. */
@@ -276,17 +283,28 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
 
   beforeAll(async () => {
     folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
-    await openPlay();
-  }, 600_000);
+  });
+
+  // Each video has a start of the app of its own: the vertical ones have a darker background.
+  afterEach(async () => {
+    await launched?.close();
+  });
 
   afterAll(async () => {
-    await launched?.close();
     if (folder !== '') await rm(folder, { recursive: true, force: true });
   });
 
-  // Before the other: that one ends with the playfield hidden.
   it('makes the vertical videos of the home page and their still pictures', async () => {
+    await openPlay(async () => {
+      await openSettings('playback');
+      await darkenBackgroundAndClose();
+    });
     await openShape('vertical');
+    const { timeline } = (await savedProject(page)).project;
+    const dims = timeline.video
+      .flatMap((track) => track.clips)
+      .flatMap((clip) => (clip.kind === 'background' ? [clip.dim] : []));
+    expect(new Set(dims)).toEqual(new Set([0.9]));
     await page.click('[data-tab="layouts"]');
     // After what the other video shows, and past the break of the song.
     const from = Math.round((momentMs() + 50_000) / FRAME_MS) * FRAME_MS;
@@ -303,10 +321,10 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
       parts.push(part);
     }
     makeVertical(parts, folder);
-    await openShape('horizontal');
   }, 900_000);
 
   it('makes the home page video, its still picture and the sharing preview', async () => {
+    await openPlay();
     const parts: string[] = [];
     const length = HERO_SECONDS_PER_LAYOUT * 1000;
     // On a frame of the studio, so that every part ends on the frame the next one starts on.
