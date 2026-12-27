@@ -11,8 +11,8 @@ export const LIMITS = {
   opening: 500_000,
   wholeHome: 800_000,
   videos: {
-    'hero.mp4': 12_000_000,
-    'hero-720.mp4': 6_000_000,
+    'hero.mp4': 10_200_000,
+    'hero-720.mp4': 5_100_000,
     'home-vertical.mp4': 3_100_000,
     'home-vertical-720.mp4': 1_300_000,
   },
