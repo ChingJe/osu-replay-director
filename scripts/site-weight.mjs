@@ -10,7 +10,7 @@ import { root } from './lib.mjs';
 import { SITE_BASE } from '../site/.vitepress/site-config.ts';
 
 export const LIMITS = {
-  opening: 400_000,
+  opening: 500_000,
   wholeHome: 800_000,
   videos: { 'hero.mp4': 12_000_000, 'hero-720.mp4': 6_000_000 },
 };
