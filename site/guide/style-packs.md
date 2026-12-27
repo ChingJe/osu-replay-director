@@ -62,7 +62,7 @@ If one of your saved layouts uses the pack, that layout keeps its own copy.
 
 ## Packs in layouts
 
-A layout that you [export](/guide/layout-presets#share) contains the packs it uses, so the person you give
+A layout that you [export](/guide/layout-presets#share-a-layout-preset) contains the packs it uses, so the person you give
 it to does not have to install them.
 
 ## Make your own
