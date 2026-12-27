@@ -9,7 +9,7 @@ export const SLOTS = {
   'row-3': { wide: 261, narrow: 165 },
   'row-4': { wide: 193, narrow: 165 },
   home: { wide: 1192, narrow: 358 },
-  export: { wide: 516, narrow: 358 },
+  export: { wide: 520, narrow: 358 },
 } as const;
 
 export type Slot = keyof typeof SLOTS;

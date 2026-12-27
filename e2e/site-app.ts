@@ -29,7 +29,7 @@ export const outDir = path.join(siteDir, 'public', 'screenshots');
 /** Where the pictures are taken into; what the site serves is made from them. */
 export const originalsDir = path.join(siteDir, 'originals');
 
-/** The window every picture is taken in (CSS pixels; the pictures are at 1×). */
+/** The window every picture is taken in, CSS pixels. */
 export const WINDOW = { width: 1600, height: 1000 };
 
 /** Where the picture of the player is, on the image host. */

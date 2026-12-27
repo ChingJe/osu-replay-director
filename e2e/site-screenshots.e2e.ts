@@ -19,7 +19,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { lookKey } from '../packages/core/src/edit/clip-look.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
 import type { ThemeItemId } from '../packages/core/src/index.ts';
-import { answerImportDialog, importFiles } from './launch.ts';
+import { answerImportDialog, importFiles, invoke } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
 import { clickTimeline, pausePlayback, playbackSnapshot, waitForPlayback } from './player.ts';
@@ -185,6 +185,14 @@ async function elementBox(id: string): Promise<Box> {
   return box;
 }
 
+/** Cuts `part`, given on a 1920 wide frame, out of the frame `from`, which is `k` times as wide. */
+function crop(from: string, part: Box, k: number, to: string): void {
+  const x = Math.max(0, Math.round(part.x * k));
+  const y = Math.max(0, Math.round(part.y * k));
+  const size = `min(${Math.round(part.width * k)}\\,iw-${x}):min(${Math.round(part.height * k)}\\,ih-${y})`;
+  ffmpeg(['-i', from, '-vf', `crop=${size}:${x}:${y}`, to]);
+}
+
 /** Saves a part of the frame on show, given on a 1920 wide frame, as the picture `name`. */
 async function saveFrame(name: string, part: Box): Promise<void> {
   // Cut from the frame the app renders, one device pixel for each of its pixels.
@@ -192,11 +200,43 @@ async function saveFrame(name: string, part: Box): Promise<void> {
   await mkdir(folder, { recursive: true });
   const frame = await framePng();
   const drawn = (await page.evaluate(() => window.__ordTestPreview!.status().size))!.width;
-  const k = drawn / 1920;
-  const x = Math.max(0, Math.round(part.x * k));
-  const y = Math.max(0, Math.round(part.y * k));
-  const crop = `crop=min(${Math.round(part.width * k)}\\,iw-${x}):min(${Math.round(part.height * k)}\\,ih-${y}):${x}:${y}`;
-  ffmpeg(['-i', frame, '-vf', crop, path.join(folder, `${name}.png`)]);
+  crop(frame, part, drawn / 1920, path.join(folder, `${name}.png`));
+  shown.add(name);
+}
+
+/** Sets the size of the exports, which is also the size of a saved frame. */
+async function setExportSize(size: string): Promise<void> {
+  // The studio's bar has the player's button, not the library's.
+  await page.click('#player-settings-button');
+  await page.click('[data-category="video"]');
+  await page.click('[data-select="resolution"] .select__btn');
+  await page.click(`[data-select="resolution"] [role="option"][data-value="${size}"]`);
+  await page.click('[data-settings="close"]');
+  await page.waitForSelector('.settings', { state: 'detached' });
+  // The preview is made again for the new size.
+  await page.waitForFunction(() => window.__ordTestPreview?.status().ready === true);
+  await previewHash(page, momentMs());
+}
+
+/**
+ * Like {@link saveFrame} for a small part, which needs two pixels for each pixel of the part: the
+ * preview draws at most 1080 lines, so the frame is one the studio saves at 3840×2160.
+ */
+async function saveSharpFrame(name: string, part: Box): Promise<void> {
+  await setExportSize('3840x2160');
+  const assets = () => invoke(page, 'assets.list', {});
+  const before = new Set((await assets()).map((asset) => asset.sha256));
+  await page.click('[data-studio="save-frame"]');
+  const toast = page.locator('.toast', { hasText: 'Frame saved to Media' });
+  await toast.waitFor({ timeout: 120_000 });
+  const added = (await assets()).find((asset) => !before.has(asset.sha256))!;
+  const frame = path.join(launched.dataDir, 'assets', `${added.sha256}.png`);
+  expect((await readFile(frame)).readUInt32BE(16)).toBe(3840);
+  crop(frame, part, 2, path.join(originalsDir, `${name}.png`));
+  // Out of the project's media again, which later pictures show.
+  await page.keyboard.press('Control+KeyZ');
+  await setExportSize('1920x1080');
+  await toast.waitFor({ state: 'detached', timeout: 60_000 });
   shown.add(name);
 }
 
@@ -884,7 +924,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       await applyLook(look);
       await previewHash(page, momentMs());
       const [board] = await savedClipIdsOfType(page, 'leaderboard');
-      await saveFrame(`elements-board-${look}`, await elementBox(board!));
+      await saveSharpFrame(`elements-board-${look}`, await elementBox(board!));
     };
   }
 
@@ -910,7 +950,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     const box = await elementBox(combo!);
     const x = Math.round(box.x + box.width / 2 - 125);
     const y = Math.round(box.y + box.height / 2 - 42);
-    await saveFrame(name, { x, y, width: 250, height: 84 });
+    await saveSharpFrame(name, { x, y, width: 250, height: 84 });
   };
 
   steps['elements-text-plain'] = async () => {

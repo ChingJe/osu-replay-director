@@ -31,7 +31,8 @@ function attributeOf(tag, attribute) {
 /** The slot of the `<Shot>` or `<HomePicture>` tag found at `at` of the page `text`. */
 function slotOf(tag, text, at, home) {
   if (home) return attributeOf(tag, 'tab') === null ? 'export' : 'home';
-  if (/\sside(\s|\/|>)/.test(tag)) return 'side';
+  // Without the values, so that a caption with the word in it is not taken for the attribute.
+  if (/\sside[\s/>=]/.test(tag.replace(/"[^"]*"/g, '""'))) return 'side';
   for (const row of text.matchAll(/<ShotRow>[\s\S]*?<\/ShotRow>/g)) {
     if (at > row.index && at < row.index + row[0].length) {
       return rowSlot(row[0].match(/<Shot\s/g).length);
