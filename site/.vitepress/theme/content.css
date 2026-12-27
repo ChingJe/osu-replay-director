@@ -207,11 +207,12 @@
     margin: 18px 32px 18px 0;
   }
 
-  .shot--side ~ :is(p, ul, ol) {
+  /* What follows stays in the column beside the picture, up to a heading or a wide part. */
+  .shot--side ~ :is(p, ul, ol, .table-wrap) {
     display: flow-root;
   }
 
-  .shot--side ~ :is(h1, h2, h3, figure, .shot-row, .table-wrap, .custom-block, .steps) {
+  .shot--side ~ :is(h1, h2, h3, h4, figure, .shot-row, .custom-block, .steps) {
     clear: both;
   }
 }
