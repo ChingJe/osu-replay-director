@@ -24,6 +24,11 @@ const links = JSON.parse(
   readFileSync(path.join(HERE, '../src/help/manual-topics.json'), 'utf8'),
 ) as HelpLinks;
 
+/** Every place a released version of the app links to. A link never leaves this list. */
+const published = JSON.parse(
+  readFileSync(path.join(HERE, 'published-manual-links.json'), 'utf8'),
+) as readonly string[];
+
 /** The heading anchor VitePress makes for `heading` (its markdown plugin's slug rules). */
 function slug(heading: string): string {
   return heading
@@ -40,7 +45,7 @@ function slug(heading: string): string {
 /** The text of a heading line without its Markdown (emphasis, code, links). */
 function headingText(line: string): string {
   return line
-    .replace(/^#+\s+/, '')
+    .replace(/^(?:\d+\.\s+)?#+\s+/, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '')
     .trim();
@@ -53,7 +58,7 @@ function pageAnchors(page: string): Set<string> {
   let fenced = false;
   for (const line of text.split('\n')) {
     if (line.startsWith('```')) fenced = !fenced;
-    else if (!fenced && /^#{1,6}\s/.test(line)) anchors.add(slug(headingText(line)));
+    else if (!fenced && /^(?:\d+\.\s+)?#{1,6}\s/.test(line)) anchors.add(slug(headingText(line)));
   }
   return anchors;
 }
@@ -62,6 +67,16 @@ function pageAnchors(page: string): Set<string> {
 function parse(link: string): { page: string; anchor: string | null } {
   const [page = '', anchor] = link.split('#');
   return { page, anchor: anchor ?? null };
+}
+
+const everyLink = [...new Set([...Object.values(links.chapters), ...Object.values(links.topics)])];
+
+function expectPlaces(places: readonly string[]): void {
+  for (const link of places) {
+    const { page, anchor } = parse(link);
+    const anchors = pageAnchors(page);
+    if (anchor !== null) expect(anchors, link).toContain(anchor);
+  }
 }
 
 describe('help links to the manual site', () => {
@@ -89,11 +104,16 @@ describe('help links to the manual site', () => {
   });
 
   it('points to pages that exist, at headings that exist', () => {
-    const everyLink = [...Object.values(links.chapters), ...Object.values(links.topics)];
-    for (const link of new Set(everyLink)) {
-      const { page, anchor } = parse(link);
-      const anchors = pageAnchors(page);
-      if (anchor !== null) expect(anchors, `${link}`).toContain(anchor);
-    }
+    expectPlaces(everyLink);
+  });
+});
+
+describe('the addresses that released versions link to', () => {
+  it('still lead to a page and a heading', () => {
+    expectPlaces(published);
+  });
+
+  it('include every link of this version', () => {
+    expect(everyLink.filter((link) => !published.includes(link))).toEqual([]);
   });
 });
