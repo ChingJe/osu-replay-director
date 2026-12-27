@@ -64,3 +64,15 @@ of the app.
 In the dialog you choose what goes into the file: the pictures and videos you use, the replay, the
 beatmap set, and the [website data](/guide/studio#website-data) if the project keeps it. If you leave
 something out, the other computer needs to have it already.
+
+## One library on two computers
+
+Two computers can use the same library if it is in a network drive or a synced folder. Both need version
+0.5.0 or later, because an older version writes over the changes of the other computer.
+
+If you change the same project on both at the same time, both copies are kept. The project has what
+was saved first, and the other changes become a new version with a 2 after its name, such as "Final cut 2".
+A message tells you the name.
+
+With a synced folder, wait until it has finished syncing before you open the project on the other
+computer.

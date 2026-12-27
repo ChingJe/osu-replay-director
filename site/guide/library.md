@@ -75,7 +75,8 @@ The **Projects** tab has one entry for each replay you edited, and the arrow nex
 
 In the menu of a version you can rename it, copy it, delete it, or
 [export it](/guide/projects#move-a-project-to-another-computer) for another computer. **Import project…**
-adds a project from such a file.
+adds a project from such a file. You can also
+[share one library between two computers](/guide/projects#one-library-on-two-computers).
 
 ::: details Several projects at once
 
@@ -113,16 +114,6 @@ when you last played them or how many replays they have. The arrow next to it re
 Beatmaps and replays come from osu! stable, osu!lazer and the files you import, and each of them shows
 where it is from. A set that is in both games is listed once. To see only one source, open **Filters** and
 choose it under **Source**.
-
-### Two computers, one library
-
-One library can live in a shared folder, such as a network drive or a synced folder, and two
-computers can use it. When both computers change the same project at the same time, both copies are
-kept. The project keeps what the first computer saved, and the changes of the second become a new
-version with “2” after its name, such as “Final cut 2”. A message on the second computer tells you
-its name. Both computers need this version of the app or later, because older versions
-still write over the other computer's changes. With a synced folder, let it finish syncing before
-you open the project on the other computer.
 
 ## Deleting
 
