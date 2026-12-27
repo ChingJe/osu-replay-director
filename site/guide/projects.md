@@ -6,7 +6,7 @@ again, you get that project back. All of them are in the **Projects** tab of the
 
 ## Saving
 
-The app saves by itself. The header shows the name of the project and whether it has been saved, and
+The app saves by itself. The top bar shows the name of the project and whether it has been saved, and
 <kbd>Ctrl+S</kbd> saves right away. A replay you have not changed yet is an **Unsaved draft**, because its
 file is made with the first change.
 
@@ -16,7 +16,7 @@ If it says **Save failed · Retry**, click it to try again.
 
 <Shot name="projects-versions" caption="The version menu, and the switch between 16:9 and 9:16" side />
 
-A project can have several versions of the same replay. Click the name of the project in the header to go to
+A project can have several versions of the same replay. Click the name of the project in the top bar to go to
 another version or to rename the one you are in.
 
 Before you try something new, choose **Save as…** in the same menu. Your work continues in the new version, and the old
@@ -27,8 +27,9 @@ When you open the replay again, you get the 16:9 version you edited last.
 ## Horizontal and vertical versions
 
 A vertical video for YouTube Shorts, TikTok or Reels is a version of its own, so changing it does not
-change the horizontal one. To make it, choose **9:16** in the header. You can also choose **Make vertical
-version** in the menu of a replay in the library.
+change the horizontal one. To make it, choose **9:16** in the top bar. You can also choose **Make vertical
+version** in the menu of a replay in the library. The steps after that are on
+[Make a vertical video](/guide/vertical-video).
 
 The new version is made from the horizontal one, with a vertical layout. If your horizontal video uses **Block**, for
 example, it starts with **Block Vertical**. You can pick another one in the **Layouts** tab, or choose in
