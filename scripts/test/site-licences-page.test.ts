@@ -49,7 +49,8 @@ describe('the third-party licences page of the site', () => {
   }, 120_000);
 
   it('gives the licence of every listed package and of the fonts', () => {
-    for (const name of ['vitepress', '@vue/runtime-dom', 'minisearch', 'Inter', 'Lucide']) {
+    const fonts = ['Inter', 'Saira Semi Condensed', 'JetBrains Mono'];
+    for (const name of ['vitepress', '@vue/runtime-dom', 'minisearch', 'Lucide', ...fonts]) {
       expect(text).toContain(name);
     }
     expect(text).toContain('SIL OPEN FONT LICENSE');

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
@@ -18,9 +18,6 @@ const SCREENSHOT_FOLDER = path.join(siteRoot, 'public', 'screenshots');
 const made = (file: string) => existsSync(path.join(SCREENSHOT_FOLDER, file));
 const hasHero = made('hero.mp4') && made('hero.webp');
 const hasPreview = existsSync(path.join(siteRoot, 'public', 'social-preview.png'));
-
-/** The fonts the site takes from the app, whose licence has to be published beside them. */
-const FONT_LICENCES = ['SairaSemiCondensed-LICENSE.txt', 'JetBrainsMono-LICENSE.txt'];
 
 const DESCRIPTION =
   'A video studio for osu! replays. It opens osu!standard replays from stable and lazer, and you decide how the screen looks before you export the video.';
@@ -54,13 +51,6 @@ export default defineConfig({
       );
     }
     return tags;
-  },
-  buildEnd({ outDir }) {
-    const folder = path.join(outDir, 'licences');
-    mkdirSync(folder, { recursive: true });
-    for (const file of FONT_LICENCES) {
-      copyFileSync(path.join(repoRoot, 'packages/web/src/fonts', file), path.join(folder, file));
-    }
   },
   markdown: { config: manualMarkdown },
   vite: {

@@ -50,6 +50,20 @@ export const BUNDLED = [
   'tabbable',
 ];
 
+/** The faces the site takes from the app; the licence of each is beside its files. */
+const APP_FONTS = [
+  {
+    name: 'Saira Semi Condensed',
+    licence: 'SairaSemiCondensed-LICENSE.txt',
+    copyright: 'Copyright 2016 The Saira Project Authors',
+  },
+  {
+    name: 'JetBrains Mono',
+    licence: 'JetBrainsMono-LICENSE.txt',
+    copyright: 'Copyright 2020 The JetBrains Mono Project Authors',
+  },
+];
+
 /** Folder of an installed package (the workspace hoists every dependency of the site to the root). */
 function packageFolder(name) {
   return path.join(root, 'node_modules', ...name.split('/'));
@@ -128,6 +142,10 @@ function build() {
     readFileSync(path.join(packageFolder('vitepress'), 'package.json'), 'utf8'),
   );
   add('Inter', 'as subsetted by VitePress', 'OFL-1.1', interNotice(), 'font files');
+  for (const { name, licence, copyright } of APP_FONTS) {
+    const text = readFileSync(path.join(root, 'packages/web/src/fonts', licence), 'utf8');
+    add(name, 'as in the app', 'OFL-1.1', text, 'font files', copyright);
+  }
   add(
     'Lucide',
     'icons drawn by VitePress',
