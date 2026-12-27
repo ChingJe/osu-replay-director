@@ -77,7 +77,8 @@ click one to change it, or press **+** to add your own.
 ## How a card leaves
 
 The option **Exit** of a card chooses what happens at the end of its clip. **Fade** makes it
-transparent. Each set of styles also has two movements of its own, such as **Slide out** in Arcade. A new card uses the first of them. Cards in projects from before version 0.5.0 keep **Fade**. Vertical
+transparent. Each set of styles also has two movements of its own, such as **Slide out** in
+Arcade. A new card uses the first of the two. Cards in projects from before version 0.5.0 keep **Fade**. Vertical
 beatmap cards do not have this option.
 
 ::: details Cards that you cut or that have a transition
