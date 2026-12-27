@@ -11,6 +11,7 @@ import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
 import { exportEnd, videoFile } from './export-run.ts';
 import { importFiles, invoke } from './launch.ts';
 import { previewHash } from './preview-rig.ts';
+import { savedProject } from './saved.ts';
 import {
   applyLook,
   calm,
@@ -40,6 +41,17 @@ async function openPlay(): Promise<void> {
     timeout: 120_000,
   });
   await openSecondReplay();
+}
+
+/** Takes the playfield out of the picture, so that no hit object is behind the name. */
+async function hidePlayfield(): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const clips = timeline.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'playfield')
+    .map((clip) => clip.id);
+  const change = { op: 'setEnabled', clips, enabled: false, alone: true } as const;
+  await page.evaluate((known) => window.__ordTestEdit!(known), change);
 }
 
 /** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
@@ -206,6 +218,7 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
     }
     makeHero(segments, folder);
     await applyLook('arc');
+    await hidePlayfield();
     await previewHash(page, from + 8000);
     await savePreview();
   }, 900_000);
