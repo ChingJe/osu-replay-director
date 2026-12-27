@@ -44,9 +44,6 @@ kind together, drag a box around their clips on the [timeline](/guide/timeline#s
 
 To change the style of the whole video, apply a [layout](/guide/layout-presets) instead.
 
-In Facet, the pp, the leaderboard and the results card have the option **Gem facets**, which gives them cut
-faces like a gem. It is on for new ones and off in projects from before version 0.5.0.
-
 ### Second versions of a style
 
 The elements in this table have a second version of most styles. It is right below the first one in
@@ -80,7 +77,7 @@ swatch.
 | Type     | The fonts, the letter spacing, and the outline and shadow of the text           |
 | Plates   | The plate behind an element or a card, and how round the corners of a card are  |
 
-::: details Grey rows, resets, and clips that keep their colour
+::: details Grey rows, resets, Riso and Facet, and clips that keep their colour
 
 - A grey row is one that the current style does not use. It keeps its value in case you change to a
   style that does.
@@ -92,6 +89,8 @@ swatch.
   theme.
 - The Riso styles are on cool grey paper. For the cream paper of earlier versions, choose **Riso cream**
   under **Based on**. Projects that already had it keep it.
+- The option **Gem facets** of Facet gives the pp, the leaderboard and the results card cut faces like a
+  gem. It is off in projects from before version 0.5.0.
 
 :::
 
@@ -104,21 +103,25 @@ shows. They come from the replay and the osu! website, and you can type over eac
 To use another picture, press **Choose…**. **No picture** leaves it out. The button at the end of a row
 brings back the original value, and the one in the heading does that for the whole section.
 
-The country of a player info, a player card or a thumbnail is drawn as a flag. If you want the two letters
-instead, set **Shown as** to **Code**. The Hairline styles start with the code.
+::: details Ranks, and what a layout keeps
+
+- You can type numbers with or without their signs, such as `#1,234` or `98.71%`. Type `none` to show no
+  rank.
+- These values belong to the clip and are not saved in a layout.
+
+:::
+
+### Every clip at once
 
 To change the player in the whole video, right-click a clip on the timeline and choose **Select Clips
 That Show the Player**. What you type then goes to all of them.
 
-::: details Ranks, countries without a flag, and older projects
+### The country as a flag
 
-- You can type numbers with or without their signs, such as `#1,234` or `98.71%`. Type `none` to show no
-  rank.
-- A country that has no flag is written as its code.
-- Projects from before version 0.5.0 keep the code until you change **Shown as**.
-- These values belong to the clip and are not saved in a layout.
-
-:::
+The country of a player info, a player card or a thumbnail is drawn as a flag. If you want the two letters
+instead, set **Shown as** to **Code**. The Hairline styles start with the code. A country that has no
+flag is always written as its code, and so are the ones in projects from before version 0.5.0 until you
+change it.
 
 ### Use a player you looked up before
 
