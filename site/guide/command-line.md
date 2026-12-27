@@ -18,7 +18,8 @@ For example, this makes a 1080p video in the **Arc** layout and saves it in the 
 osu-replay-director --export --layout-preset Arc --resolution 1920x1080 --out videos replay.osr
 ```
 
-On Linux without a display, run the command under `xvfb-run`.
+On Windows the program does not write to the console by itself, so add `| more` to see the progress. On Linux without a
+display, run the command under `xvfb-run`.
 
 ## Options
 
