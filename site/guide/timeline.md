@@ -8,14 +8,14 @@ editors: you cut, move and trim clips on tracks.
 A track that is higher on the timeline is drawn in front of the ones below it. Drag a track up to bring
 it to the front.
 
-| Track      | What is on it                                                                  |
-| ---------- | ------------------------------------------------------------------------------ |
-| Overlays   | Your own texts, pictures and videos                                            |
-| Cards      | The intro cards and the results                                                |
-| Elements   | A track for each element, such as the score or the combo                       |
-| Playfield  | The play, and the failure effect after a failed one                            |
-| Background | The picture of the beatmap. Select a clip to change how dark or blurred it is. |
-| Sound      | The sound of the game, and your own music                                      |
+| Track      | What is on it                                                                          |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Overlays   | Your own texts, pictures and videos                                                    |
+| Cards      | The intro cards and the results                                                        |
+| Elements   | A track for each element, such as the score or the combo                               |
+| Playfield  | The play, and the failure effect after a failed one                                    |
+| Background | The picture of the beatmap. You can [darken, blur or move it](/guide/skin#background). |
+| Sound      | The sound of the game, and your own music                                              |
 
 The eye of a track hides it in the monitor and in the exported video. To hide a single clip, right-click it and
 choose **Disable**. The lock next to the eye keeps the clips of a track from being cut or moved.

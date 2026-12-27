@@ -42,8 +42,27 @@ playfield before you choose.
 | Ignore beatmap hitsounds | Plays the hit sounds of your skin. This one is on the clip of the game sound. |
 
 The button in the heading of **Skin & gameplay** sets the skin and the values of the playfield clip back to what
-a new project starts with. To make the
-background darker, select the **Background** clip and change its **Dim**.
+a new project starts with.
+
+## Background
+
+Select the **Background** clip on the timeline to change the picture behind the play.
+
+| Setting       | What it does                                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dim           | How dark the picture is                                                                                                                                        |
+| Blur          | How blurred it is                                                                                                                                              |
+| Follow cursor | How far the picture moves to the side the cursor is on, from 0 to 10 %. It is enlarged a little for this. A picture that moves makes the exported file larger. |
+
+There is a background clip under each card as well. If you select several of them, you change them together.
+
+::: details The background of a card, and storyboards
+
+- The background under a card is linked to it. Hold <kbd>Alt</kbd> and click it to select it alone.
+- A storyboard clip only has **Dim**. That is also the only setting if you select storyboard and background
+  clips together.
+
+:::
 
 ## Mods
 
