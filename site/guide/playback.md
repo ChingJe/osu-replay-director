@@ -7,16 +7,16 @@ change the skin and open the studio. <kbd>Esc</kbd> goes back to the library.
 
 ## Controls
 
-| Key                                 | What it does                                               |
-| ----------------------------------- | ---------------------------------------------------------- |
-| <kbd>Space</kbd>                    | Play or pause                                              |
-| <kbd>←</kbd> and <kbd>→</kbd>       | 1 second back or on, or 5 seconds with <kbd>Shift</kbd>    |
-| <kbd>,</kbd> and <kbd>.</kbd>       | One frame back or on while paused                          |
-| <kbd>1</kbd> to <kbd>6</kbd>        | The [preview speed](#preview-speed)                        |
-| <kbd>N</kbd> and <kbd>Shift+N</kbd> | The next or the previous [marker](#timeline-markers)       |
-| <kbd>H</kbd>                        | Hides or shows the score, the combo and the other elements |
-| <kbd>E</kbd>                        | Opens the [studio](/guide/studio)                          |
-| <kbd>F11</kbd>                      | Fullscreen                                                 |
+| Key                                 | What it does                                                 |
+| ----------------------------------- | ------------------------------------------------------------ |
+| <kbd>Space</kbd>                    | Play or pause                                                |
+| <kbd>←</kbd> and <kbd>→</kbd>       | 1 second back or forward, or 5 seconds with <kbd>Shift</kbd> |
+| <kbd>,</kbd> and <kbd>.</kbd>       | One frame back or forward while paused                       |
+| <kbd>1</kbd> to <kbd>6</kbd>        | The [preview speed](#preview-speed)                          |
+| <kbd>N</kbd> and <kbd>Shift+N</kbd> | The next or the previous [marker](#timeline-markers)         |
+| <kbd>H</kbd>                        | Hides or shows the score, the combo and the other elements   |
+| <kbd>E</kbd>                        | Opens the [studio](/guide/studio)                            |
+| <kbd>F11</kbd>                      | Fullscreen                                                   |
 
 You can also click the timeline to go to another place. The shading on it shows where the beatmap has the
 most objects.
@@ -50,8 +50,8 @@ If the player failed, a flag shows where, and the rest of the timeline is grey.
 Choose a skin in the **Skin** menu in the top bar. It changes every clip of the project that has a skin, except
 the ones on locked tracks. If your clips have different skins, the menu shows **Mixed**.
 
-If the beatmap has its own skin, **Using beatmap skin** is next to the menu. To see your skin, tick
-**Ignore beatmap skin** at the end of the menu.
+If the beatmap has its own skin, the menu ends with **Ignore beatmap skin**. It is ticked by default. If you remove the
+tick, the skin of the beatmap is used and **Using beatmap skin** is shown next to the menu.
 
 The cursor size and the other values of a project are changed [in the studio](/guide/skin). Those in
 **Settings → Playback** are only for new projects.
@@ -76,10 +76,11 @@ The clips on the timeline are then moved to fit the new speed.
 Cards, the storyboard and motion blur are not drawn here. To see the picture as it is exported, press
 <kbd>E</kbd> and pause.
 
-::: details Other differences from the video
+::: details Other differences, and missing hit sounds
 
 - The rotation and crop of the play, and the crop of elements, are not shown.
 - If two plays overlap, only one of them is drawn.
 - What **Behind the card** does is not shown.
+- If you cut out or mute the game sound in the studio, there are no hit sounds here either.
 
 :::

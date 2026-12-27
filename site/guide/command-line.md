@@ -10,7 +10,9 @@ osu-replay-director --export [options] <input>...
 ```
 
 An input is a replay (`.osr`) or a job file. A replay is added to the library first, and its beatmap has
-to be there already. It is exported with the settings you have in the app.
+to be there already. If you have edited the replay in the
+studio, the video is made from that project. Otherwise the app starts a new project with your settings. The export
+settings are the ones you have in the app.
 
 For example, this makes a 1080p video in the **Arc** layout and saves it in the folder `videos`:
 
@@ -67,5 +69,4 @@ A job file from version 0.2.2 or earlier cannot be used any more. Open the proje
 | 3    | You cancelled with <kbd>Ctrl+C</kbd>                                                       |
 | 4    | The beatmap is not in the library                                                          |
 
-The commands for making your own styles are on
-[Make your own style](/guide/style-folders).
+The app also has commands for [making your own style](/guide/style-folders#without-the-studio).

@@ -11,8 +11,8 @@ Select an element or a card in the [studio](/guide/studio) and click a style in 
 the inspector. The list has the styles that fit this kind of element and the shape of your video, which
 is 16:9 or 9:16.
 
-The options of the style are below the list, and **Reset options** brings back their defaults. More about
-this is on [Elements](/guide/elements#change-its-style).
+The options of the style are below the list, and **Reset options** brings back their defaults. See also
+[Elements](/guide/elements#change-its-style).
 
 For a thumbnail, the styles are on the left of the [thumbnail editor](/guide/thumbnail).
 
@@ -72,8 +72,7 @@ If you want to make a style, start with one you like and change it in a
 
 ### Format versions
 
-The files in a pack and the versions of the format are on
-[Style pack format](/reference/style-pack-format#format-versions).
+[Style pack format](/reference/style-pack-format#format-versions) lists what each version added.
 
 ### A style for vertical videos
 

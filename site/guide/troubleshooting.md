@@ -107,7 +107,7 @@ No. The app is made for Windows and Linux.
 
 ## Does it upload my videos or replays?
 
-No. Which connections it makes is on [Privacy](/guide/privacy#the-connections-the-app-can-make).
+No. The connections it makes are listed on [Privacy](/guide/privacy#the-connections-the-app-can-make).
 
 ## Where are the log files?
 

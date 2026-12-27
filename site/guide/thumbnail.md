@@ -8,7 +8,8 @@ beatmap and the result in them. Choose **Thumbnail** at the top of the studio to
 <Shot name="thumbnail-editor" caption="The thumbnail editor" />
 
 1. Choose a style on the left. It draws the background and the text of the thumbnail.
-2. To change the options of the style, click the picture where no layer of yours is. They are in the
+2. To change the options of the style, click a part of the picture that has none of your
+   layers. They are in the
    **Properties** tab on the right.
 3. Choose an **Export size** and press **Export PNG**.
 

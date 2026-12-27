@@ -1,7 +1,7 @@
 # Library
 
-The library lists your beatmaps, your replays and the projects you made in the studio. You choose here
-what you want to watch or edit.
+The library lists your beatmaps, your replays and the projects you made in the studio. This is where you
+choose what to watch or edit.
 
 <Shot name="library-overview" caption="The library with a beatmap selected" />
 
@@ -54,7 +54,8 @@ plays it once it is there.
 Each replay is judged by the rules of the game it was recorded in, which is osu! stable or osu!lazer.
 
 **Open in studio** opens the replay for editing. If you want a video for a phone, choose **Make vertical
-version** in the **…** menu of the replay. Right-clicking the replay opens the same menu.
+version** in the **…** menu of the replay. If the replay already has one, it
+says **Open vertical version**. Right-clicking the replay opens the same menu.
 
 If you have the link of a score on the osu! website, choose **Import → Paste score link…** to download
 its replay.

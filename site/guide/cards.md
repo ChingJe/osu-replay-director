@@ -13,7 +13,7 @@ To add a card, open the **Media** tab and drag **Player card**, **Beatmap card**
 from **Project** onto the timeline. It gets the style of the first card of that kind in your video.
 
 A card has a style, options and a theme like any other [element](/guide/elements#change-its-style).
-What it cannot show because the data is missing is left out.
+If some data is missing, the card leaves that part out.
 
 ## Player card
 

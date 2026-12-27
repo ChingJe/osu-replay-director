@@ -21,7 +21,8 @@ desktop on the timeline.
 
 ::: details Dropped files, the length of a picture, and files of other projects
 
-- A dropped file is added without the panel if the app can use it as it is. If you always want to see the panel,
+- If you drop one file that the app can use as it is, it is added without the panel. The panel opens for several files,
+  and for a video with more than one sound track. If you always want to see the panel,
   turn on **Ask when files are dropped** in [Settings](/guide/settings#media).
 - A picture is 5 seconds long. **Pictures last** in the settings changes that.
 - If there is no room on the track, the clip goes on another one. Nothing is overwritten.
@@ -76,13 +77,13 @@ show the app where it is now. If you edited the file, it shows **Changed**, and 
 
 <Shot name="media-row-menu" caption="The menu of a linked file" side />
 
-| Choice                          | What it does                                                  |
-| ------------------------------- | ------------------------------------------------------------- |
-| Add to timeline at the playhead | Places it on the timeline                                     |
-| Copy into library               | Makes a copy of a linked file                                 |
-| Show in library folder          | Opens its folder                                              |
-| Remove from project             | Removes it from this project. The file stays in the library.  |
-| Delete file from library…       | Deletes the copy. For a linked file this is **Remove link…**. |
+| Choice                          | What it does                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| Add to timeline at the playhead | Places it on the timeline                                                            |
+| Copy into library               | Makes a copy of a linked file                                                        |
+| Show in library folder          | Shows the file in its folder. For a linked file this is **Show original in folder**. |
+| Remove from project             | Removes it from this project. The file stays in the library.                         |
+| Delete file from library…       | Deletes the copy. For a linked file this is **Remove link…**.                        |
 
 To find the file of a clip, right-click the clip and choose **Reveal in Media**. **Replace file** in the inspector puts
 another file in the clip.

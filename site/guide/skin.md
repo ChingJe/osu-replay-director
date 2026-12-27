@@ -24,7 +24,7 @@ playfield before you choose.
   picture of one skin with the hit sounds of another.
 - A failure effect has a skin too, and its sound follows it.
 - The **Skin** menu also changes the [mod icons](#mod-icons) of clips that take them from a skin.
-- A video can use up to four skins at the same time. Using the same skin with and without the skin or
+- A video can use up to four skins in all. Using the same skin with and without the skin or
   the colours of the beatmap counts as two.
 
 :::
@@ -72,7 +72,7 @@ text.
 - The skin has no icon for that mod. The skins that come with the app have no mod icons.
 - The mod has its own speed written into its name, such as `DT(1.3x)` on a card. Elements that write the
   speed next to the mods keep the icon.
-- The icons that are used are those of a stable skin, such as `selection-mod-hidden`.
+- The app only uses mod icons made for osu! stable, such as `selection-mod-hidden`.
 
 :::
 
