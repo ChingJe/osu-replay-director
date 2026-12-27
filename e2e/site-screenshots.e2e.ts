@@ -102,8 +102,12 @@ function union(boxes: readonly Box[]): Box {
   };
 }
 
+/** Lets a menu, a dialog or a tip that is still fading in arrive. */
+const arrived = () => waitForStableLayout(page, []);
+
 /** Where the elements `targets` are on the page, as one box. */
 async function boxOf(...targets: Locator[]): Promise<Box> {
+  await arrived();
   return union(await Promise.all(targets.map(async (target) => (await target.boundingBox())!)));
 }
 
@@ -120,6 +124,7 @@ async function save(
   name: string,
   clip?: { target: Locator | Box; margin?: number } | undefined,
 ): Promise<void> {
+  await arrived();
   await mkdir(originalsDir, { recursive: true });
   const file = path.join(originalsDir, `${name}.png`);
   if (clip === undefined) {
