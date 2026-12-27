@@ -108,10 +108,27 @@
   background-repeat: no-repeat;
 }
 
-.hero-video__monitor video {
+.hero-video__screen {
+  position: relative;
+}
+
+.hero-video__screen video {
+  display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   background: #000;
+}
+
+.hero-video__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-video__still.is-gone {
+  visibility: hidden;
 }
 
 .hero-video__under {

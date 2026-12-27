@@ -20,7 +20,8 @@ export const HomePicture = defineComponent({
     text: { type: String, default: undefined },
   },
   setup(props) {
-    return () => pictureNode(props.picture, props.alt);
+    // On its own it stands beside the words about exporting.
+    return () => pictureNode(props.picture, props.alt, { slot: 'export' });
   },
 });
 
@@ -39,10 +40,16 @@ export const HomeViews = defineComponent({
         .filter((node: VNode) => node.type === HomePicture)
         .map((node) => node.props as unknown as PictureProps);
       const onKey = (event: KeyboardEvent) => {
-        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-        if (step === 0) return;
+        const last = views.length - 1;
+        const to = {
+          ArrowRight: chosen.value === last ? 0 : chosen.value + 1,
+          ArrowLeft: chosen.value === 0 ? last : chosen.value - 1,
+          Home: 0,
+          End: last,
+        }[event.key];
+        if (to === undefined) return;
         event.preventDefault();
-        chosen.value = (chosen.value + step + views.length) % views.length;
+        chosen.value = to;
         buttons.value[chosen.value]?.focus();
       };
       return h('div', { class: 'views' }, [
@@ -82,7 +89,10 @@ export const HomeViews = defineComponent({
             [
               h('p', { class: 'views__name' }, view.tab),
               h('p', view.text),
-              pictureNode(view.picture, view.alt, at === 0 ? undefined : 'tab'),
+              pictureNode(view.picture, view.alt, {
+                slot: 'home',
+                ...(at === 0 ? {} : { deferred: 'tab' as const }),
+              }),
             ],
           ),
         ),

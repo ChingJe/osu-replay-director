@@ -9,7 +9,14 @@ import { gzipSync } from 'node:zlib';
 import { root } from './lib.mjs';
 import { SITE_BASE } from '../site/.vitepress/site-config.ts';
 
-export const LIMITS = { opening: 400_000, wholeHome: 800_000, video: 3_000_000 };
+export const LIMITS = {
+  opening: 400_000,
+  wholeHome: 800_000,
+  videos: { 'hero.mp4': 12_000_000, 'hero-720.mp4': 6_000_000 },
+};
+
+/** A desktop screen and the margin pictures are asked for ahead of it, CSS pixels. */
+const FIRST_SCREEN = 900 + 200;
 
 /** The faces a page in English draws with, which the browser fetches without a preload. */
 const LATIN_FONT = /url\(([^)"']*-latin\.[^)"']*woff2)\)/g;
@@ -18,30 +25,38 @@ const attribute = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[
 
 /**
  * What one page asks for: when it opens (the page, what it preloads, its style sheets and fonts,
- * the first picture, unless a video stands before it) and after that, scrolled to its end (the other pictures that are not behind a
- * tab).
+ * the pictures that may be on the first screen) and after that, scrolled to its end (the other
+ * pictures that are not behind a tab). The words between pictures are not counted, so more
+ * pictures count as on the first screen than really are.
  */
 export function pageRequests(html) {
   const opening = new Set();
   const scrolled = new Set();
-  let pictureSeen = false;
+  /** How far down the pictures seen so far reach, and where the last row of them starts. */
+  let bottom = 0;
+  let row = 0;
   // What is in `noscript` is not asked for with scripting on.
   const read = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
   for (const [tag, element] of read.matchAll(/<(link|script|img|video)\b[^>]*>/g)) {
+    const held = attribute(tag, 'data-src');
     if (element === 'link') {
       const rel = attribute(tag, 'rel') ?? '';
       if (/preload|stylesheet/.test(rel)) opening.add(attribute(tag, 'href'));
     } else if (element === 'script') {
       opening.add(attribute(tag, 'src'));
     } else if (element === 'video') {
-      opening.add(attribute(tag, 'poster'));
-      pictureSeen = true;
+      // The home page's video fills the first screen.
+      bottom = FIRST_SCREEN;
+    } else if (held === undefined) {
+      opening.add(attribute(tag, 'src'));
     } else if (attribute(tag, 'data-deferred') === undefined) {
-      // A picture is held back until it is near the screen; the first of a page may be on it.
-      const held = attribute(tag, 'data-src');
-      if (held === undefined || !pictureSeen) opening.add(held ?? attribute(tag, 'src'));
-      else scrolled.add(held);
-      pictureSeen ||= held !== undefined;
+      if (attribute(tag, 'data-beside') === undefined) {
+        const width = Number(attribute(tag, 'width'));
+        const shown = Number(attribute(tag, 'data-shown'));
+        row = bottom;
+        bottom += (Number(attribute(tag, 'height')) * Math.min(width, shown)) / width;
+      }
+      (row < FIRST_SCREEN ? opening : scrolled).add(held);
     }
   }
   opening.delete(undefined);
@@ -83,12 +98,17 @@ export function weigh(dist, base = SITE_BASE) {
         whole: atOpening + after,
       };
     });
-  const video = path.join(dist, 'screenshots', 'hero.mp4');
-  return { pages, video: existsSync(video) ? statSync(video).size : 0 };
+  const videos = Object.fromEntries(
+    Object.keys(LIMITS.videos).map((name) => {
+      const file = path.join(dist, 'screenshots', name);
+      return [name, existsSync(file) ? statSync(file).size : 0];
+    }),
+  );
+  return { pages, videos };
 }
 
 /** The limits a measured site passes, one line each. */
-export function overLimits({ pages, video }) {
+export function overLimits({ pages, videos }) {
   const kb = (bytes) => `${Math.ceil(bytes / 1000)} KB`;
   const lines = [];
   const check = (what, bytes, limit) => {
@@ -98,7 +118,9 @@ export function overLimits({ pages, video }) {
     check(`${page} when it opens`, opening, LIMITS.opening);
     if (page === 'index.html') check(`${page} scrolled to its end`, whole, LIMITS.wholeHome);
   }
-  check('the home page video', video, LIMITS.video);
+  for (const [name, limit] of Object.entries(LIMITS.videos)) {
+    check(`the home page video ${name}`, videos[name], limit);
+  }
   return lines;
 }
 
@@ -110,7 +132,7 @@ if (
   const home = measured.pages.find(({ page }) => page === 'index.html');
   const heaviest = measured.pages.reduce((a, b) => (b.opening > a.opening ? b : a));
   console.log(
-    `Site weight: home ${home?.opening} B opening, ${home?.whole} B scrolled; heaviest page ${heaviest.page} ${heaviest.opening} B; video ${measured.video} B.`,
+    `Site weight: home ${home?.opening} B opening, ${home?.whole} B scrolled; heaviest page ${heaviest.page} ${heaviest.opening} B; videos ${Object.values(measured.videos).join(' and ')} B.`,
   );
   const over = overLimits(measured);
   for (const line of over) console.error(`Too heavy: ${line}`);

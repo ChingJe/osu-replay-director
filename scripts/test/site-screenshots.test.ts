@@ -7,7 +7,8 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +22,10 @@ interface Shot {
   /** On the home page, which shows pictures other pages name. */
   readonly home: boolean;
 }
+
+const { missingFiles } = (await import(new URL('../site-shots.mjs', import.meta.url).href)) as {
+  missingFiles: (site: string) => { page: string; name: string }[];
+};
 
 const { README_PICTURES, PICTURE_COPIES } = (await import(
   new URL('../site-readme-pictures.mjs', import.meta.url).href
@@ -54,6 +59,33 @@ describe('screenshot placeholders of the manual site', () => {
   it('have a caption', () => {
     for (const { page, name, caption } of shots) {
       expect(caption, `${name} on ${page}`).toBeTruthy();
+    }
+  });
+
+  it('are reported missing until every file is there, the video among them', () => {
+    const site = mkdtempSync(path.join(tmpdir(), 'site-missing-'));
+    const put = (file: string, content = '') => {
+      mkdirSync(path.dirname(path.join(site, file)), { recursive: true });
+      writeFileSync(path.join(site, file), content);
+    };
+    try {
+      put('guide/a.md', '<Shot name="a-b" caption="B" />\n');
+      put(
+        'public/screenshots/pictures.json',
+        JSON.stringify({ 'a-b': { width: 10, height: 10, widths: [10, 20] } }),
+      );
+      const videos = ['hero.mp4', 'hero-720.mp4', 'hero.webp', 'hero-1920.webp'];
+      const files = ['a-b-10.webp', ...README_PICTURES.map((name) => `${name}.png`), ...videos];
+      for (const file of files) put(`public/screenshots/${file}`);
+      put('public/social-preview.png');
+      // One width of the picture is not made.
+      expect(missingFiles(site).map((entry) => entry.name)).toEqual(['a-b']);
+      put('public/screenshots/a-b-20.webp');
+      expect(missingFiles(site)).toEqual([]);
+      rmSync(path.join(site, 'public/screenshots/hero.mp4'));
+      expect(missingFiles(site).map((entry) => entry.name)).toEqual(['screenshots/hero.mp4']);
+    } finally {
+      rmSync(site, { recursive: true, force: true });
     }
   });
 

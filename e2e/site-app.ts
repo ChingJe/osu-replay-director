@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ElectronApplication, Locator, Page } from 'playwright';
+import type { CDPSession, ElectronApplication, Locator, Page } from 'playwright';
 import { expect } from 'vitest';
 import { parseBeatmap, processBeatmap, readOsrHeader } from '../packages/core/src/index.ts';
 import type { OsuBeatmap, OsuLeaderboard, OsuUser } from '../packages/core/src/index.ts';
@@ -26,6 +26,8 @@ export const enabled =
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const siteDir = path.join(root, 'site');
 export const outDir = path.join(siteDir, 'public', 'screenshots');
+/** Where the pictures are taken into; what the site serves is made from them. */
+export const originalsDir = path.join(siteDir, 'originals');
 
 /** The window every picture is taken in (CSS pixels; the pictures are at 1×). */
 export const WINDOW = { width: 1600, height: 1000 };
@@ -200,14 +202,50 @@ async function fakeApi(
 export let launched: LaunchedApp;
 export let page: Page;
 export let maps: SiteMaps;
-/** Starts the app for the pictures; `connected` as after the API key was entered in the settings. */
-export async function launchSiteApp({ connected }: { connected: boolean }): Promise<void> {
+let session: CDPSession;
+
+/**
+ * The part `clip` of the window, in CSS pixels, as a PNG at the density of the app, in base64.
+ * Playwright's own screenshot would scale it back to one pixel for each CSS pixel.
+ */
+export async function captureData(clip: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}): Promise<string> {
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'png',
+    clip: { ...clip, scale: 1 },
+  });
+  return data;
+}
+
+/**
+ * Starts the app for the pictures; `connected` as after the API key was entered in the settings,
+ * `density` the device pixels of one CSS pixel.
+ */
+export async function launchSiteApp({
+  connected,
+  density = 1,
+}: {
+  connected: boolean;
+  density?: number;
+}): Promise<void> {
   // Before the app starts: without the real sets there is nothing to take pictures of.
   maps = readSiteMaps();
   await checkSiteMapArchives(maps);
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize(WINDOW);
+  // Playwright's emulation of the size sets the density back to 1, whatever the switch says.
+  session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setDeviceMetricsOverride', {
+    ...WINDOW,
+    deviceScaleFactor: density,
+    mobile: false,
+  });
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(density);
   await fakeApi(launched.app, await playedOnline(maps), connected);
   await fakeImageHost(launched, { [PLAYER_PICTURE]: await readFile(maps.playerPicture) });
 }

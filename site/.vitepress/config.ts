@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import type { HeadConfig } from 'vitepress';
 import { HERO_LAYOUTS } from './hero-layouts.ts';
+import { HERO_FILES } from './hero.ts';
 import { manualMarkdown } from './markdown.ts';
 import { MANUAL_GROUPS } from './pages.ts';
 import { readPictures } from './pictures.ts';
@@ -16,7 +17,7 @@ const repoRoot = path.resolve(siteRoot, '..');
 const SCREENSHOT_FOLDER = path.join(siteRoot, 'public', 'screenshots');
 
 const made = (file: string) => existsSync(path.join(SCREENSHOT_FOLDER, file));
-const hasHero = made('hero.mp4') && made('hero.webp');
+const hasHero = Object.values(HERO_FILES).every(made);
 const hasPreview = existsSync(path.join(siteRoot, 'public', 'social-preview.png'));
 
 const DESCRIPTION =
@@ -32,9 +33,19 @@ export default defineConfig({
   lastUpdated: false,
   appearance: 'dark',
   sitemap: { hostname: SITE_URL },
-  transformHead({ pageData, title, description }) {
+  transformHead({ pageData, title, description, assets }) {
     const address = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
+    // The face of the headings, asked for early so that they do not move when it arrives.
+    const heading = assets.find((file) => /SairaSemiCondensed-700-latin\.[^/]*woff2$/.test(file));
     const tags: HeadConfig[] = [
+      ...(heading === undefined
+        ? []
+        : [
+            [
+              'link',
+              { rel: 'preload', href: heading, as: 'font', type: 'font/woff2', crossorigin: '' },
+            ] satisfies HeadConfig,
+          ]),
       ['meta', { property: 'og:type', content: 'website' }],
       ['meta', { property: 'og:site_name', content: 'osu-replay-director' }],
       ['meta', { property: 'og:title', content: title }],
@@ -52,7 +63,17 @@ export default defineConfig({
     }
     return tags;
   },
-  head: [['noscript', {}, '<style>.deferred-picture{display:none!important}</style>']],
+  // Without scripting: the plain copies of the pictures, and the still picture in place of a video
+  // that could not be played.
+  head: [
+    [
+      'noscript',
+      {},
+      '<style>.deferred-picture,.hero-video video,.hero-video__layouts,.hero-video__play{display:none!important}.hero-video__still{position:static!important}</style>',
+    ],
+  ],
+  // The sidebar links every page: fetched ahead, they would all count against the page on show.
+  router: { prefetchLinks: false },
   markdown: { config: manualMarkdown },
   vite: {
     define: {

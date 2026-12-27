@@ -41,6 +41,8 @@ beatmap instead. See [how to add beatmaps and replays](/guide/getting-started#br
    Click the film icon at the top right to open the export dialog. If you marked a part, set **Range** to
    **In to Out** before you choose **Export**.
 
+   <Shot name="first-video-export-button" caption="The export button at the top right of the studio" />
+
    <Shot name="first-video-export-end" caption="The end of the export dialog, with Range set to In to Out" />
 
    The video is saved in the folder shown under **Folder**. If you have not changed it, that is a

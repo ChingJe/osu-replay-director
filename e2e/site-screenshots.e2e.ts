@@ -30,6 +30,7 @@ import { writeResult } from './shots.ts';
 import {
   applyLook,
   calm,
+  captureData,
   checkReplays,
   enabled,
   framePng,
@@ -38,7 +39,7 @@ import {
   maps,
   momentMs,
   openSecondReplay,
-  outDir,
+  originalsDir,
   page,
   selectInLibrary,
   settle,
@@ -106,6 +107,11 @@ async function boxOf(...targets: Locator[]): Promise<Box> {
   return union(await Promise.all(targets.map(async (target) => (await target.boundingBox())!)));
 }
 
+/** Writes the part `clip` of the window to `file`. */
+async function writePicture(file: string, clip: Parameters<typeof captureData>[0]): Promise<void> {
+  await writeFile(file, Buffer.from(await captureData(clip), 'base64'));
+}
+
 /**
  * Saves a picture of the page as `name`: the whole window, or `clip` (an element, or a box of
  * the page) with a margin.
@@ -114,29 +120,24 @@ async function save(
   name: string,
   clip?: { target: Locator | Box; margin?: number } | undefined,
 ): Promise<void> {
-  await mkdir(outDir, { recursive: true });
-  const file = path.join(outDir, `${name}.png`);
+  await mkdir(originalsDir, { recursive: true });
+  const file = path.join(originalsDir, `${name}.png`);
   if (clip === undefined) {
     // Without the footer of the library screen, which names the folder of this computer's library.
     const version = page.locator('span[data-field="version"]');
     const footer = (await version.isVisible()) ? await version.locator('..').boundingBox() : null;
-    await page.screenshot({
-      path: file,
-      clip: { x: 0, y: 0, width: WINDOW.width, height: footer?.y ?? WINDOW.height },
-    });
+    const height = footer?.y ?? WINDOW.height;
+    await writePicture(file, { x: 0, y: 0, width: WINDOW.width, height });
   } else {
     const box = 'boundingBox' in clip.target ? (await clip.target.boundingBox())! : clip.target;
     const margin = clip.margin ?? 12;
     const x = Math.max(0, Math.floor(box.x - margin));
     const y = Math.max(0, Math.floor(box.y - margin));
-    await page.screenshot({
-      path: file,
-      clip: {
-        x,
-        y,
-        width: Math.min(WINDOW.width - x, Math.ceil(box.width + 2 * margin)),
-        height: Math.min(WINDOW.height - y, Math.ceil(box.height + 2 * margin)),
-      },
+    await writePicture(file, {
+      x,
+      y,
+      width: Math.min(WINDOW.width - x, Math.ceil(box.width + 2 * margin)),
+      height: Math.min(WINDOW.height - y, Math.ceil(box.height + 2 * margin)),
     });
   }
   shown.add(name);
@@ -185,16 +186,17 @@ async function elementBox(id: string): Promise<Box> {
 }
 
 /** Saves a part of the frame on show, given on a 1920 wide frame, as the picture `name`. */
-async function saveFrame(name: string, part: Box, width?: number): Promise<void> {
-  await mkdir(outDir, { recursive: true });
+async function saveFrame(name: string, part: Box): Promise<void> {
+  // Cut from the frame the app renders, one device pixel for each of its pixels.
+  const folder = path.join(originalsDir, 'frames');
+  await mkdir(folder, { recursive: true });
   const frame = await framePng();
   const drawn = (await page.evaluate(() => window.__ordTestPreview!.status().size))!.width;
   const k = drawn / 1920;
   const x = Math.max(0, Math.round(part.x * k));
   const y = Math.max(0, Math.round(part.y * k));
   const crop = `crop=min(${Math.round(part.width * k)}\\,iw-${x}):min(${Math.round(part.height * k)}\\,ih-${y}):${x}:${y}`;
-  const scale = width === undefined ? '' : `,scale=${width}:-2:flags=lanczos`;
-  ffmpeg(['-i', frame, '-vf', `${crop}${scale}`, path.join(outDir, `${name}.png`)]);
+  ffmpeg(['-i', frame, '-vf', crop, path.join(folder, `${name}.png`)]);
   shown.add(name);
 }
 
@@ -255,7 +257,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   const steps: Record<string, () => Promise<void>> = {};
 
   beforeAll(async () => {
-    await launchSiteApp({ connected: false });
+    await launchSiteApp({ connected: false, density: 2 });
   }, 300_000);
 
   afterEach(async () => {
@@ -296,7 +298,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       await settle(['.settings']);
       const box = (await row.boundingBox())!;
       const clip = { x: box.x, y: box.y, width: Math.round(box.width), height };
-      const png = (await page.screenshot({ clip })).toString('base64');
+      const png = await captureData(clip);
       return { png, width: clip.width, height };
     };
     const before = await part(460);
@@ -444,6 +446,17 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await save('studio-overview');
   };
 
+  steps['first-video-export-button'] = async () => {
+    // The right end of the studio's top bar, with the button that opens the export dialog.
+    const button = (await page.locator('#export-video-button').boundingBox())!;
+    await settle(['.playback-top']);
+    const left = button.x - 220;
+    await save('first-video-export-button', {
+      target: { x: left, y: button.y, width: WINDOW.width - left, height: button.height },
+      margin: 10,
+    });
+  };
+
   steps['studio-vertical'] = async () => {
     horizontalAtMs = await page.evaluate(() => window.__ordTestPreview!.time());
     await openShape('vertical');
@@ -466,13 +479,14 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
       frames.push(file);
     }
-    const small = 'scale=540:960:flags=lanczos,format=rgba';
-    const gap = 'pad=570:960:0:0:color=black@0';
+    // Two pixels for each CSS pixel, like the pictures of the window.
+    const small = 'scale=1080:1920:flags=lanczos,format=rgba';
+    const gap = 'pad=1140:1920:0:0:color=black@0';
     ffmpeg([
       ...frames.flatMap((file) => ['-i', file]),
       '-filter_complex',
       `[0]${small},${gap}[a];[1]${small},${gap}[b];[2]${small}[c];[a][b][c]hstack=3`,
-      path.join(outDir, 'layout-presets-vertical.png'),
+      path.join(originalsDir, 'layout-presets-vertical.png'),
     ]);
     shown.add('layout-presets-vertical');
     // The next steps go on in the horizontal version, where it was left.
@@ -948,7 +962,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     steps[name] = async () => {
       const { from, to } = await cardRange(card);
       await previewHash(page, from + (to - from) * at);
-      await saveFrame(name, { x: 0, y: 0, width: 1920, height: 1080 }, 1280);
+      await saveFrame(name, { x: 0, y: 0, width: 1920, height: 1080 });
     };
   }
 

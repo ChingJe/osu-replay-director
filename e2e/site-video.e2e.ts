@@ -1,13 +1,15 @@
-// Makes the home page video, its still picture and the sharing preview: the same seconds of one
-// replay exported once in each built-in layout and joined, so that they show what the app writes.
+// Makes the home page video, its still picture and the sharing preview: one stretch of one replay,
+// its next seconds in each built-in layout in turn, so that the video shows what the app writes.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- video`).
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
+import { HERO_FILES, HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
 import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
+import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { exportEnd, probe, videoFile } from './export-run.ts';
 import { importFiles, invoke, screenshotDir } from './launch.ts';
 import { FRAME_MS, previewHash } from './preview-rig.ts';
@@ -105,7 +107,10 @@ async function exportMarked(file: string): Promise<void> {
   await calm();
 }
 
-/** Joins the parts without loss, encodes the home page video once and takes its still picture. */
+/**
+ * Joins the parts without loss, encodes the home page video from that once for each size and takes
+ * its still picture.
+ */
 async function makeHero(parts: readonly string[], folder: string): Promise<void> {
   // Each part is written again on its own: a filter over all of them at once holds the decoded
   // frames of every part in memory. All of them then have the same settings and join by copying.
@@ -121,39 +126,40 @@ async function makeHero(parts: readonly string[], folder: string): Promise<void>
   // Kept with the results of the run: what another choice of encoding is tried on.
   await mkdir(screenshotDir, { recursive: true });
   await copyFile(joined, path.join(screenshotDir, 'site-hero-joined.mkv'));
-  ffmpeg([
-    '-i',
-    joined,
-    '-vf',
-    'scale=1280:720:flags=lanczos',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'veryslow',
-    '-crf',
-    '31',
-    '-g',
-    '84',
-    '-pix_fmt',
-    'yuv420p',
-    '-movflags',
-    '+faststart',
-    path.join(outDir, 'hero.mp4'),
-  ]);
-  const still = HERO_LAYOUTS.findIndex((layout) => layout.name === HERO_STARTS_AT);
-  ffmpeg([
-    '-i',
-    parts[still]!,
-    '-frames:v',
-    '1',
-    '-vf',
-    'scale=1280:720:flags=lanczos',
-    '-c:v',
-    'libwebp',
-    '-quality',
-    '82',
-    path.join(outDir, 'hero.webp'),
-  ]);
+  const small = 'scale=1280:720:flags=lanczos';
+  for (const [name, crf, scale] of [
+    [HERO_FILES.video, '23', []],
+    [HERO_FILES.smallVideo, '25', ['-vf', small]],
+  ] as const) {
+    const encode = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', crf, '-g', '84'];
+    const file = path.join(outDir, name);
+    const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', file];
+    // Longer than `ffmpeg` waits: the slowest preset takes its time over 1080p.
+    execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', joined, ...scale, ...encode, ...web], {
+      timeout: 600_000,
+      windowsHide: true,
+    });
+  }
+  // The frame the video starts at, so that the still picture gives way to it without a jump. The
+  // exports are BT.709, which has to be said when the colours are turned into those of a picture.
+  const layout = HERO_LAYOUTS.findIndex(({ name }) => name === HERO_STARTS_AT);
+  const first = Math.round(layout * HERO_SECONDS_PER_LAYOUT * 30);
+  const frame = `select=eq(n\\,${first}),scale=in_color_matrix=bt709:in_range=tv,format=bgra`;
+  for (const [name, size] of [
+    [HERO_FILES.still, ''],
+    [HERO_FILES.smallStill, `,${small}`],
+  ] as const) {
+    const picture = [
+      '-frames:v',
+      '1',
+      '-c:v',
+      'libwebp',
+      '-quality',
+      '92',
+      path.join(outDir, name),
+    ];
+    ffmpeg(['-i', joined, '-vf', `${frame}${size}`, ...picture]);
+  }
 }
 
 /** The picture shown where a link to the site is shared: a frame, the logo and the name. */
