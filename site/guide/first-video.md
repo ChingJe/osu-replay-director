@@ -52,9 +52,9 @@ beatmap instead. See [how to add beatmaps and replays](/guide/getting-started#br
 
 ## Other things you can do
 
-| If you want to                     | Read                                     |
-| ---------------------------------- | ---------------------------------------- |
-| Add an element or change its style | [Elements](/guide/elements)              |
-| Cut a clip or add a transition     | [Timeline](/guide/timeline)              |
-| Add your own music or pictures     | [Media](/guide/media)                    |
-| Make a vertical version for Shorts | [Projects and versions](/guide/projects) |
+| If you want to                     | Read                                           |
+| ---------------------------------- | ---------------------------------------------- |
+| Add an element or change its style | [Elements](/guide/elements)                    |
+| Cut a clip or add a transition     | [Timeline](/guide/timeline)                    |
+| Add your own music or pictures     | [Media](/guide/media)                          |
+| Make a vertical video for Shorts   | [Make a vertical video](/guide/vertical-video) |

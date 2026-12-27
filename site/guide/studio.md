@@ -224,8 +224,7 @@ Your work [is saved as a project](/guide/projects#saving), which can have severa
 
 ### Horizontal and vertical versions
 
-To make a vertical version, see
-[Projects and versions](/guide/projects#horizontal-and-vertical-versions).
+[Make a vertical video](/guide/vertical-video) goes through it step by step.
 
 ## Shortcuts
 

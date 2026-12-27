@@ -28,7 +28,8 @@ When you open the replay again, you get the 16:9 version you edited last.
 
 A vertical video for YouTube Shorts, TikTok or Reels is a version of its own, so changing it does not
 change the horizontal one. To make it, choose **9:16** in the header. You can also choose **Make vertical
-version** in the menu of a replay in the library.
+version** in the menu of a replay in the library. [Make a vertical video](/guide/vertical-video) goes on
+from there.
 
 The new version is made from the horizontal one, with a vertical layout. If your horizontal video uses **Block**, for
 example, it starts with **Block Vertical**. You can pick another one in the **Layouts** tab, or choose in
