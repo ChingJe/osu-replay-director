@@ -553,10 +553,19 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
 
   steps['studio-safe-areas'] = async () => {
     await chooseSafeAreas('shorts');
-    await settle(['.studio-monhead', '.playback-stage .preview-canvas']);
+    // Open again, so that the picture names the other choices.
+    await page.click('[data-select="platform-areas"] .select__btn');
+    const menu = page.locator('[data-select="platform-areas"] [role="listbox"]');
+    await menu.waitFor();
+    await page.mouse.move(2, 2);
+    await settle(['[data-select="platform-areas"] [role="listbox"]']);
     const canvas = (await page.locator('.playback-stage .preview-canvas').boundingBox())!;
+    // Beside the picture, not over what it shades.
+    expect((await menu.boundingBox())!.x).toBeGreaterThan(canvas.x + canvas.width);
     // Without most of the black beside a vertical picture.
     await save('studio-safe-areas', { target: await monitorFrom(canvas.x - 30), margin: 0 });
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
     await chooseSafeAreas('off');
   };
 
@@ -779,21 +788,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
 
   steps['timeline-transitions'] = async () => {
     await page.click('button[data-tab="transitions"]');
-    const row = page.locator('[data-transition-row="crossDissolve"]');
-    await row.waitFor();
-    await scrollTimeline(0);
-    const from = (await row.boundingBox())!;
-    const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
-    const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(scroll.x + scroll.width / 2, lane.y + lane.height / 2, { steps: 12 });
-    await page.waitForSelector('.tl-zone');
-    // Onto the first place it can go.
-    const zone = (await page.locator('.tl-zone').first().boundingBox())!;
-    await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height / 2, { steps: 6 });
-    await page.mouse.up();
-    await page.waitForSelector('.tl-transition');
+    await page.locator('[data-transition-row]').first().waitFor();
     await page.mouse.move(2, 2);
     await calm();
     await settle(['.studio-lib']);
@@ -806,19 +801,30 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['timeline-transition-clip'] = async () => {
-    await clickRuler(0);
-    await zoomTimeline(60);
+    await scrollTimeline(0);
+    const lanes = (await rulerBox(page)).x;
+    const card = page.locator('[data-lane="cards"] .tl-clip', { hasText: 'Beatmap card' });
+    const whole = (await card.boundingBox())!;
+    // The playhead goes just past the card, off its transition.
+    await page.mouse.click(whole.x + whole.width + 1, (await rulerBox(page)).y + 4);
+    // The half second at the end of the card is then 100 pixels wide or more.
+    await zoomTimeline(220);
+    // The card from its start, where its name is.
+    const by = (await card.boundingBox())!.x - lanes - 12;
+    await page.evaluate((more) => {
+      document.querySelector('[data-studio="timeline-scroll"]')!.scrollLeft += more;
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, by);
     await page.mouse.move(2, 2);
     await settle(['[data-studio="timeline"]']);
-    const ruler = await rulerBox(page);
-    const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
-    // The start of the video: the cards, with the transition on the first.
+    const shown = (await card.boundingBox())!;
+    // Without the ruler, whose times break over two lines this close.
     await save('timeline-transition-clip', {
       target: {
-        x: ruler.x - 8,
-        y: ruler.y,
-        width: 400,
-        height: lane.y + 2 * lane.height - ruler.y,
+        x: lanes,
+        y: shown.y - 8,
+        width: shown.x + shown.width + 40 - lanes,
+        height: shown.height + 16,
       },
       margin: 0,
     });
