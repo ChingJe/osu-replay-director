@@ -1,145 +1,142 @@
 # Library
 
-The library is the first screen. It lists your beatmaps, your replays and your projects, and it is
-where you start everything else.
+The library lists your beatmaps, your replays and the projects you made in the studio. This is where you
+choose what to watch or edit.
 
 <Shot name="library-overview" caption="The library with a beatmap selected" />
 
 ## Tabs
 
-The tabs in the top bar choose what the list shows:
+| Tab      | What it lists                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| Beatmaps | Your beatmap sets. The difficulties of the set you select are next to the list.                         |
+| Replays  | Every replay the app knows, with the player, the mods and the result. Click a heading to sort the list. |
+| Projects | The videos you started in the studio                                                                    |
 
-- **Beatmaps**: one item per beatmap set. The difficulties of the selected set are listed in the
-  detail panel.
-- **Replays**: every replay the app knows, with its player, mods and result. Click a column's heading
-  to sort by it.
-- **Projects**: the videos you started in the studio (see [Projects](#projects)).
+## Play a beatmap
 
-## Sources
+Select a beatmap and one of its difficulties.
 
-Beatmaps and replays come from osu! stable, osu!lazer and the files you imported. Each item is
-tagged with where it comes from. A beatmap set found in more than one place is listed once, with the
-other sources as fainter labels.
-
-To show only some sources, open **Filters** and choose them under Source. The numbers say how many
-sets or replays each source has.
-
-## Search and filters
-
-Type in the search box (press `/` or Ctrl+F to jump to it). It finds beatmaps by title, artist,
-difficulty name, mapper and the players of their replays; every word must be found.
-
-You can also type conditions: a key, an operator and a value, without spaces. For example:
-
-```text
-ar>9 stars>=6.5 length<2:30 diff="hard rock"
-```
-
-The keys are `stars` (or `sr`), `ar`, `cs`, `od`, `hp`, `length` (seconds or `m:ss`), `bpm` and
-`diff`. The operators are `>`, `>=`, `<`, `<=`, `=` and `:`.
-
-**Filters** opens the same conditions as sliders and lists. Every active condition shows as a chip
-under the search box; its × removes it, and Clear all removes them all. The search box and the panel
-are one filter: a change in one is shown in the other.
-
-The arrow keys move through the list: up and down between difficulties, left and right between
-sets. Enter plays with Auto.
-
-## Sorting
-
-The Sort menu above the list orders beatmap sets by title, artist, star rating, date added, when
-they were last played or how many replays they have. The arrow button next to it reverses the order.
-The tab, the sorts and the filter are remembered for the next start.
-
-## The detail panel
-
-Select a beatmap to see its difficulties in the detail panel. Under them:
-
-- **Play best replay** plays the best replay of the selected difficulty, when it has one.
-- **Play with Auto** (or Enter) plays the difficulty perfectly. It uses the mods and the cursor
-  style chosen in the Auto tab.
-- **Music preview** (the switch in the top bar, F3) plays about 10 seconds of the selected
-  beatmap's song, again and again, until you select another beatmap or switch it off. It is on by
-  default.
-- The tabs **Local replays**, **Online leaderboard** and **Auto** show the replays the library has
-  for this difficulty, its top scores on the osu! website (needs the
-  [osu! API](/guide/getting-started#the-osu-api-optional)), and Auto's settings.
+| To                            | Do this                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| Watch one of your replays     | Press **Play** next to it, or **Play best replay** for the best one |
+| Watch Auto play it            | Press **Play with Auto**                                            |
+| See the scores on the website | Open the [**Online leaderboard**](#online-leaderboard) tab          |
+| Stop the preview of the song  | Turn off **Music preview** in the top bar                           |
 
 ### Auto
 
-Auto has three cursor styles. **Natural** moves like a human player, **lazer** moves like
-osu!lazer's Auto, and **Dancer** moves in curves between the objects. In the Auto tab you also choose
-the mods Auto plays with (EZ, HD, DT, NC, HT, HR, FL and NF) and, for DT, NC and HT, the speed.
-Mods that cannot go together replace each other: EZ and HR, and DT, NC and HT. The
-choices are remembered. They are the defaults: a new project takes them when it is made and from
-then on keeps its own mods and cursor (see [Playback](/guide/playback#skin-and-cursor)). A difficulty
-that already has a project plays with that project's mods; to change those, use **Mods** in the
-studio's top bar.
+In the **Auto** tab you choose the mods Auto plays with and how its cursor moves. With DT, NC and HT you
+can also choose the speed.
 
-Every object of an Auto play is a 300, and the same settings always give the same play.
+| Cursor  | How it moves                          |
+| ------- | ------------------------------------- |
+| Natural | Like a human player                   |
+| lazer   | Like Auto in osu!lazer                |
+| Dancer  | In curves from one object to the next |
+
+Your choice is used for new projects. If a difficulty already has a project, Auto plays it with the mods
+of that project, and you can change them under **Mods** in the top bar of the studio.
 
 ### Online leaderboard
 
-The tab shows the top 100 scores of the selected difficulty. The button on each row downloads that
-score's replay into the library, and once it is there, plays it. A leaderboard the app already holds
-shows at once; otherwise **Load leaderboard** asks the website. This uses part of the 30 requests a
-minute the app allows itself.
+This tab has the top 100 scores of the difficulty. It needs the
+[osu! API](/guide/getting-started#the-osu-api-optional). If the scores are not there yet, press
+**Load leaderboard**. The button on a row downloads the replay of that score into your library, and
+plays it once it is there.
 
 ## Replays
 
-The Replays tab lists every replay. A replay is judged by the rules of the game that recorded it,
-osu! stable or osu!lazer, with its mods. A replay whose beatmap is not in the library is listed as
-"(Unknown beatmap)" with its MD5 hash, which you can copy. With the osu! API set up,
-**Look up on osu!** asks the website which beatmap has that hash and links to its page; download the
-beatmap there and import it.
+<Shot name="library-replays" caption="The Replays tab, with the selected replay on the right" />
 
-**Open in studio**, in a replay's panel and its "…" menu, plays the replay with the studio open, on
-the 16:9 version you edited last, or the 9:16 one when there is no 16:9 version (a new project if there
-is none at all). **Make vertical version**, in the same menu, opens the studio and makes the 9:16
-version; once the replay has one, the item is **Open vertical version**. A right-click on a
-replay opens this menu too. See [Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions).
+Each replay is judged by the rules of the game it was recorded in, which is osu! stable or osu!lazer.
 
-To download a replay from a score link, choose **Import → Paste score link…** and paste the link of
-a score on the osu! website. The dialog shows the score and whether the library has its beatmap.
+**Open in studio** opens the replay for editing. If you want a video for a phone, choose **Make vertical
+version** in the **…** menu of the replay. If the replay already has one, it
+says **Open vertical version**. Right-clicking the replay opens the same menu.
+
+If you have the link of a score on the osu! website, choose **Import → Paste score link…** to download
+its replay.
+
+::: details A replay with an unknown beatmap
+
+If the library does not have the beatmap of a replay, the replay is listed as **(Unknown beatmap)**. With
+the osu! API set up, **Look up on osu!** finds the page of the beatmap, where you can download it. Then
+import the file. Without the API, you can copy the MD5 hash of the beatmap and look for it yourself.
+
+:::
 
 ## Projects
 
-When you edit a play in the studio, the work is kept as a project, with several versions of the same
-play. The Projects tab groups them by play, the most recent first. A play's header shows how many
-versions it has and a button that opens the 16:9 version you edited last (the 9:16 one when there is no
-16:9 version); the arrow lists them all. In the list, **9:16** marks a vertical version, and **Last
-edited** and **Opens by default** say which version is which.
+<Shot name="library-projects" caption="The Projects tab" />
 
-A version's menu offers **Open**, **Rename…**, **Save a copy as…**, **Export…** (a `.ordproject` file
-that moves the project, with its files, to another computer) and **Delete project**. **Import
-project…** brings such a file in.
+The **Projects** tab has one entry for each replay you edited, and the arrow next to it shows its
+[versions](/guide/projects#versions). A vertical version is marked **9:16**.
 
-To do something with several projects, tick their boxes, or select rows as in a file list: Ctrl+click
-adds one, Shift+click or Shift+↑ / ↓ takes a range, Space ticks the row the keyboard is on and Ctrl+A
-takes all. The box of a play selects all its versions listed. Once two or more are selected, a click
-anywhere on a row ticks or unticks it and leaves the others as they are; **Clear** or Esc selects
-nothing. The line above the list then says how
-many are selected and offers **Export…**, which writes each as a `.ordproject` file into one folder
-(its dialog chooses, for all of them, whether media files, replays, beatmap sets and kept website data
-go along), and **Delete…** (also Del). The versions of a folded play stay selected; those the search hides do
-not.
+In the menu of a version you can rename it, copy it, delete it, or
+[export it](/guide/projects#move-a-project-to-another-computer) for another computer. **Import project…**
+adds a project from such a file.
+
+::: details Several projects at once
+
+- Tick their boxes, or press <kbd>Ctrl+A</kbd> to select all of them.
+- The box of a replay selects all of its versions in the list.
+- **Export…** above the list writes a file for each project into one folder, and **Delete…** deletes
+  them.
+
+:::
+
+## Search and filters
+
+The search box is in the top bar. It searches for titles, artists, difficulty names, mappers and the
+players of your replays. If you type several words, it lists what matches all of them.
+
+You can also type a condition, such as `ar>9` or `length<2:30`, without spaces. **Filters** has the same
+conditions as sliders and lists. The ones in use are shown below the search box, and you can remove each
+with its **×**.
+
+| You can write                 | Values                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `stars` or `sr`               | A number                                                                           |
+| `ar`, `cs`, `od`, `hp`, `bpm` | A number                                                                           |
+| `length`                      | Seconds, or minutes and seconds as `2:30`                                          |
+| `diff`                        | The name of the difficulty. Put it in quotes if it has a space: `diff="hard rock"` |
+| Between them                  | `>`, `>=`, `<`, `<=`, `=` or `:`                                                   |
+
+## Sorting
+
+The **Sort** menu above the beatmaps sorts them by title, artist, star rating, the date they were added,
+when you last played them or how many replays they have. The arrow next to it reverses the order.
+
+## Sources
+
+Beatmaps and replays come from osu! stable, osu!lazer and the files you import, and each of them shows
+where it is from. A set that is in both games is listed once. To see only one source, open **Filters** and
+choose it under **Source**.
 
 ## Deleting
 
-An imported beatmap set or replay can be deleted from its "…" menu, or with Del. It goes to the
-system's trash, and a confirmation asks first, unless you turned off
-**Settings › Library › Ask before deleting** or ticked **Don't ask again** in it; the same goes for
-projects. Deleting a beatmap set keeps its replays; they are
-listed as replays without a beatmap until you import the set again. Items from osu! folders cannot
-be deleted here.
+You can delete a beatmap set or a replay that you imported from its **…** menu or with <kbd>Del</kbd>. It
+goes to the trash of your system. If you delete a beatmap set, its replays stay in the library.
+
+What is in your osu! folders cannot be deleted here. To delete without being asked each time, turn off
+**Ask before deleting** in [Settings](/guide/settings#library).
 
 ## Rescan
 
-**Rescan** reads the osu! folders and the library folder again, in full.
+The app looks for new beatmaps and replays every minute while you are in the library, and also when you
+come back to its window. If something is still missing, press **Rescan** to read all folders again.
 
-The app also checks for changes by itself, and reads only what changed:
+## Shortcuts
 
-- when the window gains focus,
-- every 60 seconds while the library is shown.
+| Key                                              | What it does                         |
+| ------------------------------------------------ | ------------------------------------ |
+| <kbd>↑</kbd> and <kbd>↓</kbd>                    | The previous or the next difficulty  |
+| <kbd>←</kbd> and <kbd>→</kbd>                    | The previous or the next beatmap set |
+| <kbd>Enter</kbd>                                 | Plays the difficulty with Auto       |
+| <kbd>/</kbd> or <kbd>Ctrl+F</kbd>                | Goes to the search box               |
+| <kbd>F3</kbd>                                    | Turns the music preview on or off    |
+| <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click | Selects several projects             |
+| <kbd>Esc</kbd>                                   | Clears the selection of projects     |
 
-Use Rescan when something you changed does not show up.
+You can change some of them in [Settings](/guide/settings#keyboard-shortcuts).

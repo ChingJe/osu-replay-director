@@ -1,103 +1,89 @@
 # Media
 
-Pictures, videos and music of your own go in the **Media** tab of the [studio](/guide/studio). This
-page shows how to bring a file in, put it on the [time line](/guide/timeline) and keep track of it.
+Your own pictures, videos and music are in the **Media** tab of the [studio](/guide/studio).
 
-<Shot name="media-tab" caption="The Media tab: the project's own items, and the files you added" />
+<Shot name="media-tab" caption="The Media tab" side />
 
-## What the Media tab lists
+**Project** lists what belongs to the replay, such as the song, the background and the cards. You can drag these
+onto the timeline too, for example when you have deleted one.
 
-- **Project** lists what the play itself offers: the song (from its preview point or from the
-  start), the gameplay audio, the playfield, the background, the failure effect and the three
-  cards. Each row says if it is used on the time line and how many times. The beatmap's own video
-  is here too, when the beatmap has one.
-- **Imported** lists the pictures, videos and sounds you added.
-
-A row's **Add** button puts the item on the time line at the playhead. You can also drag a row onto a
-track.
+**Imported** lists the files you added.
 
 ## Add a file
 
-1. Choose **Add file…** and pick a picture, a video or a sound. The **Import file** panel opens. It
-   says what is in the file and how it will be kept.
-2. Choose the panel's main button to bring the file in. It reads **Copy into library**, **Link file**
-   or, for a file the app has to convert first, **Convert & import**.
-3. Press the file's **Add** button in the list, or drag its row onto a track, to put it on the time
-   line.
-
-You can also drag files from your desktop into the studio. Over the time line, a label says which
-track they will go on. A file that can be used as it is, is added at once. If you would rather see
-the panel for every drop, turn on **Settings → Media → Ask when files are dropped**.
+Choose **Add file…** and pick a picture, a video or a sound. The **Import file** panel shows what is in it. Press
+the button at the bottom of the panel to add it to the list.
 
 <Shot name="media-import-panel" caption="The Import file panel for a video that has two sound tracks" />
 
-A picture lasts 5 seconds to start with: **Settings → Media → Pictures last** changes that. A video or a
-sound lasts as long as its file. Nothing is overwritten or pushed aside: the clip goes on the track
-you dropped it on when there is room, and otherwise on a track that is free.
+Then drag the row onto a track, or press **Add** to place it at the playhead. You can also drop a file from your
+desktop on the timeline.
 
-**Library…** opens the files of the whole media library, to add one that another project already
-brought in. **Remove unused files…** there lists the files that nothing uses and, once you confirm,
-moves them to the system's trash; a linked file only loses its link.
+::: details Dropped files, the length of a picture, and files of other projects
+
+- If you drop one file that the app can use as it is, it is added without the panel. The panel opens for several files,
+  and for a video with more than one sound track. If you always want to see the panel,
+  turn on **Ask when files are dropped** in [Settings](/guide/settings#media).
+- A picture is 5 seconds long. **Pictures last** in the settings changes that.
+- If there is no room on the track, the clip goes on another one. Nothing is overwritten.
+- **Library…** lists the files of all your projects. **Remove unused files…** there deletes the ones that no
+  project uses.
+
+:::
+
+## Put it on the timeline
+
+<Shot name="media-on-timeline" caption="A video on the timeline with its sound" />
+
+You can [cut and trim](/guide/timeline#cut-and-trim) the clip like any other, and set its position, size and opacity
+in the [inspector](/guide/studio#the-inspector). If a picture should last longer, drag its right edge.
 
 ## The sound of a video
 
-A video file can have sound. The import panel lists it under **Sound** with one row for each track.
+The import panel has a row for each sound track of a video. Tick the ones you want, and each becomes a clip below
+the video. If you want all of them in one clip, choose **Mix the checked tracks into one clip**.
 
-- With one sound track, the box **Bring the video's sound with it (its own sound clip)** decides if it
-  comes along. The sound is a clip of its own on a sound track, linked to the picture.
-- With several tracks (for example a screen recording with the desktop sound and a microphone), tick
-  the tracks you want. Each becomes a clip on its own sound track, all linked to the picture. **Mix
-  the checked tracks into one clip** makes a single clip instead.
-- **Settings → Media → Sound tracks of a video** sets what is ticked to start with.
+The picture and its sound are [linked](/guide/timeline#link-and-group), so they move together. To move only
+one of them, press **Link**, the chain above the timeline, which separates them. The volume is in the [Mixer](/guide/studio#mixer).
 
-A video placed without its sound can get it later: right-click the video clip and choose **Add the
-video's sound**. The item is greyed out when the video already has its sound, or when the file has
-no sound track.
+If you left the sound out, you can still add it. Right-click the video on the timeline and choose **Add the video's
+sound**.
 
-Because the clips are linked, dragging, cutting or deleting one of them does the same to the others.
-Hold Alt to act on one clip alone. See [Link and group](/guide/timeline#link-and-group).
+::: details The video of a beatmap, and what is ticked at first
 
-The sound of the video shows in the [Mixer](/guide/studio#mixer) on its sound tracks, where you set
-its level. The beatmap's own video never brings its sound: osu! plays none either.
+- The video of a beatmap has no sound here, because osu! does not play it either.
+- **Sound tracks of a video** in [Settings](/guide/settings#media) decides which tracks are ticked when the panel
+  opens.
+
+:::
 
 ## Where a file is kept
 
-Each file in the list shows how the library keeps it:
+| In the list | What it means                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| Copied      | The app has a copy in its library. You can delete your own file.                                |
+| Linked      | The app uses your file where it is, which saves space on the disk. It does not change the file. |
+| Converted   | The app could not read the format, so it made a copy in another one                             |
 
-- **Copied** is a private copy in the library.
-- **Linked** points to the original file, and no disk space is used. Big recordings are linked
-  rather than copied. **Settings → Media → Link files larger than** sets the size.
-- **Converted** was made from another format when it was imported. Hover the mark to see what from.
-
-The app only reads a linked file. It never writes to it, renames it or moves it to the trash.
-
-<Shot name="media-row-menu" caption="The menu of a file: Add to timeline at the playhead, Relink and more" />
+By default every file is linked. If you want the app to copy smaller files, change **Link files larger than** in
+[Settings](/guide/settings#media).
 
 ### When a linked file moves
 
-If a linked file moves, or its drive is not connected, its row shows **Media offline**. Open the row's
-menu and choose **Relink…** to point to the file again. A file that was edited after it was added is
-marked **Changed**, and **Use the changed file** takes the new version.
+If you move a linked file or disconnect its drive, it shows **Media offline**. Open its menu and choose **Relink…** to
+show the app where it is now. If you edited the file, it shows **Changed**, and **Use the changed file** loads it again.
 
-The row's menu also has:
+### The menu of a file
 
-- **Add to timeline at the playhead**
-- **Copy into library**, which makes a linked file a copy.
-- **Show in library folder**, or **Show original in folder** for a linked file.
-- **Remove from project**, or press Del. The file stays in the library.
-- **Remove link…**, for a linked file, and **Delete file from library…**, for a copy.
+<Shot name="media-row-menu" caption="The menu of a linked file" side />
 
-To find the row of a clip you see on the time line, right-click the clip and choose **Reveal in
-Media**. To swap the file a clip plays, use **Replace file** in the clip's panel.
+| Choice                          | What it does                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| Add to timeline at the playhead | Places it on the timeline                                                            |
+| Copy into library               | Makes a copy of a linked file                                                        |
+| Show in library folder          | Shows the file in its folder. For a linked file this is **Show original in folder**. |
+| Remove from project             | Removes it from this project. The file stays in the library.                         |
+| Delete file from library…       | Deletes the copy. For a linked file this is **Remove link…**.                        |
 
-## Put it on the time line
-
-The clip you place is an ordinary clip. See [Time line](/guide/timeline) to move, cut and trim it, and
-[Studio](/guide/studio#the-inspector) to set its position, size, opacity and fades.
-
-<Shot name="media-on-timeline" caption="A video on the time line with its sound, linked" />
-
-To show another part of the file, drag the clip's edge. The monitor shows the frame at the new edge
-while you drag. Drag the right edge past the end of a picture to make it last longer.
-
-A replay, a beatmap or a skin belongs in the [library](/guide/library), not here.
+To find the file of a clip, right-click the clip and choose **Reveal in Media**. **Replace file** in the inspector puts
+another file in the clip.
