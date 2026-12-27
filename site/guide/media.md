@@ -43,8 +43,8 @@ in the [inspector](/guide/studio#the-inspector). If a picture should last longer
 The import panel has a row for each sound track of a video. Tick the ones you want, and each becomes a clip below
 the video. If you want all of them in one clip, choose **Mix the checked tracks into one clip**.
 
-The picture and its sound are [linked](/guide/timeline#link-and-group), so they move together. Hold <kbd>Alt</kbd> to
-move only one of them. The volume is in the [Mixer](/guide/studio#mixer).
+The picture and its sound are [linked](/guide/timeline#link-and-group), so they move together. To move only
+one of them, press **Link**, the chain above the timeline, which separates them. The volume is in the [Mixer](/guide/studio#mixer).
 
 If you left the sound out, you can still add it. Right-click the video on the timeline and choose **Add the video's
 sound**.

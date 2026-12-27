@@ -22,11 +22,6 @@ another version or to rename the one you are in.
 Before you try something new, choose **Save as…** in the same menu. Your work continues in the new version, and the old
 one stays as it was.
 
-| To                 | Shortcut                |
-| ------------------ | ----------------------- |
-| Save as a version  | <kbd>Ctrl+Shift+S</kbd> |
-| Rename the version | <kbd>F2</kbd>           |
-
 When you open the replay again, you get the 16:9 version you edited last.
 
 ## Horizontal and vertical versions

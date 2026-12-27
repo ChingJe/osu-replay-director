@@ -17,7 +17,7 @@ beatmap instead. See [how to add beatmaps and replays](/guide/getting-started#br
 
 2. ## Open the studio
 
-   Press <kbd>E</kbd> while the replay is open, or choose **Edit video** at the bottom right.
+   While the replay is open, choose **Edit video** at the bottom right.
 
    <Shot name="first-video-edit-button" caption="The Edit video button on the playback screen" />
 
@@ -30,15 +30,15 @@ beatmap instead. See [how to add beatmaps and replays](/guide/getting-started#br
 
 4. ## Mark a part (optional)
 
-   If you want the whole play in the video, you can skip this step. Otherwise move the playhead to
-   where the video should start and press <kbd>I</kbd>, then move it to the end and press
-   <kbd>O</kbd>.
+   If you want the whole play in the video, you can skip this step. Otherwise go to the time
+   ruler above the tracks, click where the video should start and press **In** below the picture. Then
+   click where it should end and press **Out**.
 
    <Shot name="first-video-in-out" caption="The In and Out buttons, and the marked part on the ruler of the timeline" />
 
 5. ## Export
 
-   Press <kbd>Ctrl+E</kbd> to open the export dialog. If you marked a part, set **Range** to
+   Click the film icon at the top right to open the export dialog. If you marked a part, set **Range** to
    **In to Out** before you choose **Export**.
 
    <Shot name="first-video-export-end" caption="The end of the export dialog, with Range set to In to Out" />

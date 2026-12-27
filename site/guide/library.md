@@ -17,14 +17,12 @@ choose what to watch or edit.
 
 Select a beatmap and one of its difficulties.
 
-| To                               | Do this                                                                 |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| Watch one of your replays        | Press **Play** next to it, or **Play best replay** for the best one     |
-| Watch Auto play it               | Press **Play with Auto** or <kbd>Enter</kbd>                            |
-| See the scores on the website    | Open the [**Online leaderboard**](#online-leaderboard) tab              |
-| Turn off the preview of the song | Press <kbd>F3</kbd>, or use the **Music preview** switch in the top bar |
-
-The up and down arrow keys go to another difficulty, and left and right go to another set.
+| To                            | Do this                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| Watch one of your replays     | Press **Play** next to it, or **Play best replay** for the best one |
+| Watch Auto play it            | Press **Play with Auto**                                            |
+| See the scores on the website | Open the [**Online leaderboard**](#online-leaderboard) tab          |
+| Stop the preview of the song  | Turn off **Music preview** in the top bar                           |
 
 ### Auto
 
@@ -81,8 +79,7 @@ adds a project from such a file.
 
 ::: details Several projects at once
 
-- Tick their boxes, or select rows with <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click.
-  <kbd>Ctrl+A</kbd> selects all of them and <kbd>Esc</kbd> none.
+- Tick their boxes, or press <kbd>Ctrl+A</kbd> to select all of them.
 - The box of a replay selects all of its versions in the list.
 - **Export…** above the list writes a file for each project into one folder, and **Delete…** deletes
   them.
@@ -91,9 +88,8 @@ adds a project from such a file.
 
 ## Search and filters
 
-Press <kbd>/</kbd> or <kbd>Ctrl+F</kbd> to go to the search box. It searches for titles, artists,
-difficulty names, mappers and the players of your replays. If you type several words, it lists what
-matches all of them.
+The search box is in the top bar. It searches for titles, artists, difficulty names, mappers and the
+players of your replays. If you type several words, it lists what matches all of them.
 
 You can also type a condition, such as `ar>9` or `length<2:30`, without spaces. **Filters** has the same
 conditions as sliders and lists. The ones in use are shown below the search box, and you can remove each
@@ -130,3 +126,17 @@ What is in your osu! folders cannot be deleted here. To delete without being ask
 
 The app looks for new beatmaps and replays every minute while you are in the library, and also when you
 come back to its window. If something is still missing, press **Rescan** to read all folders again.
+
+## Shortcuts
+
+| Key                                              | What it does                         |
+| ------------------------------------------------ | ------------------------------------ |
+| <kbd>↑</kbd> and <kbd>↓</kbd>                    | The previous or the next difficulty  |
+| <kbd>←</kbd> and <kbd>→</kbd>                    | The previous or the next beatmap set |
+| <kbd>Enter</kbd>                                 | Plays the difficulty with Auto       |
+| <kbd>/</kbd> or <kbd>Ctrl+F</kbd>                | Goes to the search box               |
+| <kbd>F3</kbd>                                    | Turns the music preview on or off    |
+| <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click | Selects several projects             |
+| <kbd>Esc</kbd>                                   | Clears the selection of projects     |
+
+You can change some of them in [Settings](/guide/settings#keyboard-shortcuts).

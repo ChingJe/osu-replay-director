@@ -1,7 +1,7 @@
 # Settings
 
 Click the gear in the library or on the playback screen to open the settings. A change applies right away and is
-saved by itself. <kbd>Esc</kbd> closes them. Press <kbd>/</kbd> to search in all categories.
+saved by itself. **Close** is at the top right. The search box looks in all categories.
 
 <Shot name="settings-window" caption="The Playback category" />
 

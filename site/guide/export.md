@@ -7,8 +7,8 @@ being made.
 
 <Shot name="export-dialog" caption="The Export video dialog" />
 
-Press <kbd>Ctrl+E</kbd> on the playback screen or in the studio, or click the film icon in the top bar.
-Check the settings and choose **Export**.
+Click the film icon at the top right, on the playback screen or in the studio. Check the settings and
+choose **Export**.
 
 | Setting       | What it does                                                                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,8 +37,8 @@ What you choose is remembered for the next export, except **Range**. The default
 
 ### Writing only a part
 
-In the studio, press <kbd>I</kbd> where the part should start and <kbd>O</kbd> where it should end. Then
-choose **In to Out** for **Range**.
+In the studio, move the playhead to where the part should start and press **In** below the picture. Then
+move it to the end of the part and press **Out**. In the export dialog, choose **In to Out** for **Range**.
 
 The part starts and ends with a hard cut. If you want it to fade, add a fade or a **Dip to Black**
 [transition](/guide/timeline#transitions) to the clips.
