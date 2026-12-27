@@ -184,11 +184,11 @@ async function chooseSafeAreas(platforms: string): Promise<void> {
 }
 
 /** Scrolls the tracks of the time line `by` pixels down from the top. */
-async function scrollTimeline(by: number): Promise<void> {
-  await page.evaluate((to) => {
-    document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = to;
+async function scrollTimelineToTop(): Promise<void> {
+  await page.evaluate(() => {
+    document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
     return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  }, by);
+  });
 }
 
 /** Puts the playhead at video time `ms` with a click on the ruler. */
@@ -555,7 +555,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.mouse.move(2, 2);
     const name = page.locator('[data-studio="project-name"]');
     const shape = page.locator('[data-studio="shape"]');
-    await save('vertical-video-switch', { target: await boxOf(name, shape), margin: 10 });
+    await save('vertical-video-switch', { target: await boxOf(name, shape), margin: 6 });
   };
 
   steps['vertical-video-studio'] = async () => {
@@ -820,7 +820,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['timeline-transition-clip'] = async () => {
-    await scrollTimeline(0);
+    await scrollTimelineToTop();
     const lanes = (await rulerBox(page)).x;
     const card = page.locator('[data-lane="cards"] .tl-clip', { hasText: 'Beatmap card' });
     const whole = (await card.boundingBox())!;
@@ -939,31 +939,33 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       if (!pressed) break;
       await waitForStableLayout(page, ['[data-studio="timeline"]']);
     }
-    // Lower tracks, so that the video's sound tracks fit under it.
-    await page.click('button[aria-label="More tools"]');
-    await page.click('[role="menu"] [data-item="track-height"]');
+    const switchTrackHeight = async (): Promise<void> => {
+      await page.click('button[aria-label="More tools"]');
+      await page.click('[role="menu"] [data-item="track-height"]');
+    };
+    // Lower tracks, as the pictures after this one have them.
+    await switchTrackHeight();
     const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 2, ruler.y + ruler.height / 2);
     await putRowOnTimeline(page, 'screen-recording');
     await placed().first().waitFor();
     await calm();
-    await page.evaluate(() => {
-      document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
-    });
     await zoomTimeline(80);
-    // A taller time line, so that the new track and its sound show at once: the border between
-    // the panels moves with the arrows.
+    // The names are cut off on the lower tracks, so this picture has the regular ones, in a time
+    // line tall enough for the new track and its sound. The border moves with the arrows.
+    await switchTrackHeight();
     const border = page.locator('[data-border="timeline"]');
     await border.focus();
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
+    for (let step = 0; step < 8; step++) await page.keyboard.press('ArrowUp');
     await border.blur();
+    await scrollTimelineToTop();
     await page.mouse.move(2, 2);
     await settle(['[data-studio="timeline"]']);
     const timeline = (await page.locator('[data-studio="timeline"]').boundingBox())!;
     await save('media-on-timeline', { target: { ...timeline, width: 800 }, margin: 0 });
     await page.click('[data-studio="fit"]');
-    // Back to the height of the pictures after this one.
+    // Back to the heights of the pictures after this one.
+    await switchTrackHeight();
     await border.dblclick();
   };
 
