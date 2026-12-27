@@ -1,7 +1,7 @@
 /* The pages of the manual: headings, pictures, steps, tables, keys and folded parts. */
 
-.VPDoc.has-aside .content-container {
-  max-width: 864px !important;
+#app .VPDoc.has-aside .content-container {
+  max-width: 864px;
 }
 
 .vp-doc h1,
@@ -16,6 +16,10 @@
   font-size: 36px;
   font-weight: 700;
   line-height: 1.15;
+}
+
+.vp-doc p {
+  max-width: 68ch;
 }
 
 .vp-doc h1 + p {
@@ -41,10 +45,6 @@
 .vp-doc h3 {
   margin: 32px 0 0;
   font-size: 18px;
-}
-
-.vp-doc p {
-  max-width: 68ch;
 }
 
 .vp-doc a {

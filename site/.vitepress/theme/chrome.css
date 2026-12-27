@@ -6,18 +6,18 @@
   text-transform: uppercase;
 }
 
-.VPNavBarMenuLink {
-  font-weight: 400 !important;
+#app .VPNavBarMenuLink {
+  font-weight: 400;
 }
 
-.VPNavBarSearchButton {
+#app .VPNavBarSearchButton {
   border: 1px solid var(--vp-c-border);
-  border-radius: 4px !important;
-  height: 32px !important;
+  border-radius: 4px;
+  height: 32px;
 }
 
 @media (min-width: 48rem) {
-  .VPNavBarSearchButton {
+  #app .VPNavBarSearchButton {
     min-width: 240px;
   }
 
@@ -32,21 +32,21 @@
   }
 }
 
-.VPSwitch {
-  border-radius: 4px !important;
+#app .VPSwitch {
+  border-radius: 4px;
 }
 
-.VPSwitch .check {
-  border-radius: 3px !important;
+#app .VPSwitch .check {
+  border-radius: 3px;
 }
 
-.VPSidebarItem.level-0 {
-  padding-bottom: 14px !important;
+#app .VPSidebarItem.level-0 {
+  padding-bottom: 14px;
 }
 
-.VPSidebar .group + .group {
-  border-top: 0 !important;
-  padding-top: 0 !important;
+#app .VPSidebar .group + .group {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .VPSidebarItem.level-0 > .item > .text {

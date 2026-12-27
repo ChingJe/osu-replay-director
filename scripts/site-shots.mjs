@@ -1,17 +1,8 @@
-// The screenshots of the manual site: the pages mark each place with `<Shot name="..." />`, the
-// home page with `<HomePicture picture="..." />`, and the picture of a name is
-// `site/public/screenshots/<name>.png`.
-//
-// Usage:
-//   node scripts/site-shots.mjs            lists the names that have no picture yet; exits 1 if any
-//   node scripts/site-shots.mjs --list     prints every picture of the pages as JSON
-//                                          ([{ page, name, caption, home }], pages relative to
-//                                          site/; a home picture's caption is its alt text)
-//   node scripts/site-shots.mjs --run      takes every picture and the video: drives the app
-//                                          through e2e/site-screenshots.e2e.ts
-//                                          (`npm run site:shots`), then makes the WebP copies
-//
-// The command that publishes the site is meant to refuse while the first form fails.
+// The pictures of the manual site, marked on its pages with `<Shot name>` and `<HomePicture picture>`.
+// Usage: node scripts/site-shots.mjs [--list | --run]
+//   (no option) lists what is not made yet and exits 1 then; the publish command refuses with it
+//   --list      prints the pictures of the pages as JSON ([{ page, name, caption, home }])
+//   --run       takes them through e2e/site-screenshots.e2e.ts, then makes the WebP copies
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { root, run } from './lib.mjs';

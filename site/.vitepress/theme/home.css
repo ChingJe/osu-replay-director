@@ -140,6 +140,11 @@
   padding: 6px 0;
 }
 
+.views__tabs button {
+  margin-bottom: -1px;
+  padding: 9px 0;
+}
+
 .hero-video__layouts button:hover,
 .views__tabs button:hover {
   color: var(--vp-c-text-1);
@@ -180,11 +185,6 @@
   border-bottom: 1px solid var(--vp-c-divider);
   overflow-x: auto;
   scrollbar-width: none;
-}
-
-.views__tabs button {
-  margin-bottom: -1px;
-  padding: 9px 0;
 }
 
 .views__tabs button:focus-visible {
