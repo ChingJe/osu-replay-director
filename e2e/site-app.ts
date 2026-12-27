@@ -332,6 +332,23 @@ export async function openSecondReplay(): Promise<void> {
   await studioIsReady();
 }
 
+export async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
+  const side = `[data-studio="shape"] [data-shape="${shape}"]`;
+  await page.click(side);
+  await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
+  await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
+  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  await waitForPreview(page, (now) => now.ready);
+}
+
+export async function applyVertical(look: string): Promise<void> {
+  const row = `[data-layout-preset="builtin:${look}-vertical"]`;
+  await page.click(row);
+  await page.waitForSelector(`${row}[aria-pressed="true"]`);
+  await calm();
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+}
+
 /** Applies a built-in layout to the horizontal version. */
 export async function applyLook(look: string): Promise<void> {
   const row = `[data-layout-preset="builtin:${look}"]`;
