@@ -11,6 +11,7 @@ import { root, run } from './lib.mjs';
 import { buildPictures } from './site-images.mjs';
 import { PICTURE_COPIES, README_PICTURES } from './site-readme-pictures.mjs';
 import { HERO_FILES } from '../site/.vitepress/hero.ts';
+import { VERTICAL_FILES } from '../site/.vitepress/vertical.ts';
 import { readPictures } from '../site/.vitepress/pictures.ts';
 import { rowSlot } from '../site/.vitepress/slots.ts';
 
@@ -18,7 +19,7 @@ const SITE = path.join(root, 'site');
 
 /** What the script makes beside the pictures of the pages, from site/public. */
 const OTHER_FILES = [
-  ...Object.values(HERO_FILES).map((file) => `screenshots/${file}`),
+  ...[HERO_FILES, VERTICAL_FILES].flatMap(Object.values).map((file) => `screenshots/${file}`),
   'social-preview.png',
 ];
 

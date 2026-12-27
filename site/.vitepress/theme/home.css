@@ -139,13 +139,15 @@
   padding: 6px 9px 0;
 }
 
-.hero-video__layouts {
+.hero-video__layouts,
+.vertical__layouts {
   display: flex;
   flex-wrap: wrap;
   gap: 0 26px;
 }
 
 .hero-video__layouts button,
+.vertical__layouts button,
 .views__tabs button {
   border-bottom: 2px solid transparent;
   font: 600 16px/1.4 var(--ord-display);
@@ -153,7 +155,8 @@
   white-space: nowrap;
 }
 
-.hero-video__layouts button {
+.hero-video__layouts button,
+.vertical__layouts button {
   padding: 6px 0;
 }
 
@@ -163,17 +166,20 @@
 }
 
 .hero-video__layouts button:hover,
+.vertical__layouts button:hover,
 .views__tabs button:hover {
   color: var(--vp-c-text-1);
 }
 
 .hero-video__layouts button[aria-current],
+.vertical__layouts button[aria-current],
 .views__tabs button[aria-selected='true'] {
   border-bottom-color: var(--vp-c-brand-1);
   color: var(--vp-c-text-1);
 }
 
-.hero-video__play {
+.hero-video__play,
+.vertical__play {
   font-size: 13px;
   color: var(--vp-c-text-2);
   text-decoration: underline;
@@ -229,7 +235,128 @@
   }
 }
 
+/* The vertical videos: the words beside them on a wide screen. */
+.vertical {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 800px);
+  grid-template-areas:
+    '. videos'
+    'words videos'
+    'more videos'
+    '. videos';
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: 48px;
+}
+
+.vertical__words {
+  grid-area: words;
+}
+
+.vertical__words p {
+  margin-top: 10px;
+  color: var(--vp-c-text-1);
+}
+
+.vertical__more {
+  grid-area: more;
+  margin-top: 14px;
+}
+
+.vertical__videos {
+  grid-area: videos;
+  min-width: 0;
+}
+
+.vertical__screen {
+  position: relative;
+  overflow: hidden;
+  /* The wide file: three pictures of 540 by 960 and two gaps of 28. */
+  aspect-ratio: 1676 / 960;
+}
+
+.vertical__screen video,
+.vertical__still,
+.vertical__plain img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vertical__still,
+.vertical__plain img {
+  position: absolute;
+  inset: 0;
+}
+
+.vertical__still.is-gone {
+  visibility: hidden;
+}
+
+.vertical__gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--vp-c-bg);
+}
+
+.vertical__under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0 16px;
+  padding-top: 8px;
+}
+
+.vertical__names {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+.vertical__layouts {
+  display: none;
+}
+
+/* The same screens as `SMALL_SCREEN`, which take the single video. */
+@media (max-width: 731px), (max-width: 960px) and (max-resolution: 1.29dppx) {
+  .vertical {
+    display: block;
+  }
+
+  .vertical__words {
+    margin-bottom: 14px;
+  }
+
+  .vertical__screen {
+    aspect-ratio: 9 / 16;
+    max-width: 315px;
+    margin-inline: auto;
+  }
+
+  .vertical__gap,
+  .vertical__names {
+    display: none;
+  }
+
+  .vertical__under {
+    justify-content: space-between;
+  }
+
+  .vertical__layouts {
+    display: flex;
+  }
+}
+
 @media (scripting: none) {
+  .vertical__layouts,
+  .vertical__play,
   .views__tabs,
   .hero-video__under {
     display: none;

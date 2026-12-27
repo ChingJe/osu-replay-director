@@ -21,6 +21,12 @@ These layouts come with the app. You can change one and save it as your own.
 </section>
 
 <section class="home__band">
+<VerticalVideos>
+The same replay can also be a vertical video for Shorts, TikTok or Reels. It has layouts of its own, and you can change them like any other.
+</VerticalVideos>
+</section>
+
+<section class="home__band">
 <h2>Library</h2>
 <HomeViews label="Library">
 <HomePicture tab="Beatmaps" picture="library-overview" text="Beatmaps from your osu! folder are in the library, along with the replays you have of each one." alt="The Beatmaps tab: a beatmap with its difficulties and replays, and the list of beatmaps" />

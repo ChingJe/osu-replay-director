@@ -58,14 +58,15 @@ function originalOf(originals, name) {
 }
 
 /**
- * A picture without an original is left out. Returns how many files were written.
+ * A picture without an original is left out, and the videos of the home page and their still
+ * pictures (`hero*`, `home-*`) are not touched. Returns how many files were written.
  * @param {{ originals: string, out: string, shots: { name: string, slot: string }[],
  *   readme: readonly string[], copies: Record<string, string> }} of
  */
 export function buildPictures({ originals, out, shots, readme, copies }) {
   mkdirSync(out, { recursive: true });
   for (const file of readdirSync(out)) {
-    if (/\.(png|webp)$/.test(file) && !file.startsWith('hero')) rmSync(path.join(out, file));
+    if (/\.(png|webp)$/.test(file) && !/^(hero|home-)/.test(file)) rmSync(path.join(out, file));
   }
   const manifest = {};
   let made = 0;

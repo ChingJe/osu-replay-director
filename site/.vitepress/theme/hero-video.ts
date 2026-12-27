@@ -4,20 +4,12 @@ import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue';
 import { withBase } from 'vitepress';
 import { HERO_FILES, HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT, SMALL_SCREEN } from '../hero.ts';
 import { startsAt } from '../hero.ts';
-import { heroPlayback } from '../hero-playback.ts';
+import { watchPlayback } from './video-playback.ts';
 
 /** The names of the layouts of the video, in its order; empty when the video was not made. */
 declare const __HERO_LAYOUTS__: readonly string[];
 
 const fileOf = (name: string) => withBase(`/screenshots/${name}`);
-
-/** Data saving and slow connections, where the browser tells (Network Information API). */
-function connectionIsThrifty(): boolean {
-  const { connection } = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  };
-  return connection?.saveData === true || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType ?? '');
-}
 
 export const HeroVideo = defineComponent({
   setup(_, { slots }) {
@@ -28,45 +20,24 @@ export const HeroVideo = defineComponent({
     /** The still picture covers the video until a frame of it is on screen. */
     const moving = ref(false);
     let asked = first;
-    let playback: ReturnType<typeof heroPlayback> | undefined;
-    const stop: (() => void)[] = [];
+    let playback: ReturnType<typeof watchPlayback> | undefined;
 
     const jumpTo = (layout: number) => {
       shown.value = layout;
       asked = layout;
-      playback?.jumpTo(layout);
+      playback?.player.jumpTo(layout);
     };
 
     onMounted(() => {
       const element = video.value;
       if (element === undefined) return;
-      element.muted = true;
-      const player = heroPlayback({
-        element,
+      playback = watchPlayback(element, {
         source: () =>
           fileOf(
             window.matchMedia(SMALL_SCREEN).matches ? HERO_FILES.smallVideo : HERO_FILES.video,
           ),
         layout: () => shown.value,
-        hidden: () => document.hidden,
-        mayStart:
-          !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !connectionIsThrifty(),
       });
-      playback = player;
-
-      const whenLoaded = () => player.pageLoaded();
-      if (document.readyState === 'complete') whenLoaded();
-      else {
-        window.addEventListener('load', whenLoaded, { once: true });
-        stop.push(() => window.removeEventListener('load', whenLoaded));
-      }
-      const observer = new IntersectionObserver((entries) => {
-        player.seen(entries.at(-1)!.isIntersecting);
-      });
-      observer.observe(element);
-      stop.push(() => observer.disconnect());
-      document.addEventListener('visibilitychange', player.update);
-      stop.push(() => document.removeEventListener('visibilitychange', player.update));
 
       // The name follows the frame on screen, which can be behind `currentTime`.
       const follow = (_now: number, frame: VideoFrameCallbackMetadata) => {
@@ -78,9 +49,7 @@ export const HeroVideo = defineComponent({
       };
       element.requestVideoFrameCallback?.(follow);
     });
-    onUnmounted(() => {
-      for (const undo of stop) undo();
-    });
+    onUnmounted(() => playback?.stop());
 
     return () => {
       if (__HERO_LAYOUTS__.length === 0) return null;
@@ -140,7 +109,7 @@ export const HeroVideo = defineComponent({
           ),
           h(
             'button',
-            { type: 'button', class: 'hero-video__play', onClick: () => playback?.toggle() },
+            { type: 'button', class: 'hero-video__play', onClick: () => playback?.player.toggle() },
             playing.value ? 'Pause' : 'Play',
           ),
         ]),
