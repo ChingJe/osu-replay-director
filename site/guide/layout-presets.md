@@ -17,7 +17,7 @@ menu and open **Choose parts…**.
 ::: details What changes in a project you have already edited
 
 - Tracks that only the layout has are added. A track that is not in the layout is removed, unless it has
-  a text, picture or video of yours.
+  a text, picture, video or sound of yours.
 - An element gets the style, options and place of the same element in the layout. If you have set
   keyframes, they stay, and a message says so.
 - The cards get their styles in order: the first results card gets the style of the first one in the

@@ -31,11 +31,11 @@ replays when it is not.
 
 ## Which scores are listed
 
-| Setting          | What it does                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Order            | Sorts by **PP** or by **Score**. New leaderboards use PP, which can compare plays from stable and lazer.                |
-| Leaderboard size | The first 50 or the first 100 scores. If your play is below all of them, its row has no place.                          |
-| Mods             | **Global** lists every score, **Same as replay** only the ones with your mods, and **Custom** the combinations you add. |
+| Setting          | What it does                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Order            | Sorts by **PP** or by **Score**. New leaderboards use PP, which can compare plays from stable and lazer.                             |
+| Leaderboard size | The first 50 or the first 100 scores. If your play is below all of them, its row has no place.                                       |
+| Mods             | **Global** lists every score, **Same as replay** only the ones with the mods of the replay, and **Custom** the combinations you add. |
 
 On loved and qualified beatmaps the website gives no pp, so the leaderboard is sorted by score there
 whatever you choose. It says **Sorted by score** at the bottom.
