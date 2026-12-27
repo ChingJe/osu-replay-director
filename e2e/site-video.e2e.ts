@@ -1,14 +1,21 @@
 // Makes the home page video, its still picture and the sharing preview: one stretch of one replay,
 // its next seconds in each built-in layout in turn, so that the video shows what the app writes.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- video`).
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HERO_FILES, HERO_SECONDS_PER_LAYOUT, HERO_STARTS_AT } from '../site/.vitepress/hero.ts';
 import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
+import {
+  VERTICAL_FILES,
+  VERTICAL_LAYOUTS,
+  VERTICAL_PICTURE,
+  VERTICAL_SECONDS,
+  VERTICAL_SECONDS_PER_LAYOUT,
+} from '../site/.vitepress/vertical.ts';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { exportEnd, probe, videoFile } from './export-run.ts';
 import { importFiles, invoke, screenshotDir } from './launch.ts';
@@ -17,8 +24,10 @@ import { savedProject, savedProjectWhen } from './saved.ts';
 import { writeResult } from './shots.ts';
 import {
   applyLook,
+  applyVertical,
   calm,
   checkReplays,
+  darkenBackgroundAndClose,
   enabled,
   framePng,
   launched,
@@ -26,6 +35,8 @@ import {
   maps,
   momentMs,
   openSecondReplay,
+  openSettings,
+  openShape,
   outDir,
   page,
   root,
@@ -33,9 +44,14 @@ import {
 } from './site-app.ts';
 import { ffmpeg } from './test-videos.ts';
 
-/** Starts the app and opens the replay the video shows in the studio. */
+/**
+ * Starts the app and opens the replay the videos show in the studio, its background as dark as in
+ * the pictures of the manual: set first, for the project to be made with it.
+ */
 async function openPlay(): Promise<void> {
   await launchSiteApp({ connected: true });
+  await openSettings('playback');
+  await darkenBackgroundAndClose();
   const replays = maps.sets.flatMap((set) => set.replays);
   await checkReplays(replays);
   const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
@@ -44,6 +60,17 @@ async function openPlay(): Promise<void> {
     timeout: 120_000,
   });
   await openSecondReplay();
+  await expectDarkBackground();
+}
+
+/** Fails unless the background under the play has the dim of the pictures; cards have their own. */
+async function expectDarkBackground(): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const [underPlay] = timeline.video
+    .flatMap((track) => track.clips)
+    .flatMap((clip) => (clip.kind === 'background' ? [clip] : []))
+    .sort((a, b) => b.duration - a.duration);
+  expect(underPlay?.dim).toBe(0.9);
 }
 
 /** Takes the playfield out of the picture, so that no hit object is behind the name. */
@@ -85,13 +112,13 @@ async function markPart(from: number, to: number): Promise<number> {
   return playfield.inPoint + from - playfield.start;
 }
 
-/** Exports what is between the In and Out points at 1920×1080, 30 frames a second, at its best. */
-async function exportMarked(file: string): Promise<void> {
+/** Exports what is between the In and Out points at `size`, 30 frames a second, at its best. */
+async function exportMarked(file: string, size: string): Promise<void> {
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   for (const [name, value] of [
-    ['export-resolution', '1920x1080'],
+    ['export-resolution', size],
     ['export-fps', '30'],
     ['export-quality', 'archive'],
   ] as const) {
@@ -119,47 +146,122 @@ async function makeHero(parts: readonly string[], folder: string): Promise<void>
     ffmpeg(['-i', file, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-qp', '0', copy]);
     return copy;
   });
-  const list = path.join(folder, 'parts.txt');
-  writeFileSync(list, lossless.map((file) => `file '${path.basename(file)}'\n`).join(''));
-  const joined = path.join(folder, 'joined.mkv');
-  ffmpeg(['-f', 'concat', '-i', list, '-c', 'copy', joined]);
+  const joined = join(lossless, folder, 'joined');
   // Kept with the results of the run: what another choice of encoding is tried on.
   await mkdir(screenshotDir, { recursive: true });
   await copyFile(joined, path.join(screenshotDir, 'site-hero-joined.mkv'));
   const small = 'scale=1280:720:flags=lanczos';
-  for (const [name, crf, scale] of [
-    [HERO_FILES.video, '23', []],
-    [HERO_FILES.smallVideo, '25', ['-vf', small]],
-  ] as const) {
-    const encode = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', crf, '-g', '84'];
-    const file = path.join(outDir, name);
-    const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', file];
-    // Longer than `ffmpeg` waits: the slowest preset takes its time over 1080p.
-    execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', joined, ...scale, ...encode, ...web], {
-      timeout: 600_000,
-      windowsHide: true,
-    });
-  }
-  // The frame the video starts at, so that the still picture gives way to it without a jump. The
-  // exports are BT.709, which has to be said when the colours are turned into those of a picture.
+  encodeForWeb(joined, HERO_FILES.video, '23');
+  encodeForWeb(joined, HERO_FILES.smallVideo, '25', ['-vf', small]);
+  // The frame the video starts at, so that the still picture gives way to it without a jump.
   const layout = HERO_LAYOUTS.findIndex(({ name }) => name === HERO_STARTS_AT);
   const first = Math.round(layout * HERO_SECONDS_PER_LAYOUT * 30);
-  const frame = `select=eq(n\\,${first}),scale=in_color_matrix=bt709:in_range=tv,format=bgra`;
-  for (const [name, size] of [
-    [HERO_FILES.still, ''],
-    [HERO_FILES.smallStill, `,${small}`],
-  ] as const) {
-    const picture = [
-      '-frames:v',
-      '1',
-      '-c:v',
-      'libwebp',
-      '-quality',
-      '92',
-      path.join(outDir, name),
-    ];
-    ffmpeg(['-i', joined, '-vf', `${frame}${size}`, ...picture]);
+  stillPicture(joined, HERO_FILES.still, first);
+  stillPicture(joined, HERO_FILES.smallStill, first, '92', `,${small}`);
+}
+
+/** Encodes `source` as a video of the web page: the settings of the home page videos. */
+function encodeForWeb(source: string, name: string, crf: string, scale: readonly string[] = []) {
+  const encode = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', crf, '-g', '84'];
+  const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(outDir, name)];
+  // Longer than `ffmpeg` waits: the slowest preset takes its time over 1080p.
+  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', source, '-an', ...scale, ...encode, ...web], {
+    timeout: 600_000,
+    windowsHide: true,
+  });
+  // The page plays it muted, so a sound stream would be downloaded for nothing.
+  const made = probe(path.join(outDir, name));
+  expect(made.video).not.toBeNull();
+  expect(made.audio).toBeNull();
+}
+
+/** Writes frame `frame` of the export `source` as a still picture of the page. */
+function stillPicture(source: string, name: string, frame: number, quality = '92', scale = '') {
+  // The exports are BT.709, which has to be said when the colours are turned into those of a picture.
+  const filter = `select=eq(n\\,${frame}),scale=in_color_matrix=bt709:in_range=tv,format=bgra`;
+  const picture = [
+    '-frames:v',
+    '1',
+    '-c:v',
+    'libwebp',
+    '-quality',
+    quality,
+    path.join(outDir, name),
+  ];
+  ffmpeg(['-i', source, '-vf', `${filter}${scale}`, ...picture]);
+}
+
+/** Joins files of the same settings, one after the other, without encoding them again. */
+function join(files: readonly string[], folder: string, name: string): string {
+  const list = path.join(folder, `${name}.txt`);
+  writeFileSync(list, files.map((file) => `file '${path.basename(file)}'\n`).join(''));
+  const joined = path.join(folder, `${name}.mkv`);
+  ffmpeg(['-f', 'concat', '-i', list, '-c', 'copy', joined]);
+  return joined;
+}
+
+/**
+ * Makes the two vertical videos from the exports of the layouts, all of the same stretch: side by
+ * side for the wide screens, and a third of the stretch from each in turn for the small ones.
+ */
+function makeVertical(parts: readonly string[], folder: string): void {
+  const exact = ['-c:v', 'libx264', '-preset', 'veryfast', '-qp', '0'];
+  const { width, height, gap } = VERTICAL_PICTURE;
+  const filters = parts.map((_, at) => {
+    const room = at === parts.length - 1 ? width : width + gap;
+    return `[${at}:v]scale=${width}:${height}:flags=lanczos,pad=${room}:${height}:0:0:black[p${at}]`;
+  });
+  const all = `${parts.map((_, at) => `[p${at}]`).join('')}hstack=inputs=${parts.length}`;
+  const wide = path.join(folder, 'wide.mp4');
+  ffmpeg([
+    ...parts.flatMap((part) => ['-i', part]),
+    '-filter_complex',
+    [...filters, all].join(';'),
+    ...exact,
+    wide,
+  ]);
+  const frames = VERTICAL_SECONDS_PER_LAYOUT * 30;
+  const turns = parts.map((part, at) => {
+    const turn = path.join(folder, `turn-${at}.mp4`);
+    const [from, to] = [Math.round(at * frames), Math.round((at + 1) * frames) - 1];
+    const cut = `select=between(n\\,${from}\\,${to}),setpts=N/30/TB,scale=720:1280:flags=lanczos`;
+    ffmpeg(['-i', part, '-an', '-vf', cut, ...exact, turn]);
+    return turn;
+  });
+  const tall = join(turns, folder, 'tall');
+  encodeForWeb(wide, VERTICAL_FILES.video, '23');
+  encodeForWeb(tall, VERTICAL_FILES.smallVideo, '25');
+  // Three pictures in one are heavy at the quality of the other video's still picture, and the
+  // page has a limit.
+  stillPicture(wide, VERTICAL_FILES.still, 0, '80');
+  stillPicture(tall, VERTICAL_FILES.smallStill, 0, '80');
+  for (const name of [VERTICAL_FILES.video, VERTICAL_FILES.smallVideo]) {
+    expect(probe(path.join(outDir, name)).video!.frames).toBe(VERTICAL_SECONDS * 30);
   }
+  // Each third goes on where the one before it stopped: the middle frame of each is the frame at
+  // that time of its layout's export.
+  const small = path.join(outDir, VERTICAL_FILES.smallVideo);
+  for (const [at, part] of parts.entries()) {
+    const frame = Math.round((at + 0.5) * frames);
+    expect(likeness(small, part, frame), `third ${at + 1}`).toBeGreaterThan(SAME_FRAME_DB);
+  }
+}
+
+/** Frames of the same moment are above this PSNR after the encoding, others far below. */
+const SAME_FRAME_DB = 35;
+
+/** The PSNR between frame `frame` of the small screens' video and of `part`, a layout's export. */
+function likeness(video: string, part: string, frame: number): number {
+  const one = `select=eq(n\\,${frame}),setpts=0`;
+  const compare = `[0:v]${one}[a];[1:v]${one},scale=720:1280:flags=lanczos[b];[a][b]psnr`;
+  const run = spawnSync(
+    FFMPEG,
+    ['-v', 'info', '-i', video, '-i', part, '-lavfi', compare, '-f', 'null', '-'],
+    { encoding: 'utf8', windowsHide: true, timeout: 120_000 },
+  );
+  const found = /PSNR .*average:(inf|[\d.]+)/.exec(run.stderr);
+  if (run.status !== 0 || found === null) throw new Error(`ffmpeg failed: ${run.stderr}`);
+  return found[1] === 'inf' ? Infinity : Number(found[1]);
 }
 
 /** The picture shown where a link to the site is shared: a frame, the logo and the name. */
@@ -218,13 +320,42 @@ async function savePreview(): Promise<void> {
 describe.skipIf(!enabled)('the video of the manual site', () => {
   let folder = '';
 
-  afterAll(async () => {
+  beforeAll(async () => {
+    folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
+  });
+
+  // Each video starts the app anew: one leaves the project as the other must not find it.
+  afterEach(async () => {
     await launched?.close();
+  });
+
+  afterAll(async () => {
     if (folder !== '') await rm(folder, { recursive: true, force: true });
   });
 
+  it('makes the vertical videos of the home page and their still pictures', async () => {
+    await openPlay();
+    await openShape('vertical');
+    await expectDarkBackground();
+    await page.click('[data-tab="layouts"]');
+    // After what the other video shows, and past the break of the song.
+    const from = Math.round((momentMs() + 50_000) / FRAME_MS) * FRAME_MS;
+    const parts: string[] = [];
+    const played: number[] = [];
+    for (const [at, layout] of VERTICAL_LAYOUTS.entries()) {
+      await applyVertical(layout.id);
+      played.push(await markPart(from, from + VERTICAL_SECONDS * 1000));
+      // All of them show the same moment of the play.
+      expect(played[at]!).toBeCloseTo(played[0]!, 0);
+      const part = path.join(folder, `vertical-${at}.mp4`);
+      await exportMarked(part, '1080x1920');
+      expect(probe(part).video!.frames).toBe(VERTICAL_SECONDS * 30);
+      parts.push(part);
+    }
+    makeVertical(parts, folder);
+  }, 900_000);
+
   it('makes the home page video, its still picture and the sharing preview', async () => {
-    folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
     await openPlay();
     const parts: string[] = [];
     const length = HERO_SECONDS_PER_LAYOUT * 1000;
@@ -239,7 +370,7 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
       // Each part carries on the play where the one before it stopped, whatever its layout.
       expect(played[at]! - played[0]!).toBeCloseTo(at * length, 0);
       const part = path.join(folder, `part-${at}.mp4`);
-      await exportMarked(part);
+      await exportMarked(part, '1920x1080');
       expect(probe(part).video!.frames).toBe(HERO_SECONDS_PER_LAYOUT * 30);
       parts.push(part);
     }

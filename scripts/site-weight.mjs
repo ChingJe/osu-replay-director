@@ -10,7 +10,12 @@ import { SITE_BASE } from '../site/.vitepress/site-config.ts';
 export const LIMITS = {
   opening: 500_000,
   wholeHome: 800_000,
-  videos: { 'hero.mp4': 12_000_000, 'hero-720.mp4': 6_000_000 },
+  videos: {
+    'hero.mp4': 10_200_000,
+    'hero-720.mp4': 5_100_000,
+    'home-vertical.mp4': 3_100_000,
+    'home-vertical-720.mp4': 1_300_000,
+  },
 };
 
 /** A desktop screen and the margin pictures are asked for ahead of it, CSS pixels. */
@@ -41,8 +46,8 @@ export function pageRequests(html) {
     } else if (element === 'script') {
       opening.add(attribute(tag, 'src'));
     } else if (element === 'video') {
-      // The home page's video fills the first screen.
-      bottom = FIRST_SCREEN;
+      // The home page's first video fills the first screen.
+      bottom = Math.max(bottom, FIRST_SCREEN);
     } else if (held === undefined) {
       opening.add(attribute(tag, 'src'));
     } else if (attribute(tag, 'data-deferred') === undefined) {
