@@ -41,7 +41,7 @@ whole picture.
 
 ::: details Proportions, keyframes, and placing without snapping
 
-- The score, the combo and similar elements keep their proportions, and so do the elements of your
+- The score, the combo, the character and similar elements keep their proportions, and so do the elements of your
   skin. The others stretch.
 - If the position has keyframes, dragging changes the one at the playhead or adds one there.
 - To place an element without snapping, type its **Position** in the inspector, or hold <kbd>Alt</kbd>

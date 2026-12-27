@@ -45,16 +45,18 @@ An image can be a picture of the project or a file from your disk. To use a fram
 ## Change the text and the numbers
 
 The **Data** tab lists the values of your replay that the thumbnail uses. If you type another value
-there, it changes in the style and in your own texts.
+there, it changes in the style and in your own texts. The button with a person fills in the name, picture
+and country of [a player you looked up before](/guide/elements#use-a-player-you-looked-up-before).
 
 The styles that come with the app write a sentence at the bottom, which starts with your place on the
 leaderboard. To change it, write your own `{caption}` in the **Data** tab. Words in braces, such as `{FL}`, are drawn in the
 accent colour.
 
-::: details Mods on the thumbnail
+::: details Mods and the country on the thumbnail
 
 - **Mods size** in **Properties** sets how high the row of mods is.
 - **Mod icons** above the picture uses the icons of a skin. A mod without an icon stays a text badge.
+- **Shown as** below the country draws it as a flag or writes its code.
 
 :::
 

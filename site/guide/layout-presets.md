@@ -143,9 +143,10 @@ A layout also has the cards of a new project, how long they are, their music and
 mixer. To change them, set them up in a project and save it as a layout. If you delete a card before you
 save, new projects do not have it.
 
-::: details Failure effects, and layouts without these rules
+::: details The failure effect, and layouts without these rules
 
-- You can only change the failure effect in the project of a play that failed.
+- You can only change how long the failure effect is, and the transition after it, in the project of a play
+  that failed.
 - The layouts that come with the app do not have these rules. New projects then use **Music under the intro
   cards** and **Loudness normalisation** from **Settings → Video export**.
 

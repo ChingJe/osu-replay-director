@@ -24,6 +24,9 @@ choose **Export**.
 | Folder        | Where the video is saved. The default is a folder named `osu-replay-director` in your Videos folder.                                               |
 | File name     | A template for the name. Click a token such as `{player}` to add it.                                                                               |
 
+The dialog also shows about how large the file will be. If it is too large for you, choose a lower
+**Quality**, a smaller **Size** or a lower **Frame rate**.
+
 What you choose is remembered for the next export, except **Range**. The defaults are also in
 [Settings](/guide/settings#video-export).
 
