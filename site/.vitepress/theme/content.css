@@ -1,0 +1,339 @@
+/* The pages of the manual: headings, pictures, steps, tables, keys and folded parts. */
+
+.VPDoc.has-aside .content-container {
+  max-width: 864px !important;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-family: var(--ord-display);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.vp-doc h1 {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.vp-doc h1 + p {
+  margin-top: 10px;
+  max-width: 64ch;
+  font-size: 17px;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc h2 {
+  margin: 56px 0 0;
+  border-top: 0;
+  padding-top: 0;
+  --vp-extra-scroll-margin: 1.5rem;
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+.vp-doc h2 .header-anchor {
+  top: 0;
+}
+
+.vp-doc h3 {
+  margin: 32px 0 0;
+  font-size: 18px;
+}
+
+.vp-doc p {
+  max-width: 68ch;
+}
+
+.vp-doc a {
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+}
+
+.vp-doc kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 3px;
+  font: 500 12px/1.5 var(--vp-font-family-mono);
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+}
+
+.table-wrap {
+  margin: 18px 0;
+  overflow-x: auto;
+}
+
+.vp-doc .table-wrap > table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vp-doc .table-wrap tr {
+  border: 0;
+  background: none;
+}
+
+.vp-doc .table-wrap th,
+.vp-doc .table-wrap td {
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  padding: 9px 16px 9px 0;
+  background: none;
+  vertical-align: top;
+}
+
+.vp-doc .table-wrap th {
+  border-bottom-color: var(--vp-c-border);
+  padding-top: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc .table-wrap td {
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .table-wrap td:first-child {
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+.vp-doc .custom-block.details {
+  margin: 22px 0 0;
+  border: 0;
+  border-block: 1px solid var(--vp-c-divider);
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .custom-block.details + .custom-block.details {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.vp-doc .custom-block.details summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 0;
+  font-weight: 400;
+  list-style: none;
+}
+
+.vp-doc .custom-block.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.vp-doc .custom-block.details summary::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border: solid var(--vp-c-text-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.vp-doc .custom-block.details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.vp-doc .custom-block.details[open] {
+  padding-bottom: 12px;
+}
+
+.vp-doc .full-size {
+  display: block;
+}
+
+.shot {
+  margin: 18px 0;
+}
+
+.shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.shot figcaption {
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vp-c-text-3);
+}
+
+.shot__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+  padding: 1rem;
+  border: 1px dashed var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  text-align: center;
+}
+
+.shot-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.shot-row .shot {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .shot--side {
+    float: left;
+    clear: left;
+    width: min(var(--shot-width, 50%), 45%);
+    margin: 18px 32px 18px 0;
+  }
+
+  .shot--side ~ :is(p, ul, ol) {
+    display: flow-root;
+  }
+
+  .shot--side ~ :is(h1, h2, h3, figure, .shot-row, .table-wrap, .custom-block, .steps) {
+    clear: both;
+  }
+}
+
+.vp-doc .steps > ol {
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.vp-doc .steps > ol > li {
+  position: relative;
+  display: flow-root;
+  margin: 0;
+  padding: 0 0 48px 64px;
+  counter-increment: step;
+}
+
+.vp-doc .steps > ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: -7px;
+  left: 0;
+  font: 700 40px/1 var(--ord-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc .steps > ol > li > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 40rem) {
+  .vp-doc .steps > ol > li {
+    padding: 0 0 40px;
+  }
+
+  .vp-doc .steps > ol > li::before {
+    top: -3px;
+    font-size: 30px;
+  }
+
+  .vp-doc .steps > ol > li > :is(h2, h3):first-child {
+    padding-left: 32px;
+  }
+}
+
+/* The animation of the steps to an osu! API key. */
+.key-steps {
+  --key-steps-fill: var(--ord-fill);
+  --key-steps-fill-hot: var(--ord-fill-hover);
+  max-width: 440px;
+  margin: 1.5rem 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.key-steps__picture > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.key-steps__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--vp-c-divider);
+  font-size: 0.875rem;
+}
+
+.key-steps__caption {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  /* Room for the longest caption, so that nothing below moves as they change. */
+  min-height: 2lh;
+  min-width: 0;
+}
+
+.key-steps__play {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.key-steps__play::before {
+  content: '';
+  width: 10px;
+  height: 12px;
+  background: var(--vp-c-text-1);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.key-steps__play.is-playing::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.key-steps__steps {
+  display: flex;
+}
+
+.key-steps__step {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 28px;
+}
+
+.key-steps__step::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vp-c-text-3);
+}
+
+.key-steps__step[aria-current='step']::before {
+  background: var(--vp-c-brand-1);
+}

@@ -1,0 +1,111 @@
+/* The top bar, the sidebar, the list of headings and the footer: VitePress's own, restyled. */
+
+.VPNavBarTitle .title {
+  font: 700 16px/1 var(--ord-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.VPNavBarMenuLink {
+  font-weight: 400 !important;
+}
+
+.VPNavBarSearchButton {
+  border: 1px solid var(--vp-c-border);
+  border-radius: 4px !important;
+  height: 32px !important;
+}
+
+@media (min-width: 48rem) {
+  .VPNavBarSearchButton {
+    min-width: 240px;
+  }
+
+  .VPNavBar .content-body > .menu {
+    order: -1;
+    justify-content: flex-start;
+    padding-left: 16px;
+  }
+
+  .VPNavBar .content-body > .search {
+    flex-grow: 0;
+  }
+}
+
+.VPSwitch {
+  border-radius: 4px !important;
+}
+
+.VPSwitch .check {
+  border-radius: 3px !important;
+}
+
+.VPSidebarItem.level-0 {
+  padding-bottom: 14px !important;
+}
+
+.VPSidebar .group + .group {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font: 600 13px/1.4 var(--ord-display);
+  color: var(--vp-c-text-3);
+}
+
+.VPSidebarItem.level-1 .link {
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+
+.VPSidebarItem.level-1 .link > .text {
+  padding: 5px 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--vp-c-text-2);
+}
+
+.VPSidebarItem.level-1 .link:hover {
+  background: var(--ord-selection);
+}
+
+/* The app's selected row: a neutral fill in the corners of a frame. */
+.VPSidebarItem.level-1.is-active > .item > .link {
+  --corner: var(--vp-c-brand-1);
+  background:
+    linear-gradient(var(--corner), var(--corner)) 0 0 / 8px 2px,
+    linear-gradient(var(--corner), var(--corner)) 0 0 / 2px 8px,
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / 8px 2px,
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / 2px 8px,
+    linear-gradient(var(--corner), var(--corner)) 0 100% / 8px 2px,
+    linear-gradient(var(--corner), var(--corner)) 0 100% / 2px 8px,
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / 8px 2px,
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / 2px 8px;
+  background-repeat: no-repeat;
+  background-color: var(--ord-selection);
+}
+
+.VPSidebarItem.level-1.is-active > .item .link > .text {
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+.VPSidebarItem.level-1.is-active > .item > .indicator {
+  display: none;
+}
+
+.VPFooter .message bdi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 28px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+
+.VPFooter .message a {
+  color: var(--vp-c-text-2);
+}
