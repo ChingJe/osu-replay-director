@@ -27,12 +27,11 @@ layer to move it, and double-click a text to edit it. Your layers stay when you 
 An image can be a picture of the project or a file from your disk. To use a frame of your video, press
 **Save frame** above the [monitor](/guide/studio#save-a-frame) and then **Use in thumbnail**.
 
-| To                                     | Do this                            |
-| -------------------------------------- | ---------------------------------- |
-| Place a layer freely, without snapping | Hold <kbd>Alt</kbd> while you drag |
-| Change the order, hide or reset it     | Right-click it                     |
-| Duplicate it                           | <kbd>Ctrl+D</kbd>                  |
-| Delete it                              | <kbd>Del</kbd>                     |
+| To                                            | Do this                               |
+| --------------------------------------------- | ------------------------------------- |
+| Place a layer freely, without snapping        | Turn off **Snap** above the thumbnail |
+| Change the order, duplicate, hide or reset it | Right-click it                        |
+| Delete it                                     | <kbd>Del</kbd>, or right-click it     |
 
 ::: details A badge that is not drawn, and Asian fonts
 

@@ -15,12 +15,11 @@ Open the **Elements** tab and drag a row onto the picture. You can also point at
 The tab only lists elements that your video does not have yet. If you want to write something
 yourself, add **Text**.
 
-To hide an element without deleting it, select it and press <kbd>Shift+E</kbd>.
+To hide an element without deleting it, select it and turn off **Enable** in the inspector.
 
-::: details Adding with the keyboard, or onto a track
+::: details Other ways to add one
 
-- Move between the rows with the arrow keys, and press <kbd>Enter</kbd> or <kbd>Space</kbd> to add
-  the one you are on. Double-clicking a row adds it too.
+- You can also double-click a row.
 - If you drag a row onto a track, the clip goes on that track.
 - Your own pictures and videos are in the [Media](/guide/media) tab.
 
@@ -41,7 +40,7 @@ Select the element, open **Style** in the inspector and click a style in the lis
 that style are below the list.
 
 This changes only the clips you have selected. If you want to change several elements of the same
-kind together, <kbd>Ctrl</kbd>+click each of them first.
+kind together, drag a box around their clips on the [timeline](/guide/timeline#select-clips) first.
 
 To change the style of the whole video, apply a [layout](/guide/layout-presets) instead.
 

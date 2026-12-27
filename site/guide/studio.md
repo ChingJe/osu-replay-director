@@ -1,8 +1,8 @@
 # Studio
 
-The studio is where you edit the video of a replay. Press <kbd>E</kbd> on the playback screen to
-open it, and <kbd>E</kbd> again to go back. The picture in the middle is what you get when you
-export.
+The studio is where you edit the video of a replay. To open it, choose **Edit video** at the bottom
+right of the playback screen. **Playback view** in the top bar goes back. The picture in the middle is
+what you get when you export.
 
 <Shot name="studio-overview" caption="The studio, with the tabs on the left, the inspector on the right and the timeline below" />
 
@@ -17,7 +17,7 @@ export.
 | Mixer     | A tab next to it | Set the [volume](#mixer) of the music, the hitsounds and the effects                                                                              |
 
 **Video** and **Thumbnail** at the top switch between the video and its
-[thumbnail](/guide/thumbnail). The film icon opens the [export dialog](/guide/export).
+[thumbnail](/guide/thumbnail). The film icon at the top right opens the [export dialog](/guide/export).
 
 When nothing is selected, the inspector shows the **Project** panel. It has **Skip intro**, which
 starts the gameplay where the skip button would go, and [Website data](#website-data).
@@ -27,34 +27,32 @@ starts the gameplay where the skip button would go, and [Website data](#website-
 <Shot name="studio-select-element" caption="An element selected on the monitor" />
 
 Click an element in the picture to select it, then drag it to where you want it. It snaps to the
-other elements and to the edges of the frame. If you do not want that, hold <kbd>Alt</kbd> while you
-drag.
+other elements and to the edges of the frame.
 
 To resize an element, drag the handle at its bottom right corner. The play, the cards, the
 background and the failure effect have a handle at each corner, and dragging one of those scales the
 whole picture.
 
-| To                                      | Do this                                                             |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| Select something behind another element | Click the same spot again, or right-click for a list                |
-| Move the selection by 1 px, or by 10 px | Arrow keys, or <kbd>Shift</kbd> and the arrow keys                  |
-| Move or scale several clips together    | <kbd>Ctrl</kbd>+click them, then drag the box or one of its corners |
-| Undo a drag before you let go           | <kbd>Esc</kbd>                                                      |
+| To                                      | Do this                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Select something behind another element | Click the same spot again, or right-click for a list                                                                  |
+| Move an element by an exact amount      | Change its **Position** in the inspector                                                                              |
+| Move or scale several clips together    | Drag a box around their clips on the timeline. Then drag the frame around them on the monitor, or one of its corners. |
 
-::: details Proportions, and positions with keyframes
+::: details Proportions, keyframes, and placing without snapping
 
 - The score, the combo and similar elements keep their proportions, and so do the elements of your
   skin. The others stretch.
 - If the position has keyframes, dragging changes the one at the playhead or adds one there.
-- The arrow keys only move the selection after you have clicked the monitor.
+- To place an element without snapping, type its **Position** in the inspector, or hold <kbd>Alt</kbd>
+  while you drag.
 
 :::
 
 ### Zoom in on the picture
 
-Choose a zoom in the menu above the monitor, or hold <kbd>Ctrl</kbd> and turn the wheel. You can move
-the picture by dragging with the middle button, or with <kbd>Space</kbd> held down. <kbd>Shift+Z</kbd>
-goes back to **Fit**. With the DaVinci Resolve keys it is <kbd>Alt+Z</kbd>.
+Choose a zoom in the menu above the monitor. To see another part of the picture, drag it with the
+middle mouse button. **Fit** in the same menu shows the whole picture again.
 
 While the video plays, the monitor draws it in 1080p at most and without motion blur. Pause to
 see the frame as it is exported.
@@ -89,7 +87,7 @@ it back.
 ### Save a frame
 
 **Save frame** above the monitor saves the frame at the playhead as a PNG in the size of the
-exported video. The shortcut is <kbd>Ctrl+Shift+E</kbd>. The picture goes into the **Media** tab of
+exported video. The picture goes into the **Media** tab of
 the project, where **Show in library folder** in its menu shows the file in its folder. **Use in thumbnail** in the
 message puts it on the [thumbnail](/guide/thumbnail).
 
@@ -99,8 +97,7 @@ button again.
 ## The inspector
 
 The inspector shows the settings of the selected clip: its style and options, its links and fades,
-and its **Transform**. You can drag a number sideways to change it. Hold <kbd>Shift</kbd> for bigger
-steps and <kbd>Alt</kbd> for smaller ones.
+and its **Transform**. To change a number, type a new one or drag it sideways.
 
 | Transform | What it sets                                                                                                                | Keyframes |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
@@ -229,3 +226,20 @@ Your work [is saved as a project](/guide/projects#saving), which can have severa
 
 To make a vertical version, see
 [Projects and versions](/guide/projects#horizontal-and-vertical-versions).
+
+## Shortcuts
+
+These keys save time if you edit a lot. All of them are listed in
+[Settings](/guide/settings#keyboard-shortcuts).
+
+| Key                                                        | What it does                                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| <kbd>E</kbd>                                               | Opens the studio, or goes back to the playback view                                     |
+| <kbd>Ctrl+Shift+E</kbd>                                    | Saves a frame                                                                           |
+| Arrow keys                                                 | Move the selection by 1 px, or by 10 px with <kbd>Shift</kbd>. Click the monitor first. |
+| <kbd>Ctrl</kbd>+click                                      | Adds an element to the selection or takes it out                                        |
+| <kbd>Esc</kbd> while dragging                              | Cancels the drag                                                                        |
+| <kbd>Ctrl</kbd> and the wheel                              | Zooms the monitor                                                                       |
+| <kbd>Space</kbd> and drag                                  | Moves the picture in the monitor                                                        |
+| <kbd>Shift+Z</kbd>                                         | Goes back to **Fit**. With the DaVinci Resolve keys it is <kbd>Alt+Z</kbd>.             |
+| <kbd>Shift</kbd> or <kbd>Alt</kbd> while dragging a number | Bigger or smaller steps                                                                 |

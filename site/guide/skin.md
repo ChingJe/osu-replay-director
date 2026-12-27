@@ -20,8 +20,9 @@ playfield before you choose.
 
 ::: details Linked sound, and how many skins fit in a video
 
-- Hold <kbd>Alt</kbd> and click a playfield clip to select it without its sound. You can then use the
-  picture of one skin with the hit sounds of another.
+- To use the picture of one skin with the hit sounds of another, hold <kbd>Alt</kbd> and click the
+  playfield clip, which selects it without its sound. You can also separate the two with **Link**, the
+  chain above the timeline.
 - A failure effect has a skin too, and its sound follows it.
 - The **Skin** menu also changes the [mod icons](#mod-icons) of clips that take them from a skin.
 - A video can use up to four skins in all. Using the same skin with and without the skin or

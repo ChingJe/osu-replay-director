@@ -1,39 +1,35 @@
 # Playback
 
 When you play a replay or let Auto play a beatmap, it opens on the playback screen. You can watch it there,
-change the skin and open the studio. <kbd>Esc</kbd> goes back to the library.
+change the skin and open the studio. **Library** at the top left goes back.
 
 <Shot name="playback-overview" caption="The playback screen during a replay" />
 
 ## Controls
 
-| Key                                 | What it does                                                 |
-| ----------------------------------- | ------------------------------------------------------------ |
-| <kbd>Space</kbd>                    | Play or pause                                                |
-| <kbd>←</kbd> and <kbd>→</kbd>       | 1 second back or forward, or 5 seconds with <kbd>Shift</kbd> |
-| <kbd>,</kbd> and <kbd>.</kbd>       | One frame back or forward while paused                       |
-| <kbd>1</kbd> to <kbd>6</kbd>        | The [preview speed](#preview-speed)                          |
-| <kbd>N</kbd> and <kbd>Shift+N</kbd> | The next or the previous [marker](#timeline-markers)         |
-| <kbd>H</kbd>                        | Hides or shows the score, the combo and the other elements   |
-| <kbd>E</kbd>                        | Opens the [studio](/guide/studio)                            |
-| <kbd>F11</kbd>                      | Fullscreen                                                   |
+The buttons are below the picture.
 
-You can also click the timeline to go to another place. The shading on it shows where the beatmap has the
-most objects.
+| Button                      | What it does                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| Triangle                    | Play or pause                                                                                |
+| Round arrows next to it     | 5 seconds back or forward                                                                    |
+| Small triangles with a line | One frame back or forward while paused                                                       |
+| **Speed**                   | The [preview speed](#preview-speed)                                                          |
+| Speaker                     | The [volume](#volume)                                                                        |
+| **Edit video**              | Opens the [studio](/guide/studio)                                                            |
+| **Hide UI**                 | Hides or shows the score, the combo and the other elements. They stay in the exported video. |
+| Four corners                | Fullscreen                                                                                   |
 
-Hiding the elements with <kbd>H</kbd> does not hide them in the video. <kbd>F1</kbd> lists all keys, and you
-can change them in [Settings](/guide/settings#keyboard-shortcuts).
+Click the timeline to go to another place. The shading on it shows where the beatmap has the most objects.
 
 ## Preview speed
 
-You can watch the replay at speeds from 0.25× to 2×. The music keeps its pitch, and the exported video is not
+The **Speed** menu has speeds from 0.25× to 2×. The music keeps its pitch, and the exported video is not
 affected.
 
 ## Volume
 
-The volume button has sliders for **Master**, **Music** and **Effects**, which are the hit sounds. You can also
-hold <kbd>Alt</kbd> and use the arrow keys or the mouse wheel, as in osu!. <kbd>Ctrl+F4</kbd> mutes the sound
-until you close the app.
+The volume button has sliders for **Master**, **Music** and **Effects**, which are the hit sounds.
 
 This is only the volume you hear. The volume of the video is set in the [Mixer](/guide/studio#mixer) of the
 studio.
@@ -41,7 +37,7 @@ studio.
 ## Timeline markers
 
 The marks above the timeline show where the replay has a miss, a slider break, a 100 or a 50. Click one to go
-there. The buttons above the timeline choose which of them are shown.
+there, or use **Previous** and **Next**. The buttons to the left of those choose which marks are shown.
 
 If the player failed, a flag shows where, and the rest of the timeline is grey.
 
@@ -73,8 +69,8 @@ The clips on the timeline are then moved to fit the new speed.
 
 ## What the playback screen leaves out
 
-Cards, the storyboard and motion blur are not drawn here. To see the picture as it is exported, press
-<kbd>E</kbd> and pause.
+Cards, the storyboard and motion blur are not drawn here. To see the picture as it is exported, choose
+**Edit video** and pause.
 
 ::: details Other differences, and missing hit sounds
 
@@ -84,3 +80,22 @@ Cards, the storyboard and motion blur are not drawn here. To see the picture as 
 - If you cut out or mute the game sound in the studio, there are no hit sounds here either.
 
 :::
+
+## Shortcuts
+
+| Key                                             | What it does                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| <kbd>Space</kbd>                                | Play or pause                                                |
+| <kbd>←</kbd> and <kbd>→</kbd>                   | 1 second back or forward, or 5 seconds with <kbd>Shift</kbd> |
+| <kbd>,</kbd> and <kbd>.</kbd>                   | One frame back or forward while paused                       |
+| <kbd>1</kbd> to <kbd>6</kbd>                    | The preview speed                                            |
+| <kbd>N</kbd> and <kbd>Shift+N</kbd>             | The next or the previous marker                              |
+| <kbd>H</kbd>                                    | Hides or shows the score, the combo and the other elements   |
+| <kbd>E</kbd>                                    | Opens the studio                                             |
+| <kbd>F11</kbd>                                  | Fullscreen                                                   |
+| <kbd>Alt</kbd> with the arrow keys or the wheel | The volume, as in osu!                                       |
+| <kbd>Ctrl+F4</kbd>                              | Mutes the sound until you close the app                      |
+| <kbd>Esc</kbd>                                  | Goes back to the library                                     |
+| <kbd>F1</kbd>                                   | Shows the list of all keys                                   |
+
+You can change most of them in [Settings](/guide/settings#keyboard-shortcuts).

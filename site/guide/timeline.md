@@ -17,17 +17,16 @@ it to the front.
 | Background | The picture of the beatmap. Select a clip to change how dark or blurred it is. |
 | Sound      | The sound of the game, and your own music                                      |
 
-The eye of a track hides it in the monitor and in the exported video. To hide a single clip, select it and
-press <kbd>Shift+E</kbd>. A locked track cannot be cut or moved. You can lock one by right-clicking its
-name.
+The eye of a track hides it in the monitor and in the exported video. To hide a single clip, right-click it and
+choose **Disable**. The lock next to the eye keeps the clips of a track from being cut or moved.
 
 ## Select clips
 
-Click a clip to select it. To select several, drag a box around them, or hold <kbd>Ctrl</kbd> and click
-each of them. <kbd>Ctrl+A</kbd> selects every clip that is not on a locked track.
+Click a clip to select it. To select several, start on an empty part of a track and drag a box
+around them. <kbd>Ctrl+A</kbd> selects every clip that is not on a locked track.
 
 Some clips are linked, like a video and its sound, so clicking one selects both. If you only want one of
-them, hold <kbd>Alt</kbd> while you click.
+them, press **Link**, the chain above the timeline, to separate them.
 
 ## Cut and trim
 
@@ -36,23 +35,23 @@ them, hold <kbd>Alt</kbd> while you click.
 <Shot name="timeline-clip-menu" caption="The menu of a clip" />
 </ShotRow>
 
-| To                               | Do this                                                                                                                                      |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Split a clip at the playhead     | Select it and press <kbd>Ctrl+K</kbd>                                                                                                        |
-| Split all tracks at the playhead | <kbd>Ctrl+Shift+K</kbd>                                                                                                                      |
-| Split a clip where you click     | Press <kbd>C</kbd> for the **Razor** and click the clip. <kbd>Shift</kbd>+click splits all tracks, and <kbd>V</kbd> goes back to **Select**. |
-| Trim a clip                      | Drag one of its edges                                                                                                                        |
-| Delete a clip and leave a gap    | <kbd>Del</kbd>                                                                                                                               |
-| Delete a clip and close the gap  | <kbd>Shift+Del</kbd>. This takes the same time out of all tracks.                                                                            |
-| Undo or redo                     | <kbd>Ctrl+Z</kbd> or <kbd>Ctrl+Shift+Z</kbd>                                                                                                 |
+| To                               | Do this                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Split a clip at the playhead     | Select it and press **Split**, to the right of the scissors                                                 |
+| Split all tracks at the playhead | Press <kbd>Ctrl+A</kbd> to select everything, then **Split**                                                |
+| Split a clip where you click     | Choose the scissors (**Razor**) and click the clip. The arrow next to them (**Select**) is the normal tool. |
+| Trim a clip                      | Drag one of its edges                                                                                       |
+| Delete a clip and leave a gap    | <kbd>Del</kbd>                                                                                              |
+| Delete a clip and close the gap  | Right-click it and choose **Ripple delete**. This takes the same time out of all tracks.                    |
+| Undo or redo                     | <kbd>Ctrl+Z</kbd> or <kbd>Ctrl+Shift+Z</kbd>                                                                |
 
-These are the keys of Premiere. In [Settings](/guide/settings#keyboard-shortcuts) you can switch to those of
-DaVinci Resolve or choose your own. <kbd>F1</kbd> shows the list.
+The tools are in the bar above the timeline. Point at one to see its name. If the window is too narrow for all of them,
+the rest are in the **…** menu.
 
 ::: details Linked clips, several clips, and showing another part of the replay
 
-- If you split or delete a linked clip, the clips it is linked to are split or deleted too. Hold
-  <kbd>Alt</kbd>, or choose **Split this side only** in its menu, to cut only that one.
+- If you split or delete a linked clip, the clips it is linked to are split or deleted too. To split only that
+  one, right-click it and choose **Split this side only**.
 - To trim several clips by the same length, select them and drag the edge of one.
 - A clip that shows the replay has **Replay in** in the inspector, which is the part of the replay it shows.
   If you drag its right edge past the end of the replay, it holds the last moment.
@@ -86,15 +85,15 @@ You can also right-click the time ruler and choose **Start video here** or **End
 
 ### Snapping
 
-Clips and the playhead snap to the edges of other clips and to the In and Out marks. Press <kbd>S</kbd> to
-turn that off or on.
+Clips and the playhead snap to the edges of other clips and to the In and Out marks. **Snap**, the
+magnet above the timeline, turns that off and on.
 
 ## Link and group
 
-| Button | What it does                                                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Link   | Links the selected clips, so that they are moved, cut and deleted together. Press it again to separate them. The key is <kbd>Ctrl+L</kbd>. |
-| Group  | Puts the selected tracks in a folder that you can collapse. The eye of the group hides all of them. Right-click it for **Ungroup**.        |
+| Button | What it does                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Link   | Links the selected clips, so that they are moved, cut and deleted together. Press it again to separate them.                        |
+| Group  | Puts the selected tracks in a folder that you can collapse. The eye of the group hides all of them. Right-click it for **Ungroup**. |
 
 If you added a video without its sound, right-click the clip and choose **Add the video's sound**.
 
@@ -102,7 +101,7 @@ If you added a video without its sound, right-click the clip and choose **Add th
 
 <Shot name="timeline-speed" caption="The Speed/Duration dialog" side />
 
-Right-click a video or a sound and choose **Speed/Duration…**, or press <kbd>Ctrl+R</kbd>. If you change the
+Right-click a video or a sound and choose **Speed/Duration…**. If you change the
 speed, the duration changes with it. Click the chain between them to change the speed and keep the length of
 the clip.
 
@@ -136,22 +135,44 @@ and its elements next to them. If you change the transition of a card, change th
 
 ## Move around
 
-| Key                                | What it does                                          |
-| ---------------------------------- | ----------------------------------------------------- |
-| <kbd>←</kbd> and <kbd>→</kbd>      | One frame back or forward, or 5 with <kbd>Shift</kbd> |
-| <kbd>↑</kbd> and <kbd>↓</kbd>      | The previous or the next edge of a clip               |
-| <kbd>Home</kbd> and <kbd>End</kbd> | The start or the end of the video                     |
-| <kbd>P</kbd>                       | Plays the whole video                                 |
+Click the time ruler or drag along it to go to another time. The two buttons next to the play button go one frame back
+or forward, and the arrows next to **Markers** go to the previous or the next marker.
 
-**Zoom in**, **Zoom out** and **Fit** are above the timeline.
+The small play button above the timeline plays the video from the start. **Zoom in**, **Zoom out** and **Fit** are in
+the same bar.
 
 ## In and Out
 
-Press <kbd>I</kbd> and <kbd>O</kbd> to mark a part of the video. **LEN** shows how long it is, and **Loop**
-plays it again and again. When you export, you can choose to
+To mark a part of the video, move the playhead to its start and press **In** below the monitor. Then move it to the
+end and press **Out**. **LEN** shows how long it is, and **Loop** plays it again and again. When you export, you can choose to
 [write only that part](/guide/export#writing-only-a-part). The **×** next to the buttons removes the marks.
 
 ## Sound
 
 The volume of each sound track is in the [Mixer](/guide/studio#mixer). To add music of your own, see
 [Media](/guide/media#add-a-file).
+
+## Shortcuts
+
+These are the keys of Premiere. In [Settings](/guide/settings#keyboard-shortcuts) you can switch to those of
+DaVinci Resolve or choose your own.
+
+| Key                                       | What it does                                          |
+| ----------------------------------------- | ----------------------------------------------------- |
+| <kbd>Ctrl+K</kbd>                         | Splits the selected clips at the playhead             |
+| <kbd>Ctrl+Shift+K</kbd>                   | Splits all tracks at the playhead                     |
+| <kbd>C</kbd> and <kbd>V</kbd>             | The **Razor** and **Select** tools                    |
+| <kbd>Shift</kbd>+click with the **Razor** | Splits all tracks where you click                     |
+| <kbd>Shift+Del</kbd>                      | Ripple delete                                         |
+| <kbd>Shift+E</kbd>                        | Hides the selected clips or shows them again          |
+| <kbd>Ctrl</kbd>+click                     | Adds a clip to the selection or takes it out          |
+| <kbd>Alt</kbd>+click                      | Selects a clip without the ones it is linked to       |
+| <kbd>I</kbd> and <kbd>O</kbd>             | Set the In and Out marks                              |
+| <kbd>←</kbd> and <kbd>→</kbd>             | One frame back or forward, or 5 with <kbd>Shift</kbd> |
+| <kbd>↑</kbd> and <kbd>↓</kbd>             | The previous or the next edge of a clip               |
+| <kbd>Home</kbd> and <kbd>End</kbd>        | The start or the end of the video                     |
+| <kbd>P</kbd>                              | Plays the whole video                                 |
+| <kbd>S</kbd>                              | Turns **Snap** off or on                              |
+| <kbd>Ctrl+L</kbd>                         | **Link**                                              |
+| <kbd>Ctrl+R</kbd>                         | **Speed/Duration…**                                   |
+| <kbd>F1</kbd>                             | Shows the list of all keys                            |
