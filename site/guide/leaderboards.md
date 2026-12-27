@@ -100,7 +100,7 @@ If the website has no scores for the beatmap, the leaderboard shows your play an
 ## Players and pictures
 
 The **Player** section has the name, picture, country, ranks and other profile values of whoever
-played. They come from the replay and the website, and you can type over each of them. The button with a
-person fills them in from a player the app has looked up before. It does not need a connection.
+played. They come from the replay and the website, and you can type over each of them, or fill them in from a player
+the app has looked up before. [Change the player's data](/guide/elements#change-the-player-s-data) shows how.
 
 Pictures of players can be PNG, JPEG, WebP or GIF files. A moving GIF starts together with its clip.
