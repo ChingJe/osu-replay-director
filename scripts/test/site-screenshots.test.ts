@@ -91,8 +91,12 @@ describe('screenshot placeholders of the manual site', () => {
       expect(missingFiles(site).map((entry) => entry.name)).toEqual(['a-b']);
       put('public/screenshots/a-b-20.webp');
       expect(missingFiles(site)).toEqual([]);
-      rmSync(path.join(site, 'public/screenshots/hero.mp4'));
-      expect(missingFiles(site).map((entry) => entry.name)).toEqual(['screenshots/hero.mp4']);
+      // Any file of the videos that is not there stops the publishing.
+      for (const video of videos) {
+        rmSync(path.join(site, 'public/screenshots', video));
+        expect(missingFiles(site).map((entry) => entry.name)).toEqual([`screenshots/${video}`]);
+        put(`public/screenshots/${video}`);
+      }
     } finally {
       rmSync(site, { recursive: true, force: true });
     }

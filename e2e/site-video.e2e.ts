@@ -1,7 +1,7 @@
 // Makes the home page video, its still picture and the sharing preview: one stretch of one replay,
 // its next seconds in each built-in layout in turn, so that the video shows what the app writes.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots -- video`).
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -238,6 +238,30 @@ function makeVertical(parts: readonly string[], folder: string): void {
   for (const name of [VERTICAL_FILES.video, VERTICAL_FILES.smallVideo]) {
     expect(probe(path.join(outDir, name)).video!.frames).toBe(VERTICAL_SECONDS * 30);
   }
+  // Each third goes on where the one before it stopped: the middle frame of each is the frame at
+  // that time of its layout's export.
+  const small = path.join(outDir, VERTICAL_FILES.smallVideo);
+  for (const [at, part] of parts.entries()) {
+    const frame = Math.round((at + 0.5) * frames);
+    expect(likeness(small, part, frame), `third ${at + 1}`).toBeGreaterThan(SAME_FRAME_DB);
+  }
+}
+
+/** Frames of the same moment are above this PSNR after the encoding, others far below. */
+const SAME_FRAME_DB = 35;
+
+/** The PSNR between frame `frame` of the small screens' video and of `part`, a layout's export. */
+function likeness(video: string, part: string, frame: number): number {
+  const one = `select=eq(n\\,${frame}),setpts=0`;
+  const compare = `[0:v]${one}[a];[1:v]${one},scale=720:1280:flags=lanczos[b];[a][b]psnr`;
+  const run = spawnSync(
+    FFMPEG,
+    ['-v', 'info', '-i', video, '-i', part, '-lavfi', compare, '-f', 'null', '-'],
+    { encoding: 'utf8', windowsHide: true, timeout: 120_000 },
+  );
+  const found = /PSNR .*average:(inf|[\d.]+)/.exec(run.stderr);
+  if (run.status !== 0 || found === null) throw new Error(`ffmpeg failed: ${run.stderr}`);
+  return found[1] === 'inf' ? Infinity : Number(found[1]);
 }
 
 /** The picture shown where a link to the site is shared: a frame, the logo and the name. */
