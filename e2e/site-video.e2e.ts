@@ -11,7 +11,6 @@ import { HERO_LAYOUTS } from '../site/.vitepress/hero-layouts.ts';
 import { exportEnd, videoFile } from './export-run.ts';
 import { importFiles, invoke } from './launch.ts';
 import { previewHash } from './preview-rig.ts';
-import { appendResult } from './shots.ts';
 import {
   applyLook,
   calm,
@@ -30,9 +29,6 @@ import {
 } from './site-app.ts';
 import { ffmpeg } from './test-videos.ts';
 
-/** How many layouts one start of the app exports. */
-const LAYOUTS_PER_LAUNCH = HERO_LAYOUTS.length;
-
 /** Starts the app and opens the replay the video shows in the studio. */
 async function openPlay(): Promise<void> {
   await launchSiteApp({ connected: true });
@@ -44,18 +40,6 @@ async function openPlay(): Promise<void> {
     timeout: 120_000,
   });
   await openSecondReplay();
-}
-
-/** The memory of each process of the app, for the log: exports are long sessions. */
-async function noteMemory(after: string): Promise<void> {
-  const processes = await launched.app.evaluate(({ app }) =>
-    app
-      .getAppMetrics()
-      .map(
-        ({ type, pid, memory }) => `${type} ${pid} ${Math.round(memory.workingSetSize / 1024)} MB`,
-      ),
-  );
-  await appendResult('site-video-memory.txt', `${after}: ${processes.join(', ')}`);
 }
 
 /** Exports the video from `from` to `to` ms at 1920×1080 and 30 frames a second. */
@@ -122,9 +106,9 @@ function makeHero(parts: readonly string[], folder: string): void {
     '-c:v',
     'libx264',
     '-preset',
-    'slow',
+    'veryslow',
     '-crf',
-    '27',
+    '31',
     '-g',
     '84',
     '-pix_fmt',
@@ -157,11 +141,38 @@ async function savePreview(): Promise<void> {
   );
   await page.evaluate(
     async (pictures) => {
-      const cover = document.createElement('div');
+      // Styled through the DOM: the page's policy refuses style attributes written as HTML.
+      const make = (tag: string, style: string, parts: (Node | string)[] = []): HTMLElement => {
+        const element = document.createElement(tag);
+        element.style.cssText = style;
+        element.append(...parts);
+        return element;
+      };
+      const image = (source: string, style: string): HTMLElement => {
+        const element = make('img', style);
+        (element as HTMLImageElement).src = source;
+        return element;
+      };
+      const cover = make(
+        'div',
+        "position:fixed;left:0;top:0;z-index:99999;width:1280px;height:640px;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Saira Semi Condensed',sans-serif",
+        [
+          image(
+            `data:image/png;base64,${pictures.frame}`,
+            'position:absolute;inset:0;width:1280px;height:640px;object-fit:cover;object-position:top;filter:brightness(0.35)',
+          ),
+          make('div', 'position:relative;display:flex;align-items:center;gap:24px', [
+            image(`data:image/svg+xml;base64,${pictures.logo}`, 'width:96px;height:96px'),
+            make('span', 'font-size:64px;font-weight:700;text-transform:uppercase', [
+              'osu-replay-director',
+            ]),
+          ]),
+          make('p', 'position:relative;margin:28px 0 0;font-size:34px;font-weight:600', [
+            'A video studio for osu! replays',
+          ]),
+        ],
+      );
       cover.id = 'site-preview';
-      cover.style.cssText =
-        "position:fixed;left:0;top:0;z-index:99999;width:1280px;height:640px;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Saira Semi Condensed',sans-serif";
-      cover.innerHTML = `<img src="data:image/png;base64,${pictures.frame}" style="position:absolute;inset:0;width:1280px;height:640px;object-fit:cover;filter:brightness(0.35)"><div style="position:relative;display:flex;align-items:center;gap:24px"><img src="data:image/svg+xml;base64,${pictures.logo}" style="width:96px;height:96px"><span style="font-size:64px;font-weight:700;text-transform:uppercase">osu-replay-director</span></div><p style="position:relative;margin:28px 0 0;font-size:34px;font-weight:600">A video studio for osu! replays</p>`;
       document.body.append(cover);
       await Promise.all([...cover.querySelectorAll('img')].map((img) => img.decode()));
       await document.fonts.ready;
@@ -185,18 +196,13 @@ describe.skipIf(!enabled)('the video of the manual site', () => {
 
   it('makes the home page video, its still picture and the sharing preview', async () => {
     folder = await mkdtemp(path.join(tmpdir(), 'ord-site-video-'));
+    await openPlay();
     const segments: string[] = [];
-    let from = 0;
+    const from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
     for (const [at, layout] of HERO_LAYOUTS.entries()) {
-      if (at % LAYOUTS_PER_LAUNCH === 0) {
-        await launched?.close();
-        await openPlay();
-        from = momentMs() - (HERO_LAYOUTS.length * HERO_SECONDS_PER_LAYOUT * 1000) / 4;
-      }
       await applyLook(layout.id.slice('builtin:'.length));
       const start = from + at * HERO_SECONDS_PER_LAYOUT * 1000;
       segments.push(await exportPart(start, start + HERO_SECONDS_PER_LAYOUT * 1000, folder));
-      await noteMemory(layout.name);
     }
     makeHero(segments, folder);
     await applyLook('arc');
