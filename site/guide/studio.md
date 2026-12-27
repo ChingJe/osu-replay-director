@@ -78,8 +78,9 @@ it back.
   choose **Custom** and type how much is covered on each side, in pixels of a 1080 × 1920 video.
 - **Move to edges** leaves pictures, videos, the skip button of the skin and clips on locked tracks
   where they are.
-- If there is not enough room, the elements stop at the gameplay, and a message says how many pixels are missing. If one
-  of them already touches the gameplay, nothing on that side moves. The message also names the elements that are still under a covered part.
+- If there is not enough room, the elements stop at the gameplay, and if one of them already touches
+  it, nothing on that side moves. A message says how many pixels are missing and names the elements
+  that are still under a covered part.
 - It moves things once. If you choose another platform later, press it again.
 - In a horizontal video, **Safe areas** shows the title and action safe areas.
 
