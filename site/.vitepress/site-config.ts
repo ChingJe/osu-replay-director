@@ -12,3 +12,6 @@ export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 
 /** The path the site is served under (leading and trailing slash). */
 export const SITE_BASE = `/${REPO_NAME}/`;
+
+/** The site's address, for the sitemap and for links that are read elsewhere. */
+export const SITE_URL = `https://${REPO_OWNER.toLowerCase()}.github.io${SITE_BASE}`;

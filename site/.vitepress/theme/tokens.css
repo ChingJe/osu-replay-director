@@ -1,0 +1,85 @@
+/* The colours, radius and fonts of the app's default theme. */
+
+@font-face {
+  font-family: 'Saira Semi Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../packages/web/src/fonts/SairaSemiCondensed-600-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Saira Semi Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../../packages/web/src/fonts/SairaSemiCondensed-700-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../../../packages/web/src/fonts/JetBrainsMono-latin.woff2') format('woff2');
+}
+
+/* The arrows the manual writes would fetch the whole symbols part of Inter for one character. */
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  src: local('Segoe UI'), local('Helvetica'), local('Arial'), local('DejaVu Sans');
+  unicode-range: U+2192;
+}
+
+:root {
+  --ord-line-strong: #adadb4;
+  --ord-fill: #4b59dc;
+  --ord-fill-hover: #4250cc;
+  --ord-selection: rgba(20, 20, 22, 0.05);
+  --ord-corner: #6f6f78;
+  --ord-display: 'Saira Semi Condensed', var(--vp-font-family-base);
+
+  --vp-c-bg: #f7f7f8;
+  --vp-c-bg-alt: #f7f7f8;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #efeff1;
+  --vp-c-border: #cbcbd0;
+  --vp-c-divider: #dedee2;
+  --vp-c-gutter: #dedee2;
+  --vp-c-text-1: #141416;
+  --vp-c-text-2: #44444b;
+  --vp-c-text-3: #5a5a63;
+  --vp-c-brand-1: #3f4dc8;
+  --vp-c-brand-2: #4250cc;
+  --vp-c-brand-3: #4b59dc;
+  --vp-c-brand-soft: rgba(75, 89, 220, 0.12);
+  --vp-c-default-soft: var(--ord-selection);
+
+  --vp-font-family-base: 'Inter', system-ui, 'Segoe UI', 'Noto Sans TC', sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --vp-nav-height: 52px;
+  --vp-sidebar-width: 248px;
+  --vp-code-border-radius: 4px;
+}
+
+.dark {
+  --ord-line-strong: #404048;
+  --ord-fill: #4e5ce0;
+  --ord-fill-hover: #5b69ea;
+  --ord-selection: rgba(255, 255, 255, 0.05);
+  --ord-corner: rgba(255, 255, 255, 0.55);
+
+  --vp-c-bg: #0c0c0e;
+  --vp-c-bg-alt: #0c0c0e;
+  --vp-c-bg-elv: #1b1b1f;
+  --vp-c-bg-soft: #141416;
+  --vp-c-border: #2f2f35;
+  --vp-c-divider: #232327;
+  --vp-c-gutter: #232327;
+  --vp-c-text-1: #ededf0;
+  --vp-c-text-2: #b4b4bc;
+  --vp-c-text-3: #93939d;
+  --vp-c-brand-1: #8e9aff;
+  --vp-c-brand-2: #5b69ea;
+  --vp-c-brand-3: #4e5ce0;
+  --vp-c-brand-soft: rgba(142, 154, 255, 0.16);
+}

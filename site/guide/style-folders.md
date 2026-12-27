@@ -1,147 +1,133 @@
-# Style folders
+# Make your own style
 
-A **style folder** holds a style as files you can edit: in a text editor, or with any program that
-changes files for you. The [studio](/guide/studio) follows the folder: each time a file is saved, the
-video in front of you is drawn again with the new version.
+A style folder holds a style as files that you can edit with a text editor or another program. The
+[studio](/guide/studio) watches the folder, and when you save a file, it draws your video with the change.
 
-There are two kinds:
+| Kind         | What is in it                                                                                                        | Where to start                               |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| One style    | The style of one element, card or thumbnail, in `style.json`                                                         | The **+** next to **Style** in the inspector |
+| A whole look | The elements, cards and thumbnail of a [layout](/guide/layout-presets), in `layout.json` and a folder for each style | **Style folders** in the **Layouts** tab     |
 
-| Kind         | Holds                                                                          | Start it from                                |
-| ------------ | ------------------------------------------------------------------------------ | -------------------------------------------- |
-| One style    | One `style.json`: the look of one kind of element, card or thumbnail           | the **+** next to **Style** in the inspector |
-| A whole look | `layout.json` and a folder for each style: the elements, cards and a thumbnail | **Style folders** in the **Layouts** tab     |
-
-Choose a whole look when the parts should match: its main colour, fonts and places are in
-`layout.json`, so one change reaches all of them.
+If several elements should have the same colours and fonts, make a whole look, because you can change them in one place
+there.
 
 ## Make a folder
 
-1. For one style, select an element or a card (or open the thumbnail workspace) and choose the **+**
-   next to **Style**, then **New style folder…**. For a whole look, open the **Layouts** tab and choose
-   **New style folder…** under **Style folders**.
-2. Choose what it starts from. The picture shows your video with it.
-3. Choose **Create folder**, then a place for it: a folder that is new or empty.
+::: steps
 
-The project now draws the folder's styles. This is one step, so Ctrl+Z takes it back. To go on with a
-folder you have, choose **Open style folder…** in the same place.
+1. Choose **New style folder…**. It is under **Style folders** in the **Layouts** tab, or in the menu of the **+** next to
+   **Style** when you want only one style.
+2. Choose what it should start from. You see your video with it.
+3. Choose **Create folder** and pick an empty folder.
+
+:::
+
+Your project now uses the styles of the folder. To continue with a folder you made before, choose **Open style folder…** in
+the same place.
 
 ## Your first change
 
-1. Keep the studio open beside a text editor, and stop the video where the element shows.
-2. For a whole look, open `layout.json` in the editor and find the main colour under `theme`:
+Keep the studio open next to your text editor, and stop the video where you can see the element.
 
-   ```json
-   "accent": "#4aa3df",
-   ```
+In a whole look, open `layout.json` and find the accent colour under `theme`:
 
-   Change it to `"#ff8a3d"` and save. Every element that uses the main colour turns orange.
+```json
+"accent": "#4aa3df",
+```
 
-3. For one style, open `style.json` and find a `"fill"` or a `"colour"`. `"theme.surface"` there means the
-   colour of the theme; put a colour such as `"#3a1c5a"` in its place and save.
+Change it to `"#ff8a3d"` and save the file. Everything that uses the accent colour becomes orange.
 
-The folder also holds `GUIDE.md`, which explains the files and how to check them; read it before a bigger
-change, and give it to a program that edits the style for you. `VALUES.md` lists every value a style may
-read. `schema` lets an editor complete and check what you type; leave it as it is.
+In a folder with one style, open `style.json` and find a `"fill"`. A value such as `"theme.surface"` is a colour of the
+theme. If you write a colour there, such as `"#3a1c5a"`, that part always has this colour.
 
 ## Work in it
 
-- **Save a file**, and the picture follows in about a second. Every version that works is kept while
-  the app is open, the latest 20 of them.
-- **A mistake changes nothing.** The video keeps the last version that works, and the studio lists what
-  is wrong, with the file and the place in it: under the name of the folder, a couple of seconds after you
-  save. The list goes away when it is mended.
-- **`‹` and `›`** look at earlier versions. **Use this version** writes the one you see back into the
-  folder, so that the work goes on from there. It asks first when the folder has changes that are in no
-  version.
-- **Your own changes stay.** A place, size, option or colour you set in the studio is kept when the
-  folder changes. What you did not touch follows the folder.
-- **Ctrl+Z** takes back your own changes in the studio, not the versions of the folder.
+The studio shows a change about a second after you save. If there is a mistake in a file, the video stays as it was, and the
+studio lists what is wrong and where.
 
-Only the open project follows the folder. Other projects, saved layout presets and exports in the
-queue keep the version they were made with.
+| To                                   | Do this                                                      |
+| ------------------------------------ | ------------------------------------------------------------ |
+| Look at an earlier version           | Press **‹** and **›** below the name of the folder           |
+| Go back to it                        | Choose **Use this version**, which writes it into the folder |
+| Undo something you did in the studio | <kbd>Ctrl+Z</kbd>. This does not change the folder.          |
 
-The app looks at the files themselves every half second, so the folder may also be on a network drive or
-inside WSL.
+If you change a colour or move an element in the studio, that stays when the folder changes.
+
+::: details How long versions are kept, and which projects use the folder
+
+- The app keeps the last 20 versions that work, until you close it.
+- Only the open project follows the folder. Your other projects, saved layouts and videos in the export queue stay as they
+  are.
+- The folder can also be on a network drive or inside WSL.
+
+:::
 
 ### A whole look
 
-Under **Style folders** in the Layouts tab, the look shows **Modified** when you changed something in
-the studio that the folder says differently, with the elements it is about. If you moved the combo
-counter, for example, it stays where you put it and the line says `Combo: position and size`:
+If you moved or changed something in the studio, the look shows **Modified** with the elements that are different from the
+folder.
 
-- **Apply folder changes** takes the folder's values and gives up yours. Ctrl+Z brings yours back.
-- **Save to layout preset** writes your values into the folder's `layout.json`.
+- **Apply folder changes** goes back to what is in the folder.
+- **Save to layout preset** writes what you did in the studio into `layout.json`.
 
-A value you set that is exactly what the version applied before gives is taken as not changed, so it
-follows the new version.
+An element that you add to the folder also gets a track in the project. If you delete the track, it only comes back when you
+choose **Apply folder changes**.
 
-When the folder gets a new element, the project gets a track for it. A track you delete does not come
-back unless you choose **Apply folder changes**.
-
-A folder does not hold everything a layout preset can: the timing and keyframes of clips, the skin, the
-cursor, the export settings and the texts for YouTube stay out. The dialog says what would be left out
-before you create the folder.
+A folder cannot have everything that a layout has. Keyframes, the times of the clips, the skin, the cursor, the export
+settings and the YouTube text are left out, and the dialog tells you so before it makes the folder.
 
 #### In a vertical project
 
-- A look made from a vertical layout preset, or from a vertical (9:16) project as it looks now, is a
-  vertical one: its `layout.json` says `"shape": "vertical"`, and its boxes are places in a frame of
-  1080 × 1920. `playfield` is the box of the osu! playfield, when the layout puts it somewhere else
-  than usual, as **Arc Vertical** and the other built-in vertical ones do. It is 4:3 (give or take a
-  pixel) and for vertical looks only. The play moves with it as the elements do with theirs; if you
-  moved the play yourself, it stays and the line says `Playfield: position and size`.
-- A horizontal look cannot be put in a vertical project, nor a vertical one in a horizontal project:
-  the studio says which videos the look is for. That holds too when you change `shape` in a folder
-  that a project follows: the project takes nothing of it until you change it back.
+A look for vertical videos has `"shape": "vertical"` in its `layout.json`, and its places are in a frame of 1080 × 1920. You
+can only use it in a vertical project, and a horizontal look only in a horizontal one.
+
+`playfield` is where the gameplay is. It has to be 4:3, and it is only for vertical looks. If you moved the gameplay in the
+studio, it stays there.
 
 ## When you are done
 
-- **Save as…** writes one file to share: an `.ordstyle` for one style, an `.ordlayout` for a whole look.
-  A whole look can also go to your own layout presets.
-- **Install…** shows what would be installed and asks you to confirm. The styles are then in the app like
-  any [style pack](/guide/style-packs), a whole look is also one of your layout presets, and the project
-  uses the installed ones and stops following the folder. A whole look whose `shape` no longer fits
-  the project is installed all the same, but the project keeps what it has and goes on following.
-- **Stop watching** leaves the project as it looks now and stops following the folder.
+| Button        | What it does                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save as…      | Saves a file you can share, which is an `.ordstyle` for one style and an `.ordlayout` for a whole look                                        |
+| Install…      | Adds the styles to the app like a [style pack](/guide/style-packs), and a whole look to your layouts. The project stops following the folder. |
+| Stop watching | Leaves the project as it is and stops following the folder                                                                                    |
 
-Closing the app stops following too. To go on later, choose **Open style folder…** in the same project: it
-takes up the files as they are now, and your own changes are still yours.
+If you close the app, open the same project later and choose **Open style folder…** to go on.
 
 ## Writing the files
 
-`GUIDE.md` in the folder is the page to keep open while you write. Besides the files and the commands,
-it has:
+| File        | What it is for                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GUIDE.md`  | Explains the files and how to place things, with examples you can copy. If a program edits the style for you, let it read this file. |
+| `VALUES.md` | Lists every value a style can show, such as the pp or the combo, and the functions you can use                                       |
+| `schema`    | Lets your text editor complete and check what you type                                                                               |
 
-- **Placing things**: what a share such as `"100%"` is (only a share written alone: `"100% - 8"` is
-  not 8 pixels less), how a row or a column places its children, where a group that hugs puts its
-  padding, how polygons, strokes and clips behave, and that a node's `id` is unique in the whole
-  style.
-- **Recipes**, each checked when the folder is made: a number with a smaller unit after it against the
-  right edge, a plate with cut corners that fits its text, a picture clipped to a diamond, a value that
-  goes to the next line when it is wide, a frame and a mark that follow a box that grows, and for a
-  whole look, how to add the mods element, which a folder made from a built-in look does not have.
-
-The operators an expression may use (there is no `%`: the remainder is `mod(a, b)`) open the
-functions of `VALUES.md` and of the [style pack catalogue](/reference/style-pack-catalogue#functions).
+Everything a style can use is also in the [style pack catalogue](/reference/style-pack-catalogue).
 
 ## Without the studio
 
-The same work can be done from a terminal, also while the app is open:
+You can do the same from a terminal, also while the app is open.
 
-| Command                                                             | What it does                                                                                                                         |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `--style-new <folder> --from <look or style>`                       | Makes a folder from a built-in look (`arc`, `block`, `hairline`, `arcade`, `riso`, `visor`, `facet`…) or style (`builtin:combo.arc`) |
-| `--style-check <folder or file>`                                    | Checks it as installing would, and lists every problem with its file                                                                 |
-| `--style-preview <folder or file> [--out <folder>] [--only <type>]` | Draws it as pictures, with sample data in several states, and lists texts that overflow or overlap                                   |
-| `--style-pack <folder> [--out <file>]`                              | Checks it and writes the `.ordstyle` or `.ordlayout` file                                                                            |
+| Command                                                             | What it does                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--style-new <folder> --from <look or style>`                       | Makes a folder from a layout, such as `arc`, or from one style, such as `builtin:combo.arc` |
+| `--style-check <folder or file>`                                    | Lists every mistake with its file                                                           |
+| `--style-preview <folder or file> [--out <folder>] [--only <type>]` | Draws pictures of it with sample data, and lists texts that overlap or are too long         |
+| `--style-pack <folder> [--out <file>]`                              | Makes the `.ordstyle` or `.ordlayout` file                                                  |
 
-Each takes `--json` for an answer a program can read, and ends with 0 when all is well, 1 when there are
-problems and 2 when it could not do it. `--help` says more.
+Write the command after the name of the program:
 
-The program is `osu-replay-director`, with the command after it:
+```text
+osu-replay-director --style-check my-look
+```
 
-- **Windows**: started from a console it prints nothing there. Read the answer through a pipe:
+::: details Windows, Linux without a display, and using the answer in a program
+
+- On Windows the program does not write to the console by itself. Add `| more` to see the answer:
   `osu-replay-director.exe --style-check my-look | more`.
-- **Linux without a display**: start it as
-  `osu-replay-director --ozone-platform=headless --style-check my-look`. `--style-preview` draws, so it
-  needs a display: run it under `xvfb-run`.
+- On Linux without a display, add `--ozone-platform=headless` before the command. `--style-preview` needs a display, so run
+  it under `xvfb-run`.
+- With `--json` the answer is written as JSON. The exit code is 0 if everything is fine, 1 if there are mistakes and 2 if the
+  command could not run.
+
+:::

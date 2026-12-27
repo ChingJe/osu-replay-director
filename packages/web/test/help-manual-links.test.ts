@@ -27,7 +27,7 @@ describe('the online manual addresses', () => {
       `${MANUAL_SITE_URL}guide/export#export-a-video`,
     );
     expect(manualUrl('thumbnail-editing', 'player')).toBe(
-      `${MANUAL_SITE_URL}guide/export#thumbnail`,
+      `${MANUAL_SITE_URL}guide/thumbnail#make-a-thumbnail`,
     );
   });
 });

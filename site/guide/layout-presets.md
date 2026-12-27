@@ -1,273 +1,167 @@
 # Layout presets
 
-A **layout preset** is a saved look for a whole video. It keeps the tracks of the HUD (the score,
-the combo, the leaderboard and the other elements), the cards, the playfield and the background,
-with every clip's style, options, place and keyframes, and the colours. The **Layouts** tab at the
-left of the [studio](/guide/studio) lists the built-in ones and your own.
-
-<Shot name="layout-presets-tab" caption="The Layouts tab: the built-in layout presets, and your own under Mine" />
-
-A layout preset never changes unless you save over it.
+A layout preset, or layout, is the design of a whole video. It has the elements, the cards and the
+background, with their styles, colours and places. You can use the ones that come with the app or save
+your own.
 
 ## Apply a layout preset
 
-Click a layout preset in the **Layouts** tab. It applies in a single step, and Ctrl+Z undoes it.
+<Shot name="layout-presets-tab" caption="The Layouts tab" side />
 
-- New project: a new project starts from the layout preset chosen in **Settings → Playback → New
-  projects start from**. Applying a layout preset to a project chooses it there too (see
-  [New projects](#new-projects)).
-- Open project: your clips keep their times, cuts and transitions. Their look changes: style,
-  options, place and motion come from the layout preset. This works like Paste Attributes in a video
-  editor.
+Open the **Layouts** tab in the studio and click a layout. Your clips keep their times, cuts and
+transitions, and <kbd>Ctrl+Z</kbd> takes it back.
 
-The menu of one of your own layout presets (its **…** button) has **Apply…**, which asks first and lets you apply only some of the
-parts (see [Choose parts…](#choose-parts)).
+If you only want a part of one of your own layouts, such as its cards, choose **Apply…** in its **…**
+menu and open **Choose parts…**.
 
-### What applying does to a project you have already cut
+::: details What changes in a project you have already edited
 
-- Tracks are matched by their id. On a track the project and the layout preset both have, your
-  clips keep their times, cuts and transitions. Each element clip takes the style, options, anchor
-  and box of the layout preset's clip of the same type: the one that covers its start, otherwise the
-  one it overlaps most, otherwise the earliest. A clip with no clip of its type to take from (a text
-  you put on a HUD track) is left as it is.
-- The motion of a clip (Position, Scale, Rotation, Opacity, Crop) is taken from the layout preset,
-  keyframes included. A property you set keyframes on yourself stays yours. The message that appears
-  after applying says how many clips kept theirs, and how many tracks were added or removed.
-- Tracks only the layout preset has are added. Tracks only your project has are removed when they
-  hold nothing but the game's and the application's own elements (the skin's HUD and the widgets).
-  A track with any text, picture or video of yours stays, and so do the background, playfield,
-  cards and your own sound tracks.
-- Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's
-  Playfield position in the same way.
-- Of the **Intro, outro, failure & mix** part, an open project takes the mix: the faders of Gameplay
-  audio and Card music, the levels of the game sound clips, and the master. Nothing else of it reaches
-  the project: your cards keep their lengths, their transitions and their music, a card you deleted or
-  disabled stays so, and no clip moves. To give an open project other card lengths, drag the cards'
-  edges.
-- The tracks a layout preset adds fade with the cards next to the play, as in a new project (see
-  [The play fades with the cards](/guide/timeline#the-play-fades-with-the-cards)), by the
-  transitions your cards have now. The transitions and fades already on your clips stay as they
-  are.
+- Tracks that only the layout has are added. A track that is not in the layout is removed, unless it has
+  a text, picture, video or sound of yours.
+- An element gets the style, options and place of the same element in the layout. If you have set
+  keyframes, they stay, and a message says so.
+- The cards get their styles in order: the first results card gets the style of the first one in the
+  layout, the second that of the second. If there are more cards than in the layout, the rest get the
+  last one.
+- Your cards keep their lengths, transitions and music, and a card you deleted does not come back.
+- If the layout is one of your own, the volumes in the mixer come from it. The layouts that come with the app do not
+  change them.
 
-### Cards
+:::
 
-A layout preset keeps the **look of each card**, kind by kind, in the order of the cards on the
-timeline (the earliest first; of two that start together, the lower track first). Applying gives the
-first card of a kind the first look, the second card the second look, and so on. Cards past the
-last look take the last one, and a look with no card is not used. The background under each card is
-put back to what its new style starts with. The cards' times, cuts and places stay.
+## Vertical projects
 
-### Vertical projects
+<Shot name="layout-presets-vertical" caption="The same moment in Arc Vertical, Hairline Vertical and Facet Vertical" />
 
-A layout preset is made for one shape of video: that of the project it was saved from. The
-**Layouts** tab of a project lists those of its own shape alone, under **Built-in** and **Mine**.
+A layout is either for horizontal or for vertical videos. The tab only lists the ones for the shape of
+your project.
 
-- A layout preset of the other shape cannot be applied. You can still import one: it is kept for
-  projects of its shape, and the dialog says which those are.
-- The built-in ones made for vertical videos have the song and the player at the top, the
-  playfield under them, and then the hit error, the combo, the pp, the accuracy and your place on
-  the leaderboard, with a beatmap card and a results card of the same look. A column on the left
-  counts the 100s, 50s, misses and slider breaks. One on the right shows the keys the play uses,
-  with each press rising from its key; it is dark, as the buttons of YouTube Shorts, TikTok and
-  Reels are drawn over it. In the strain graph the part already played is darker (**Dim the part
-  played**), for the title of the video that a phone writes there; in Riso the whole graph is on
-  darker paper instead. A speed mod that runs at a rate of its own has it written after it
-  (`DT 1.15×`). The combo and the pp are read at a glance: the highest combo so far is written
-  under the combo (`/ 1,173×`) only while the combo is below it, the pp of a full combo from here on
-  under the pp (`/ 2,105pp`), and a number that stands alone is drawn in the middle, larger where
-  there is room. **Labels**, an option of each of the two, writes `BEST` and `IF FC` in place of
-  the `/`. Under your place on the leaderboard a bar shows how near the next place is; **Progress
-  bar**, an option of the leaderboard, takes it away:
-  - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. Those two,
-    the accuracy and the words on no plate of the results card have a dark edge, so that they also
-    read on a bright background.
-  - **Block Vertical**: square black, yellow and white blocks set edge to edge.
-  - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines
-    have a thin edge, so that they also read on a bright background.
-  - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
-    the largest combo.
-  - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
-    stub holds the second number. **Dark paper**, which this layout preset turns on, prints the strain
-    graph on darker paper (**Dim the part played** is greyed then).
-  - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
-    edge, so that they also read on a bright background; behind the lines of the strain graph it is
-    a dark plate.
-  - **Facet Vertical**: plates with cut corners either side of the player's picture, and the grade in a
-    diamond on the results card.
+In the vertical layouts that come with the app, the gameplay is in the middle and the song and the
+player are above it. The combo, the pp and your place on the leaderboard are below. The number after the `/`
+is your highest combo so far, or the pp if you get a full combo from there. Turn on **Labels** in the
+options of the combo or the pp to write `BEST` and `IF FC` there.
 
-  The dark edges are part of these styles. **Text outline** of a clip's theme, at 0, takes them
-  away ([Studio](studio.md)).
+::: details The strain graph, the keys and the dark edges
 
-<Shot name="layout-presets-vertical" caption="One moment of a play in Arc Vertical, Hairline Vertical and Facet Vertical" />
+- The part of the strain graph that has been played is darker, because phones write the title of the video
+  over it. You can turn that off with **Dim the part played**.
+- The keys are dark because the buttons of YouTube Shorts, TikTok and Reels are drawn over them.
+- The bar under your place shows how close the next place is. **Progress bar** in the options of the
+  leaderboard turns it off.
+- In **Arc Vertical**, **Hairline Vertical** and **Visor Vertical**, text without a plate has a dark edge,
+  so you can read it on a bright background. To remove it, set **Text outline** to 0 in the
+  [theme](/guide/elements#outline-and-shadow-of-the-text).
 
-## New projects
-
-A new project (a play you open in the studio for the first time) starts from one layout preset: the
-one shown in **Settings → Playback → New projects start from**. **Default** is the look the app
-starts with. The list also has the built-in layout presets and those of yours that have tracks; a
-layout preset that holds only a thumbnail's style is not listed, and neither is one for vertical
-videos. A project you already have keeps its own look whatever you choose here, and a layout preset is
-read when the project is made, as it is then. A layout preset that has its own skin, gameplay look or
-Auto cursor gives them to new projects; the matching rows of Playback are then dimmed.
-
-**Follow the last applied layout preset**, two rows below, is on by default. While it is on, applying a
-layout preset to a project also chooses it in that list:
-
-- These choose it: a click on a layout preset in the **Layouts** tab (yours or a built-in one),
-  **Apply…** with every part ticked, and **Import layout preset…** with **Apply** ticked.
-- These never choose it: **Save to layout preset**, **Save current as layout preset…** (and **Save
-  as new…**), **Revert**, **Apply…** with only some of the parts, a layout preset without tracks, an
-  import without **Apply**, **Rename…** and **Duplicate**, or anything applied to a 9:16 project. To
-  start new projects from a layout preset you have just saved or imported, apply it once or choose it
-  in the list.
-
-Switch it off and only the list changes the choice, so a click on a layout preset in the studio no
-longer moves it.
-
-In the **Layouts** tab, the layout preset that new projects start from has a small file-with-plus
-icon after its name (and after **Modified**, when both show); point at it for a reminder. With
-**Default** chosen, or when the layout preset chosen is gone, no row has it.
-
-If the layout preset chosen is deleted, the list shows **Default**, and the next new project starts
-from the default look and says so once.
-
-### New vertical versions
-
-The first vertical version of a replay (see
-[Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions)) starts from the
-layout preset shown in **Settings → Playback → New vertical versions start from**. **The look of the
-16:9 project** is the vertical form of the look the project has. The list also has the built-in
-vertical layout presets and your own vertical ones that have tracks. **9:16** makes the version from
-what you chose here.
-
-One of your own gives the places, styles and colours you saved, on the cards too. The skin and
-gameplay look, the player's name and picture, the sound and the cut come from the horizontal version.
-An element drawn from the skin you saved the layout preset with takes the skin of the play; one in
-another skin keeps it. The video opens and ends as it does with a built-in vertical layout preset.
-
-While **Follow the last applied layout preset** is on, applying a vertical layout preset to a 9:16
-project chooses it here. In a 9:16 project the **Layouts** tab marks the one chosen with an icon.
-
-When the layout preset you chose was deleted, cannot be read or is horizontal by now, the vertical form
-of the project's look is used instead, and the message says so.
-
-### The rules a new project starts with
-
-Besides the look, a layout preset keeps how a new project's timeline is laid out, in its **Intro,
-outro, failure & mix** part: which cards there are and how long, the transitions between them, the
-music under the intro cards and the results, the failure effect, and the mixer. Set them up in a
-project, then save the layout preset: nothing else is needed, and nothing but you changes them.
-
-- A card you disable or delete is saved as off. To bring a card back, add it from **Media →
-  Project**; it takes the length the layout preset has.
-- A song under the intro cards counts as the intro music, linked to the cards or not.
-- The failure effect's length and ending transition can only be changed in a project of a play
-  that failed. A project of a play that passed saves them back as the layout preset has them.
-- The mix is whatever the Mixer shows: the faders of **Gameplay audio** and **Card music**, the
-  levels of the game sounds, and the master with its loudness normalisation.
-
-A layout preset without that part (a built-in one, **Default**, or one saved with the part left out)
-gives the app's own rules, with **Music under the intro cards** and **Loudness normalisation** from
-**Settings → Video export**. When the layout preset chosen has rules of its own, those two rows are
-greyed out.
-
-## The Modified badge
-
-Change something a layout preset saves after applying it, and the preset's row shows a **Modified**
-badge. The fixed tracks (background, playfield, cards, gameplay audio and card music) keep no eye or
-mute state in a preset, so turning one off does not count; for the playfield, only moving or scaling
-it does.
-A built-in layout preset can change between versions (the boxes of the strain graph, the leaderboard
-and the keys of Arc, Block, Hairline and Arcade did). A project that started from one keeps the boxes it
-was saved with, and then shows **Modified** until you apply the layout preset again.
-A **Modified** box above the list also names what changed, for example "Results 2: Arc → Block". It
-has three buttons:
-
-- **Save to layout preset** saves the changes back to the preset in one click. It keeps only the
-  parts the preset already had, and what the project cannot say (a failure effect in a project of a
-  play that passed, a card that is off) stays as the preset has it. A built-in layout preset cannot
-  be written over, so for one of those the button opens **Save as new…** instead.
-- **Save as new…** saves the project's look as a new layout preset.
-- **Revert** applies the layout preset again, and so puts the look back. The lengths, transitions
-  and music of your cards are not the look: they stay as you have them, and stay listed until you
-  save them or change them back. Revert does not change which layout preset new projects start from.
-
-The rules are listed as the preset has them, then the project: "Results: 9 s → 12 s" when you
-dragged the results card longer.
-
-Right after saving or applying, the box is empty. A card is listed only once you change its look
-from what the preset would give it.
-
-<Shot name="layout-presets-modified" caption="The Modified box after a change, with Save to layout preset, Save as new… and Revert" />
+:::
 
 ## Save your own
 
-Choose **Save current as layout preset…** and type a name. The element and sound tracks you
-added go in, with every clip, as it is. Of the fixed tracks, only their place in the stack is
-kept here, and the playfield's transform.
+<Shot name="layout-presets-save" caption="The dialog for saving a layout, with Choose parts… open" />
 
-- To leave a track out, delete it first, or turn its eye off. A track of your own saved with its eye
-  off is off when the preset is applied.
-- A link between two clips is kept when both are saved.
-- Files too big to pack are only referred to, and the dialog says so.
-- If the name is one of your own layout presets (capitals and spaces do not count), the button reads
-  **Replace** and saving overwrites that preset. A built-in preset's name does not count.
-- A horizontal and a vertical layout preset never overwrite each other. If the name belongs to one
-  of the other shape, the dialog says so and asks for another name.
-- Saving does not change which layout preset new projects start from (see
-  [New projects](#new-projects)).
+Change a project until you like it, then choose **Save current as layout preset…** and type a name. If you
+use the name of one of your own layouts, the button changes to **Replace** and the old one is
+overwritten.
 
-<Shot name="layout-presets-save" caption="The Save as layout preset dialog, with Choose parts… open" />
+All of your tracks are saved. If you do not want a track in the layout, delete it before you save.
+**Choose parts…** leaves out larger parts, such as the cards or the thumbnail.
 
-Cutting the play before you save: a clip you cut with Shift+Razor is saved as the pieces it
-became, each placed by its offset from the start of the play. On another replay the cuts fall at the
-same offsets, which are not that replay's cuts. Save before you cut the HUD, or delete the pieces
-you do not want kept.
+| Part                        | What is in it                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Scene cards                 | The styles and colours of the cards                                                             |
+| Intro, outro, failure & mix | Which cards a new project has and how long they are, their music and transitions, and the mixer |
+| Elements & tracks           | The elements with their colours, and your own tracks                                            |
+| Skin & gameplay look        | The name of the skin, the cursor size and the like                                              |
+| Auto cursor                 | How the cursor of Auto moves                                                                    |
+| Video export settings       | The settings of the export dialog                                                               |
+| Thumbnail style             | The design of the thumbnail                                                                     |
+| YouTube title & description | The two templates                                                                               |
 
-### Choose parts…
+::: details Cut clips, large files, and tracks that are hidden
 
-**Choose parts…** is folded away in the save, apply and export dialogs. Open it to leave a whole part
-out. The parts are:
+- If you cut an element at certain moments of the song, the layout keeps those cuts, and they will not
+  fit another replay. Save the layout before you make such cuts.
+- A track that is hidden when you save is hidden in the layout too.
+- Files that are too large are not copied into the layout. The dialog tells you when that happens.
+- A horizontal and a vertical layout cannot have the same name.
 
-- **Scene cards**
-- **Intro, outro, failure & mix**
-- **Elements & tracks**
-- **Skin & gameplay look**
-- **Auto cursor** (applied to the Auto project you have open; a replay project ignores it)
-- **Video export settings**
-- **Thumbnail style**
-- **YouTube title & description**
+:::
 
-The colours of the elements, the cards and the thumbnail belong to those clips, so they go with
-**Elements & tracks**, **Scene cards** and **Thumbnail style**; there is no part of their own.
-The dialog counts how many parts are ticked. Apply only the parts you want when, for example, the
-cards of one layout preset should go with the tracks of another.
+### The Modified badge
 
-## The menu of a layout preset
+<Shot name="layout-presets-modified" caption="The Modified box above the list" side />
 
-The **…** button of one of your layout presets opens a menu:
+When your project no longer matches its layout, the layout is marked **Modified**, and a box above the list
+says what is different.
 
-- **Apply…**: ask first, with **Choose parts…**.
-- **Rename…**
-- **Duplicate**
-- **Export…**: write the layout preset as an `.ordlayout` file to share. You can type the author's
-  name (optional). A skin is never packed; only its name is saved, and that is also how the skin
-  of the skin elements, the mod icons of the clips, the cards and the thumbnail is kept. A layout
-  preset saved before the skin elements had a skin of their own gives them the skin of its **Skin &
-  gameplay look** part (else the project's), and is not shown as modified for it. When you apply or start from a
-  layout preset that names a skin your library lacks, you are told once for each name: the mod icons
-  of the clips, the cards and the thumbnail draw text badges, and the skin elements use the skin
-  of the layout preset's **Skin & gameplay look** part (else the project's), which the message names.
-- **Delete**: the preset goes to the system's trash, where it can be restored.
+**Save to layout preset** puts your changes into the layout, and **Save as new…** makes another one. A
+layout that comes with the app cannot be changed, so there you always get a new one.
+
+**Revert** goes back to the layout. The lengths, transitions and music of your cards stay as you have
+them.
+
+::: details Modified, although you changed nothing
+
+A new version of the app can change one of its layouts. Your older projects stay as they were, so the
+layout is marked **Modified** in them until you apply it again.
+
+:::
+
+### The menu of a layout preset
+
+The **…** button of one of your own layouts has **Apply…**, **Rename…**, **Duplicate**, **Export…** and
+**Delete**. A deleted layout goes to the trash of your system.
+
+## New projects
+
+A new project starts with the layout you applied last. To always start with the same one, open
+**Settings → Playback**, choose it under **New projects start from** and turn off **Follow the last applied
+layout preset**. In the **Layouts** tab, that layout has a small icon after its name.
+
+If the layout has a skin or a cursor for Auto, new projects get those as well. Projects you already have
+do not change.
+
+::: details When applying a layout does not change this setting
+
+- You only applied some of its parts, or applied it to a vertical project.
+- You saved or imported a layout but did not apply it.
+- If the layout in the setting is deleted, new projects start with **Default**, and a message says so.
+
+:::
+
+### New vertical versions
+
+When you make a [vertical version](/guide/projects#horizontal-and-vertical-versions), it starts with the
+layout under **Settings → Playback → New vertical versions start from**. The default is **The look of the
+16:9 project**, which is the vertical form of the layout your project has. If you apply a vertical layout,
+it is chosen there in the same way as above.
+
+The skin, the sound and the player still come from the horizontal version.
+
+### The rules a new project starts with
+
+A layout also has the cards of a new project, how long they are, their music and the volumes in the
+mixer. To change them, set them up in a project and save it as a layout. If you delete a card before you
+save, new projects do not have it.
+
+::: details The failure effect, and layouts without these rules
+
+- You can only change how long the failure effect is, and the transition after it, in the project of a play
+  that failed.
+- The layouts that come with the app do not have these rules. New projects then use **Music under the intro
+  cards** and **Loudness normalisation** from **Settings → Video export**.
+
+:::
 
 ## Share a layout preset
 
-**Export…** writes an `.ordlayout` file. To use one you received, choose **Import layout preset…**
-in the tab, or drop the file on the tab. A preview of what it holds comes first, and
-nothing changes until you choose **Import**. If one of your layout presets for the other shape of
-video has its name, type another. The imported layout preset is listed under **Mine**.
+**Export…** in the menu of a layout saves it as an `.ordlayout` file. To use a file from somebody else, drop
+it on the **Layouts** tab, or choose **Import layout preset…** there. You see what is in it before you import
+it, and it is then listed under **Mine**.
+
+Skins are not in the file, because they belong to the people who made them. Only the name of the skin is
+saved. If you do not have it, the app tells you and uses another one.
 
 ## Edit one as files
 
-**Style folders**, at the bottom of the Layouts tab, makes a folder of files from a layout preset, or from
-the project as it looks now, and shows in the studio what you change in them. See [Style folders](/guide/style-folders).
+**Style folders** at the bottom of the tab saves a layout as a folder of files that you can edit with a text
+editor. See [Make your own style](/guide/style-folders).
