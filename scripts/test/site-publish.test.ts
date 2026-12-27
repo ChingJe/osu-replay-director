@@ -1,14 +1,25 @@
-/** The pure parts of the manual site's publishing command (`scripts/site-publish.mjs`). */
-import { describe, expect, it } from 'vitest';
+/** The manual site's publishing command (`scripts/site-publish.mjs`), up to the push. */
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 
-const { parseArgs, picturesRefusal, dryRunReport, identityRefusal, withoutCredentials } =
-  (await import(new URL('../site-publish.mjs', import.meta.url).href)) as {
-    parseArgs: (argv: string[]) => { push: boolean } | { error: string };
-    picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
-    identityRefusal: (identity: { name: string; email: string }) => string | null;
-    withoutCredentials: (text: string) => string;
-    dryRunReport: (distDir: string, remoteUrl: string) => string[];
-  };
+const {
+  parseArgs,
+  picturesRefusal,
+  dryRunReport,
+  identityRefusal,
+  withoutCredentials,
+  commitSite,
+} = (await import(new URL('../site-publish.mjs', import.meta.url).href)) as {
+  parseArgs: (argv: string[]) => { push: boolean } | { error: string };
+  picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
+  identityRefusal: (identity: { name: string; email: string }) => string | null;
+  withoutCredentials: (text: string) => string;
+  dryRunReport: (distDir: string, remoteUrl: string) => string[];
+  commitSite: (dist: string, work: string, author: { name: string; email: string }) => void;
+};
 
 describe('site publish command', () => {
   it('is a dry run unless --push is given', () => {
@@ -70,5 +81,33 @@ describe('site publish command', () => {
     const report = dryRunReport('/d', 'https://u:secret@example.test/r.git').join('\n');
     expect(report).not.toContain('secret');
     expect(report).toContain('https://example.test/r.git');
+  });
+});
+
+describe('the commit of the built site', () => {
+  let folder = '';
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('has every built file, also one that an ignore list in the site names', () => {
+    folder = mkdtempSync(path.join(tmpdir(), 'ord-site-commit-'));
+    const dist = path.join(folder, 'dist');
+    const work = path.join(folder, 'work');
+    mkdirSync(path.join(dist, 'guide'), { recursive: true });
+    mkdirSync(work);
+    writeFileSync(path.join(dist, '.gitignore'), 'preview.png\n');
+    writeFileSync(path.join(dist, 'preview.png'), 'picture');
+    writeFileSync(path.join(dist, 'guide', 'page.html'), 'page');
+    commitSite(dist, work, { name: 'Tester', email: 'tester@users.noreply.github.com' });
+    const listed = spawnSync('git', ['ls-tree', '-r', '--name-only', 'HEAD'], {
+      cwd: work,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    expect(listed.stdout.trim().split('\n')).toEqual([
+      '.gitignore',
+      '.nojekyll',
+      'guide/page.html',
+      'preview.png',
+    ]);
   });
 });

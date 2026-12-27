@@ -98,31 +98,24 @@ function git(args, cwd) {
   return result.stdout.trim();
 }
 
+/** Puts all of the built site `dist` into a commit of a new repository in the empty folder `work`. */
+export function commitSite(dist, work, { name, email }) {
+  cpSync(dist, work, { recursive: true });
+  // Without this file Pages would run the folder through Jekyll, which hides names that start
+  // with an underscore.
+  writeFileSync(path.join(work, '.nojekyll'), '');
+  git(['init', '-q', '-b', BRANCH], work);
+  git(['add', '--all', '--force'], work);
+  const identity = ['-c', `user.name=${name}`, '-c', `user.email=${email}`];
+  git([...identity, 'commit', '-q', '-m', 'Publish the manual site'], work);
+}
+
 /** Commits a copy of the built site in a throwaway repository and force-pushes it. */
 function pushSite(remoteUrl) {
-  const name = gitConfig('user.name');
-  const email = gitConfig('user.email');
+  const author = { name: gitConfig('user.name'), email: gitConfig('user.email') };
   const work = mkdtempSync(path.join(tmpdir(), 'ord-site-'));
   try {
-    cpSync(DIST, work, { recursive: true });
-    // Without this file Pages would run the folder through Jekyll, which hides names that start
-    // with an underscore.
-    writeFileSync(path.join(work, '.nojekyll'), '');
-    git(['init', '-q', '-b', BRANCH], work);
-    git(['add', '-A'], work);
-    git(
-      [
-        '-c',
-        `user.name=${name}`,
-        '-c',
-        `user.email=${email}`,
-        'commit',
-        '-q',
-        '-m',
-        'Publish the manual site',
-      ],
-      work,
-    );
+    commitSite(DIST, work, author);
     git(['push', '--force', remoteUrl, `${BRANCH}:${BRANCH}`], work);
   } finally {
     rmSync(work, { recursive: true, force: true });
