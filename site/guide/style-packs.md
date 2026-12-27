@@ -33,8 +33,8 @@ You can find the pack again under **Installed packs** in the list.
 
 - If something in the pack is wrong, it is not installed. The dialog lists every problem with its place
   in the file `style.json`.
-- If an element is missing in some frames, its style may draw too much for one frame. The **Style** section and
-  the export then say which clip it is.
+- If an element is missing in some frames, its style may draw too much for one frame. The **Style** section
+  of that element then says so, and a warning after the export names it.
 - If the pack is for another kind of element, the app tells you which kind it is for.
 - If you install a pack for vertical videos in a horizontal project, the element keeps its style. The
   pack is in the list when you open a vertical project.

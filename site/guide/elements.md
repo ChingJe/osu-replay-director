@@ -100,7 +100,8 @@ A player card, a results card, the player info and other clips that show the pla
 section in the inspector. It has the name, picture, country, ranks and the other values that the style
 shows. They come from the replay and the osu! website, and you can type over each of them.
 
-To use another picture, press **Choose…**. **No picture** leaves it out. The button at the end of a row
+To use another picture, press **Choose…**. The × next to it (**No picture**) takes the
+picture away. The style then draws the first letter of the name or leaves the frame empty. The button at the end of a row
 brings back the original value, and the one in the heading does that for the whole section.
 
 ::: details Ranks, and what a layout keeps
@@ -118,7 +119,7 @@ That Show the Player**. What you type then goes to all of them.
 
 ### The country as a flag
 
-The country of a player info, a player card or a thumbnail is drawn as a flag. If you want the two letters
+The country in the player info, on a player card or on a thumbnail is drawn as a flag. If you want the two letters
 instead, set **Shown as** to **Code**. The Hairline styles start with the code. A country that has no
 flag is always written as its code, and so are the ones in projects from before version 0.5.0 until you
 change it.
