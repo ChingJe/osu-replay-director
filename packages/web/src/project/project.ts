@@ -273,6 +273,12 @@ function readMedia(value: unknown): AssetRef[] | null {
 const WEBSITE_LOST =
   'The website data kept in this project could not be read. The project follows the website again.';
 
+/** What `website` has for a time line of the first play alone. */
+function withoutOthers(website: KeptWebsite): KeptWebsite {
+  const { others: _others, ...rest } = website;
+  return rest;
+}
+
 /** The stored project's website data, and what is to be told when it cannot be read. */
 function readWebsite(value: unknown): { website?: KeptWebsite; notice: string | null } {
   const { website } = value as Record<string, unknown>;
@@ -664,7 +670,7 @@ export function projectOf(
         loudness: null,
         // A time line made again keeps the media list the stored project had.
         media: kept?.media ?? [],
-        ...(kept?.website === undefined ? {} : { website: kept.website }),
+        ...(kept?.website === undefined ? {} : { website: withoutOthers(kept.website) }),
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
