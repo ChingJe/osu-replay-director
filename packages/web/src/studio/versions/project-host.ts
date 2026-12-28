@@ -583,7 +583,7 @@ export class ProjectHost {
         this.rules(),
         first,
         playerBackgroundDim(),
-        others,
+        facts.others,
       );
     // The step the load began for was undone (or has a step after it): it is fitted where it is, so
     // that a redo gives the step as it is fitted to this play. A time line made again is not put

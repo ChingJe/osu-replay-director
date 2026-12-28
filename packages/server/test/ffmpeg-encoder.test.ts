@@ -1,22 +1,15 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { setFlagsFromString } from 'node:v8';
-import { runInNewContext } from 'node:vm';
 import type { RawFrameFormat } from '@ord/core';
 import { NO_FFMPEG, rawFrameBytes } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FfmpegEncoder } from '../src/ffmpeg/encoder.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { collectGarbage } from '../../../test-support/garbage.ts';
 import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 
 const FRAME: RawFrameFormat = { width: 64, height: 36, fps: 30, pixelFormat: 'rgba' };
 const FRAME_BYTES = rawFrameBytes(FRAME);
-
-/** Runs a full garbage collection (V8's `gc`, made available for this). */
-function collectGarbage(): void {
-  setFlagsFromString('--expose-gc');
-  (runInNewContext('gc') as () => void)();
-}
 
 interface FakeBehaviour {
   /** Never reads standard input (a stuck encoder). */

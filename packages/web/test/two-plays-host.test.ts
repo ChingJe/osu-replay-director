@@ -7,7 +7,9 @@ import { builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import { collectGarbage } from '../../../test-support/garbage.ts';
 import { projectFolder } from '../../../test-support/project-folder.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import type { LoadLook } from '../src/project/load-look.ts';
 import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
@@ -137,6 +139,28 @@ it('goes by the second play as it was loaded last, in this version and in one sw
   expect(await host.file.switchTo(ID_C)).toBe(true);
   expect(host.id).toBe(ID_C);
   expect(endOfSecond()).toBe(8000);
+});
+
+it('keeps nothing of a loaded play but its facts, while it is open and once it is left', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  // In a function of its own, which holds none of the play once it returns.
+  const load = (): WeakRef<object> => {
+    const parts = { frames: new Array<number>(1000).fill(0) };
+    host.attach(FACTS, context, BOTH_LOOK, undefined, [{ ...OTHERS[0], ...{ parts } }]);
+    return new WeakRef(parts);
+  };
+  const loaded = [load(), load()];
+  // A WeakRef keeps its target until the current job ends.
+  await nextTurn();
+  collectGarbage();
+  expect(loaded.map((ref) => ref.deref())).toEqual([undefined, undefined]);
+  expect(host.state!.timeline.others).toHaveLength(1);
+  loaded.push(load());
+  host.dispose();
+  await nextTurn();
+  collectGarbage();
+  expect(loaded.at(-1)!.deref()).toBeUndefined();
 });
 
 it('makes a vertical version of both beside that of the first play alone, and opens it the next time', async () => {
