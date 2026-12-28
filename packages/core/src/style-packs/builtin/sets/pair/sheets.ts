@@ -229,28 +229,17 @@ function figures(tokens: SetTokens, shape: PairSheets, spec: Figures): StyleNode
   const y = centredOn(height / 2, size);
   const word = (id: string, text: string, more: Partial<Words> = {}): StyleNode =>
     words(tokens, { id, text, y, size, weight: 800, colour: INK, ...more });
-  const grade = (id: string, more: Partial<Words>): StyleNode =>
-    word(id, '{grade}', { weight: WEIGHT, ...more });
+  // One text with its second print as the shadow: an outline then rings the two of them once.
+  const grade: StyleNode = {
+    ...word('grade', '{grade}', { weight: WEIGHT }),
+    shadow: { x: REGISTER, y: REGISTER, blur: 0, colour: otherInk(shape) },
+    shadowIsPrint: true,
+    bleed: REGISTER,
+    visible: 'grade != null',
+  };
   const part = Math.round(size * SPACES.part);
   const row = rowOf('figures', height, Math.round(size * SPACES.figures), [
-    rowOf('accurate', height, part, [
-      word('accuracy', '{accuracy.text}%'),
-      {
-        type: 'group',
-        id: 'graded',
-        visible: 'grade != null',
-        hug: true,
-        height,
-        children: [
-          grade('grade-under', {
-            x: REGISTER,
-            y: y + REGISTER,
-            colour: otherInk(shape),
-          }),
-          grade('grade', {}),
-        ],
-      },
-    ]),
+    rowOf('accurate', height, part, [word('accuracy', '{accuracy.text}%'), grade]),
     word('combo', `{thousands(combo)}${tokens.counters.comboMark}`),
     rowOf('missed', height, part, [
       word('miss-label', 'MISS', { colour: QUIET }),

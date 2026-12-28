@@ -1,125 +1,113 @@
 ## normal
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 173,0 334x40
+    group#line-fit 172.59,0 334.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 322x38
+      group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322x38 fill #ff3d8b
-        rect#figured-paper 0,0 322x38 fill #e0e4e8
-        group#figures 12,9 298x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 216.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 217.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 328,0 6x0 fill none
+      rect#room-after 328.83,0 6x0 fill none
 
 ## low-health
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 173,0 334x40
+    group#line-fit 172.59,0 334.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 322x38
+      group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322x38 fill #ff3d8b
-        rect#figured-paper 0,0 322x38 fill #e0e4e8
-        group#figures 12,9 298x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 216.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 217.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 328,0 6x0 fill none
+      rect#room-after 328.83,0 6x0 fill none
 
 ## after-break
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 187.5,0 305x40
+    group#line-fit 187.09,0 305.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 293x38
+      group#figured 6,2 293.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 293x38 fill #ff3d8b
-        rect#figured-paper 0,0 293x38 fill #e0e4e8
-        group#figures 12,9 269x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 293.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 293.83x38 fill #e0e4e8
+        group#figures 12,9 269.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "0x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 187.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "0x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 188.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "2" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 299,0 6x0 fill none
+      rect#room-after 299.83,0 6x0 fill none
 
 ## kiai-beat
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 173,0 334x40
+    group#line-fit 172.59,0 334.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 322x38
+      group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322x38 fill #ff3d8b
-        rect#figured-paper 0,0 322x38 fill #e0e4e8
-        group#figures 12,9 298x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 216.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 217.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 328,0 6x0 fill none
+      rect#room-after 328.83,0 6x0 fill none
 
 ## no-api
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 173,0 334x40
+    group#line-fit 172.59,0 334.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 322x38
+      group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322x38 fill #ff3d8b
-        rect#figured-paper 0,0 322x38 fill #e0e4e8
-        group#figures 12,9 298x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 216.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 217.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 328,0 6x0 fill none
+      rect#room-after 328.83,0 6x0 fill none
 
 ## no-performance
 group#known 0,0 680x46
   group#line 0,0 680x46
-    group#line-fit 173,0 334x40
+    group#line-fit 172.59,0 334.83x40
       rect#room-before 0,0 6x0 fill none
-      group#figured 6,2 322x38
+      group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322x38 fill #ff3d8b
-        rect#figured-paper 0,0 322x38 fill #e0e4e8
-        group#figures 12,9 298x22.3
-          group#accurate 0,0 112.5x22.3
+        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
             text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-            group#graded 96,0 16.5x22.3
-              text#grade-under 2,22.3 0x0 "S" numbers 29 w900 left/baseline #2a55e6 cap 20.3 shift 0,0
-              text#grade 0,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d cap 20.3 shift 0,0
-          text#combo 135.5,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-          group#missed 216.5,0 81.5x20.3
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
+          group#missed 217.33,0 81.5x20.3
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
-      rect#room-after 328,0 6x0 fill none
+      rect#room-after 328.83,0 6x0 fill none
