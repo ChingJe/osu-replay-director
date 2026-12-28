@@ -132,11 +132,16 @@ describe('a set shadow on every built-in style', () => {
     }
   });
 
-  it('keeps the second ink of the Riso cards, and it alone is a print', () => {
+  it('keeps the second ink of the Riso prints, and it alone is a print', () => {
     const printed = DRAWN.filter((style) =>
       texts(style, shadowed(themeOf(style), 0)).some((text) => text.print !== undefined),
     ).map((style) => style.id);
-    expect(printed.sort()).toEqual(['builtin:beatmapCard.riso', 'builtin:playerCard.riso']);
+    expect(printed.sort()).toEqual([
+      'builtin:accuracy.riso-pair',
+      'builtin:accuracy.riso-pair-vertical',
+      'builtin:beatmapCard.riso',
+      'builtin:playerCard.riso',
+    ]);
     for (const id of printed) {
       const style = BUILTIN_STYLES.get(id)!;
       const own = texts(style, themeOf(style)).filter((text) => text.shadow !== null);
