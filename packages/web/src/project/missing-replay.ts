@@ -14,7 +14,7 @@ export function missingReplayOf(
   const missing = plays.findIndex((play) => play.kind === 'replay' && !listed(play.hash));
   return missing < 0
     ? null
-    : `The replay by ${players[missing]} of this project is not in the library. Import it, then open the project again.`;
+    : `This project uses a replay by ${players[missing]} that is not in the library. Import it, then open the project again.`;
 }
 
 export async function missingReplay(meta: ProjectMeta): Promise<string | null> {

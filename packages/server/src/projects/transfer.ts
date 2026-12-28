@@ -199,7 +199,10 @@ export class ProjectTransfer {
       );
     }
     if (stored.meta.plays.length > 1) {
-      throw new OrdError('BAD_REQUEST', 'A project with two replays cannot be exported to a file.');
+      throw new OrdError(
+        'BAD_REQUEST',
+        'A project with two replays cannot be exported as a project file.',
+      );
     }
     const play = stored.meta.plays[0]!;
     const shared = { ...stored, project: withoutWebsiteData(stored.project) };

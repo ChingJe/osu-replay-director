@@ -37,7 +37,7 @@ export async function loadOtherPlays(input: OtherPlaysInput): Promise<OtherPlayL
     const info = findByHash(listed, other.replay.hash);
     if (info === undefined) {
       throw new PlayLoadError(
-        'A replay of this project is not in the library. Import it, then open the project again.',
+        'This project uses a replay that is not in the library. Import it, then open the project again.',
       );
     }
     others.push(await loadOther(input, other, info));

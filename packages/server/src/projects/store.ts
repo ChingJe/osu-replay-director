@@ -331,7 +331,10 @@ export class ProjectStore {
     version?: ProjectVersion,
   ): Promise<void> {
     if (!samePlays(checkedPlays(meta.plays[0]!, project), meta.plays)) {
-      throw new OrdError('BAD_REQUEST', 'That project is described with other plays than it has.');
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The replays this project lists are not the ones its timeline uses.',
+      );
     }
     if (
       Buffer.byteLength(projectFileText(id, meta, project, version), 'utf-8') > MAX_PROJECT_BYTES

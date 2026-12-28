@@ -26,7 +26,10 @@ export function checkedMeta(meta: unknown): ProjectMeta {
 export function checkedPlays(first: ProjectPlay, project: unknown): ProjectPlay[] {
   const plays = playsOfProject(first, project);
   if ('problem' in plays) {
-    throw new OrdError('BAD_REQUEST', `That project's plays are wrong: ${plays.problem}.`);
+    throw new OrdError(
+      'BAD_REQUEST',
+      `The replays of this project are not valid: ${plays.problem}.`,
+    );
   }
   return plays;
 }

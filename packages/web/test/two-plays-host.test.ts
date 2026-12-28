@@ -173,7 +173,7 @@ it('stays where it is when a replay of the other version is not in the library',
   attach();
   listed = listed.slice(0, 1);
   await expect(host.file.switchTo(ID_B)).rejects.toThrow(
-    'The replay by Second Player of this project is not in the library. Import it, then open the project again.',
+    'This project uses a replay by Second Player that is not in the library. Import it, then open the project again.',
   );
   expect(host.id).toBe(ID_A);
   expect(host.state!.committed.layoutPresetId).toBe('a');
