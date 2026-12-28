@@ -8,7 +8,7 @@
  */
 
 import { clipDuration, clipPlaces, clipsPushedByTrim, linkedPartners } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, TimelineEdit } from '@ord/core/edit';
+import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { InOut } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { SNAP_PX, nearestTarget, snapSpanShift, snapTargets } from './snap.ts';
@@ -19,7 +19,6 @@ import { onFrame } from './axis.ts';
 export interface PointerHost {
   readonly state: StudioState;
   frameMs(): number;
-  facts(): PlayFacts;
   pxPerMs(): number;
   snapping(): boolean;
   /** The playhead, video ms. */

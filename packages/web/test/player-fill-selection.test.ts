@@ -138,11 +138,15 @@ describe('the player list over selections', () => {
     await open();
     // Stands for every part of an open studio: each property of it is itself, a call does nothing.
     const part: object = new Proxy(() => {}, { get: () => part, apply: () => undefined });
+    const config = new Proxy(
+      { state: { timeline: {} } },
+      { get: (own, name) => (name in own ? Reflect.get(own, name) : part) as unknown },
+    );
     const toggle = new FakeElement('button');
     toggle.append(new FakeElement('span'), new FakeElement('svg'));
     const studioPart = Object.assign(Object.create(Studio.prototype) as object, {
       open: true,
-      config: part,
+      config,
       button: toggle,
       layout: part,
       workspaces: part,

@@ -1,0 +1,173 @@
+## normal
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+
+## low-health
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+
+## after-break
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96 rotate 0.72 origin 48,48
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0.75
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+
+## kiai-beat
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+
+## no-api
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+
+## no-performance
+group#known 0,0 660x152
+  group#player 18,18 0x0
+    group#corner 0,0 0x0
+      group#pictured 0,0 108x108
+        group#avatar 6,6 96x96
+          rect#picture-ink -14,2 108x108 fill #ff3d8b
+          rect#picture-paper -6,-6 108x108 fill #e0e4e8
+          rect#stand-in 0,0 96x96 fill #ff3d8b
+          text#initial 48,48 0x0 "P" numbers 52 w900 center/middle #15181d
+          rect#hurt 0,0 96x96 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 128,0 0x0
+      group#left-named 0,2 496x62
+        group#left-name-chip 0,0 150x62
+          rect#left-name-chip-strut 12,0 0x62 fill none
+          rect#left-name-chip-ink -6,6 150x62 fill #ff3d8b
+          rect#left-name-chip-paper 0,0 150x62 fill #e0e4e8
+          text#left-name 12,45.91 0x0 "Player" display 42 w900 left/baseline #15181d
+      group#left-line 0,74 496x34
+        group#left-line-fit 0,0 110x34
+          group#left-mods 0,0 110x34
+            group#left-mods-list 0,0 0x34
+              group#left-mod 0,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "HD" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1
+              group#left-mod 58,0 52x34
+                rect#left-mod-plate 0,0 52x34 fill #e0e4e8
+                text#left-mod-acronym 26,17 0x0 "DT" numbers 22 w900 center/middle #15181d cap 15.4 shift 0,1.1

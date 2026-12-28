@@ -14,7 +14,12 @@ import type { AppliedMod } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import type { LoadLook } from '../project/load-look.ts';
 import { mountAgain } from './mount-again.ts';
-import { lookOfOptions, withProjectAuto, withProjectLook } from './project-look.ts';
+import {
+  lookOfOptions,
+  withProjectAuto,
+  withProjectLook,
+  withProjectPlays,
+} from './project-look.ts';
 import { ProjectSkins } from './project-skins.ts';
 import { PlayerPlays } from './player-plays.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
@@ -24,7 +29,8 @@ import { describeError } from '../messages.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { contextRecovery } from '../playback/context-recovery.ts';
 import { PlaybackController } from './playback-controller.ts';
-import { ProjectHost, projectOfPlay } from '../studio/versions/project-host.ts';
+import { ProjectHost } from '../studio/versions/project-host.ts';
+import { projectOfPlay } from '../studio/versions/project-meta.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
 import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -96,7 +102,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   );
   /** The options a playback is loaded with: the project's look and Auto play, the settings' audio offset. */
   const wanted = (): PlaybackOptions =>
-    withProjectAuto(withProjectLook(tracked(), project.look), project);
+    withProjectPlays(withProjectAuto(withProjectLook(tracked(), project.look), project), project);
   /** The look a playback is loaded with: the project's, as it is (no round trip through the settings). */
   const wantedLook = (): LoadLook => lookOfOptions(wanted());
   const skins = new ProjectSkins({ state: () => project.state, projectId: () => project.id });

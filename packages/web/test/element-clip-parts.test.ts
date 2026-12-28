@@ -6,9 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, NO_KEYS, defaultOptions, defaultSkinIni } from '@ord/core';
-import { elementClipsOf, skinEnvironmentOf } from '@ord/core/edit';
+import { PerPlay, elementClipsOf, skinEnvironmentOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, PlayfieldClip } from '@ord/core/edit';
 import { partsOf } from '../src/export/plan-renderer.ts';
+import { withSecondPlay } from './clip-independence-world.ts';
 import { clipLooks } from '../src/playback/video-look.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -143,21 +144,38 @@ describe('the environment of the looks of skin elements', () => {
   it('makes the parts again when the skin an element is made with is loaded or let go of, and not for other skins', () => {
     const timeline = withScoreSkin('builtin:flat');
     const none = partsOf({ timeline, absent: new Set() });
-    const loaded = (token: string) => ({
-      skinOf: (environment: { skinId: string }) =>
-        environment.skinId === 'builtin:flat' ? { token } : null,
+    const gamesWith = (token: string, skin = 'builtin:flat') => ({
+      skinOf: ({ skinId }: { skinId: string }) => (skinId === skin ? { token } : null),
     });
+    const loaded = (token: string) => new PerPlay(gamesWith(token));
     const first = partsOf({ timeline, absent: new Set() }, loaded('a') as never);
     expect(first).not.toBe(none);
     expect(partsOf({ timeline, absent: new Set() }, loaded('b') as never)).not.toBe(first);
     expect(partsOf({ timeline, absent: new Set() }, loaded('a') as never)).toBe(first);
     // A skin only a playfield clip draws with changes no part.
     expect(
-      partsOf({ timeline, absent: new Set() }, {
-        skinOf: (environment: { skinId: string }) =>
-          environment.skinId === 'builtin:neon' ? { token: 'x' } : null,
-      } as never),
+      partsOf(
+        { timeline, absent: new Set() },
+        new PerPlay(gamesWith('x', 'builtin:neon')) as never,
+      ),
     ).toBe(none);
+  });
+
+  it('asks the renderers of an element’s own play for its skin', () => {
+    const timeline = withSecondPlay(withScoreSkin('builtin:flat'));
+    const parts = (first: string | null, second: string | null) => {
+      const gamesWith = (token: string | null) => ({
+        skinOf: () => (token === null ? null : { token }),
+      });
+      const games = new PerPlay(gamesWith(first), [[2, gamesWith(second)]]);
+      return partsOf({ timeline, absent: new Set() }, games as never);
+    };
+    const [none, ofFirst] = [parts(null, null), parts('a', null)];
+    expect(ofFirst).not.toBe(none);
+    expect(parts(null, 'a')).toBe(none);
+    for (const clip of elementClipsOf(timeline)) clip.play = 2;
+    expect(parts('a', null)).toBe(parts(null, null));
+    expect(parts(null, 'a')).not.toBe(parts(null, null));
   });
 });
 

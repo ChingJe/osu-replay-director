@@ -23,7 +23,9 @@ import {
   foldName,
   madeByNewer,
   newProjectId,
+  playsOfProject,
   projectIdOfFile,
+  samePlays,
   versionNames,
 } from '@ord/core';
 import type {
@@ -45,9 +47,8 @@ import type { TrashItem } from '../fs/trash.ts';
 import { V1_BACKUP_SUFFIX, copiedFrom, keysByName, scanUses } from '../fs/used-keys.ts';
 import type { NamedKeys } from '../fs/used-keys.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
-import { checkedName } from './checks.ts';
+import { checkedName, checkedPlays } from './checks.ts';
 import {
-  PROJECT_VERSION,
   firstLineOf,
   headerLine,
   headerOf,
@@ -58,7 +59,7 @@ import {
   shapeField,
   shapeOfBody,
 } from './project-header.ts';
-import type { Header, NewerHeader } from './project-header.ts';
+import type { Header, NewerHeader, ProjectVersion } from './project-header.ts';
 import { SeenFiles, bodyHashOf, readAll, seenOf } from './seen-files.ts';
 import type { Found, Seen } from './seen-files.ts';
 
@@ -241,6 +242,11 @@ export class ProjectStore {
     if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
       return 'it is not the project it is named for';
     }
+    const plays = playsOfProject(header.meta.plays[0]!, parsed.project);
+    if ('problem' in plays) return `its plays are wrong (${plays.problem})`;
+    if (!samePlays(plays, header.meta.plays)) {
+      return 'its time line is made for other plays than its first line says';
+    }
     // Only what the studio opens to edit is what its later saves must find there.
     if (toEdit) keep({ size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) });
     return {
@@ -248,7 +254,7 @@ export class ProjectStore {
       project: parsed.project,
       meta: header.meta,
       modifiedAt,
-      version: header.version === 1 ? 1 : 2,
+      version: header.version,
     };
   }
 
@@ -310,14 +316,11 @@ export class ProjectStore {
   }
 
   /**
-   * Writes the project `id`. CHANGED_ELSEWHERE, the file left as it is, when that is not as this
-   * run expects it. With `create`: CONFLICT when another project has the id (a file that a try
-   * told as failed made is no other: it is replaced), or another version of the play the name; the
-   * checks and the write are one step. Without it: NOT_FOUND when there is no file; the name, play
-   * and creation time stay as the file has them (another window may have renamed it). With
-   * `keepTime` (and no `create`) the file keeps its time: a change that is no edit of the user's
-   * does not make the version the play opens with. `version` is the format of `project`: an
-   * imported version 1 is written as it came, for the page to upgrade when it first opens it.
+   * Writes the project `id`. With `create` it is a new one: CONFLICT when its id is taken (by more
+   * than a file that a try told as failed made) or its play has a version of that name. Without it
+   * the file keeps its name, first play and creation time (another window may have renamed it), and
+   * with `keepTime` the time it was saved last. `version`: 1 for an imported project the page has
+   * yet to upgrade.
    */
   async save(
     id: string,
@@ -325,8 +328,14 @@ export class ProjectStore {
     project: unknown,
     create: boolean,
     keepTime = false,
-    version = PROJECT_VERSION,
+    version?: ProjectVersion,
   ): Promise<void> {
+    if (!samePlays(checkedPlays(meta.plays[0]!, project), meta.plays)) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The replays this project lists are not the ones its timeline uses.',
+      );
+    }
     if (
       Buffer.byteLength(projectFileText(id, meta, project, version), 'utf-8') > MAX_PROJECT_BYTES
     ) {
@@ -344,7 +353,7 @@ export class ProjectStore {
         // A file whose first line is no header is replaced as the page describes it.
         if (opened.header?.id === id) {
           const { name, plays, createdAt } = opened.header.meta;
-          written = { ...meta, name, plays, createdAt };
+          written = { ...meta, name, plays: checkedPlays(plays[0]!, project), createdAt };
         }
         if (opened.header?.version === 1) await this.#keepVersion1(id);
       }
@@ -485,7 +494,7 @@ export class ProjectStore {
   /** The header and the rest of the project file `id` as written, and the file as it was read. */
   async #readForCopy(id: string): Promise<{
     meta: ProjectMeta;
-    version: number;
+    version: ProjectVersion;
     shape: FrameShape;
     rest: string;
     modifiedMs: number;

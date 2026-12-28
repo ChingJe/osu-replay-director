@@ -45,9 +45,11 @@ export type { WindowLook } from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
+export type { ReplayPlay } from './library/project-play.ts';
 export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
 export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
 export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
+export { playsOfProject, samePlays } from './project/plays.ts';
 export {
   freeVersionName,
   defaultVersion,
@@ -161,7 +163,7 @@ export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
-export { jobPlays, messageOfPlay } from './export/job-plays.ts';
+export { jobPlays, messageNaming, messageOfPlay } from './export/job-plays.ts';
 export { jobStyles } from './export/job-packs.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
@@ -191,6 +193,7 @@ export { CHOOSE_OSU_AGAIN, NO_FFMPEG, isIpcChannel, isPlainObject } from './api.
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,
+  findByHash,
   findListed,
   formatLibraryId,
   isLocalSource,

@@ -18,12 +18,14 @@ import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup
 import type { SkinSource } from '../render/types.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';
+import type { OtherPlayWanted } from '../project/load-look.ts';
 import type { SceneDefaults } from '../project/project.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import type { Studio } from '../studio/studio.ts';
 import type { StudioView } from '../studio/control/studio-view.ts';
 import type { WindowFullScreen } from '../window-full-screen.ts';
 import type { AutoOptions } from './auto-options.ts';
+import type { OtherPlayLoaded } from '../studio/control/other-play.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { PlayerFailure } from './player-failure.ts';
@@ -35,6 +37,8 @@ export interface PlaybackOptions {
   readonly target: PlayTarget;
   /** The replay to play; null plays Auto. */
   readonly replay: ReplayInfo | null;
+  /** The project's other plays, which are loaded beside this one for the studio. */
+  readonly others?: readonly OtherPlayWanted[] | undefined;
   /** Shown in the top bar while loading. */
   readonly title: string;
   /** The MD5 of the beatmap's difficulty (lower-case hex). */
@@ -134,6 +138,7 @@ export interface Loaded extends Omit<
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
   /** What the export's time line is cut from (the play's extent and speed). */
   readonly facts: PlayFacts;
+  readonly others: readonly OtherPlayLoaded[];
 }
 
 /** The controller of the playback on the screen. */

@@ -112,11 +112,16 @@ export function playsDuration({ first, others }: PlaysFacts): number {
   return (Math.max(...plays.map(playEnd)) - start) / first.play.clockRate;
 }
 
-export function factsOf(facts: PlaysFacts, play: PlayNumber): Readonly<PlayFacts> {
+/** Undefined for a play of the time line that is not loaded. */
+export function knownFactsOf(facts: PlaysFacts, play: PlayNumber): Readonly<PlayFacts> | undefined {
   if (play === 1) return facts.first;
-  const entry = facts.others.find((other) => other.play === play);
-  if (entry === undefined) throw new RangeError(`There are no facts of play ${play}`);
-  return entry.facts;
+  return facts.others.find((other) => other.play === play)?.facts;
+}
+
+export function factsOf(facts: PlaysFacts, play: PlayNumber): Readonly<PlayFacts> {
+  const known = knownFactsOf(facts, play);
+  if (known === undefined) throw new RangeError(`There are no facts of play ${play}`);
+  return known;
 }
 
 /** One value for each play of a video, asked for by the play's number. */
@@ -166,12 +171,12 @@ type Clips = Pick<EditTimeline, 'video' | 'audio' | 'others'>;
  * `timeline` with the clips of `play` alone. What names no play (a card, the storyboard, the
  * background) is the first's; a comparison is of every play.
  */
-export function clipsOfPlay(timeline: Readonly<Clips>, play: PlayNumber): Readonly<Clips> {
+export function clipsOfPlay<T extends Clips>(timeline: Readonly<T>, play: PlayNumber): Readonly<T> {
   if (timeline.others === undefined) return timeline;
   const own = (clip: Readonly<VideoClip | AudioClip>): boolean =>
     playOf(clip) === play || comparesPlays(clip);
   return {
-    others: timeline.others,
+    ...timeline,
     video: timeline.video.map((track) => ({ ...track, clips: track.clips.filter(own) })),
     audio: timeline.audio.map((track) => ({ ...track, clips: track.clips.filter(own) })),
   };

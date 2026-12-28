@@ -9,7 +9,7 @@ import { PointerRouter } from '../src/studio/timeline/routing.ts';
 import type { RouterHost } from '../src/studio/timeline/routing.ts';
 import type { Drag, PointerHost } from '../src/studio/timeline/pointer.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { editContext, FACTS, newState, newTimeline, withElement } from './project-fixtures.ts';
+import { editContext, newState, newTimeline, withElement } from './project-fixtures.ts';
 
 const PX_PER_MS = 0.1;
 
@@ -70,7 +70,6 @@ function setUp(timeline: EditTimeline, selected: string[], snapping = false) {
   const pointer: PointerHost = {
     state,
     frameMs: () => 1000 / 60,
-    facts: () => FACTS,
     pxPerMs: () => PX_PER_MS,
     snapping: () => snapping,
     playhead: () => 0,

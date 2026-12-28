@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 335x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "412×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 222,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "1" numbers 30 w300 left/baseline #f2efe8
+
+## low-health
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 335x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "412×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 222,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "1" numbers 30 w300 left/baseline #f2efe8
+
+## after-break
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 305x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "0×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 192,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "2" numbers 30 w300 left/baseline #f2efe8
+
+## kiai-beat
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 335x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "412×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 222,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "1" numbers 30 w300 left/baseline #f2efe8
+
+## no-api
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 335x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "412×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 222,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "1" numbers 30 w300 left/baseline #f2efe8
+
+## no-performance
+group#known 0,0 600x44
+  group#left-line 0,0 600x44
+    group#left-line-fit 0,8.65 335x30
+      group#left-accurate 0,0 114x30
+        group#left-percent 0,0 90x30
+          text#left-accuracy 0,24 0x0 "98.42" numbers 30 w300 left/baseline #f2efe8
+          text#left-percent-mark 75,24 0x0 "%" numbers 30 w300 left/baseline #ff4f1f
+        text#left-grade 99,24 0x0 "S" numbers 30 w600 left/baseline #f2efe8
+      text#left-combo 138,24 0x0 "412×" numbers 30 w300 left/baseline #f2efe8
+      group#left-missed 222,0 113x30
+        text#left-miss-label 0,24 0x0 "MISS" numbers 30 w500 left/baseline #f2efe8@0.75
+        text#left-misses 98,24 0x0 "1" numbers 30 w300 left/baseline #f2efe8

@@ -8,12 +8,13 @@ import {
   madeByNewer,
   namesOf,
   newProjectId,
+  samePlays,
   shapeOfVersion,
   verticalVersionName,
   versionsOf,
 } from '@ord/core';
 import type { FrameShape, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
-import type { PlayFacts, TimelineRules } from '@ord/core/edit';
+import type { PlaysFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
 import {
   beginFileOperation,
@@ -25,6 +26,7 @@ import {
   waitsToSetAside,
   writeStatusOf,
 } from '../../project/project-files.ts';
+import { missingReplay } from '../../project/missing-replay.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
@@ -83,7 +85,7 @@ export interface VersionOpsHost {
   rules(): Readonly<TimelineRules>;
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
-  facts(): Readonly<PlayFacts> | null;
+  facts(): PlaysFacts | null;
   shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
@@ -92,8 +94,11 @@ export interface VersionOpsHost {
   created(project: StudioProject): void;
   /** What a new project of the play starts with. */
   beginNew(): Promise<OpenedProject>;
-  /** Puts the new project `opened` in place of the open one, with no file; the play is loaded for it. */
-  startOver(opened: OpenedProject): void;
+  /**
+   * Puts the project `opened` in place of the open one, with the file `file` (absent: none); the play
+   * is loaded for it.
+   */
+  startOver(opened: OpenedProject, file?: FileIdentity): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
@@ -269,7 +274,8 @@ export class VersionOps {
 
   /** `opened` as the studio has it for the play loaded. */
   private fitted(opened: OpenedProject): ReturnType<typeof projectOf> {
-    return projectOf(opened, this.h.rules(), this.h.facts()!, playerBackgroundDim());
+    const { first, others } = this.h.facts()!;
+    return projectOf(opened, this.h.rules(), first, playerBackgroundDim(), others);
   }
 
   private hasUnwritten(): boolean {
@@ -343,7 +349,10 @@ export class VersionOps {
       }
       const listed = await this.versions();
       if (!goesOn()) return null;
-      const there = listed.find((version) => shapeOfVersion(version) === 'vertical');
+      const { plays } = this.h.metaOf(state.committed);
+      const there = listed.find(
+        ({ shape, meta }) => shape === 'vertical' && samePlays(meta!.plays, plays),
+      );
       if (there !== undefined) {
         return { id: there.id, name: there.meta!.name, created: false, notes: [] };
       }
@@ -392,15 +401,26 @@ export class VersionOps {
     if (opened.kept === null) {
       throw new Error('That version could not be used; its file is left as it is.');
     }
+    const { meta } = stored;
+    const file: FileIdentity = {
+      id,
+      name: meta.name,
+      createdAt: meta.createdAt,
+      hasFile: true,
+      unusable: null,
+      storedAt: stored.modifiedAt,
+    };
+    if (!samePlays(meta.plays, this.h.metaOf(state.committed).plays)) {
+      const missing = await missingReplay(meta);
+      if (missing !== null) throw new Error(missing);
+      if (!goesOn() || !(await this.writtenBefore(state, goesOn))) return false;
+      this.h.startOver(opened, file);
+      return true;
+    }
     if (!(await this.writtenBefore(state, goesOn))) return false;
     const { project, origin } = this.fitted(opened);
     this.h.asFitting(() => state.reset(project));
-    ident.id = id;
-    ident.name = stored.meta.name;
-    ident.createdAt = stored.meta.createdAt;
-    ident.hasFile = true;
-    ident.unusable = origin === 'rebuilt' ? {} : null;
-    ident.storedAt = stored.modifiedAt;
+    Object.assign(ident, file, { unusable: origin === 'rebuilt' ? {} : null });
     this.h.changed(true);
     if (ident.unusable !== null) tellMadeInstead('timeline');
     return true;

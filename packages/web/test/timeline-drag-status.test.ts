@@ -11,7 +11,7 @@ import type { PointerHost } from '../src/studio/timeline/pointer.ts';
 import { reorderDrag } from '../src/studio/timeline/reorder.ts';
 import type { ReorderMarks } from '../src/studio/timeline/view-model.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline } from './project-fixtures.ts';
 
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
@@ -28,7 +28,6 @@ function setUp() {
   const host: PointerHost = {
     state,
     frameMs: () => 1000 / 60,
-    facts: () => FACTS,
     pxPerMs: () => 0.1,
     snapping: () => false,
     playhead: () => 0,

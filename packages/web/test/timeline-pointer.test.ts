@@ -3,7 +3,7 @@
  * cut snaps to clip edges unless Shift is held, and the targets are kept between moves.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline } from './project-fixtures.ts';
 import { SnapCache, flagDrag, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
 import type { Drag, PointerHost } from '../src/studio/timeline/pointer.ts';
 import { HeldDrag } from '../src/studio/timeline/held-drag.ts';
@@ -23,7 +23,6 @@ function setUp() {
   const host: PointerHost = {
     state,
     frameMs: () => 1000 / 60,
-    facts: () => FACTS,
     pxPerMs: () => PX_PER_MS,
     snapping: () => true,
     playhead: () => 0,

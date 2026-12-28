@@ -23,6 +23,7 @@ import {
   PROJECT_ARCHIVE_VERSION,
   PROJECT_FILE_EXTENSION,
   assetKeysIn,
+  findByHash,
   isSafeSegment,
   freeVersionName,
   madeByNewer,
@@ -46,7 +47,6 @@ import type {
   ProjectPlay,
   ProjectImportPreview,
   ProjectImportResult,
-  ReplayInfo,
 } from '@ord/core';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
@@ -93,13 +93,6 @@ function setWith(sets: readonly BeatmapSetInfo[], md5: string): BeatmapSetInfo |
   return sets.find((set) => set.difficulties.some((difficulty) => difficulty.md5 === md5));
 }
 
-/** The replay listed under the file hash `hash`, in any source. */
-function replayWith(replays: readonly ReplayInfo[], hash: string): ReplayInfo | undefined {
-  return replays.find((replay) =>
-    [replay.id, ...(replay.alsoIn ?? [])].some((id) => id.endsWith(`:${hash}`)),
-  );
-}
-
 export class ProjectTransfer {
   readonly #options: ProjectTransferOptions;
 
@@ -111,13 +104,13 @@ export class ProjectTransfer {
   async #md5Of(play: ProjectPlay, meta: Pick<ProjectMeta, 'beatmapMd5'>): Promise<string | null> {
     if (play.kind === 'auto') return play.md5;
     if (meta.beatmapMd5 !== null) return meta.beatmapMd5;
-    const replay = replayWith(await this.#options.library.listReplays(), play.hash);
+    const replay = findByHash(await this.#options.library.listReplays(), play.hash);
     return replay?.beatmapMd5 ?? null;
   }
 
   /** The file of the replay `hash`: where it is, and what it holds; null when not found. */
   async #replayFile(hash: string): Promise<{ file: string; bytes: number; sha256: string } | null> {
-    const replay = replayWith(await this.#options.library.listReplays(), hash);
+    const replay = findByHash(await this.#options.library.listReplays(), hash);
     if (replay === undefined) return null;
     for (const id of [replay.id, ...(replay.alsoIn ?? [])]) {
       let file: string | null;
@@ -203,6 +196,12 @@ export class ProjectTransfer {
       throw new OrdError(
         'BAD_REQUEST',
         'That project file cannot be read, so it cannot be exported.',
+      );
+    }
+    if (stored.meta.plays.length > 1) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'A project with two replays cannot be exported as a project file.',
       );
     }
     const play = stored.meta.plays[0]!;
@@ -410,7 +409,7 @@ export class ProjectTransfer {
   async #addVersion(
     meta: ProjectMeta,
     project: unknown,
-    version: number,
+    version: ProjectArchive['version'],
   ): Promise<{ id: string; name: string }> {
     const { store } = this.#options;
     const play = meta.plays[0]!;
@@ -448,7 +447,7 @@ export class ProjectTransfer {
     const md5 = await this.#md5Of(play, archive.meta);
     const replayListed =
       play.kind === 'replay' &&
-      replayWith(await this.#options.library.listReplays(), play.hash) !== undefined;
+      findByHash(await this.#options.library.listReplays(), play.hash) !== undefined;
     const packed = archive.assets.filter((asset) => asset.packed).length;
     return {
       fileName: path.basename(file),

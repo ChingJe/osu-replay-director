@@ -1,6 +1,7 @@
 /** The frame plan of the studio is made once for the same project and time, and a failure is said once. */
 import type { LayoutRect } from '@ord/core';
-import { cursorPathOf } from '@ord/core/edit';
+import { onePlay, cursorPathOf } from '@ord/core/edit';
+import type { PlayFacts, PlaysFacts } from '@ord/core/edit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -23,7 +24,7 @@ function project(): StudioProject {
 function source(state: ReturnType<typeof newState>, boxes: () => Map<string, LayoutRect>) {
   return new PlanSource({
     state,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: () => 1000 / 60,
     boxes,
   });
@@ -57,7 +58,10 @@ describe('the plan the studio draws from', () => {
     expect(shifting.at(12_000)).not.toBe(own);
   });
 
-  it('is made again for the cursor of a new play, with the same facts', () => {
+  it.each<[string, (facts: PlayFacts) => PlaysFacts]>([
+    ['the first play', onePlay],
+    ['the second play', (facts) => ({ first: FACTS, others: [{ play: 2, facts }] })],
+  ])('is made again for another cursor of %s, with the same facts', (_name, factsOf) => {
     let cursor = cursorPathOf([]);
     const facts = {
       ...FACTS,
@@ -66,7 +70,12 @@ describe('the plan the studio draws from', () => {
       },
     };
     const state = newState(project());
-    const plans = new PlanSource({ state, facts, frameMs: () => 1000 / 60, boxes: BOXES });
+    const plans = new PlanSource({
+      state,
+      facts: factsOf(facts),
+      frameMs: () => 1000 / 60,
+      boxes: BOXES,
+    });
     const first = plans.at(12_000);
     expect(plans.at(12_000)).toBe(first);
     cursor = cursorPathOf([]);

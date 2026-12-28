@@ -9,10 +9,8 @@
 
 import { EXPORT_SAMPLE_RATE, longSoundOf } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
-import { clipsOfPlay, gameSoundSkinIds } from '@ord/core/edit';
 import type { PerPlay } from '@ord/core/edit';
-import { loadSoundSkin } from '../playback/load.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
+import { ensureSoundSkins } from './audio/sound-skins.ts';
 import { longSongText } from '../audio/long-song.ts';
 import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
@@ -205,17 +203,10 @@ export async function exportAudio(
   // Every skin a game sound clip chose has its samples ready; one that cannot be loaded fails the
   // export, as a skin the picture needs does (a video must not be made with its sound in another skin).
   const failed: ExportFailure[] = [];
-  const loads = sounds.map((own, play) =>
-    own.ensureSkins(
-      gameSoundSkinIds(clipsOfPlay(job.timeline, play), currentStyles()),
-      loadSoundSkin,
-      (skinId, error) => {
-        const { widgets, told } = plays.of(play);
-        failed.push(skinFailure(widgets.skinNames, skinId, error, told));
-      },
-    ),
-  );
-  await Promise.all(loads.all());
+  await ensureSoundSkins(sounds, job.timeline, (play, skinId, error) => {
+    const { widgets, told } = plays.of(play);
+    failed.push(skinFailure(widgets.skinNames, skinId, error, told));
+  });
   if (failed[0] !== undefined) throw failed[0];
   const problems: string[] = [];
   const music = songUrl === null ? null : await decodeSong(songUrl, problems);

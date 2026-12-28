@@ -3,6 +3,12 @@ import { mountAgain } from '../src/play/mount-again.ts';
 import { LOAD_LOOK } from './project-fixtures.ts';
 
 const SKIN = { skinId: 'imported:other' };
+const OTHER = {
+  hash: 'b'.repeat(32),
+  skinId: 'imported:second',
+  ignoreBeatmapSkin: false,
+  ignoreBeatmapColours: false,
+};
 const DT = { autoMods: [{ acronym: 'DT' }] };
 
 describe('a playback whose project changes', () => {
@@ -35,5 +41,25 @@ describe('a playback whose project changes', () => {
     const wanted = { ...LOAD_LOOK, ...change };
     expect(mountAgain(mounted, 'horizontal', wanted, false)).toBe(free);
     expect(mountAgain(mounted, 'horizontal', wanted, true)).toBe(held);
+  });
+
+  it.each([
+    ['nothing', {}, 'keep', 'keep'],
+    ['its skin', SKIN, 'now', 'later'],
+    ['its beatmap’s skin', { ignoreBeatmapSkin: true }, 'now', 'now'],
+    ['its beatmap’s colours', { ignoreBeatmapColours: true }, 'now', 'now'],
+    ['its replay', { hash: 'c'.repeat(32) }, 'now', 'now'],
+  ] as const)('in the second play: %s', (_, change, free, held) => {
+    const mounted = { frame: 'horizontal', look: { ...LOAD_LOOK, others: [OTHER] } } as const;
+    const wanted = { ...LOAD_LOOK, others: [{ ...OTHER, ...change }] };
+    expect(mountAgain(mounted, 'horizontal', wanted, false)).toBe(free);
+    expect(mountAgain(mounted, 'horizontal', wanted, true)).toBe(held);
+  });
+
+  it('that gets or loses its second play', () => {
+    const both = { ...LOAD_LOOK, others: [OTHER] };
+    const alone = { frame: 'horizontal', look: LOAD_LOOK } as const;
+    expect(mountAgain(alone, 'horizontal', both, true)).toBe('now');
+    expect(mountAgain({ ...alone, look: both }, 'horizontal', LOAD_LOOK, true)).toBe('now');
   });
 });

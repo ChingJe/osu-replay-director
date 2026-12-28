@@ -5,14 +5,13 @@
  * `StudioHooks`.
  */
 
-import { addedRowAtPlayEnd, outputSize, playEndPlace, replayGradeOf } from '@ord/core';
-import type { CardPlaceJudge } from '@ord/core';
+import { outputSize } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import { icon } from '../ui/icons.ts';
+import { studioButton } from './control/studio-button.ts';
 import { StudioLayout } from './workspace/panel-layout.ts';
 import { createStudioTools } from './transport/tools.ts';
 import type { StudioToolbarParts } from './transport/tools.ts';
@@ -59,15 +58,11 @@ import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
-import { playerOfPlay } from '../render/pack/leaderboard-items.ts';
+import { playDataOfSelection } from './panel/play-data.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
-import { LeaderboardFollow } from './control/leaderboard-follow.ts';
+import { projectLeaderboards } from './control/project-leaderboards.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
-import { projectBoards } from '../playback/project-boards.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
-import { drawnMods } from '../render/pack/mod-items.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(
@@ -139,28 +134,6 @@ export interface StudioParts {
   readonly lifetime: AbortController;
 }
 
-export const EDIT_TIP = 'Edit the video: its layout, elements and timeline';
-
-/** The button, in the player's bottom-right transport row, that opens and closes the studio. */
-function studioButton(toggle: () => void): HTMLButtonElement {
-  const button = el(
-    'button',
-    {
-      class: 'btn btn--ghost studio-toggle',
-      attrs: {
-        type: 'button',
-        'aria-pressed': 'false',
-        'data-player': 'studio',
-        'data-tip': EDIT_TIP,
-        'data-tip-shortcut': 'player.studio',
-      },
-    },
-    [icon('scissors', 'sm'), el('span', { text: 'Edit video' })],
-  );
-  button.addEventListener('click', toggle);
-  return button;
-}
-
 /** The parts the studio's listeners and keys are made on. */
 interface WiredParts {
   readonly layout: StudioLayout;
@@ -174,7 +147,7 @@ interface WiredParts {
   readonly zoom: MonitorZoom;
   readonly monitor: Monitor;
   readonly preview: StudioPreview;
-  readonly follow: LeaderboardFollow;
+  readonly follow: ReturnType<typeof projectLeaderboards>;
 }
 
 /** Puts the panels on the screen and listens to the project, the volume and the keys. */
@@ -359,32 +332,6 @@ function wireFileDrops(
   drawPending(false);
 }
 
-/**
- * Loads the boards a clip or the thumbnail asks for when the project changes them: a card whose
- * look draws no place on the play (`cardPlaces`) asks for none.
- */
-function leaderboardFollow(
-  config: StudioConfig,
-  cardPlaces: () => CardPlaceJudge | undefined,
-): LeaderboardFollow {
-  const { state } = config;
-  return new LeaderboardFollow({
-    boards: (drawsPlace) =>
-      projectBoards(
-        state.timeline,
-        state.project.thumbnail,
-        currentStyles(),
-        drawsPlace ?? cardPlaces(),
-      ),
-    feed: () => config.controller.current?.session.widgetFeed ?? null,
-    failed: (error) => {
-      console.error(error);
-      const reason = error instanceof Error ? error.message : String(error);
-      config.toast(`The leaderboard could not be loaded for its filter: ${reason}`, 'warning');
-    },
-  });
-}
-
 export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
   const lifetime = new AbortController();
   const { state } = config;
@@ -401,6 +348,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const website = new WebsiteStatus({
     feed: () => config.controller.current?.session.widgetFeed ?? null,
+    others: () => config.others.flatMap(({ session }) => session.widgetFeed ?? []),
     playerName: () => {
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
@@ -494,46 +442,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     state,
     seed: () => startSeed.seed(),
     rowSelection,
-    rowPictures: () => {
-      const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
-      return {
-        key: sources?.avatars ?? null,
-        play: playerOfPlay(sources),
-        avatarUrl: (userId) => {
-          const sha256 = avatarOf(sources, userId);
-          return sha256 === null ? null : pictureUrl(sha256);
-        },
-      };
-    },
-    boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
-    boardOrder: (query) => config.controller.current?.session.widgetFeed?.orderOf(query) ?? null,
-    playEndPlace: (query) => {
-      const session = config.controller.current?.session;
-      const sources = session?.widgetFeed?.sources ?? null;
-      return session === undefined || sources === null
-        ? null
-        : playEndPlace(sources, session.record, query);
-    },
-    newRow: () => {
-      const session = config.controller.current?.session;
-      const sources = session?.widgetFeed?.sources ?? null;
-      if (session === undefined || sources === null) return null;
-      // The values of the end of the play, wherever the playhead is.
-      return (id) =>
-        addedRowAtPlayEnd(id, sources, session.record, replayGradeOf(session.result.grade));
-    },
-    boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
+    ...playDataOfSelection(config),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files,
     styleFolds: {
       isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
       setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
-    },
-    replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
-    drawnMods: () => {
-      const { mods, client } = config.parts().rules;
-      return drawnMods(mods, client);
     },
     boxes: () => preview.boxes(),
     sceneData: () => preview.sceneData(),
@@ -763,7 +678,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     zoom,
     monitor,
     preview,
-    follow: leaderboardFollow(config, () => preview.cardPlaces()),
+    follow: projectLeaderboards(config, () => preview.cardPlaces()),
   });
   return {
     layout,

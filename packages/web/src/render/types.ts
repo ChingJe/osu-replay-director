@@ -435,8 +435,8 @@ export interface RendererConfig {
   /** Hit windows of the rules the beatmap is played by: a circle stays until `hit50` after its time. */
   hitWindows: Readonly<HitWindows>;
   skin: SkinResolver;
-  /** The loaded images of `skin`, which another renderer owns and lets go of; loaded when absent. */
-  sharedTextures?: SkinTextures | undefined;
+  /** The images of `skin`, the renderer's own to destroy; loaded when absent. */
+  textures?: Promise<SkinTextures> | undefined;
   /**
    * Combo colours to use, `Combo1` first: the result of `resolveComboColours`
    * (the beatmap's when it has any, otherwise the skin's).

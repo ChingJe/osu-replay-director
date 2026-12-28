@@ -30,6 +30,8 @@ import type { WebsiteNeeds } from './website-needs.ts';
 export interface WebsiteStatusConfig {
   /** The playback's now; null without one. */
   feed(): Readonly<WidgetFeed> | null;
+  /** Those of the project's plays besides the first. */
+  others(): readonly Readonly<WidgetFeed>[];
   /** The replay's player name; null for Auto. */
   playerName(): string | null;
   /** Whether the project keeps its website data. */
@@ -74,9 +76,21 @@ export class WebsiteStatus implements WebsiteLineActions {
     this.state = state;
     // Credentials that are new, or that work again: what could not be had is asked for.
     const again = before !== null && (!isApiUsable(before) || state === 'connected');
-    const opened = this.config.feed()?.apiIs(state) ?? false;
+    const opened = this.feedsOpenedBy(state);
     if ((again || opened) && isApiUsable(state)) this.retry();
     this.changed();
+  }
+
+  private feeds(): Readonly<WidgetFeed>[] {
+    const feed = this.config.feed();
+    return feed === null ? [] : [feed, ...this.config.others()];
+  }
+
+  /** Tells every feed that the API is at `state`; whether one can be asked that could not before. */
+  private feedsOpenedBy(state: OsuApiState): boolean {
+    return this.feeds()
+      .map((feed) => feed.apiIs(state))
+      .includes(true);
   }
 
   /** What a leaderboard nobody chose a source for lists. */
@@ -110,18 +124,20 @@ export class WebsiteStatus implements WebsiteLineActions {
     this.followed = feed;
     if (feed === null) return;
     const told = (): void => this.changed();
-    const stops = [
-      feed.onReadsChange(told),
-      feed.onAskingChange(told),
-      feed.onBoardsChange(told),
-      feed.onPicturesHad(told),
-    ];
+    const stops = this.feeds().flatMap((each) => [
+      each.onReadsChange(told),
+      each.onAskingChange(told),
+      each.onBoardsChange(told),
+      each.onPicturesHad(told),
+    ]);
     this.unfollow = () => {
       for (const stop of stops) stop();
     };
     // Not from within the drawing that noticed the new feed.
     queueMicrotask(() => {
-      if (this.state !== null && this.followed === feed && feed.apiIs(this.state)) this.retry();
+      if (this.state !== null && this.followed === feed && this.feedsOpenedBy(this.state)) {
+        this.retry();
+      }
       told();
     });
   }
@@ -135,12 +151,11 @@ export class WebsiteStatus implements WebsiteLineActions {
   }
 
   retry(): void {
-    const feed = this.config.feed();
-    if (feed === null || this.asking) return;
+    const feeds = this.feeds();
+    if (feeds.length === 0 || this.asking) return;
     this.asking = true;
     this.changed();
-    void feed
-      .askAgain()
+    void Promise.all(feeds.map((feed) => feed.askAgain()))
       .catch((error: unknown) => console.warn('The website could not be asked again:', error))
       .finally(() => {
         this.asking = false;

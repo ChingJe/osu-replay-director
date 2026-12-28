@@ -169,7 +169,6 @@ function host(
   return {
     state,
     frameMs: () => FRAME,
-    facts: () => FACTS,
     pxPerMs: () => pxPerMs,
     snapping: () => options.snapping ?? false,
     playhead: () => 0,

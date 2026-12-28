@@ -12,7 +12,7 @@
  */
 
 import { sceneSettleAt } from '@ord/core';
-import { unseenSpans } from '@ord/core/edit';
+import { knownFactsOf, playOf, unseenSpans } from '@ord/core/edit';
 import type { AudioClip, ElementClip, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -94,7 +94,8 @@ export function kindClass(clip: Readonly<Pick<VideoClip | AudioClip, 'kind'>>): 
 /** The stretches of an element clip its element cannot be seen in (the skip button outside the intro…), as dimmed nodes. */
 function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement[] {
   const { axis, timeline } = model;
-  const unseen = unseenSpans(timeline, clip, model.facts.appears[clip.type]);
+  const facts = knownFactsOf(model.facts, playOf(clip));
+  const unseen = unseenSpans(timeline, clip, facts?.appears[clip.type]);
   if (unseen === null) return [];
   return unseen.map((span) =>
     place(

@@ -12,7 +12,7 @@ import type {
   ExportOnline,
   UnsetScoresFrom,
 } from '@ord/core';
-import type { ExportJobSource } from '../export/build-job.ts';
+import type { ExportJobSource, OtherPlayOfJob } from '../export/build-job.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { replaceEverywhere } from '../assets/replace-file.ts';
@@ -68,6 +68,8 @@ export interface ProjectExport {
   readonly local?: Readonly<ExportLocal> | null;
   /** What stands in for the source of a leaderboard nobody chose one for (`buildExportJob`). */
   readonly unsetScoresFrom?: UnsetScoresFrom;
+  /** The project's plays besides the first. */
+  readonly others?: readonly OtherPlayOfJob[];
   /** The boards the job keeps are those of the cards that draw a place (`buildExportJob`). */
   readonly drawsPlace?: CardPlaceJudge | undefined;
   readonly prefs: Prefs;
@@ -100,6 +102,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       online: input.online,
       local: input.local ?? null,
       unsetScoresFrom: input.unsetScoresFrom ?? WEBSITE_SCORES,
+      others: input.others ?? [],
       drawsPlace: input.drawsPlace,
     });
   // The settings are read again when the dialog is queued: they may have changed meanwhile.

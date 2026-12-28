@@ -63,6 +63,12 @@ export interface PlaySpec {
   readonly look: PlayfieldLook;
 }
 
+/** What of a loaded play another one of the same difficulty takes instead of loading it again. */
+export interface PlayBeside {
+  readonly target: Pick<PlayTarget, 'setId' | 'filename'>;
+  readonly play: Pick<PlayParts, 'data'>;
+}
+
 /** The library's file name of the job's difficulty, and the set it is listed under. */
 async function findDifficulty(job: PlaySpec): Promise<{ setId: string; filename: string }> {
   const { setId } = job.source.beatmap;
@@ -85,7 +91,7 @@ async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
  * Loads the job's play. Throws `PlayLoadError` or an IPC error. `beside`: another play of the same
  * difficulty, whose files are taken instead of loaded again.
  */
-export async function loadExportPlay(job: PlaySpec, beside?: ExportPlay): Promise<ExportPlay> {
+export async function loadExportPlay(job: PlaySpec, beside?: PlayBeside): Promise<ExportPlay> {
   const { source, look } = job;
   const { setId, filename } = beside?.target ?? (await findDifficulty(job));
   const target: PlayTarget = { setId, filename, skinId: look.skinId };

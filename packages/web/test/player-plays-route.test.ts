@@ -33,9 +33,6 @@ vi.mock('../src/export/play-games.ts', () => ({
       }
       return game;
     }
-    get extraBytes(): number {
-      return 0;
-    }
     async ensure(): Promise<boolean> {
       return false;
     }

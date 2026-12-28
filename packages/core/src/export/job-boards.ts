@@ -7,6 +7,8 @@ import { boardQueriesOf } from '../scenes/stored-options.ts';
 import type { BoardOwner } from '../scenes/stored-options.ts';
 import { cardClipsOf } from '../edit/card-look.ts';
 import type { EditTimeline, SceneClip } from '../edit/edit-timeline.ts';
+import { playOf } from '../edit/plays.ts';
+import type { PlayNumber } from '../edit/plays.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
 import {
@@ -79,10 +81,14 @@ export function jobBoardQueries(
   );
 }
 
-/** `timeline` whose leaderboards all name their source: `unset` where nobody chose one. */
+/**
+ * `timeline` whose leaderboards (with `play`, those of that play) all name their source: `unset`
+ * where nobody chose one.
+ */
 export function withScoresFrom(
   timeline: Readonly<EditTimeline>,
   unset: UnsetScoresFrom,
+  play?: PlayNumber,
 ): EditTimeline {
   return {
     ...timeline,
@@ -91,6 +97,7 @@ export function withScoresFrom(
       clips: track.clips.map((clip) =>
         clip.kind === 'element' &&
         clip.type === 'leaderboard' &&
+        (play === undefined || playOf(clip) === play) &&
         chosenScoresFrom(clip.options) === null
           ? { ...clip, options: { ...clip.options, [BOARD_SCORES_FROM_KEY]: unset } }
           : clip,

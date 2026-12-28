@@ -25,19 +25,19 @@ const drawn = vi.hoisted(() => ({
 }));
 interface Created {
   size: { width: number; height: number };
-  project: { absent: ReadonlySet<string>; result: { widgetSources: unknown } };
-  widgets: { sources: unknown };
+  project: { absent: ReadonlySet<string>; results: { first: { widgetSources: unknown } } };
+  plays: { first: { widgets: { sources: unknown } } };
 }
 vi.mock('../src/studio/preview/preview-renderer.ts', async () => {
   const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
   return {
     PreviewRenderer: {
-      create: async ({ project, widgets, size }: Created) => ({
+      create: async ({ project, plays, size }: Created) => ({
         lost: false,
         complete: true,
         sync: (_: unknown, scenes: unknown) => {
           drawn.absent.push([...project.absent]);
-          drawn.results.push(project.result.widgetSources, widgets.sources);
+          drawn.results.push(project.results.first.widgetSources, plays.first.widgets.sources);
           drawn.scenes.push(scenes);
           drawn.sizes.push([size.width, size.height]);
         },
@@ -131,7 +131,12 @@ function hostOf({ timeline = newTimeline(), feed = null, scenes = async () => nu
     stage: { append: () => {}, removeAttribute: () => {} },
     state,
     facts: FACTS,
-    playback: () => ({ parts: { data: { storyboard: null } }, session, songUrl: null }),
+    playback: () => ({
+      parts: { data: { storyboard: null } },
+      session,
+      songUrl: null,
+      others: [],
+    }),
     prefs: () => ({ export: { video: { ...video } } }),
     scenes,
     cardPlaces: () => undefined,

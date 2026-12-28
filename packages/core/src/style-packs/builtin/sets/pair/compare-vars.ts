@@ -1,6 +1,9 @@
-import { ppGlide } from '../tokens.ts';
+import { plateInk, ppGlide } from '../tokens.ts';
+import type { PlateInk } from '../token-types.ts';
 
 export type Side = 'left' | 'right';
+
+export const SIDES: readonly Side[] = ['left', 'right'];
 
 /** The least difference, pp, that counts as a whole one, and the share of the higher pp that does. */
 const WHOLE = { least: 30, share: 0.2 } as const;
@@ -27,6 +30,13 @@ const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 export function barLength(side: Side, full: number, most: number): string {
   return `${full} * (1 - (${leads(other(side))} ? ${most} * var(--lead) : 0))`;
 }
+
+/** 0 to 1: how far a shape of a side is lit, which the smallest lead does at once. */
+export const lit = (side: Side): string => `(${leads(side)} ? min(1, 8 * var(--lead)) : 0)`;
+
+/** The colour of a writing on a shape that is filled with the accent once `var(--<side>Lit)`. */
+export const onLit = (side: Side, ink: PlateInk, colour: string): string =>
+  `var(--${side}Lit) > 0.5 ? ${plateInk('theme.accent', ink)} : ${colour}`;
 
 export const ppText = (side: Side): string => {
   const pp = `var(--${side}Pp)`;

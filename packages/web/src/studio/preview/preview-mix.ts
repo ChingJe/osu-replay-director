@@ -16,8 +16,8 @@
  */
 
 import type { GameEvent } from '@ord/core';
-import { PerPlay, gameSoundSkinIds, timelineEnd } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
+import type { EditTimeline, PerPlay, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
 import { mixMediaOf } from '../../export/audio/media-sources.ts';
@@ -25,10 +25,9 @@ import { MediaSoundError, closeMedia } from '../../export/audio/media-sources.ts
 import type { MediaDecodeCache, MixedMedia, WindowNeed } from '../../export/audio/media-sources.ts';
 import { mixKey, mixSources } from '../../export/audio/mix-key.ts';
 import type { MixPlan, MixSound } from '../../export/audio/mix-types.ts';
-import { loadSoundSkin } from '../../playback/load.ts';
+import { ensureSoundSkins } from '../../export/audio/sound-skins.ts';
 import { skinNotLoaded } from '../../library/skin-name.ts';
 import { logToApp } from '../../page-log.ts';
-import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -54,11 +53,16 @@ const WINDOWS_AHEAD_MS = 30_000;
 /** How often the windows ahead are topped up while the preview has a sound, ms. */
 const TOP_UP_MS = 1000;
 
-/** The play the sound is of. */
-export interface MixPlay {
+/** A play heard in the mix. */
+interface HeardPlay {
   readonly play: PlayParts;
   /** One run of the whole play (`PlaybackSession.events`). */
   readonly events: readonly GameEvent[];
+}
+
+/** The plays the sound is of. */
+export interface MixPlays {
+  readonly plays: PerPlay<HeardPlay>;
   /** The beatmap's song; null when the set has none. */
   readonly songUrl: string | null;
 }
@@ -66,7 +70,7 @@ export interface MixPlay {
 /** The project as the sound reads it now. */
 export interface MixProject {
   readonly timeline: Readonly<EditTimeline>;
-  readonly facts: Readonly<PlayFacts>;
+  readonly facts: PerPlay<Readonly<PlayFacts>>;
   readonly frameMs: number;
   /** The hashes of the files the library lacks. */
   readonly offline: ReadonlySet<string>;
@@ -97,9 +101,9 @@ const MAX_HELD_WINDOWS = 40;
 
 export class PreviewMix {
   private readonly sound: PreviewSound;
-  private readonly play: MixPlay;
+  private readonly heard: MixPlays;
   private readonly project: () => MixProject;
-  private sounds: PlaySounds | null = null;
+  private sounds: PerPlay<PlaySounds> | null = null;
   /** The song and samples the worker is handed whole. */
   private readonly workerAssets: WorkerAssets;
   /** What `feedMeasure` asks of this mix. */
@@ -150,7 +154,7 @@ export class PreviewMix {
 
   constructor(
     sound: PreviewSound,
-    play: MixPlay,
+    heard: MixPlays,
     project: () => MixProject,
     loudness: LoudnessStatus = new LoudnessStatus(),
     memory: LoudnessMemory = {
@@ -167,8 +171,8 @@ export class PreviewMix {
       void this.inTurn(async () => this.sendLetting(this.workerWindows.trim(), null));
     });
     this.sound = sound;
-    this.play = play;
-    this.workerAssets = new WorkerAssets(sound, play.songUrl);
+    this.heard = heard;
+    this.workerAssets = new WorkerAssets(sound, heard.songUrl);
     this.feedHost = {
       sound,
       isFeeding: (id) => this.feeding === id && !this.disposed,
@@ -421,19 +425,15 @@ export class PreviewMix {
   }
 
   /**
-   * The play's sounds, worked out once, with the samples of every skin a game sound clip of
-   * `timeline` chose. A skin that cannot be loaded is told once, and its clips play the play's own.
+   * The sounds of each play, worked out once, with the samples of every skin its game sound clips
+   * chose. A skin that cannot be loaded is told once, and its clips play the play's own.
    */
-  private async soundsOf(timeline: Readonly<EditTimeline>): Promise<PlaySounds> {
-    this.sounds ??= playSounds(this.play.play, this.play.events);
-    await this.sounds.ensureSkins(
-      gameSoundSkinIds(timeline, currentStyles()),
-      loadSoundSkin,
-      (skinId, error) => {
-        logToApp('warn', `The skin ${skinId} of the game sound could not be loaded.`, error);
-        this.tell(skinNotLoaded(skinId, 'its game sound plays in another skin'));
-      },
-    );
+  private async soundsOf(timeline: Readonly<EditTimeline>): Promise<PerPlay<PlaySounds>> {
+    this.sounds ??= this.heard.plays.map(({ play, events }) => playSounds(play, events));
+    await ensureSoundSkins(this.sounds, timeline, (_play, skinId, error) => {
+      logToApp('warn', `The skin ${skinId} of the game sound could not be loaded.`, error);
+      this.tell(skinNotLoaded(skinId, 'its game sound plays in another skin'));
+    });
     return this.sounds;
   }
 
@@ -478,10 +478,10 @@ export class PreviewMix {
       if (!(from < total)) return null;
       const plan = mixPlanOf({
         timeline: project.timeline,
-        facts: new PerPlay(project.facts),
+        facts: project.facts,
         frameMs: project.frameMs,
         offline: project.offline,
-        sounds: new PerPlay(sounds),
+        sounds,
         media,
         solo: { preview: true, tracks: project.solo },
         // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
@@ -554,7 +554,11 @@ export class PreviewMix {
    * of the song; a measure that a newer mixing came before is not applied (the newer one measures
    * again).
    */
-  private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
+  private async measure(
+    project: MixProject,
+    sounds: PerPlay<PlaySounds>,
+    media: MixedMedia,
+  ): Promise<void> {
     if (project.normalize === null) return;
     const mine = this.tracker.claim(project);
     if (mine === null) return;
@@ -570,23 +574,23 @@ export class PreviewMix {
   private async measureWhole(
     mine: Claim,
     project: MixProject,
-    sounds: PlaySounds,
+    sounds: PerPlay<PlaySounds>,
     media: MixedMedia,
   ): Promise<void> {
     if (project.normalize === null) return;
     // The export's plan: the whole video, no solo.
     const plan = mixPlanOf({
       timeline: project.timeline,
-      facts: new PerPlay(project.facts),
+      facts: project.facts,
       frameMs: project.frameMs,
       offline: project.offline,
-      sounds: new PerPlay(sounds),
+      sounds,
       media,
       solo: { preview: false, tracks: new Set() },
       range: null,
     });
     // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
-    const sources = await mixSources(plan, this.play.songUrl, this.digests);
+    const sources = await mixSources(plan, this.heard.songUrl, this.digests);
     const key = await mixKey(plan, sources);
     // Only the tracker knows whether this mix is measured, being measured or still wanted.
     if (this.tracker.keyed(mine, key) !== 'send') return;

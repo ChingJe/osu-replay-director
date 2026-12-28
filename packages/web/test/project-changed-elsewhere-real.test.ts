@@ -184,7 +184,7 @@ describe('a version written on another computer while an edit waits', () => {
   });
 
   it('keeps both, and says nothing of “Not saved”, when a newer version of the app wrote it', async () => {
-    const newer = `{"format":"osu-replay-director/project","version":3,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
+    const newer = `{"format":"osu-replay-director/project","version":4,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
     await writeFile(fileOf(ID_A), newer);
     edit('mine');
     await leave();
@@ -234,7 +234,7 @@ async function remade(): Promise<void> {
 }
 
 describe('a version whose time line was made again at opening, written elsewhere before its first edit', () => {
-  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
+  const NEWER = `{"format":"osu-replay-director/project","version":4,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
 
   it.each([
     ['saved there', () => writtenElsewhere()],

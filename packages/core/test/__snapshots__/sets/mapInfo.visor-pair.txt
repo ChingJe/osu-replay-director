@@ -1,0 +1,219 @@
+## normal
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## low-health
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## after-break
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## kiai-beat
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## no-api
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## no-performance
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 225.68,69.32 80.64x24
+      text#difficulty 0,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## bar-mods
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0
+
+## bar-mod-icons
+group#known 0,0 532x110
+  group#frame 6,6 520x98
+    rect#frame-top-left-h-edge -1.5,-1.5 21x6 fill #03120f
+    rect#frame-top-left-v-edge -1.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-left-h-edge -1.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-left-v-edge -1.5,78.5 6x21 fill #03120f
+    rect#frame-top-right-h-edge 500.5,-1.5 21x6 fill #03120f
+    rect#frame-top-right-v-edge 515.5,-1.5 6x21 fill #03120f
+    rect#frame-bottom-right-h-edge 500.5,93.5 21x6 fill #03120f
+    rect#frame-bottom-right-v-edge 515.5,78.5 6x21 fill #03120f
+    rect#frame-top-left-h 0,0 18x3 fill #3ee8c4
+    rect#frame-top-left-v 0,0 3x18 fill #3ee8c4
+    rect#frame-bottom-left-h 0,95 18x3 fill #3ee8c4
+    rect#frame-bottom-left-v 0,80 3x18 fill #3ee8c4
+    rect#frame-top-right-h 502,0 18x3 fill #3ee8c4
+    rect#frame-top-right-v 517,0 3x18 fill #3ee8c4
+    rect#frame-bottom-right-h 502,95 18x3 fill #3ee8c4
+    rect#frame-bottom-right-v 517,80 3x18 fill #3ee8c4
+  text#title 266,53.49 0x0 "SAMPLE SONG" display 38 w600 center/baseline #e6fff8
+  group#line 0,0 532x110
+    group#line-fit 172.17,69.32 187.67x24
+      group#rating 0,0 83.03x24
+        polygon#star-edge 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #03120f stroke 3 #03120f
+        polygon#star 9.59,10.56 0x0 10 points 0,-10.08..-2.67,-3.67 #0bf456e5bf closed fill #8fb9b0
+        text#stars 29.27,19.2 0x0 "9.61" numbers 24 w600 left/baseline #8fb9b0
+      text#difficulty 107.03,19.2 0x0 "INSANE" body 24 w600 left/baseline #8fb9b0

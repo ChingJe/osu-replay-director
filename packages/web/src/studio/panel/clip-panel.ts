@@ -189,7 +189,7 @@ function storyboardRows(
       'storyboardFrame',
     ),
   ];
-  if (ctx.facts.storyboardFlashes === true) {
+  if (ctx.facts.first.storyboardFlashes === true) {
     const line = note('This storyboard has flashing lights.');
     line.setAttribute('data-storyboard-flashes', '');
     rows.push(line);

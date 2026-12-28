@@ -5,7 +5,7 @@
  * more, or its options changed. The panel is not drawn again while a press that began in it goes on.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { onePlay, playfieldClipsOf } from '@ord/core/edit';
 import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { FakeElement, allOf, documentListeners, installFakeDom } from './fake-dom.ts';
@@ -67,7 +67,7 @@ function inspector() {
   const config = {
     state,
     seed: () => ({}),
-    facts: () => FAILED,
+    facts: () => onePlay(FAILED),
     frameMs: () => 10,
     files: {},
     styleFolds: {},

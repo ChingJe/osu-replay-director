@@ -26,22 +26,30 @@ import type {
   SceneKind,
 } from '@ord/core';
 import {
-  PerPlay,
   cardLookKey,
   clipLayers,
+  clipsOfPlay,
   ownValuesOf,
   skinEnvironmentKey,
-  skinEnvironmentOf,
   skinEnvironmentsOf,
 } from '@ord/core/edit';
-import type { EditTimeline, OwnValues, PlayFacts, SceneClip } from '@ord/core/edit';
-import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
+import type {
+  EditTimeline,
+  OwnValues,
+  PerPlay,
+  PlayFacts,
+  PlayNumber,
+  SceneClip,
+} from '@ord/core/edit';
+import { createGamesOfPlays, disposeGames } from '../../export/games-of-plays.ts';
+import { PlanRenderer, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
-import { PlayGames } from '../../export/play-games.ts';
+import type { PlayGames } from '../../export/play-games.ts';
 import type { Shot } from '../../export/compose/shot-pool.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
+import { SkinLoans } from '../../render/skin-loans.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { withOwnCovers } from '../../scenes/own-covers.ts';
@@ -69,8 +77,8 @@ export interface PreviewProject {
   readonly absent: ReadonlySet<string>;
   /** Missing files by hash, with the names the placeholder shows. */
   readonly offline: ReadonlyMap<string, string>;
-  /** What elements show on a card and where there is no play (the play's result). */
-  readonly result: Readonly<HudState>;
+  /** What the elements of each play show on a card and where there is no play (the play's result). */
+  readonly results: PerPlay<Readonly<HudState>>;
   /** Another object for another project (`StudioState.lineage`). */
   readonly lineage: object;
 }
@@ -92,13 +100,19 @@ export interface PreviewScenes {
   readonly covers: (urls: readonly string[]) => Promise<PictureRef[]>;
 }
 
-export interface PreviewRendererInput {
-  /** The element the canvas goes into. */
-  readonly container: HTMLElement;
+/** What a play is drawn from. */
+export interface DrawnPlay {
   readonly play: PlayParts;
   readonly widgets: Readonly<Pick<WidgetFeed, 'sources'>>;
   readonly facts: PlayFacts;
+  /** The look the play was loaded with. */
   readonly look: PlanGameInput['look'];
+}
+
+export interface PreviewRendererInput {
+  /** The element the canvas goes into. */
+  readonly container: HTMLElement;
+  readonly plays: PerPlay<DrawnPlay>;
   readonly size: { readonly width: number; readonly height: number };
   readonly fps: number;
   /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
@@ -113,16 +127,18 @@ export interface PreviewRendererInput {
 export class PreviewRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly input: PreviewRendererInput;
+  /** The renderer of the first play's own look: it owns the WebGL context. */
   private readonly game: GameRenderer;
-  /** The renderers of the plays, one for each skin environment the video draws (the host's is `game`). */
-  private readonly games: PlayGames;
+  /** The renderers of each play, one for each skin environment its clips draw. */
+  private readonly games: PerPlay<PlayGames>;
   /** The skin environments the renderers were last asked to have, to tell when they must change. */
   private environmentsKey = '';
   private skins: Promise<void> = Promise.resolve();
+  private readonly loans: SkinLoans;
   /** What the skins' memory is counted under (one owner for each renderer). */
   private readonly memoryOwner = `preview-skins-${nextOwner++}`;
-  /** The playbacks, by the renderer's shot index: they outlive the renderer of a project. */
-  private readonly shots = new Map<number, Shot>();
+  /** The playbacks, by their play and the renderer's shot index: they outlive the renderer of a project. */
+  private readonly shots = new Map<string, Shot>();
   private plan: PlanRenderer | null = null;
   private current: PreviewProject;
   private currentScenes: PreviewScenes | null = null;
@@ -163,27 +179,21 @@ export class PreviewRenderer {
   /** Called when the renderer of a skin was made or let go of, so that the frame is drawn again with it. */
   onSkins: () => void = () => {};
 
-  private constructor(input: PreviewRendererInput, game: GameRenderer) {
+  private constructor(input: PreviewRendererInput, games: PerPlay<PlayGames>, loans: SkinLoans) {
     this.input = input;
-    this.game = game;
-    this.games = new PlayGames(game, skinEnvironmentOf(input.look), {
-      container: input.container,
-      play: input.play,
-      size: input.size,
-      onProblem: (message) => (input.onProblem ?? console.warn)(message),
-    });
-    this.canvas = game.canvas;
+    this.loans = loans;
+    this.games = games;
+    this.game = games.first.host;
+    this.canvas = this.game.canvas;
     this.current = input.project;
   }
 
   static async create(input: PreviewRendererInput): Promise<PreviewRenderer> {
-    const game = await createPlanGame({
-      container: input.container,
-      play: input.play,
-      look: input.look,
-      size: input.size,
-    });
-    return new PreviewRenderer(input, game);
+    const loans = new SkinLoans();
+    const onProblem = (_play: PlayNumber, message: string): void =>
+      (input.onProblem ?? console.warn)(message);
+    const games = await createGamesOfPlays({ ...input, onProblem }, loans);
+    return new PreviewRenderer(input, games, loans);
   }
 
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`); empty before the first draw. */
@@ -345,18 +355,28 @@ export class PreviewRenderer {
    * let go of when none does. Never in the middle of a draw (see `apply`).
    */
   private followSkins(timeline: Readonly<EditTimeline>): void {
-    const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
-    const key = JSON.stringify([
-      drawn.map(skinEnvironmentKey),
-      elementsOnly.map(skinEnvironmentKey),
-    ]);
+    const wanted = this.games.map((_, play) =>
+      skinEnvironmentsOf(clipsOfPlay(timeline, play), currentStyles()),
+    );
+    const key = JSON.stringify(
+      wanted
+        .all()
+        .map(({ drawn, elementsOnly }) => [
+          drawn.map(skinEnvironmentKey),
+          elementsOnly.map(skinEnvironmentKey),
+        ]),
+    );
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
-    this.skins = this.games.ensure(drawn, elementsOnly).then((changed) => {
+    const loads = this.games.map((games, play) => {
+      const { drawn, elementsOnly } = wanted.of(play);
+      return games.ensure(drawn, elementsOnly);
+    });
+    this.skins = Promise.all(loads.all()).then((changes) => {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
-      mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
-      if (changed) {
+      mediaMemory.reserve(this.memoryOwner, this.loans.bytes - this.game.skinBytes);
+      if (changes.includes(true)) {
         // The skin elements are made from the skins that are loaded (`partsOf` says which), so the
         // next draw makes the parts again from the project it has.
         this.pending ??= { project: this.current, scenes: this.currentScenes };
@@ -417,7 +437,7 @@ export class PreviewRenderer {
         ...looks,
         ...[...held].map(([clip, { view }]) => [`clip ${clip}`, view] as const),
       ]),
-      result: project.result,
+      result: project.results,
     };
     const change = this.plan === null ? 'all' : planChange(this.made, built);
     // A time line that is the one it was is no edit: a warm-up under way is not wiped by it.
@@ -454,17 +474,17 @@ export class PreviewRenderer {
       heldScenes: held,
       sceneData: built.scenes?.data ?? null,
       undrawn: this.input.undrawn,
-      results: new PerPlay(project.result),
+      results: project.results,
     };
     this.plan = new PlanRenderer(
       {
-        plays: new PerPlay({
-          games: this.games,
-          play: this.input.play,
-          widgets: this.input.widgets,
-          facts: this.input.facts,
-          makeShot: (index: number, games: PlayGames) => this.shotOf(index, games),
-        }),
+        plays: this.input.plays.map(({ play, widgets, facts }, number) => ({
+          games: this.games.of(number),
+          play,
+          widgets,
+          facts,
+          makeShot: (index: number, games: PlayGames) => this.shotOf(number, index, games),
+        })),
         size: this.input.size,
         fps: this.input.fps,
         motionBlur: this.input.motionBlur,
@@ -521,11 +541,13 @@ export class PreviewRenderer {
     }
   }
 
-  private shotOf(index: number, games: PlayGames): Shot {
-    let shot = this.shots.get(index);
+  private shotOf(number: PlayNumber, index: number, games: PlayGames): Shot {
+    const key = `${number} ${index}`;
+    let shot = this.shots.get(key);
     if (shot === undefined) {
-      shot = createShot(this.input.play, this.input.widgets, games, index);
-      this.shots.set(index, shot);
+      const { play, widgets } = this.input.plays.of(number);
+      shot = createShot(play, widgets, games, index);
+      this.shots.set(key, shot);
     }
     return shot;
   }
@@ -593,9 +615,8 @@ export class PreviewRenderer {
     this.shots.clear();
     for (const view of this.sceneViews.values()) view.destroy();
     this.sceneViews.clear();
-    this.games.dispose();
+    disposeGames(this.games);
     mediaMemory.reserve(this.memoryOwner, 0);
-    this.game.destroy();
   }
 }
 

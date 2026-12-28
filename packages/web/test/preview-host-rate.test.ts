@@ -42,13 +42,17 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { PreviewSource } = await import('../src/studio/preview/preview-source.ts');
 const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 interface Inside {
   transport: { config: { frameMs(): number } };
-  mixProject(): { frameMs: number };
-  lookOf(): unknown;
+  source: InstanceType<typeof PreviewSource>;
+  config: PreviewHostConfig;
 }
+
+const mixRate = ({ source, config }: Inside): number =>
+  source.mix(config.playback() as never).frameMs;
 
 async function started(exportFps: number, choice: typeof made.choice = 60) {
   made.choice = choice;
@@ -61,6 +65,7 @@ async function started(exportFps: number, choice: typeof made.choice = 60) {
     parts: { data: { storyboard: null } },
     session: { widgetFeed: null, widgetSources: {} },
     songUrl: null,
+    others: [],
   };
   const config = {
     undrawn: new UndrawnLog(),
@@ -96,10 +101,10 @@ async function started(exportFps: number, choice: typeof made.choice = 60) {
     changed: () => {},
   } as unknown as PreviewHostConfig;
   const host = new PreviewHost(config);
-  vi.spyOn(host as unknown as { projectOf(): unknown }, 'projectOf').mockReturnValue({
+  vi.spyOn(PreviewSource.prototype, 'project').mockReturnValue({
     timeline: { video: [{ clips: [] }] },
-  });
-  vi.spyOn(host as unknown as Inside, 'lookOf').mockReturnValue({
+  } as never);
+  vi.spyOn(PreviewSource.prototype as unknown as { look(): unknown }, 'look').mockReturnValue({
     timeline: { master: {} },
     absent: [],
   });
@@ -150,13 +155,13 @@ describe('the rate of the preview', () => {
   it('does not follow the export otherwise: a 30 fps export still previews at 60, and mixes at 30', async () => {
     const host = await started(30);
     expect(made.inputs[0]!.fps).toBe(60);
-    expect(host.mixProject().frameMs).toBeCloseTo(1000 / 30, 9);
+    expect(mixRate(host)).toBeCloseTo(1000 / 30, 9);
   });
 
   it('mixes at the export rate even when the preview follows the display', async () => {
     made.display = 144;
     const host = await started(30, 'display');
-    expect(host.mixProject().frameMs).toBeCloseTo(1000 / 30, 9);
+    expect(mixRate(host)).toBeCloseTo(1000 / 30, 9);
   });
 
   it('is made again when the choice, the export rate or (for the display) the display changes', async () => {

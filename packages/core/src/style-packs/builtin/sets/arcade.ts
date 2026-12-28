@@ -190,6 +190,10 @@ export const ARCADE_TOKENS: SetTokens = {
     plates: { raised: '#2a2a2a', smallInk: '#ffffff', onLight: '#000000' },
   },
   variants: {
+    pair: {
+      shape: { kind: 'slants', ink: PLATE_INK, off: '#3a3a3a' },
+      edge: { colour: '#000000', scale: 1, shape: 1.5, platedRects: true },
+    },
     comboTrack: {
       shape: {
         kind: 'slabs',

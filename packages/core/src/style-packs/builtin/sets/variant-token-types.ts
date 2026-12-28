@@ -15,6 +15,7 @@ import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 import type { ComboTrackTokens } from './track-token-types.ts';
 import type { LineEdge } from '../line-edges.ts';
+import type { ModsBracket } from './mods-tokens.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
 export interface SetVariants {
@@ -28,6 +29,69 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
+  readonly shape:
+    PairPlain | PairBlocks | PairLines | PairSlants | PairSheets | PairBrackets | PairGems;
+  /** The edge of what has no plate, as `edges` of the set; none where all of it is on plates. */
+  readonly edge?: LineEdge;
+}
+
+/** A block for each play, taller for the one that leads, and everything else on blocks. */
+export interface PairBlocks {
+  readonly kind: 'blocks';
+  readonly ink: PlateInk;
+}
+
+/** No shapes to compare: the figures of the play ahead are larger and in the accent. */
+export interface PairLines {
+  readonly kind: 'lines';
+  /** The colour of the edge under the rules and letters. */
+  readonly edgeColour: string;
+  /** The share of the ink, 0 to 1, in the quieter texts. */
+  readonly muted: number;
+}
+
+/** Leaning slabs with hard shadows, and a ring of notches that lights towards the leader. */
+export interface PairSlants {
+  readonly kind: 'slants';
+  /** The ink on a slab in the accent. */
+  readonly ink: PlateInk;
+  /** A notch that is not lit. */
+  readonly off: string;
+}
+
+/** Corner brackets and a scale the difference is read on, straight on the picture. */
+export interface PairBrackets {
+  readonly kind: 'brackets';
+  /** The colour of the edge over and under the line across the picture. */
+  readonly edgeColour: string;
+  /** The share of the accent, 0 to 1, in the ticks of the level scale. */
+  readonly dim: number;
+  /** The share of the surface, 0 to 1, under a mod. */
+  readonly bed: number;
+  /** The colour of a mod by what it does to the play, and of any other mod. */
+  readonly classes: Pick<ModsBracket, 'kinds' | 'neutral' | 'other'>;
+}
+
+/** Sheets of paper with an ink slipped behind, the left play's in the accent. */
+export interface PairSheets {
+  readonly kind: 'sheets';
+  /** The ink of the right play. */
+  readonly secondInk: string;
+}
+
+/** A cut stone that says who is ahead, and everything else on plates with cut corners. */
+export interface PairGems {
+  readonly kind: 'gems';
+  /** The thin outline of a plate and of a stone that is not lit. */
+  readonly outline: string;
+  /** The lit line: between the playfields, round the stone, and the difference. */
+  readonly light: string;
+  /** Under the acronym of a mod. */
+  readonly raised: string;
+}
+
+/** A bar for each play, and figures on rounded plates. */
+export interface PairPlain {
   readonly kind: 'plain';
   readonly plateRadius: number;
   readonly modRadius: number;
@@ -35,8 +99,6 @@ export interface PairTokens {
   readonly bar: string;
   /** What a bar lies on, over its whole length. */
   readonly bed: string;
-  /** The edge of what has no plate, as `edges` of the set. */
-  readonly edge: LineEdge;
 }
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */

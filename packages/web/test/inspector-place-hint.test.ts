@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
-import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
+import { onePlay, cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
 import type { ScenesLoad } from '../src/studio/preview/scene-asks.ts';
 import { installFakeDom } from './fake-dom.ts';
@@ -51,7 +51,7 @@ function inspector(
   const config = {
     state,
     seed: () => ({}),
-    facts: () => FACTS,
+    facts: () => onePlay(FACTS),
     frameMs: () => 10,
     files: {},
     styleFolds: {},

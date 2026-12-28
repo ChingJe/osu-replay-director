@@ -111,7 +111,7 @@ export {
   TRANSITION_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
-export { CURVE_PRESETS } from './edit-timeline.ts';
+export { CURVE_PRESETS, OTHER_PLAYS } from './edit-timeline.ts';
 export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { gameSoundIndex } from './audio-game-sound.ts';
@@ -138,12 +138,13 @@ export {
   PerPlay,
   clipsOfPlay,
   factsOfPlays,
+  knownFactsOf,
   onePlay,
   playField,
   playOf,
   playsOf,
 } from './plays.ts';
-export type { PlayNumber, PlayPart } from './plays.ts';
+export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';
 /** @internal Not used by another package yet. */
 export { arrangeTwoPlays } from './two-plays-arrangement.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';

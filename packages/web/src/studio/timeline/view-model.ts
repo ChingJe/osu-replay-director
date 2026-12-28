@@ -5,7 +5,7 @@
  */
 
 import type { CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
-import type { PlayFacts, SceneClip } from '@ord/core/edit';
+import type { PlaysFacts, SceneClip } from '@ord/core/edit';
 import type { MediaSource } from '../media/media-status.ts';
 import type { TimelineSelection } from '../../project/studio-state.ts';
 import type { PointSelection } from './audio-view.ts';
@@ -39,7 +39,7 @@ export interface ReorderMarks {
 }
 
 export interface ViewModel extends KeyViewModel {
-  readonly facts: Readonly<PlayFacts>;
+  readonly facts: PlaysFacts;
   /** The tracks whose keyframe rows are shown. */
   readonly open: OpenKeys;
   /** The volume point selected; null for none. */

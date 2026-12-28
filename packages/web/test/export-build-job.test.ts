@@ -20,6 +20,7 @@ import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
+import { withSecondPlay } from './clip-independence-world.ts';
 import { withElement } from './project-fixtures.ts';
 
 /** A play from 1 s to 61 s at DT's rate. */
@@ -462,6 +463,74 @@ describe('buildExportJob', () => {
       expect(job.online!.avatars, style).toEqual(online.avatars);
       expect(checkExportJob(job), style).toBeNull();
     }
+  });
+});
+
+describe('the job of a project with two plays', () => {
+  const second = { ...replay, replayId: `stable:${'b'.repeat(32)}` } as ExportJobSource;
+
+  /** A project whose second play has a leaderboard of its own, over the first's. */
+  function both() {
+    const made = project();
+    const timeline = withSecondPlay(made.timeline);
+    const track = timeline.video.find(({ clips }) =>
+      clips.some((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
+    )!;
+    const board = elementClipsOf(timeline).find((clip) => clip.type === 'leaderboard')!;
+    timeline.video.push({
+      ...track,
+      id: 'of-second',
+      group: null,
+      transitions: [],
+      clips: [{ ...structuredClone(board), id: 'board-2', play: 2 }],
+    });
+    return { ...made, timeline };
+  }
+
+  it('has the source and the website’s data of each play', () => {
+    const [mine, theirs] = [sampleOnline(), sampleOnline()];
+    theirs.player = { ...theirs.player!, username: 'Second' };
+    const job = buildExportJob({
+      source: replay,
+      online: mine,
+      prefs: DEFAULT_PREFS,
+      project: both(),
+      others: [{ play: 2, source: second, online: theirs }],
+    });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.version).toBe(3);
+    expect(job.online.player!.username).toBe(mine.player!.username);
+    expect(job.others).toMatchObject([
+      { play: 2, source: { ...second, skipIntro: job.source.skipIntro } },
+    ]);
+    expect(job.others![0]!.online.player!.username).toBe('Second');
+    // Its one element, a leaderboard in the default style, draws no picture; the first play's cards do.
+    expect(job.others![0]!.online.avatars).toEqual([]);
+    expect(job.online.avatars).not.toEqual([]);
+  });
+
+  it('fills the leaderboards of each play as that play was told', () => {
+    const rows = { rows: [] };
+    const job = buildExportJob({
+      source: replay,
+      online: sampleOnline(),
+      prefs: DEFAULT_PREFS,
+      project: both(),
+      others: [{ play: 2, source: second, unsetScoresFrom: 'local', local: rows }],
+    });
+    expect(checkExportJob(job)).toBeNull();
+    const boards = elementClipsOf(job.timeline).filter((clip) => clip.type === 'leaderboard');
+    expect(boards.map((clip) => [clip.play ?? 1, clip.options.scoresFrom])).toEqual([
+      [1, WEBSITE_SCORES],
+      [2, 'local'],
+    ]);
+    expect(job.local).toBeUndefined();
+    expect(job.others![0]!.local).toEqual(rows);
+  });
+
+  it('is not made without the second play', () => {
+    const input = { source: replay, prefs: DEFAULT_PREFS, project: both() };
+    expect(() => buildExportJob(input)).toThrow(RangeError);
   });
 });
 

@@ -10,7 +10,6 @@ import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 /** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
 const screen = vi.hoisted(() => ({
   made: 0,
-  score: 100,
   draws: 0,
   waiting: false,
   synced: [] as unknown[],
@@ -46,11 +45,12 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
   },
 }));
 vi.mock('../src/playback/result-hud.ts', () => ({
-  resultHud: () => ({ score: screen.score, judgements: [1, 2] }),
+  resultHud: () => ({ score: 100, judgements: [1, 2] }),
 }));
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { PreviewSource } = await import('../src/studio/preview/preview-source.ts');
 const { needsSceneData } = await import('../src/studio/preview/scene-need.ts');
 const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
@@ -93,7 +93,6 @@ async function started(
 ) {
   screen.draws = 0;
   screen.made = 0;
-  screen.score = 100;
   screen.waiting = false;
   screen.synced.length = 0;
   const scenes = vi.fn(ask);
@@ -113,6 +112,7 @@ async function started(
       parts: { data: { storyboard: null } },
       session: { widgetFeed: feed, widgetSources: {} },
       songUrl: null,
+      others: [],
     }),
     prefs: () => ({
       export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
@@ -129,9 +129,9 @@ async function started(
     changed: () => {},
   } as unknown as PreviewHostConfig;
   const host = new PreviewHost(config);
-  vi.spyOn(host as unknown as { projectOf(): unknown }, 'projectOf').mockReturnValue({
+  vi.spyOn(PreviewSource.prototype, 'project').mockReturnValue({
     timeline: timelineOf(...kinds),
-  });
+  } as never);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   host.setVisible(true);
   await vi.waitFor(() => expect(host.ready).toBe(true));
@@ -475,32 +475,6 @@ describe('the scene data of the preview when the boards change', () => {
     expect(scenes).toHaveBeenCalledTimes(3);
     expect(screen.made).toBe(2);
     expect(host.sceneData()).not.toBe(first);
-  });
-
-  it('keeps the result of the play as the object it was while it says the same', async () => {
-    const { host } = await started(['gameplay']);
-    // One session whose sources are made again (a board answered).
-    const session = { widgetFeed: null, widgetSources: {} };
-    (host as unknown as { config: PreviewHostConfig }).config.playback = (() => ({
-      session,
-    })) as unknown as PreviewHostConfig['playback'];
-    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
-    const first = resultOf();
-    session.widgetSources = {};
-    expect(resultOf()).toBe(first);
-    screen.score = 200;
-    session.widgetSources = {};
-    expect(resultOf()).not.toBe(first);
-    expect(resultOf()).toMatchObject({ score: 200 });
-  });
-
-  it('makes the result again for another session that says the same', async () => {
-    const { host } = await started(['gameplay']);
-    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
-    const first = resultOf();
-    // The mock gives another session on every call: its sources are not the old ones' even
-    // though the text of the result is.
-    expect(resultOf()).not.toBe(first);
   });
 
   it('is asked for again when the boards change while it is being asked for', async () => {
