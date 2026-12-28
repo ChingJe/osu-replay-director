@@ -575,16 +575,22 @@ function modIconSkinsOf(timeline: Readonly<Pick<EditTimeline, 'video'>>): Set<st
  */
 export function partsOf(
   project: Pick<PlanProject, 'timeline' | 'absent'>,
-  games?: Pick<PlayGames, 'skinOf'>,
+  games?: PerPlay<Pick<PlayGames, 'skinOf'>>,
 ): string {
   const shown = new Set<string>();
-  const { of: environmentOf } = skinEnvironmentsOf(project.timeline, currentStyles());
+  const environments = new Map(
+    playsOf(project.timeline).map((play) => [
+      play,
+      skinEnvironmentsOf(clipsOfPlay(project.timeline, play), currentStyles()),
+    ]),
+  );
   for (const track of project.timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
       const file = elementClipFile(clip, currentStyles());
-      const environment = environmentOf(clip);
-      const token = environment === null ? undefined : games?.skinOf(environment)?.token;
+      const play = playOf(clip);
+      const environment = environments.get(play)?.of(clip) ?? null;
+      const token = environment === null ? undefined : games?.of(play).skinOf(environment)?.token;
       shown.add(
         `${lookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}${token === undefined ? '' : `@${token}`}`,
       );

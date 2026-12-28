@@ -4,23 +4,20 @@
  * what the one before said.
  */
 
-import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
+import type { PlayRun } from '../control/other-play.ts';
 import type { HudState } from '../../render/types.ts';
 import { JsonTexts } from './json-texts.ts';
-
-/** The part of a playback's session a result is made from. */
-export type ResultSession = Pick<PlaybackSession, 'widgetSources' | 'result'>;
 
 export class PreviewResult {
   private kept: { sources: unknown; session: unknown; value: HudState } | null = null;
   private readonly texts = new JsonTexts<HudState>();
 
   /** The result of `session` at `end` (the play's end, ms). */
-  of(session: ResultSession | undefined, end: number): HudState {
-    const sources = session?.widgetSources ?? null;
+  of(session: Pick<PlayRun, 'widgetSources' | 'result'>, end: number): HudState {
+    const sources = session.widgetSources;
     if (this.kept === null || this.kept.sources !== sources || this.kept.session !== session) {
-      const made = resultHud(session!.result, sources, end);
+      const made = resultHud(session.result, sources, end);
       // In the same session, a result that says what the one before said stays the same object:
       // the renderer is made again for another result (its element layers and frames), not for
       // one made again as a board answered. Another session has sources of its own (the text of a

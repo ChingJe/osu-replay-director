@@ -138,6 +138,7 @@ export {
   PerPlay,
   clipsOfPlay,
   factsOfPlays,
+  knownFactsOf,
   onePlay,
   playField,
   playOf,

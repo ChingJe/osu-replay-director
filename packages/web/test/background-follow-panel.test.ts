@@ -31,7 +31,7 @@ describe('the Follow cursor field of a background clip', () => {
       state,
       playhead: 0,
       frameMs: 10,
-      facts: {},
+      facts: { first: {}, others: [] },
       boxes: new Map(),
       sceneData: null,
       replayMods: [],

@@ -28,7 +28,8 @@ const TWO: ProjectMeta = {
   name: 'Both',
 };
 const OTHERS = [{ play: 2, facts: FACTS, replay: REPLAY, player: 'Second Player' }] as const;
-const BOTH_LOOK: LoadLook = { ...LOAD_LOOK, others: [REPLAY.hash] };
+const LOADED = { skinId: 'stable:Other', ignoreBeatmapSkin: false, ignoreBeatmapColours: false };
+const BOTH_LOOK: LoadLook = { ...LOAD_LOOK, others: [{ ...LOADED, hash: REPLAY.hash }] };
 const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
 let folder: string;

@@ -26,6 +26,7 @@ function setUp(sessionTime: number | null) {
   const owner = {
     config: {
       range: { start: 100 },
+      facts: { first: {}, others: [] },
       controller: {
         current: sessionTime === null ? null : { session: { time: sessionTime } },
         pause: () => calls.push('pause'),

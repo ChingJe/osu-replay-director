@@ -180,7 +180,7 @@ function rig({
     data: { skin: { ini: { general: {} } } } as never,
     skinId: 'builtin:clean',
     own: {} as never,
-    facts,
+    facts: onePlay(facts),
     frameMs: () => frameMs,
     timeline: () => project,
     onProblem: () => {},

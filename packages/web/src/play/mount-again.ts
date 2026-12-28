@@ -20,6 +20,11 @@ export function mountAgain(
 ): 'keep' | 'later' | 'now' {
   if (mounted.frame !== null && mounted.frame !== shape) return 'now';
   if (sameLook(wanted, mounted.look)) return 'keep';
-  const onlySkin = sameLook({ ...wanted, skinId: mounted.look.skinId }, mounted.look);
+  const { skinId, others } = mounted.look;
+  const inMountedSkins = wanted.others.map((other, index) => ({
+    ...other,
+    skinId: others[index]?.skinId ?? other.skinId,
+  }));
+  const onlySkin = sameLook({ ...wanted, skinId, others: inMountedSkins }, mounted.look);
   return held && onlySkin ? 'later' : 'now';
 }

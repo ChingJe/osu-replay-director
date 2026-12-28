@@ -14,7 +14,7 @@ import type {
   SceneData,
   UnsetScoresFrom,
 } from '@ord/core';
-import type { ElementClip, PlayFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
+import type { ElementClip, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
@@ -33,7 +33,7 @@ export interface PanelContext {
   /** What the settings give a new video's playfield clips (the Skin & gameplay reset goes back to it). */
   readonly seed: Readonly<PlayfieldSeed>;
   readonly state: StudioState;
-  readonly facts: Readonly<PlayFacts>;
+  readonly facts: PlaysFacts;
   /** The project's frame length, ms. */
   readonly frameMs: number;
   /** The playhead as it was when the panel was drawn, video ms (what its values are read at). */

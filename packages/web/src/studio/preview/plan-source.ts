@@ -4,8 +4,14 @@
  */
 
 import type { LayoutRect, PackCursor } from '@ord/core';
-import { clipCursorAt, cursorShiftAt, framePlanAt, onePlay, placementOf } from '@ord/core/edit';
-import type { FramePlan, PlayFacts } from '@ord/core/edit';
+import {
+  clipCursorAt,
+  cursorShiftAt,
+  framePlanAt,
+  knownFactsOf,
+  placementOf,
+} from '@ord/core/edit';
+import type { FramePlan, PlaysFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { playfieldOf } from '../../geometry/layer-place.ts';
@@ -16,7 +22,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 
 export interface PlanSourceConfig {
   readonly state: StudioState;
-  readonly facts: Readonly<PlayFacts>;
+  readonly facts: PlaysFacts;
   frameMs(): number;
   /** The boxes of the looks as drawn now (by look key, and the playfield's under `playfield`), reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
@@ -51,8 +57,10 @@ export class PlanSource {
     const boxes: unknown[] = [];
     for (const [id, box] of resolved) boxes.push(id, box.x, box.y, box.width, box.height);
     // The cursor's path is replaced when Auto's cursor changes, with the same facts otherwise.
-    const { cursor } = facts;
-    return [state.timeline, assetsVersion(), this.config.frameMs(), ms, cursor, ...boxes];
+    const cursors = [facts.first, ...facts.others.map((other) => other.facts)].map(
+      (of) => of.cursor,
+    );
+    return [state.timeline, assetsVersion(), this.config.frameMs(), ms, ...cursors, ...boxes];
   }
 
   /** The plan of `ms`, made once for the same project, files, boxes and time. */
@@ -91,18 +99,14 @@ export class PlanSource {
 
   /** Where a background that follows the cursor is at video time `ms`, -1 to 1 each way. */
   shiftAt(ms: number): { x: number; y: number } {
-    return cursorShiftAt(this.config.state.timeline, onePlay(this.config.facts), ms);
+    if (this.at(ms) === null) return { x: 0, y: 0 };
+    return cursorShiftAt(this.config.state.timeline, this.config.facts, ms);
   }
 
   /** What the clip `clipId` reads of the cursor at video time `ms`; none of a play the player has no facts of. */
   cursorAt(clipId: string, ms: number): PackCursor | null {
     const { state, facts } = this.config;
-    return clipCursorAt(
-      state.timeline,
-      { of: (play) => (play === 1 ? facts : undefined) },
-      clipId,
-      ms,
-    );
+    return clipCursorAt(state.timeline, { of: (play) => knownFactsOf(facts, play) }, clipId, ms);
   }
 
   playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {
@@ -116,7 +120,7 @@ export class PlanSource {
       return framePlanAt(
         {
           timeline: state.timeline,
-          facts: onePlay(facts),
+          facts,
           frameMs: this.config.frameMs(),
           offline: new Map<string, string>(),
           styles: currentStyles(),

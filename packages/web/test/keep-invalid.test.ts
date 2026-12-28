@@ -2,6 +2,7 @@
  * The mark of a refused entry stays on its field while the inspector is drawn again for the same
  * selection: the real inspector on a stand-in page, with a clip panel of one of the text fields.
  */
+import { onePlay } from '@ord/core/edit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InspectorConfig } from '../src/studio/panel/inspector.ts';
 import { valueTextControl } from '../src/studio/panel/own-value-rows.ts';
@@ -92,7 +93,7 @@ function shownInspector() {
   const inspector = new Inspector({
     state,
     seed: () => ({}),
-    facts: () => FAILED,
+    facts: () => onePlay(FAILED),
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],

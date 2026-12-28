@@ -8,7 +8,7 @@
 
 import type { CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { PlayFacts } from '@ord/core/edit';
+import type { PlaysFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { drawnSceneTiming, drawnTimedLength } from '../../scenes/drawn-timing.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -67,8 +67,7 @@ import type { PressHold } from '../../ui/press-hold.ts';
 
 export interface StudioTimelineConfig {
   readonly state: StudioState;
-  /** The play's facts now (the edits read them). */
-  facts(): PlayFacts;
+  facts(): PlaysFacts;
   /** Whether a card draws the play's place, from the play's data as the preview has it now (its board mark follows). */
   cardPlaces(): CardPlaceJudge | undefined;
   unsetScoresFrom(): UnsetScoresFrom;

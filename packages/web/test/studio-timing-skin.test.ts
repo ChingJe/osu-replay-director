@@ -2,7 +2,7 @@
  * What the player draws of the time line at a moment: the play's skin (which `{skin}` names) and
  * place, and what is around it.
  */
-import { DEFAULT_PLAYFIELD_LOOK } from '@ord/core/edit';
+import { onePlay, DEFAULT_PLAYFIELD_LOOK } from '@ord/core/edit';
 import type { PlayfieldLook } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
@@ -46,7 +46,7 @@ function setup(
   } as unknown as StudioState;
   const plans = new PlanSource({
     state,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: () => 1000 / 60,
     boxes: () => new Map(),
   });

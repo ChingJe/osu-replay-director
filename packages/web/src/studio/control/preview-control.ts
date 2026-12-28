@@ -99,12 +99,17 @@ export class StudioPreview {
     return new PreviewHost({
       stage: config.stage,
       state,
-      facts: config.facts,
+      facts: config.facts.first,
       playback: () => {
         const current = config.controller.current;
         return current === null
           ? null
-          : { parts: config.parts(), session: current.session, songUrl: config.songUrl };
+          : {
+              parts: config.parts(),
+              session: current.session,
+              songUrl: config.songUrl,
+              others: config.others,
+            };
       },
       prefs: () => config.prefs(),
       listenGain: () => this.studio.listenGain(),

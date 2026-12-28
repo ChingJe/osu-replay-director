@@ -3,6 +3,7 @@
  * samples, its choice to leave the beatmap's samples out. A skin no clip chose is never loaded,
  * and one that fails is told once and heard in the playback's own.
  */
+import { onePlay } from '@ord/core/edit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditTimeline, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
 import { PlayerSounds } from '../src/play/player-sounds.ts';
@@ -71,7 +72,7 @@ function make(line: EditTimeline | null, problems: string[] = [], facts: PlayFac
     },
     skinId: 'builtin:clean',
     own,
-    facts,
+    facts: onePlay(facts),
     frameMs: () => 1000 / 60,
     timeline: () => line,
     onProblem: (message) => problems.push(message),

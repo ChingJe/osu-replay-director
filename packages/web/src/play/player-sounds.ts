@@ -11,8 +11,8 @@
  * of them are.
  */
 
-import { audioSchedule, gameSoundIndex, onePlay } from '@ord/core/edit';
-import type { EditTimeline, GameSoundIndex, PlayFacts } from '@ord/core/edit';
+import { audioSchedule, gameSoundIndex } from '@ord/core/edit';
+import type { EditTimeline, GameSoundIndex, PlaysFacts } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import type { SampleBank } from '../audio/sample-bank.ts';
@@ -32,8 +32,8 @@ export interface PlayerSoundsInput {
   readonly skinId: string;
   /** The playback's own player: `data.skin` with the beatmap folder's samples. */
   readonly own: HitSoundPlayer;
-  /** The facts of the play the project's time line is cut from (what its audio schedule is made with). */
-  readonly facts: Readonly<PlayFacts>;
+  /** The facts of the plays the project's time line is cut from (what its audio schedule is made with). */
+  readonly facts: PlaysFacts;
   /** The project's frame length now, ms (what its audio schedule is made with). */
   frameMs(): number;
   /** The project's time line now; null before there is one. */
@@ -126,7 +126,7 @@ export class PlayerSounds {
    */
   private heard(timeline: Readonly<EditTimeline>): GameSoundIndex {
     if (this.heardOf?.timeline !== timeline) {
-      const schedule = audioSchedule(timeline, onePlay(this.input.facts), {
+      const schedule = audioSchedule(timeline, this.input.facts, {
         preview: false,
         solo: NO_SOLO,
         range: null,

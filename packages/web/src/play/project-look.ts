@@ -7,6 +7,7 @@
  * background's dimming) is the clip's at each moment of the play. Pure.
  */
 
+import { skinEnvironmentOf } from '@ord/core/edit';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook, OtherPlayWanted, ProjectLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
@@ -70,6 +71,9 @@ export function lookOfOptions(
     ignoreBeatmapColours: playback.ignoreBeatmapColours,
     skipIntro: playback.skipIntro,
     autoMods: options.replay === null ? options.auto.mods : [],
-    others: (options.others ?? []).map(({ replay }) => replay.hash),
+    others: (options.others ?? []).map(({ replay, look }) => ({
+      hash: replay.hash,
+      ...skinEnvironmentOf(look),
+    })),
   };
 }

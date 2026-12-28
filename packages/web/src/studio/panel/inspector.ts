@@ -16,7 +16,7 @@ import type {
   SceneData,
 } from '@ord/core';
 import { clipPlaces, lookKey, isWholeLink } from '@ord/core/edit';
-import type { ElementClip, PlayFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
+import type { ElementClip, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
@@ -56,8 +56,7 @@ export interface InspectorConfig {
   readonly state: StudioState;
   /** What the settings give a new video's playfield clips (the Skin & gameplay reset goes back to it). */
   seed(): Readonly<PlayfieldSeed>;
-  /** The play's facts and the project's frame length, for the panel's frame-sized steps. */
-  facts(): PlayFacts;
+  facts(): PlaysFacts;
   frameMs(): number;
   /** How pictures are chosen for the elements the user adds. */
   readonly files: FileChooser;

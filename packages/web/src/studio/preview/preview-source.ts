@@ -1,13 +1,14 @@
 /** What the preview's picture and sound are made from: the playback, the project and the settings as they are now. */
 
-import { primaryPlayfieldLook, styledClipsOf } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { PerPlay, primaryPlayfieldLook, styledClipsOf } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, PlayNumber } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
-import type { PlaybackSession } from '../../playback/session.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
+import type { OtherPlayLoaded, PlayRun } from '../control/other-play.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import type { HudState } from '../../render/types.ts';
 import type { MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewRendererInput } from './preview-renderer.ts';
 import { PreviewResult } from './preview-result.ts';
@@ -15,9 +16,21 @@ import { PreviewResult } from './preview-result.ts';
 /** A loaded playback. */
 export interface PreviewPlayback {
   readonly parts: PlayParts;
-  readonly session: Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
+  readonly session: PlayRun;
   /** The beatmap's song; null when the set has none. */
   readonly songUrl: string | null;
+  /** The plays of the project besides the first, which the rest is of. */
+  readonly others: readonly Pick<
+    OtherPlayLoaded,
+    'play' | 'player' | 'parts' | 'session' | 'facts'
+  >[];
+}
+
+/** One play of a loaded playback. */
+export interface PreviewPlay {
+  readonly parts: PlayParts;
+  readonly session: PlayRun;
+  readonly facts: Readonly<PlayFacts>;
 }
 
 export interface PreviewSourceConfig {
@@ -34,8 +47,9 @@ export interface PreviewSourceConfig {
 
 export class PreviewSource {
   private readonly config: PreviewSourceConfig;
-  /** What the elements show on a card: the play's result, kept while it says the same. */
-  private readonly result = new PreviewResult();
+  /** What the elements show on a card: the result of each play, kept while it says the same. */
+  private readonly made = new Map<PlayNumber, PreviewResult>();
+  private results: PerPlay<HudState> | null = null;
   /** The skin problems told already (the quick and the exact renderer find the same ones). */
   private readonly told = new Set<string>();
 
@@ -46,13 +60,15 @@ export class PreviewSource {
   of(
     playback: PreviewPlayback,
   ): Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'> {
-    const { widgetFeed, widgetSources } = playback.session;
+    const { timeline } = this.config.state;
     return {
-      play: playback.parts,
-      widgets: widgetFeed ?? { sources: widgetSources },
-      facts: this.config.facts,
-      look: primaryPlayfieldLook(this.config.state.timeline),
-      project: this.project(),
+      plays: this.playsOf(playback).map(({ parts, session, facts }, play) => ({
+        play: parts,
+        widgets: session.widgetFeed ?? { sources: session.widgetSources },
+        facts,
+        look: primaryPlayfieldLook(timeline, play),
+      })),
+      project: this.project(playback),
       onProblem: (message) => {
         if (this.told.has(message)) return;
         this.told.add(message);
@@ -61,24 +77,45 @@ export class PreviewSource {
     };
   }
 
-  project(): PreviewProject {
+  /** Every play of `playback`, each whole. */
+  playsOf({ parts, session, others }: PreviewPlayback): PerPlay<PreviewPlay> {
+    return new PerPlay<PreviewPlay>(
+      { parts, session, facts: this.config.facts },
+      others.map((other) => [other.play, other] as const),
+    );
+  }
+
+  /** Another object only when a play's result says something else. */
+  private resultsOf(playback: PreviewPlayback): PerPlay<HudState> {
+    const results = this.playsOf(playback).map(({ session, facts }, play) => {
+      const kept = this.made.get(play) ?? new PreviewResult();
+      this.made.set(play, kept);
+      return kept.of(session, facts.play.end);
+    });
+    const before = this.results?.all() ?? [];
+    const same = results.all().every((result, index) => result === before[index]);
+    if (this.results === null || !same) this.results = results;
+    return this.results;
+  }
+
+  project(playback: PreviewPlayback): PreviewProject {
     const { timeline, assets, absent } = this.look();
-    const { facts, state } = this.config;
+    const { state } = this.config;
     return {
       timeline,
       assets,
       absent,
       offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),
-      result: this.result.of(this.config.playback()?.session, facts.play.end),
+      results: this.resultsOf(playback),
       lineage: state.lineage,
     };
   }
 
-  mix(): MixProject {
+  mix(playback: PreviewPlayback): MixProject {
     const { timeline, absent } = this.look();
     return {
       timeline,
-      facts: this.config.facts,
+      facts: this.playsOf(playback).map(({ facts }) => facts),
       frameMs: 1000 / this.config.prefs().export.video.fps,
       offline: absent,
       solo: this.config.solo(),

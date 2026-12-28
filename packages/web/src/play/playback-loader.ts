@@ -254,7 +254,7 @@ export async function loadPlayback(
     data,
     skinId: target.skinId,
     own: setup.hitSounds,
-    facts,
+    facts: { first: facts, others },
     frameMs: () => project.frameMs(),
     timeline: () => project.state?.timeline ?? null,
     onProblem: (message) => showToast(message, 'warning'),

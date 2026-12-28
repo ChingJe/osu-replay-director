@@ -1,7 +1,7 @@
 /** What a frame saved of the preview says it lacks of the osu! website, by what the frame shows. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CardPlaceJudge } from '@ord/core';
-import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
+import { PerPlay, cardClipsOf, clipsOfPlay, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { solidPng } from '../../../test-support/images.ts';
 import { bridgeTo, fixture, quickClient } from '../../../test-support/website-application.ts';
@@ -11,6 +11,7 @@ import { loadFrame } from '../src/studio/preview/frame-load.ts';
 import type { FrameHost } from '../src/studio/preview/frame-host.ts';
 import { PlayScenesCache, loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
 import type { PlayScenes } from '../src/studio/preview/play-scenes.ts';
+import { withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { ROUTES, TARGET, openPlay, serve, timed } from './website-play.ts';
 
@@ -52,19 +53,35 @@ function only(keep: (type: string) => boolean): EditTimeline {
   return timeline;
 }
 
+type Feed = ReturnType<typeof openPlay>['feed'];
+
+const drawnOf = (feed: Feed) => ({
+  facts: FACTS,
+  get widgets() {
+    return { sources: feed.sources };
+  },
+});
+
+const knownOf = (feed: Feed, told: (message: string) => string) => ({
+  feed,
+  sources: () => feed.sources,
+  told,
+});
+
 /** The preview of `timeline`, of which frames are saved. */
 function previewOf(timeline: EditTimeline, judge?: CardPlaceJudge) {
   const { feed, setup, result } = openPlay({
-    boards: (drawsPlace) => projectBoards(timeline, null, undefined, drawsPlace),
+    boards: (drawsPlace) => projectBoards(clipsOfPlay(timeline, 1), null, undefined, drawsPlace),
     ...(judge === undefined ? {} : { cardPlaces: () => judge }),
   });
+  const other =
+    timeline.others === undefined
+      ? null
+      : openPlay({ boards: () => projectBoards(clipsOfPlay(timeline, 2), null) }).feed;
   const parts = {
     project: { timeline, absent: new Set(), offline: new Map(), media: [] },
-    facts: FACTS,
+    plays: new PerPlay(drawnOf(feed), other === null ? [] : [[2, drawnOf(other)]]),
     video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } },
-    get widgets() {
-      return { sources: feed.sources };
-    },
   };
   const session = {
     widgetFeed: feed,
@@ -80,8 +97,10 @@ function previewOf(timeline: EditTimeline, judge?: CardPlaceJudge) {
     board: () => feed.boardsVersion,
   });
   const host = {
-    feed,
-    sources: () => feed.sources,
+    plays: new PerPlay(
+      knownOf(feed, (message) => (other === null ? message : `First: ${message}`)),
+      other === null ? [] : [[2, knownOf(other, (message) => `Second: ${message}`)]],
+    ),
     gone: () => false,
     read: () => parts,
     scenes: () => cache.playScenes(),
@@ -124,6 +143,22 @@ it('says that its leaderboard is missing', async () => {
   fails(ROUTES.board);
   const timeline = only((type) => type === 'leaderboard');
   expect(await lacksAt(timeline, DURING)).toEqual([NO_BOARD]);
+});
+
+it('says whose leaderboard is missing, and only of a play that the frame shows', async () => {
+  fails(ROUTES.board);
+  const timeline = withSecondPlay(only((type) => type === 'leaderboard'));
+  const [first] = elementClipsOf(timeline);
+  const half = first!.duration / 2;
+  const other = { ...structuredClone(first!), id: 'of-second', play: 2 as const };
+  timeline.video.push({ ...timeline.video[0]!, id: 'other', transitions: [], clips: [other] });
+  other.start += half;
+  expect(await lacksAt(timeline, first!.start + half / 2)).toEqual([`First: ${NO_BOARD}`]);
+  expect(await lacksAt(timeline, first!.start + half * 1.5)).toEqual([
+    `First: ${NO_BOARD}`,
+    `Second: ${NO_BOARD}`,
+  ]);
+  expect(await lacksAt(timeline, first!.start + half * 2.5)).toEqual([`Second: ${NO_BOARD}`]);
 });
 
 it.each([

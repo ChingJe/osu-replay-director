@@ -23,7 +23,7 @@ import type { FramePicture } from './frame-picture.ts';
 import type { PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { PreviewSource } from './preview-source.ts';
-import type { PreviewPlayback, PreviewSourceConfig } from './preview-source.ts';
+import type { PreviewSourceConfig } from './preview-source.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
 import type { ScenesLoad } from './scene-asks.ts';
@@ -343,7 +343,7 @@ export class PreviewHost {
       // the boot on (60 until it is known), and a later change of it makes the preview again
       // (`stale`).
       this.fps = this.chosenRate();
-      const feed = playback.session.widgetFeed;
+      const plays = this.source.playsOf(playback);
       const renderer = await PreviewScreen.create({
         ...this.source.of(playback),
         container: this.holder,
@@ -376,11 +376,13 @@ export class PreviewHost {
           : new PreviewMix(
               sound,
               {
-                play: playback.parts,
-                events: playback.session.events,
+                plays: plays.map(({ parts, session }) => ({
+                  play: parts,
+                  events: session.events,
+                })),
                 songUrl: playback.songUrl,
               },
-              () => this.source.mix(),
+              () => this.source.mix(this.config.playback() ?? playback),
               this.config.loudness,
               this.config.loudnessMemory,
               (message) => this.config.toast(message, 'error'),
@@ -443,17 +445,19 @@ export class PreviewHost {
           told = pictures.problem;
         }) ?? (() => {});
       // Rows that have no picture to wait for (a library replay's) arrive with the boards alone.
-      const stopBoards =
-        feed?.onBoardsChange(() => {
-          this.config.undrawn.forget();
-          if (!transport.playing || transport.waitingForGain) transport.invalidate();
-          // The cards rank the play among the boards: their data is made again.
-          this.asks.boardsChanged();
-        }) ?? (() => {});
+      const stopBoards = plays.map(
+        ({ session }, play) =>
+          session.widgetFeed?.onBoardsChange(() => {
+            this.config.undrawn.forget();
+            if (!transport.playing || transport.waitingForGain) transport.invalidate();
+            // The cards rank the first play among its boards: their data is made again.
+            if (play === 1) this.asks.boardsChanged();
+          }) ?? (() => {}),
+      );
       this.unsubscribeMedia = () => {
         stopMedia();
         stopStoryboard();
-        stopBoards();
+        for (const stop of stopBoards.all()) stop();
       };
       renderer.onNeedScenes = () => this.asks.first();
       this.renderer = renderer;
@@ -485,11 +489,15 @@ export class PreviewHost {
 
   /** The video's frame at `ms` as the export draws it; null when it changed meanwhile or was let go of. */
   framePicture(ms: number): Promise<FramePicture | null> {
-    const source = (playback: PreviewPlayback) => this.source.of(playback);
-    return framePicture(
-      frameHostOf({ ...this.config, video: () => this.video() }, source, () => this.disposed),
-      ms,
+    const playback = this.disposed ? null : this.config.playback();
+    if (playback === null) return Promise.resolve(null);
+    const host = frameHostOf(
+      { ...this.config, video: () => this.video() },
+      playback,
+      (now) => this.source.of(now),
+      () => this.disposed,
     );
+    return framePicture(host, ms);
   }
 
   /** The sound of the preview; null when the computer has no audio output to make it on. */
@@ -546,7 +554,8 @@ export class PreviewHost {
   tick(): void {
     const transport = this.transport;
     const renderer = this.renderer;
-    if (transport === null || renderer === null || !this.visible) return;
+    const playback = this.config.playback();
+    if (transport === null || renderer === null || !this.visible || playback === null) return;
     const now = performance.now();
     if (installedPacks() !== this.packs) {
       this.packs = installedPacks();
@@ -560,14 +569,14 @@ export class PreviewHost {
     transport.setLoop(this.config.loop());
     if (this.scenesArrived) {
       this.scenesArrived = false;
-      renderer.sync(this.source.project(), this.scenes);
+      renderer.sync(this.source.project(playback), this.scenes);
       // An exact frame being worked out starts again when the picture is drawn again, so that is
       // done only for a frame that waited for them or for the line of a clip not drawn.
       if (renderer.waiting || !this.config.undrawn.empty) transport.invalidate();
     }
     if (this.dirty) {
       this.dirty = false;
-      const project = this.source.project();
+      const project = this.source.project(playback);
       renderer.sync(project, this.scenes);
       this.prepareScenes(project.timeline);
       transport.invalidate();

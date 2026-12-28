@@ -61,7 +61,11 @@ describe('the studio with a time line of two plays', () => {
     const shown = (inPoint: number) => {
       clip!.replay = { inPoint };
       const state = newState({ timeline, ...SKIN_LOOK } as unknown as StudioProject);
-      const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+      const context = {
+        state,
+        frameMs: 20,
+        facts: { first: { play: timeline.playExtent }, others: [] },
+      };
       document.body.replaceChildren(...sourceRows(context as unknown as PanelContext, [clip!]));
       const match = document.body.querySelector<HTMLElement>('[data-studio="match-play"]')!;
       return { off: match.getAttribute('aria-disabled'), text: document.body.textContent };
@@ -87,7 +91,11 @@ describe('the studio with a time line of two plays', () => {
     const startAfter = (play: 1 | 2): number => {
       clip!.play = 2;
       if (play === 1) delete clip!.play;
-      const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+      const context = {
+        state,
+        frameMs: 20,
+        facts: { first: { play: timeline.playExtent }, others: [] },
+      };
       const rows = sourceRows(context as unknown as PanelContext, [clip!]);
       document.body.replaceChildren(...rows);
       const input = document.body.querySelector<HTMLInputElement>('[data-field="replay-start"]')!;
@@ -125,7 +133,11 @@ describe('the studio with a time line of two plays', () => {
       inOut: { in: null, out: null },
       ...SKIN_LOOK,
     } as unknown as StudioProject);
-    const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+    const context = {
+      state,
+      frameMs: 20,
+      facts: { first: { play: timeline.playExtent }, others: [] },
+    };
     document.body.replaceChildren(...sourceRows(context as unknown as PanelContext, [clip!]));
     const match = document.body.querySelector<HTMLElement>('[data-studio="match-play"]')!;
     expect(match.getAttribute('aria-disabled')).toBe('true');

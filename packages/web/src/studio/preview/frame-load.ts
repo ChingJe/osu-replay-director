@@ -7,17 +7,19 @@ import {
   cardClipsOf,
   clipLayers,
   styledClipsOf,
+  clipsOfPlay,
+  factsOfPlays,
+  playsOf,
   timelineEnd,
-  onePlay,
 } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
 import { flagCodesOf } from '../../export/clip-media.ts';
 import { jobLacks } from '../../export/job-lacks.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
-import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
+import { askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
@@ -44,11 +46,12 @@ const LATE =
 /** How often the frame is made ready when its data changes while it is. */
 const TRIES = 3;
 
-function shownIn({ project, facts, video }: FrameParts, index: number): EditTimeline {
+function shownIn({ project, plays, video }: FrameParts, index: number): EditTimeline {
   const { timeline } = project;
+  const facts = plays.map((play) => play.facts);
   const planner = new FramePlanner({
     timeline,
-    facts: onePlay(facts),
+    facts: factsOfPlays(facts, playsOf(timeline)),
     frameMs: 1000 / video.fps,
     offline: new Map(),
     styles: currentStyles(),
@@ -84,14 +87,16 @@ interface Told {
   readonly lacks: () => readonly string[];
 }
 
+/** Of `play`, whose clips are all of `timeline` and in the frame `shown`. */
 async function loadOnline(
   host: FrameHost,
+  play: PlayNumber,
   timeline: EditTimeline,
   shown: EditTimeline,
   open: () => boolean,
 ): Promise<Told | null> {
-  const { feed } = host;
-  let sources = host.sources();
+  const { feed, sources: now, told } = host.plays.of(play);
+  let sources = now();
   const asking = askThrough(window.ord!);
   const queriesOf = (drawn: EditTimeline) =>
     projectBoardQueries(drawn, null, currentStyles(), host.cardPlaces());
@@ -105,7 +110,7 @@ async function loadOnline(
       : {}),
     // Asked for in the turn the feed's data is taken in: the sources of that data.
     play: () => {
-      sources = host.sources();
+      sources = now();
       return sources === null ? null : scenePlayOf(sources);
     },
   });
@@ -117,7 +122,7 @@ async function loadOnline(
     const drawn = { ...online, boards: feed.exportedBoards(queriesOf(shown)) };
     const page = sources?.playText?.beatmap_url ?? '';
     const { lostPictures } = feed;
-    return jobLacks({ timeline: shown, online: drawn, page }, { ...reads, lostPictures });
+    return jobLacks({ timeline: shown, online: drawn, page }, { ...reads, lostPictures }).map(told);
   };
   return { online, sources, lacks };
 }
@@ -154,17 +159,26 @@ async function waitFor(
   assets: readonly AssetRef[],
   read: () => FrameParts | null,
 ): Promise<Ready | null> {
-  const feeds = showsFeed(shown);
   for (let tried = 0; tried < TRIES; tried++) {
-    const told = feeds
-      ? await loadOnline(host, timeline, shown, () => read() !== null)
-      : { online: NO_ONLINE, sources: null, lacks: () => [] };
-    if (told === null) return null;
-    const { online, sources, lacks } = told;
+    const plays: (Told & { readonly play: PlayNumber; readonly shown: EditTimeline })[] = [];
+    for (const play of host.plays.entries().map(([number]) => number)) {
+      const own = clipsOfPlay(shown, play);
+      if (!showsFeed(own)) continue;
+      const all = clipsOfPlay(timeline, play);
+      const told = await loadOnline(host, play, all, own, () => read() !== null);
+      if (told === null) return null;
+      plays.push({ ...told, play, shown: own });
+    }
     const pictures = await loadPictures({
       look: { assets },
-      online: { avatars: drawnAvatars(online, shown), pictures: online.pictures },
-      flags: flagCodesOf(shown, [sources?.player, online.player]),
+      online: {
+        avatars: plays.flatMap(({ online, shown: own }) => drawnAvatars(online, own)),
+        pictures: plays.flatMap(({ online }) => online.pictures),
+      },
+      flags: flagCodesOf(
+        shown,
+        plays.flatMap(({ sources, online }) => [sources?.player, online.player]),
+      ),
     });
     let kept = false;
     try {
@@ -172,8 +186,8 @@ async function waitFor(
       // Read after the last wait: what was read before one may have been replaced since.
       const parts = read();
       if (parts === null) return null;
-      kept = !feeds || host.sources() === sources;
-      if (kept) return { pictures, scenes, parts, lacks: lacks() };
+      kept = plays.every(({ play, sources }) => host.plays.of(play).sources() === sources);
+      if (kept) return { pictures, scenes, parts, lacks: plays.flatMap(({ lacks }) => lacks()) };
     } finally {
       if (!kept) pictures.release();
     }
@@ -226,7 +240,7 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
     index,
     input: {
       ...drawn,
-      widgets: { sources: parts.widgets.sources },
+      plays: parts.plays.map((play) => ({ ...play, widgets: { sources: play.widgets.sources } })),
       project: withAbsent(parts.project, assets, pictures.absent),
       size: { width: video.width, height: video.height },
       fps,

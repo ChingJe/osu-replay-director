@@ -8,7 +8,7 @@ import {
   primaryPlayfieldLook,
   storedPlayfieldSeed,
 } from '@ord/core/edit';
-import type { EditTimeline, OtherPlay, PlayfieldLook } from '@ord/core/edit';
+import type { EditTimeline, OtherPlay, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 
 /**
  * What a playback is loaded with: the skin, what of the beatmap's own look is left out and where
@@ -25,9 +25,12 @@ export interface LoadLook {
   readonly skipIntro: boolean;
   /** The mods an Auto play is played with; none for a replay (whose file says). */
   readonly autoMods: readonly AppliedMod[];
-  /** The hashes of the replays loaded beside the play, in the order of their numbers. */
-  readonly others: readonly string[];
+  /** The plays loaded beside the first, in the order of their numbers. */
+  readonly others: readonly OtherLoadLook[];
 }
+
+/** The replay of another play, by its hash, and what it is loaded with. */
+export type OtherLoadLook = SkinEnvironment & { readonly hash: string };
 
 /** Whether two looks load a playback the same way (the values are compared as they are). */
 export function sameLook(a: LoadLook, b: LoadLook): boolean {
@@ -37,7 +40,7 @@ export function sameLook(a: LoadLook, b: LoadLook): boolean {
     a.ignoreBeatmapColours === b.ignoreBeatmapColours &&
     a.skipIntro === b.skipIntro &&
     JSON.stringify(a.autoMods) === JSON.stringify(b.autoMods) &&
-    a.others.join() === b.others.join()
+    JSON.stringify(a.others) === JSON.stringify(b.others)
   );
 }
 

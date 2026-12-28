@@ -4,13 +4,14 @@
  * The replaced modules and their state are in `preview-mix-mocks.ts`.
  */
 import { expect } from 'vitest';
+import { PerPlay } from '@ord/core/edit';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 import type { MeasureChunk } from '../src/studio/preview/audio-protocol.ts';
 import type { FeedStart } from '../src/studio/preview/mix-feeder.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
 import { PreviewMix } from '../src/studio/preview/preview-mix.ts';
 import type { LoudnessMemory } from '../src/studio/preview/loudness-memory.ts';
-import type { MixProject } from '../src/studio/preview/preview-mix.ts';
+import type { MixPlays, MixProject } from '../src/studio/preview/preview-mix.ts';
 import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
 import { bytes, decoding } from './preview-mix-mocks.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -37,6 +38,7 @@ export function setUp(
     normalize?: number | null;
     memory?: LoudnessMemory;
     onProblem?: (message: string) => void;
+    plays?: MixPlays['plays'];
   } = {},
 ) {
   const added: { music: Pcm | null | undefined; keys: string[] }[] = [];
@@ -132,7 +134,7 @@ export function setUp(
   };
   const project = {
     timeline: newTimeline(),
-    facts: FACTS,
+    facts: new PerPlay(FACTS),
     frameMs: 1000 / 60,
     offline: new Set<string>(),
     solo: new Set<string>(),
@@ -143,8 +145,7 @@ export function setUp(
   const mix = new PreviewMix(
     sound as never,
     {
-      play: {} as never,
-      events: [],
+      plays: options.plays ?? new PerPlay({ play: {} as never, events: [] }),
       songUrl: 'song',
     },
     () => current.project,

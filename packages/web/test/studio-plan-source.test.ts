@@ -1,6 +1,6 @@
 /** The frame plan of the studio is made once for the same project and time, and a failure is said once. */
 import type { LayoutRect } from '@ord/core';
-import { cursorPathOf } from '@ord/core/edit';
+import { onePlay, cursorPathOf } from '@ord/core/edit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -23,7 +23,7 @@ function project(): StudioProject {
 function source(state: ReturnType<typeof newState>, boxes: () => Map<string, LayoutRect>) {
   return new PlanSource({
     state,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: () => 1000 / 60,
     boxes,
   });
@@ -66,7 +66,12 @@ describe('the plan the studio draws from', () => {
       },
     };
     const state = newState(project());
-    const plans = new PlanSource({ state, facts, frameMs: () => 1000 / 60, boxes: BOXES });
+    const plans = new PlanSource({
+      state,
+      facts: onePlay(facts),
+      frameMs: () => 1000 / 60,
+      boxes: BOXES,
+    });
     const first = plans.at(12_000);
     expect(plans.at(12_000)).toBe(first);
     cursor = cursorPathOf([]);

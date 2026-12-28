@@ -5,7 +5,7 @@ import { StudioPlayhead } from '../src/studio/control/playhead.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, timingOf } from './project-fixtures.ts';
 import { placeAtPlayer } from '../src/studio/timeline/playhead.ts';
-import { failureClip } from '@ord/core/edit';
+import { onePlay, failureClip } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 3000 } };
@@ -27,7 +27,7 @@ function setUp(inOut: { in: number | null; out: number | null }, facts: PlayFact
     state,
     plans: new PlanSource({
       state,
-      facts,
+      facts: onePlay(facts),
       frameMs: () => 1000 / 60,
       boxes: () => new Map(),
     }),

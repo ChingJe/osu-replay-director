@@ -133,14 +133,17 @@ const scenes = {
 } as never;
 
 const input = {
-  play,
-  widgets: { sources },
-  facts,
-  look: { skinId: 'skin' },
+  plays: new PerPlay({ play, widgets: { sources }, facts, look: { skinId: 'skin' } }),
   size: { width: VIDEO.width, height: VIDEO.height },
   fps: VIDEO.fps,
   motionBlur: VIDEO.motionBlur,
-  project: { timeline, assets: [], absent: new Set(), offline: new Map(), result: 'result' },
+  project: {
+    timeline,
+    assets: [],
+    absent: new Set(),
+    offline: new Map(),
+    results: new PerPlay('result'),
+  },
 } as unknown as Parameters<typeof drawPicture>[0];
 
 const draw = (index: number, gone = () => false) => drawPicture(input, scenes, index, gone);

@@ -186,7 +186,7 @@ export function mountStudio(host: StudioHost): Studio {
     boxes: (): ReadonlyMap<string, LayoutRect> =>
       controller.current?.renderer.elementBoxes() ?? new Map(),
     range,
-    facts,
+    facts: { first: facts, others: host.others },
     others: host.others,
     parts: () => setup.parts(),
     frameMs: () => host.frameMs(),

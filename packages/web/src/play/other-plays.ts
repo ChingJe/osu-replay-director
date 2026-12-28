@@ -50,14 +50,12 @@ async function loadOther(
   { play, replay, look }: OtherPlayWanted,
   info: ReplayInfo,
 ): Promise<OtherPlayLoaded> {
-  const source = {
-    ...(await exportSourceOf({ target, replay: info }, info.timestamp, null)),
-    skipIntro,
-  };
+  const source = await exportSourceOf({ target, replay: info }, info.timestamp, null);
   const first = { target, play: { data: beside.data } };
   const { setup: loaded } = await setUpWithSkinFallback(
     look.skinId,
-    (skinId) => loadExportPlay({ source, look: { ...look, skinId } }, first),
+    (skinId) =>
+      loadExportPlay({ source: { ...source, skipIntro }, look: { ...look, skinId } }, first),
     gone,
   );
   const { data, rules, startTime } = loaded.play;
@@ -80,7 +78,15 @@ async function loadOther(
     replay,
     player: playerLabel(info),
     facts: exportPlayFacts(loaded),
-    loaded: { ...loaded, replayInfo: info },
-    feed,
+    parts: loaded.play,
+    session: {
+      events: loaded.events,
+      result: loaded.result,
+      widgetFeed: feed,
+      get widgetSources() {
+        return feed.sources;
+      },
+    },
+    source,
   };
 }
