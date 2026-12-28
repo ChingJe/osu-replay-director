@@ -68,7 +68,7 @@ export interface EvalScope {
   readonly box: { readonly width: number; readonly height: number };
   /** Beatmap ms. */
   readonly time: number;
-  /** Beatmap ms the numbers of the one play glide at, where not `time`. */
+  /** Beatmap ms `glideTimeOf` gives, where not `time`. */
   readonly glideTime?: number | undefined;
   readonly play: PackPlayData | null;
   /** What the names with a side (`left.pp`) are of; absent or null on an element of one play. */
@@ -96,3 +96,6 @@ export interface EvalScope {
 }
 
 export type Evaluator = (scope: EvalScope) => Value;
+
+/** The time what glides to a change of the one play goes by: its numbers, places and window. */
+export const glideTimeOf = (scope: EvalScope): number => scope.glideTime ?? scope.time;
