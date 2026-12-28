@@ -12,7 +12,8 @@
 import { copyData } from '../field-checks.ts';
 import { isSong, mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
-import { placeInStep, settleBeside } from './fit-two-plays.ts';
+import { settleBeside } from './fit-room.ts';
+import { placeInStep } from './fit-two-plays.ts';
 import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
