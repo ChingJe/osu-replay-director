@@ -25,6 +25,7 @@ import { osuDbFile } from '../test-support/osu-db.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
 import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { LIT_PICTURES } from './preview-setup.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { makeVideo } from './test-videos.ts';
@@ -166,9 +167,11 @@ beforeAll(async () => {
   await page.click('[data-item="import-files"]');
   // The video set of the osu! folder is in the list from the start: the imported one makes two.
   await page.waitForSelector('#beatmap-sets[data-count="2"]');
-  // The user's export settings: a file name of their own.
+  // The user's settings: a file name of their own, and a Dim that leaves the storyboard's white
+  // to be told from black.
   await invoke(page, 'settings.writePortable', {
     settings: {
+      ...LIT_PICTURES,
       export: {
         output: { fileNameTemplate: 'mine {player}' },
       },

@@ -17,7 +17,7 @@ import {
   previewLevel,
   waitForPreview,
 } from './preview-rig.ts';
-import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { launchWithLongMap, lightNewProjects, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
 import { saveShot, saveShotOf } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
@@ -75,7 +75,7 @@ async function openMarked(from: number, span: number): Promise<void> {
 }
 
 beforeAll(async () => {
-  ({ launched, page, render } = await launchWithLongMap());
+  ({ launched, page, render } = await launchWithLongMap(lightNewProjects));
   await openStudioWith(
     page,
     true,

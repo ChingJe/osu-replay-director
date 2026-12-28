@@ -13,7 +13,7 @@ import {
   previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
-import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { launchWithLongMap, lightNewProjects, openStudioWith } from './preview-setup.ts';
 import { flushSaves, savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
@@ -82,7 +82,7 @@ const WIDE = {
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(
-    async () => {},
+    lightNewProjects,
     undefined,
     undefined,
     undefined,
@@ -137,7 +137,7 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
     expect(own).toBeGreaterThan(names.indexOf('Background'));
     expect(own).toBeLessThan(names.indexOf('Playfield'));
     const [clip] = clipsOf(timeline);
-    expect(clip).toMatchObject({ dim: 0.9, frame: 'beatmap' });
+    expect(clip).toMatchObject({ dim: 0.7, frame: 'beatmap' });
   }, 120_000);
 
   it('shows the Length, Dim and Frame rows and the flashing lights line', async () => {
@@ -155,10 +155,6 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
     const [clip] = clipsOf((await savedProject(page)).project.timeline);
     await reopen((timeline) => {
       clipsOf(timeline)[0]!.frame = '16:9';
-      // The colour checks of the storyboard need more light than a new project's Dim leaves.
-      for (const dimmed of timeline.video.flatMap((track) => track.clips)) {
-        if (dimmed.kind === 'background' || dimmed.kind === 'storyboard') dimmed.dim = 0.7;
-      }
     });
     const before = await previewPixels(page, videoTimeOf(clip!, 6000));
     const during = await previewPixels(page, videoTimeOf(clip!, 12_000));
