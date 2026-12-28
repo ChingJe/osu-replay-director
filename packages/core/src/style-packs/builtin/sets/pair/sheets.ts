@@ -215,7 +215,7 @@ interface Figures {
 
 const FIGURES: Readonly<Record<PairShape, Figures>> = {
   horizontal: { height: 58, size: 28, pad: 14, drop: 6, y: 0 },
-  vertical: { height: 38, size: 29, pad: 12, drop: 4, y: 2 },
+  vertical: { height: 38, size: 29, pad: 12, drop: 3, y: 2 },
 };
 
 /** Between the accuracy, the combo and the misses, and within them, as shares of the size. */
