@@ -83,6 +83,7 @@ function open() {
   const feed = new WidgetFeed();
   const status = new WebsiteStatus({
     feed: () => feed,
+    others: () => [],
     playerName: () => 'someone',
     keeps: () => false,
     drawsPlace: () => undefined,

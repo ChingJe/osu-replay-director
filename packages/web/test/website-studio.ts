@@ -20,6 +20,7 @@ export async function openStudio(
   const { feed, setup, result } = openPlay({ kept: () => state.committed.website, ...play });
   const status = new WebsiteStatus({
     feed: () => feed,
+    others: () => [],
     playerName: () => 'someone',
     keeps: () => state.committed.website !== undefined,
     drawsPlace: () => undefined,

@@ -6,7 +6,6 @@
  */
 
 import { addedRowAtPlayEnd, outputSize, playEndPlace, replayGradeOf } from '@ord/core';
-import type { CardPlaceJudge } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -63,10 +62,8 @@ import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { playerOfPlay } from '../render/pack/leaderboard-items.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
-import { LeaderboardFollow } from './control/leaderboard-follow.ts';
+import { projectLeaderboards } from './control/project-leaderboards.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
-import { projectBoards } from '../playback/project-boards.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
 import { drawnMods } from '../render/pack/mod-items.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
@@ -152,7 +149,7 @@ interface WiredParts {
   readonly zoom: MonitorZoom;
   readonly monitor: Monitor;
   readonly preview: StudioPreview;
-  readonly follow: LeaderboardFollow;
+  readonly follow: ReturnType<typeof projectLeaderboards>;
 }
 
 /** Puts the panels on the screen and listens to the project, the volume and the keys. */
@@ -337,32 +334,6 @@ function wireFileDrops(
   drawPending(false);
 }
 
-/**
- * Loads the boards a clip or the thumbnail asks for when the project changes them: a card whose
- * look draws no place on the play (`cardPlaces`) asks for none.
- */
-function leaderboardFollow(
-  config: StudioConfig,
-  cardPlaces: () => CardPlaceJudge | undefined,
-): LeaderboardFollow {
-  const { state } = config;
-  return new LeaderboardFollow({
-    boards: (drawsPlace) =>
-      projectBoards(
-        state.timeline,
-        state.project.thumbnail,
-        currentStyles(),
-        drawsPlace ?? cardPlaces(),
-      ),
-    feed: () => config.controller.current?.session.widgetFeed ?? null,
-    failed: (error) => {
-      console.error(error);
-      const reason = error instanceof Error ? error.message : String(error);
-      config.toast(`The leaderboard could not be loaded for its filter: ${reason}`, 'warning');
-    },
-  });
-}
-
 export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
   const lifetime = new AbortController();
   const { state } = config;
@@ -379,6 +350,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const website = new WebsiteStatus({
     feed: () => config.controller.current?.session.widgetFeed ?? null,
+    others: () => config.others.flatMap(({ session }) => session.widgetFeed ?? []),
     playerName: () => {
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
@@ -741,7 +713,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     zoom,
     monitor,
     preview,
-    follow: leaderboardFollow(config, () => preview.cardPlaces()),
+    follow: projectLeaderboards(config, () => preview.cardPlaces()),
   });
   return {
     layout,
