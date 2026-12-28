@@ -67,6 +67,18 @@ describe('a tooltip waiting to show', () => {
     expect(shownTip()).toBeNull();
   });
 
+  it('waits its whole time again when the pointer comes back to its control', () => {
+    over(first);
+    vi.advanceTimersByTime(DELAY_MS - 100);
+    over(blank);
+    vi.advanceTimersByTime(50);
+    over(first);
+    vi.advanceTimersByTime(DELAY_MS - 1);
+    expect(shownTip()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(shownTip()).toBe('First');
+  });
+
   it('is that of the control the pointer moved to', () => {
     over(first);
     vi.advanceTimersByTime(DELAY_MS - 100);

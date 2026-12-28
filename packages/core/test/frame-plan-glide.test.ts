@@ -13,10 +13,10 @@ const made = timeline({
   ],
 });
 
-function dataAt(time: number) {
+function dataAt(time: number, rate = 1) {
   const plan = framePlanAt(
     {
-      timeline: made,
+      timeline: { ...made, clockRate: rate },
       facts: onePlay(facts({})),
       frameMs: 20,
       offline: new Map(),
@@ -34,4 +34,10 @@ it('goes on past the end of the play with the time its numbers glide at', () => 
   expect(dataAt(62_000)).not.toHaveProperty('glideTime');
   expect(dataAt(63_000)).not.toHaveProperty('glideTime');
   expect(dataAt(65_000)).toMatchObject({ time: 61_000, glideTime: 63_000 });
+});
+
+it('goes on at the rate of the play', () => {
+  // At 1.5 times the play ends 40 s into its clips, 43 s into the video.
+  expect(dataAt(43_000, 1.5)).not.toHaveProperty('glideTime');
+  expect(dataAt(45_000, 1.5)).toMatchObject({ time: 61_000, glideTime: 64_000 });
 });

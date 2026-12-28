@@ -61,5 +61,7 @@ it('writes the pp of the last miss once the glide past the end is over', () => {
   expect(shown()).toContain(BEFORE);
   expect(shown(FAILED_AT + 1000)).toContain(AFTER);
   expect(shown(Number.POSITIVE_INFINITY)).toContain(AFTER);
+  // Moved back to before the end, it goes by the state's own time again.
+  expect(shown()).toContain(BEFORE);
   element.destroy();
 });
