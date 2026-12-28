@@ -86,7 +86,12 @@ beforeAll(async () => {
     page,
     true,
     () => undefined,
-    () => {},
+    (project) => {
+      // The colour counts need more light than a new project's Dim leaves.
+      for (const clip of project.timeline.video.flatMap((track) => track.clips)) {
+        if (clip.kind === 'background' || clip.kind === 'storyboard') clip.dim = 0.7;
+      }
+    },
   );
 }, 240_000);
 
