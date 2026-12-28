@@ -389,7 +389,7 @@ export class Inspector {
         const hint = this.lines.take(slot, () => website.hint(needs()), typing);
         return hint === null ? null : websiteLine(place, hint, website);
       },
-      videoNeeds: () => this.config.website.videoNeeds(state.timeline),
+      videoSections: () => this.config.website.videoSections(state.timeline),
       unsetScoresFrom: this.config.website.unsetScoresFrom,
       keeper: this.config.keeper,
     };

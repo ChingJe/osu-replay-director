@@ -7,13 +7,37 @@ import { MAX_KEPT_BOARDS, keptBoardKey } from '@ord/core';
 import type {
   IpcRequest,
   IpcResponse,
+  KeptOfPlayer,
   KeptPart,
   KeptPlayer,
   KeptWebsite,
   PictureAnswer,
 } from '@ord/core';
+import type { PlayNumber } from '@ord/core/edit';
 import type { Ask } from './online-play.ts';
 import type { ReadChannel, WebsiteRead } from './play-website.ts';
+
+/** What `kept` has of the player of `play` alone. */
+export function ofPlayer(kept: KeptWebsite, play: PlayNumber): KeptOfPlayer {
+  return play === 1 ? kept : (kept.others?.find((of) => of.play === play) ?? {});
+}
+
+/** `kept` as the feed of `play` asks it: with that play's player. */
+export function keptFor(kept: KeptWebsite | undefined, play: PlayNumber): KeptWebsite | undefined {
+  if (kept === undefined || play === 1) return kept;
+  const { player: _player, topPlays: _topPlays, others: _others, ...shared } = kept;
+  const { player, topPlays } = ofPlayer(kept, play);
+  return {
+    ...shared,
+    ...(player === undefined ? {} : { player }),
+    ...(topPlays === undefined ? {} : { topPlays }),
+  };
+}
+
+/** What `kept` has of each player, the first play's first. */
+export function keptOfPlayers(kept: KeptWebsite): KeptOfPlayer[] {
+  return [kept, ...(kept.others ?? [])];
+}
 
 /** Whether `after` holds everything `before` does, each as it was. */
 export function isGrownFrom(
@@ -23,14 +47,16 @@ export function isGrownFrom(
   if (before === after) return true;
   if (before === undefined || after === undefined) return false;
   const same = <T>(was: T | undefined, is: T | undefined) => was === undefined || was === is;
+  const sameOfPlayer = (was: KeptOfPlayer, is: KeptOfPlayer) =>
+    same(was.player, is.player) && same(was.topPlays, is.topPlays);
   const all = <T>(was: readonly T[], is: readonly T[]) => {
     const there = new Set(is);
     return was.every((item) => there.has(item));
   };
   return (
     same(before.beatmap, after.beatmap) &&
-    same(before.player, after.player) &&
-    same(before.topPlays, after.topPlays) &&
+    sameOfPlayer(before, after) &&
+    (before.others ?? []).every((was) => sameOfPlayer(was, ofPlayer(after, was.play))) &&
     all(before.boards, after.boards) &&
     all(before.avatars, after.avatars) &&
     all(before.pictures, after.pictures)
@@ -74,14 +100,17 @@ export function keptAnswer(
   return boardAnswer(kept, question as { beatmapId: number; mods: string[] });
 }
 
-/** The players the kept data names, the project's first, then those of the boards in order. */
+/** The players the kept data names, the project's own first, then those of the boards in order. */
 export function keptUsers(kept: KeptWebsite): { userId: number; avatarUrl: string | null }[] {
-  const player = kept.player?.value;
+  const plays = keptOfPlayers(kept);
   const scores = [
     ...kept.boards.flatMap((board) => board.scores ?? []),
-    ...(kept.topPlays?.value ?? []),
+    ...plays.flatMap(({ topPlays }) => topPlays?.value ?? []),
   ];
-  return [...(player == null ? [] : [player]), ...scores.map((score) => score.user)];
+  return [
+    ...plays.flatMap(({ player }) => player?.value ?? []),
+    ...scores.map((score) => score.user),
+  ];
 }
 
 /** The pictures `kept` has, by their address: the SHA-256 of each. */
@@ -95,10 +124,14 @@ export function keptPictures(kept: KeptWebsite): Map<string, string> {
   return found;
 }
 
-/** The project's kept player, as the players looked up before take it; undefined when it keeps none. */
-export function keptPlayerOf(kept: KeptWebsite | undefined): KeptPlayer | undefined {
-  const part = kept?.player;
-  if (kept === undefined || part === undefined || part.value === null) return undefined;
+/** The kept player of `play`, as the players looked up before take it; undefined when none is kept. */
+export function keptPlayerOf(
+  kept: KeptWebsite | undefined,
+  play: PlayNumber,
+): KeptPlayer | undefined {
+  if (kept === undefined) return undefined;
+  const part = ofPlayer(kept, play).player;
+  if (part === undefined || part.value === null) return undefined;
   const user = part.value;
   const have = keptPictures(kept);
   const urls = [user.avatarUrl, user.coverUrl, ...user.badgeList.map((badge) => badge.imageUrl)];

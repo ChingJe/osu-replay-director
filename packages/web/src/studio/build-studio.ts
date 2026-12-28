@@ -349,7 +349,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const website = new WebsiteStatus({
     feed: () => config.controller.current?.session.widgetFeed ?? null,
-    others: () => config.others.flatMap(({ session }) => session.widgetFeed ?? []),
+    others: () =>
+      config.others.flatMap(({ play, session: { widgetFeed: feed }, parts }) =>
+        feed === null ? [] : [{ play, feed, playerName: parts.replay?.playerName ?? '' }],
+      ),
     playerName: () => {
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
@@ -362,7 +365,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   lifetime.signal.addEventListener('abort', () => website.dispose());
   const keeper = new WebsiteKeep({
     state,
-    feed: () => config.controller.current?.session.widgetFeed ?? null,
     status: website,
     toast: (message, kind) => config.toast(message, kind),
   });

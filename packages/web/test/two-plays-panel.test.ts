@@ -100,7 +100,7 @@ function contextOf(state: StudioState): PanelContext {
     rowsList: new RowsListCache(),
     playNames: state.timeline.others === undefined ? NAMES.slice(0, 1) : NAMES,
     websiteLine: () => null,
-    videoNeeds: () => ({ boards: [] }),
+    videoSections: () => [],
     undrawnLine: () => null,
     refreshFiles: () => {},
     openMixer: () => {},

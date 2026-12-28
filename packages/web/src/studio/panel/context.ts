@@ -25,7 +25,7 @@ import type { RowsListCache } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import type { WebsiteKeep } from '../control/website-keep.ts';
-import type { WebsiteNeeds } from '../../project/website-needs.ts';
+import type { SectionNeeds } from '../../project/website-hint.ts';
 import type { ScenesLoad } from '../preview/scene-asks.ts';
 import type { WebsiteLineOf } from '../../ui/website-line.ts';
 
@@ -109,7 +109,8 @@ export interface PanelContext {
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
   readonly websiteLine: WebsiteLineOf;
-  videoNeeds(): WebsiteNeeds;
+  /** What the video draws of the osu! website, by the play it is of. */
+  videoSections(): SectionNeeds[];
   /** What a leaderboard nobody chose a source for lists. */
   readonly unsetScoresFrom: UnsetScoresFrom;
   /** `Keep as it is` and `Update now` of the project's website data. */

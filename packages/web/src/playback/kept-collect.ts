@@ -1,8 +1,16 @@
 /** Putting together what a project keeps of the website's answers and pictures. */
 
 import { MAX_KEPT_BOARDS, MAX_KEPT_PICTURES, keptBoardKey } from '@ord/core';
-import type { KeptBoard, KeptPart, KeptWebsite, PictureAnswer } from '@ord/core';
-import { keptPictures, keptUsers } from './kept-website.ts';
+import type {
+  KeptBoard,
+  KeptOfPlay,
+  KeptOfPlayer,
+  KeptPart,
+  KeptWebsite,
+  PictureAnswer,
+} from '@ord/core';
+import type { PlayNumber } from '@ord/core/edit';
+import { keptOfPlayers, keptPictures, keptUsers, ofPlayer } from './kept-website.ts';
 import { onlineReads } from './online-play.ts';
 import type { OnlinePlay } from './online-play.ts';
 import type { PlayWebsite, WebsiteRead } from './play-website.ts';
@@ -19,6 +27,8 @@ export interface BoardQuestion {
  * expired).
  */
 export type Taken = 'any' | 'fresh';
+
+type Lists = 'boards' | 'avatars' | 'pictures';
 
 /** Undefined for a question that has no answer to take. */
 function partOf<T>(read: WebsiteRead<T> | null, taken: Taken): KeptPart<T> | undefined {
@@ -44,26 +54,68 @@ function answeredBoards(
   return [...found.values()];
 }
 
+const isEmpty = (of: KeptOfPlayer): boolean => of.player === undefined && of.topPlays === undefined;
+
+function othersField(others: KeptOfPlay[]): Pick<KeptWebsite, 'others'> {
+  const told = others.filter((of) => !isEmpty(of));
+  return told.length === 0 ? {} : { others: told };
+}
+
+/** The parts `more` has and `base` has not. */
+function addedOfPlayer(base: KeptOfPlayer, more: KeptOfPlayer): KeptOfPlayer {
+  return {
+    ...(base.player === undefined && more.player !== undefined ? { player: more.player } : {}),
+    ...(base.topPlays === undefined && more.topPlays !== undefined
+      ? { topPlays: more.topPlays }
+      : {}),
+  };
+}
+
+/** What `more` has besides its boards and pictures, and `base` has not. */
+function addedParts(base: KeptWebsite, more: KeptWebsite): Omit<KeptWebsite, Lists> {
+  return {
+    ...(base.beatmap === undefined && more.beatmap !== undefined ? { beatmap: more.beatmap } : {}),
+    ...addedOfPlayer(base, more),
+    ...othersField(
+      (more.others ?? []).map((of) => ({
+        play: of.play,
+        ...addedOfPlayer(ofPlayer(base, of.play), of),
+      })),
+    ),
+  };
+}
+
+function withOthers(base: KeptWebsite, added: readonly KeptOfPlay[]): KeptOfPlay[] {
+  const had = base.others ?? [];
+  const fresh = added.filter(({ play }) => !had.some((of) => of.play === play));
+  return [...had.map((of) => ({ ...of, ...added.find(({ play }) => play === of.play) })), ...fresh];
+}
+
 /**
- * What `website` has been told of the play and of the requests `boards`, without the pictures;
- * what it was not told, is asking again, or what `taken` leaves, is left out.
+ * What `website` has been told of `asked`, the project's play `play`, and of the requests
+ * `boards`, without the pictures; what it was not told, is asking again, or what `taken` leaves,
+ * is left out.
  */
 export function collectKept(
   website: PlayWebsite,
-  play: OnlinePlay,
+  play: PlayNumber,
+  asked: OnlinePlay,
   boards: readonly BoardQuestion[],
   taken: Taken,
 ): KeptWebsite {
-  const reads = onlineReads(website, play, 'answered');
+  const reads = onlineReads(website, asked, 'answered');
   const beatmap = partOf(reads.beatmap, taken);
   const player = partOf(reads.player, taken);
   const topPlays = partOf(reads.topPlays, taken);
-  return {
-    ...(beatmap === undefined ? {} : { beatmap }),
+  const own: KeptOfPlayer = {
     ...(player === undefined ? {} : { player }),
     ...(topPlays === undefined
       ? {}
-      : { topPlays: topPlays as NonNullable<KeptWebsite['topPlays']> }),
+      : { topPlays: topPlays as NonNullable<KeptOfPlayer['topPlays']> }),
+  };
+  return {
+    ...(beatmap === undefined ? {} : { beatmap }),
+    ...(play === 1 ? own : othersField([{ play, ...own }])),
     boards: answeredBoards(website, boards, taken),
     avatars: [],
     pictures: [],
@@ -84,13 +136,13 @@ export function mergeKept(base: KeptWebsite, more: KeptWebsite): KeptWebsite {
   const boards = added(base.boards, more.boards, (b) => keptBoardKey(b.mods), MAX_KEPT_BOARDS);
   const avatars = added(base.avatars, more.avatars, (a) => a.userId, MAX_KEPT_PICTURES);
   const pictures = added(base.pictures, more.pictures, (p) => p.url, MAX_KEPT_PICTURES);
-  const parts = (['beatmap', 'player', 'topPlays'] as const).filter(
-    (part) => base[part] === undefined && more[part] !== undefined,
-  );
-  if (parts.length + boards.length + avatars.length + pictures.length === 0) return base;
+  const { others, ...parts } = addedParts(base, more);
+  const lists = boards.length + avatars.length + pictures.length;
+  if (others === undefined && Object.keys(parts).length + lists === 0) return base;
   return {
     ...base,
-    ...Object.fromEntries(parts.map((part) => [part, more[part]])),
+    ...parts,
+    ...(others === undefined ? {} : { others: withOthers(base, others) }),
     boards: [...base.boards, ...boards],
     avatars: [...base.avatars, ...avatars],
     pictures: [...base.pictures, ...pictures],
@@ -100,7 +152,7 @@ export function mergeKept(base: KeptWebsite, more: KeptWebsite): KeptWebsite {
 interface Wanted {
   /** The players whose profile picture is wanted, each with its address. */
   faces: { userId: number; url: string }[];
-  /** The other pictures: the player's cover and badges, the covers of their best scores. */
+  /** The other pictures: each player's cover and badges, the covers of their best scores. */
   others: string[];
 }
 
@@ -111,12 +163,13 @@ function unkeptPictures(kept: KeptWebsite): Wanted {
   for (const { userId, avatarUrl } of keptUsers(kept)) {
     if (avatarUrl !== null && !faces.has(userId)) faces.set(userId, avatarUrl);
   }
-  const player = kept.player?.value;
-  const others = new Set([
-    ...(player?.coverUrl == null ? [] : [player.coverUrl]),
-    ...(player?.badgeList.map((badge) => badge.imageUrl) ?? []),
-    ...(kept.topPlays?.value ?? []).flatMap((score) => score.beatmap?.coverUrl ?? []),
-  ]);
+  const others = new Set(
+    keptOfPlayers(kept).flatMap(({ player, topPlays }) => [
+      ...(player?.value?.coverUrl == null ? [] : [player.value.coverUrl]),
+      ...(player?.value?.badgeList.map((badge) => badge.imageUrl) ?? []),
+      ...(topPlays?.value ?? []).flatMap((score) => score.beatmap?.coverUrl ?? []),
+    ]),
+  );
   const pictured = new Set(kept.avatars.map((avatar) => avatar.userId));
   return {
     faces: [...faces]
@@ -137,12 +190,9 @@ export function unkeptUrls(kept: KeptWebsite): string[] {
  * name, and the pictures `kept` lacks.
  */
 export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
-  const parts = (['beatmap', 'player', 'topPlays'] as const).filter(
-    (part) => kept[part] === undefined && grown[part] !== undefined,
-  );
   const hadBoards = new Set(kept.boards.map((board) => keptBoardKey(board.mods)));
   const added: KeptWebsite = {
-    ...Object.fromEntries(parts.map((part) => [part, grown[part]])),
+    ...addedParts(kept, grown),
     boards: grown.boards.filter((board) => !hadBoards.has(keptBoardKey(board.mods))),
     avatars: [],
     pictures: [],

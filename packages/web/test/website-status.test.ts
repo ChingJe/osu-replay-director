@@ -5,6 +5,7 @@ import type { WebsiteRead } from '../src/playback/play-website.ts';
 import type { WidgetFeed } from '../src/playback/widget-sources.ts';
 import { NO_NEEDS } from '../src/project/website-needs.ts';
 import { WebsiteStatus } from '../src/project/website-status.ts';
+import type { OtherPlayFeed } from '../src/project/website-status.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -60,7 +61,7 @@ async function studio(first: OsuApiState) {
     },
   });
   const play = playOf();
-  const current = { feed: play.feed, others: [] as (typeof play.feed)[] };
+  const current = { feed: play.feed, others: [] as OtherPlayFeed[] };
   const status = new WebsiteStatus({
     feed: () => current.feed,
     others: () => current.others,
@@ -70,7 +71,7 @@ async function studio(first: OsuApiState) {
     hidesUnset: () => prefs.hidden,
     openApiSettings: () => {},
   });
-  await vi.waitFor(() => expect(status.play().state).toBe(first));
+  await vi.waitFor(() => expect(status.apiState).toBe(first));
   return { status, prefs, current, becomes: (state: OsuApiState) => tell({ state }), ...play };
 }
 
@@ -120,7 +121,7 @@ describe('the studio’s status of the website’s data', () => {
   it('asks again for, and listens to, every play of the project', async () => {
     const { status, current, site, listeners } = await studio('unreachable');
     const second = playOf();
-    current.others = [second.feed];
+    current.others = [{ play: 2, feed: second.feed, playerName: 'Made Up Second' }];
     status.follow();
     expect(second.listeners.size).toBe(listeners.size);
     status.retry();

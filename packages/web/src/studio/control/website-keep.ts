@@ -5,6 +5,7 @@
 
 import { MAX_PICTURES_PER_REQUEST, readKeptWebsite } from '@ord/core';
 import type { KeptWebsite } from '@ord/core';
+import type { PlayNumber } from '@ord/core/edit';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
@@ -17,7 +18,7 @@ import {
   withPictures,
 } from '../../playback/kept-collect.ts';
 import type { BoardQuestion, Taken } from '../../playback/kept-collect.ts';
-import { isGrownFrom, keptPictures } from '../../playback/kept-website.ts';
+import { isGrownFrom, keptPictures, ofPlayer } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
 import { PlayWebsite, valueIn } from '../../playback/play-website.ts';
 import type { WebsiteRead } from '../../playback/play-website.ts';
@@ -68,19 +69,23 @@ async function askBoards(
 
 export interface WebsiteKeepConfig {
   readonly state: StudioState;
-  /** The playback's now; null without one. */
-  feed(): Readonly<WidgetFeed> | null;
   readonly status: WebsiteStatus;
   toast(message: string, kind?: ToastKind): void;
 }
 
 type Questions = NonNullable<WidgetFeed['questions']>;
 
+/** One play of the project, what is asked of it and the website that answers. */
+interface AskedPlay extends Questions {
+  readonly number: PlayNumber;
+  readonly website: PlayWebsite;
+}
+
 export class WebsiteKeep {
   private readonly config: WebsiteKeepConfig;
   private work: 'keeping' | 'updating' | null = null;
   private growing = false;
-  /** Pictures the play had that could not be copied: they are not asked for again. */
+  /** Pictures the plays had that could not be copied: they are not asked for again. */
   private readonly uncopied = new Set<string>();
   private seen: KeptWebsite | undefined;
   /** Takes back the reads of the update under way. */
@@ -108,20 +113,33 @@ export class WebsiteKeep {
     return this.work;
   }
 
-  /** Whether the play's data is still coming, or a newer one of it. */
+  private feeds(): Readonly<WidgetFeed>[] {
+    return this.config.status.feedsOfPlays().map(([, feed]) => feed);
+  }
+
+  /** The plays the website has been asked of. */
+  private asked(): AskedPlay[] {
+    return this.config.status
+      .feedsOfPlays()
+      .flatMap(([number, { website, questions }]) =>
+        website === null || questions === null ? [] : [{ number, website, ...questions }],
+      );
+  }
+
+  /** Whether data of the project's plays is still coming, or a newer one of it. */
   get loading(): boolean {
-    const feed = this.config.feed();
-    if (feed === null) return false;
-    return !feed.isSettled || feed.isAsking || (feed.reads?.boards.includes(null) ?? false);
+    return this.feeds().some(
+      (feed) => !feed.isSettled || feed.isAsking || (feed.reads?.boards.includes(null) ?? false),
+    );
   }
 
   private reads(): (WebsiteRead<unknown> | null)[] {
-    const reads = this.config.feed()?.reads;
-    if (reads == null) return [];
-    return [reads.beatmap, reads.player, reads.topPlays, ...reads.boards];
+    return this.feeds().flatMap(({ reads }) =>
+      reads === null ? [] : [reads.beatmap, reads.player, reads.topPlays, ...reads.boards],
+    );
   }
 
-  /** Whether the website has told anything of the play that could be kept. */
+  /** Whether the website has told anything of the plays that could be kept. */
   get available(): boolean {
     return this.reads().some((read) => read !== null && read.state !== 'missing');
   }
@@ -136,7 +154,7 @@ export class WebsiteKeep {
 
   /** Whether the website can be asked for newer data. */
   get connected(): boolean {
-    const { state } = this.config.status.play();
+    const { apiState: state } = this.config.status;
     return state !== null && isApiUsable(state);
   }
 
@@ -162,10 +180,9 @@ export class WebsiteKeep {
     this.changed();
     // What is only added was drawn from the website's own answers already.
     if (isGrownFrom(before, now)) return;
-    void this.config
-      .feed()
-      ?.keptChanged()
-      .catch((error: unknown) => console.warn('The kept website data is not shown:', error));
+    void Promise.all(this.feeds().map((feed) => feed.keptChanged())).catch((error: unknown) =>
+      console.warn('The kept website data is not shown:', error),
+    );
   }
 
   setKeep(on: boolean): void {
@@ -192,16 +209,21 @@ export class WebsiteKeep {
     }
   }
 
-  private collect(
-    website: PlayWebsite,
-    { play, pool, queries }: Questions,
-    taken: Taken,
-  ): KeptWebsite {
-    // Of the difficulty as the data taken names it: until the play is drawn from newly kept data,
-    // its pool has the one before.
-    const beatmap = valueIn(onlineReads(website, play).beatmap);
-    const boards = queries.flatMap((query) => pool.questionsOf(query, beatmap));
-    return collectKept(website, play, boards, taken);
+  private collect(plays: readonly AskedPlay[], taken: Taken): KeptWebsite {
+    return plays
+      .map(({ number, website, play, pool, queries }) => {
+        // Of the difficulty as the data taken names it: until the play is drawn from newly kept
+        // data, its pool has the one before.
+        const beatmap = valueIn(onlineReads(website, play).beatmap);
+        const boards = queries.flatMap((query) => pool.questionsOf(query, beatmap));
+        return collectKept(website, number, play, boards, taken);
+      })
+      .reduce(mergeKept);
+  }
+
+  private needsTopPlays(play: PlayNumber): boolean {
+    const { state, status } = this.config;
+    return status.videoNeeds(state.committed.timeline, play).topPlays;
   }
 
   private pictured(kept: KeptWebsite, before?: KeptWebsite): Promise<KeptWebsite> {
@@ -211,15 +233,18 @@ export class WebsiteKeep {
 
   private async keep(): Promise<void> {
     const { state, status, toast } = this.config;
-    const feed = this.config.feed();
-    if (feed === null || this.on) return;
+    if (this.on) return;
     const work = new LaterEdit(state);
-    if (status.videoNeeds(state.committed.timeline).topPlays) await feed.topPlays();
+    await Promise.all(
+      status
+        .feedsOfPlays()
+        .map(([play, feed]) => (this.needsTopPlays(play) ? feed.topPlays() : null)),
+    );
     // Last, so that nothing is waited for between this and what is collected.
-    await feed.renew();
-    const { website, questions } = feed;
-    if (website === null || questions === null) return;
-    const kept = await this.pictured(this.collect(website, questions, 'any'));
+    await Promise.all(this.feeds().map((feed) => feed.renew()));
+    const plays = this.asked();
+    if (plays.length === 0) return;
+    const kept = await this.pictured(this.collect(plays, 'any'));
     if (!(await mayApply(work, WHAT, toast)) || this.on) return;
     // What cannot be read back is not stored.
     if (readKeptWebsite(kept) === null) {
@@ -231,12 +256,11 @@ export class WebsiteKeep {
 
   /** Everything kept and every board now in use is asked anew: all of it is replaced, or nothing. */
   private async updateNow(): Promise<void> {
-    const { state, status, toast } = this.config;
+    const { state, toast } = this.config;
     const before = state.committed.website;
-    const questions = this.config.feed()?.questions;
-    if (before === undefined || questions == null) return;
+    const shown = this.asked();
+    if (before === undefined || shown.length === 0) return;
     const work = new LaterEdit(state);
-    const { play, pool, queries } = questions;
     const group = `update-${crypto.randomUUID()}`;
     const asked = new PlayWebsite(window.ord!);
     asked.refreshing(group);
@@ -256,19 +280,31 @@ export class WebsiteKeep {
       if (work.status !== 'here' || !isGrownFrom(before, state.committed.website)) giveUp();
     });
     let failed: Missing | undefined;
-    let boards = pool;
-    const missingPart = () => missingIn(Object.values(onlineReads(asked, play)));
+    let updating: AskedPlay[] = [];
+    const missingPart = () =>
+      missingIn(shown.flatMap(({ play }) => Object.values(onlineReads(asked, play))));
     try {
       // Nothing more is asked after a part that was not answered.
-      const parts = await askOnlineParts(asked, play);
+      const parts = await Promise.all(shown.map(({ play }) => askOnlineParts(asked, play)));
       failed = missingPart();
-      const needsTopPlays = status.videoNeeds(state.committed.timeline).topPlays;
-      if (!over() && failed === undefined && (before.topPlays !== undefined || needsTopPlays)) {
-        await loadTopPlays(asked, parts.player);
+      if (!over() && failed === undefined) {
+        const drawn = shown.map(
+          ({ number }) =>
+            ofPlayer(before, number).topPlays !== undefined || this.needsTopPlays(number),
+        );
+        await Promise.all(
+          parts.map(({ player }, at) => (drawn[at] === true ? loadTopPlays(asked, player) : null)),
+        );
         failed = missingPart();
       }
-      boards = pool.anew(parts.beatmap, asked);
-      const wanted = queries.flatMap((query) => boards.questionsOf(query));
+      updating = shown.map((one, at) => ({
+        ...one,
+        website: asked,
+        pool: one.pool.anew(parts[at]!.beatmap, asked),
+      }));
+      const wanted = updating.flatMap(({ pool, queries }) =>
+        queries.flatMap((query) => pool.questionsOf(query)),
+      );
       // Those still waiting in the queue are taken back at once, however long they would wait.
       failed ??= await askBoards(asked, wanted, over, drop);
     } finally {
@@ -289,8 +325,7 @@ export class WebsiteKeep {
       }
       return;
     }
-    const collected = this.collect(asked, { play, pool: boards, queries }, 'fresh');
-    const updated = await this.pictured(collected, before);
+    const updated = await this.pictured(this.collect(updating, 'fresh'), before);
     if (!(await mayApply(work, WHAT, toast))) return;
     // Given up, or another one than was asked about: these answers are not put into it.
     if (!isGrownFrom(before, state.committed.website)) return;
@@ -306,27 +341,29 @@ export class WebsiteKeep {
   }
 
   /**
-   * Adds what the play has been told and has drawn since to every step of the history that keeps
+   * Adds what the plays have been told and have drawn since to every step of the history that keeps
    * data: this is no step of its own, and no undo takes it away.
    */
   private async grow(): Promise<void> {
     const { state } = this.config;
-    const feed = this.config.feed();
     const kept = state.committed.website;
     if (this.work !== null || this.growing || state.closed || kept === undefined) return;
-    if (feed === null || feed.website === null || feed.questions === null) return;
+    const plays = this.asked();
+    if (plays.length === 0) return;
+    const feeds = this.feeds();
+    const had = (url: string): boolean => feeds.some((feed) => feed.hadPictures.has(url));
     // An expired answer is shown with its line and asked again, and is kept by `Keep` alone.
-    const more = mergeKept(kept, this.collect(feed.website, feed.questions, 'fresh'));
+    const more = mergeKept(kept, this.collect(plays, 'fresh'));
     const ofNew = new Set(unkeptUrls(newSince(kept, more)));
     const wanted = (url: string): boolean =>
-      ofNew.has(url) || (feed.hadPictures.has(url) && !this.uncopied.has(url));
+      ofNew.has(url) || (had(url) && !this.uncopied.has(url));
     if (more === kept && !unkeptUrls(kept).some(wanted)) return;
     this.growing = true;
     const work = new LaterEdit(state);
     try {
       const drawn: string[] = [];
       const keep = (urls: string[]) => {
-        drawn.push(...urls.filter((url) => feed.hadPictures.has(url)));
+        drawn.push(...urls.filter(had));
         return call('projects.keepPictures', { urls });
       };
       const grown = await withPictures(more, keep, MAX_PICTURES_PER_REQUEST, undefined, wanted);

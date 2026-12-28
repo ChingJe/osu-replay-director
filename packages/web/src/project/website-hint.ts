@@ -5,6 +5,7 @@
 
 import { MONTH_NAMES, madeByNewer } from '@ord/core';
 import type { BoardQuery, OsuApiState } from '@ord/core';
+import type { OtherPlay, PerPlay } from '@ord/core/edit';
 import { isApiUsable } from '../playback/api-usable.ts';
 import type { OnlineReads } from '../playback/online-play.ts';
 import { isWanting } from '../playback/play-website.ts';
@@ -104,6 +105,8 @@ export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'localBoard' | 'pr
 /** What a place of the project draws of one kind; `localBoard` is a leaderboard that lists local replays for want of the osu! API. */
 export interface SectionNeeds {
   readonly section: WebsiteSection;
+  /** Of which play it is; left out: the first. */
+  readonly play?: OtherPlay;
   readonly needs: WebsiteNeeds;
 }
 
@@ -178,6 +181,15 @@ export interface WebsiteLineActions {
   readonly retrying: boolean;
 }
 
+/** What the places `lacks` are of lack in all; null when there is none. */
+function lackOfAll(lacks: readonly WebsiteLack[]): WebsiteLack | null {
+  // The state of the API is the same for all of them, so either every one lacks it or none does.
+  const why = REASONS.find((reason) => lacks.some((lack) => lack.why === reason)) ?? lacks[0]?.why;
+  if (why === undefined) return null;
+  const dates = lacks.flatMap(({ since }) => (since === null ? [] : [since]));
+  return { why, since: dates.length === 0 ? null : Math.min(...dates) };
+}
+
 function lackOf({ section, needs }: SectionNeeds, play: WebsitePlay): WebsiteLack | null {
   if (section !== 'localBoard') return websiteLack(needs, play);
   const { state } = play;
@@ -190,25 +202,24 @@ function lackOf({ section, needs }: SectionNeeds, play: WebsitePlay): WebsiteLac
  */
 export function websiteHint(
   sections: readonly SectionNeeds[],
-  play: WebsitePlay,
+  plays: PerPlay<WebsitePlay>,
   hideUnset = false,
 ): WebsiteHint | null {
-  const leftToAuto = ({ section, needs }: SectionNeeds): boolean =>
-    section === 'player' && play.player === 'auto' && needs.untyped === true;
-  const auto = sections.some(leftToAuto);
+  const { state } = plays.first;
+  const ofAuto = ({ section, play }: SectionNeeds): boolean =>
+    section === 'player' && plays.of(play ?? 1).player === 'auto';
+  const auto = sections.some((one) => ofAuto(one) && one.needs.untyped === true);
   const lacks = sections
-    .filter(({ section }) => section !== 'player' || play.player !== 'auto')
+    .filter((one) => !ofAuto(one))
     .flatMap((one) => {
-      const lack = lackOf(one, play);
+      const lack = lackOf(one, plays.of(one.play ?? 1));
       return lack === null ? [] : [{ from: COMES_FROM[one.section], ...lack }];
     });
-  // The state of the API is the same for all of them, so either every one lacks it or none does.
-  const why = REASONS.find((reason) => lacks.some((lack) => lack.why === reason)) ?? lacks[0]?.why;
-  const unset = play.state !== null && !isApiUsable(play.state);
-  if (why === undefined || (unset && hideUnset)) return auto ? AUTO : null;
-  const dates = lacks.flatMap(({ since }) => (since === null ? [] : [since]));
-  return words(why, dates.length === 0 ? null : Math.min(...dates), [
-    ...lacks.map(({ from }) => from),
+  const lack = lackOfAll(lacks);
+  const unset = state !== null && !isApiUsable(state);
+  if (lack === null || (unset && hideUnset)) return auto ? AUTO : null;
+  return words(lack.why, lack.since, [
+    ...new Set(lacks.map(({ from }) => from)),
     ...(auto ? [`${AUTO.text} ${AUTO.tip}`] : []),
   ]);
 }
@@ -220,15 +231,17 @@ export interface WebsiteBadge {
   readonly tip: string | null;
 }
 
-/** The mark for a video that draws `needs`, at time `now`; null when there is none. */
+/** The mark for a video that draws `needs` of its plays, at time `now`; null when there is none. */
 export function websiteBadge(
-  needs: WebsiteNeeds,
-  play: WebsitePlay,
+  needs: PerPlay<WebsiteNeeds>,
+  plays: PerPlay<WebsitePlay>,
   now: number,
 ): WebsiteBadge | null {
-  const lack = websiteLack(needs, play);
+  const lacks = plays.entries().flatMap(([play, own]) => websiteLack(needs.of(play), own) ?? []);
+  const lack = lackOfAll(lacks);
   if (lack === null) return null;
-  const { why, since } = lack;
+  // A play with nothing at all is worse off than one with old data.
+  const { why, since } = lacks.find((own) => own.since === null) ?? lack;
   if (why === 'notConfigured') return { kind: 'setup', text: 'NO WEBSITE DATA', tip: null };
   if (why === 'keychainUnavailable' || why === 'newerFile') return null;
   const cause = whyUnanswered(why).replace(/\.$/u, '');

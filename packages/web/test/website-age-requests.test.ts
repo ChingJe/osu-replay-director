@@ -58,7 +58,7 @@ it('asks each thing once while the answers are within their lifetimes', async ()
     await feed.ensure(boards);
     await feed.topPlays();
     await feed.current([DEFAULT_BOARD_QUERY, HD]);
-    status.videoNeeds(state.timeline);
+    status.videoNeeds(state.timeline, 1);
     expect(feed.leaderboardAsked(boards)).toBe(true);
   };
   await feed.ensure(boards);
