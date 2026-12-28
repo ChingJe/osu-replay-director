@@ -115,7 +115,7 @@ function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promi
 }
 
 /**
- * Saves `design` (with `youtube`, unless left out) as a thumbnail style (see the module's notes),
+ * Saves `design` (with `youtube`, unless left out) as a thumbnail style,
  * asking where; resolves to what was told the user, or null when nothing was saved.
  */
 export async function saveThumbnailStyle(

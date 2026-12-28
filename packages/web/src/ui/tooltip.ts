@@ -79,6 +79,7 @@ export function installTooltips(): void {
 
   const show = (target: HTMLElement): void => {
     waiting = null;
+    if (!target.isConnected) return;
     current = target;
     const text = target.dataset.tip ?? '';
     const { tipShortcut: shortcut } = target.dataset;

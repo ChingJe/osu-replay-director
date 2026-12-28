@@ -79,6 +79,13 @@ describe('a tooltip waiting to show', () => {
     expect(shownTip()).toBe('First');
   });
 
+  it('does not show for a control that was removed while it waited', () => {
+    over(first);
+    first.remove();
+    vi.advanceTimersByTime(DELAY_MS);
+    expect(shownTip()).toBeNull();
+  });
+
   it('is that of the control the pointer moved to', () => {
     over(first);
     vi.advanceTimersByTime(DELAY_MS - 100);
