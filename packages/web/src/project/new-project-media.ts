@@ -44,7 +44,7 @@ export function projectMediaParamsOf(
     cards: withBehind(newCardLooksOf(timeline, project.scenes), shapeOf(timeline)),
     gameplayBackground: {
       ...DEFAULT_BACKGROUNDS.gameplay,
-      dim: prefs.playback.gameplayDim / 100,
+      dim: prefs.playback.backgroundDim / 100,
     },
   };
 }

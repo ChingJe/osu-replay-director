@@ -136,7 +136,7 @@ describe('buildExportJob', () => {
       volume: { master: 10, music: 35, effects: 90, listen: 80 },
       playback: {
         ...DEFAULT_PREFS.playback,
-        gameplayDim: 40,
+        backgroundDim: 40,
         cursorSize: 1.25,
         automaticCursorSize: true,
         audioOffsetMs: 30,

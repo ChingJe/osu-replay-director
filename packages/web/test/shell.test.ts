@@ -374,7 +374,7 @@ describe('remembered choices', () => {
         backdrop: { ...DEFAULT_APPEARANCE.backdrop, b: { blur: 10, dim: 80 } },
       },
       playback: {
-        gameplayDim: 55,
+        backgroundDim: 55,
         cursorSize: 1.25,
         automaticCursorSize: true,
         audioOffsetMs: -12,

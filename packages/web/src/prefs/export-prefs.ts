@@ -33,7 +33,7 @@ import { optionOr } from './stored-values.ts';
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
   /** Background dim behind gameplay, percent (0–100). */
-  readonly gameplayDim: number;
+  readonly backgroundDim: number;
   /** Cursor size, 1 being the skin's; 0.5–2, in steps of 0.05. */
   readonly cursorSize: number;
   /**
@@ -82,7 +82,7 @@ export interface PlaybackPrefs {
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
-  gameplayDim: Math.round(DEFAULT_BACKGROUNDS.gameplay.dim * 100),
+  backgroundDim: Math.round(DEFAULT_BACKGROUNDS.gameplay.dim * 100),
   cursorSize: 1,
   automaticCursorSize: false,
   audioOffsetMs: 0,
@@ -166,21 +166,12 @@ function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-/**
- * The dim 0.4.1 and earlier stored, `backgroundDim`. Their default, 70, stands for no choice, so
- * it reads as today's default.
- */
-function releasedDim(value: unknown): number {
-  const { gameplayDim } = DEFAULT_PLAYBACK_PREFS;
-  return value === 70 ? gameplayDim : inRange(value, 0, 100, gameplayDim);
-}
-
 /** Reads the Playback category's prefs. */
 export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
   const source = record(value);
   const fallback = DEFAULT_PLAYBACK_PREFS;
   return {
-    gameplayDim: inRange(source.gameplayDim, 0, 100, releasedDim(source.backgroundDim)),
+    backgroundDim: inRange(source.backgroundDim, 0, 100, fallback.backgroundDim),
     cursorSize: inRange(source.cursorSize, 0.5, 2, fallback.cursorSize),
     automaticCursorSize: flag(source.automaticCursorSize, fallback.automaticCursorSize),
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
