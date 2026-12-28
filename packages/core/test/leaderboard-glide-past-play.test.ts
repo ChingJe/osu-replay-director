@@ -5,6 +5,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { following, START, TIME, windowRows } from './set-pack-draw.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
@@ -32,7 +33,13 @@ function drawn(set: string, time: number, glideTime?: number): readonly FrameNod
   ]);
   const pp = { initial: 0, times: [0, TIME], values: [622, 612] };
   const nodes = frameOf(manifest, {
-    values: { ...followed.values, 'leaderboard.rows': rows, pp: 612, time, beatmapTime: time },
+    values: {
+      ...followed.values,
+      'leaderboard.rows': rows as unknown as Value,
+      pp: 612,
+      time,
+      beatmapTime: time,
+    },
     params: paramsOf(manifest, CLASSIC_THEME, state),
     theme: themeValues(CLASSIC_THEME),
     time,
