@@ -17,6 +17,7 @@
 import type { ProjectMeta } from '../api-projects.ts';
 import { MAX_PROJECT_BYTES } from '../api-projects.ts';
 import { checkProjectMeta } from './meta.ts';
+import { playsOfProject } from './plays.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import { entryProblem, shownName } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
@@ -271,6 +272,10 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
     const replay = checkArchivedFile(fields.replay, 'replay', PROJECT_ARCHIVE_LIMITS.replayBytes);
     if (replay !== null && meta.plays.some((play) => play.kind !== 'replay')) {
       fail('replay', 'absent from the project of Auto');
+    }
+    const plays = playsOfProject(meta.plays[0]!, fields.project);
+    if (meta.plays.length > 1 || 'problem' in plays || plays.length > 1) {
+      fail('project', 'one with a single play');
     }
     checked = {
       format: PROJECT_ARCHIVE_FORMAT,

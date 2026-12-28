@@ -7,6 +7,7 @@
 import { MAX_PROJECT_TEXT } from '../api-projects.ts';
 import type { ProjectMeta, ProjectPlay } from '../api-projects.ts';
 import { checkProjectPlay } from '../library/project-play.ts';
+import { checkProjectPlays } from './plays.ts';
 import { hasControlCharacters } from '../safe-names.ts';
 import {
   fail,
@@ -14,7 +15,6 @@ import {
   integer,
   isMd5Hex,
   isPlainObject,
-  list,
   object,
   text,
 } from '../field-checks.ts';
@@ -55,11 +55,9 @@ export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
 }
 
 /**
- * The strict check of a project's meta (from the page, or the project's file): exactly the
- * fields of {@link ProjectMeta}, a name {@link projectNameProblem} accepts (kept without the
- * spaces around it), one play, whole numbers for the counts. A title or subtitle beyond
- * {@link MAX_PROJECT_TEXT} characters is cut. Returns the problem (the first wrong field, by its
- * path) or the checked meta.
+ * Whether `value` (from the page, or the project's file) is exactly a {@link ProjectMeta}: the
+ * problem of the first wrong field, or the meta with the name trimmed and the texts cut to
+ * {@link MAX_PROJECT_TEXT}.
  */
 export function checkProjectMeta(value: unknown): ProjectMeta | { problem: string } {
   let checked: ProjectMeta | null = null;
@@ -77,14 +75,13 @@ export function checkProjectMeta(value: unknown): ProjectMeta | { problem: strin
     if (typeof fields.name !== 'string') fail('meta.name', 'a text');
     const nameProblem = projectNameProblem(fields.name);
     if (nameProblem !== null) fail('meta.name', `a name (${nameProblem})`);
-    const plays = list(fields.plays, 'meta.plays', 8);
-    if (plays.length !== 1) fail('meta.plays', 'a list of exactly one play');
+    const plays = checkProjectPlays(fields.plays, 'meta.plays');
     if (fields.beatmapMd5 !== null && !isMd5Hex(fields.beatmapMd5)) {
       fail('meta.beatmapMd5', 'an MD5 in lower-case hex, or null');
     }
     checked = {
       name: fields.name.trim(),
-      plays: plays.map((play, index) => checkProjectPlay(play, `meta.plays[${index}]`)),
+      plays,
       title: text(fields.title, 'meta.title', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       subtitle: text(fields.subtitle, 'meta.subtitle', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       beatmapMd5: fields.beatmapMd5,

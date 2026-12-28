@@ -48,6 +48,7 @@ export type * from './api-projects.ts';
 export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
 export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
 export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
+export { playsOfProject, samePlays } from './project/plays.ts';
 export {
   freeVersionName,
   defaultVersion,

@@ -274,7 +274,7 @@ describe('project files', () => {
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     const file = path.join(root, 'projects', `${ID}.json`);
     const text = await readFile(file, 'utf-8');
-    const newer = text.replace('"version":2', '"version":3');
+    const newer = text.replace('"version":2', '"version":4');
     await writeFile(file, newer);
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'newer' });
     await expect(

@@ -266,14 +266,14 @@ describe('the version a play opens with', () => {
     ]);
   });
 
-  it('is found by any play of a project, and names are those of the play’s versions only', () => {
+  it('is found by the first play of a project, and names are those of the play’s versions only', () => {
     const projects = [
       summary('one', { plays: [REPLAY] }),
       summary('two', { plays: [AUTO, REPLAY] }),
       summary('three', { plays: [AUTO] }),
       summary('broken', { damaged: true }),
     ];
-    expect(versionNames(projects, REPLAY).sort()).toEqual(['one', 'two']);
+    expect(versionNames(projects, REPLAY)).toEqual(['one']);
     expect(versionNames(projects, AUTO).sort()).toEqual(['three', 'two']);
   });
 });
@@ -330,10 +330,16 @@ describe('the meta of a project', () => {
     });
   });
 
-  it('has exactly one play, for now', () => {
+  it('has one play, or two different replays', () => {
+    const other: ProjectPlay = { kind: 'replay', hash: 'd'.repeat(32) };
+    expect(checkProjectMeta({ ...META, plays: [REPLAY, other] })).toMatchObject({
+      plays: [REPLAY, other],
+    });
     expect(problem({ ...META, plays: [] })).toMatch(/plays/);
-    expect(problem({ ...META, plays: [REPLAY, AUTO] })).toMatch(/plays/);
-    expect(problem({ ...META, plays: [REPLAY, REPLAY] })).toMatch(/plays/);
+    expect(problem({ ...META, plays: [REPLAY, AUTO] })).toMatch(/plays\[1\]\.kind/);
+    expect(problem({ ...META, plays: [AUTO, REPLAY] })).toMatch(/plays\[0\]\.kind/);
+    expect(problem({ ...META, plays: [REPLAY, REPLAY] })).toMatch(/plays\[1\]/);
+    expect(problem({ ...META, plays: [REPLAY, other, REPLAY] })).toMatch(/plays/);
     expect(problem({ ...META, plays: REPLAY })).toMatch(/plays/);
     const without: Partial<ProjectMeta> = { ...META };
     delete without.plays;

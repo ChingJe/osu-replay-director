@@ -80,8 +80,14 @@ export function verticalVersionName(name: string, taken: readonly string[]): str
   return freeVersionName(`${stem}${VERTICAL_SUFFIX}`, taken);
 }
 
+/** Whether `project` is grouped under the play with the key `key`: its first play is that one. */
+function isVersionOf({ plays }: { readonly plays: readonly ProjectPlay[] }, key: string): boolean {
+  const [first] = plays;
+  return first !== undefined && playKeyOf(first) === key;
+}
+
 /**
- * The readable versions of `play` among `projects` (those that list the play), the one saved
+ * The readable versions of `play` among `projects` (those whose first play it is), the one saved
  * last first; versions saved together go by the one made last, then the smaller id, so that the
  * order does not depend on the order of `projects`.
  */
@@ -92,10 +98,7 @@ export function versionsOf(
   const key = playKeyOf(play);
   return projects
     .filter(
-      (project) =>
-        !project.damaged &&
-        project.meta !== null &&
-        project.meta.plays.some((entry) => playKeyOf(entry) === key),
+      (project) => !project.damaged && project.meta !== null && isVersionOf(project.meta, key),
     )
     .sort((a, b) => (newer(a, b) ? -1 : newer(b, a) ? 1 : 0));
 }
@@ -119,18 +122,20 @@ export function shapeOfVersion(version: Pick<ProjectSummary, 'shape'>): FrameSha
   return version.shape ?? 'horizontal';
 }
 
-/** The version of `play` in `shape` that was saved last; null when it has none. */
+/** The version of `play` alone (no second play) in `shape` that was saved last; null when it has none. */
 export function latestOfShape(
   projects: readonly ProjectSummary[],
   play: ProjectPlay,
   shape: FrameShape,
 ): ProjectSummary | null {
-  return versionsOf(projects, play).find((version) => shapeOfVersion(version) === shape) ?? null;
+  const alone = versionsOf(projects, play).filter(({ meta }) => meta?.plays.length === 1);
+  return alone.find((version) => shapeOfVersion(version) === shape) ?? null;
 }
 
 /**
  * The version of `play` a play is opened with: the horizontal one saved last, or the vertical
- * one saved last when there is no horizontal one. Null when the play has none.
+ * one saved last when there is no horizontal one. A version with a second play is opened only when
+ * it is asked for. Null when there is none.
  */
 export function defaultVersion(
   projects: readonly ProjectSummary[],
@@ -147,7 +152,7 @@ export function savedByNewer(projects: readonly ProjectSummary[], play: ProjectP
   const key = playKeyOf(play);
   const own = defaultVersion(projects, play);
   return projects.some((project) => {
-    if (project.newer?.plays.some((entry) => playKeyOf(entry) === key) !== true) return false;
+    if (project.newer === undefined || !isVersionOf(project.newer, key)) return false;
     if (own === null) return true;
     return shapeOfVersion(project) === shapeOfVersion(own)
       ? project.modifiedAt > own.modifiedAt

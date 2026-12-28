@@ -1,7 +1,7 @@
 /** Checks of what the page asks the projects of the library for: an id, a meta, a name. */
 
-import { checkProjectMeta, isProjectId, projectNameProblem } from '@ord/core';
-import type { ProjectMeta } from '@ord/core';
+import { checkProjectMeta, isProjectId, playsOfProject, projectNameProblem } from '@ord/core';
+import type { ProjectMeta, ProjectPlay } from '@ord/core';
 import { OrdError } from '../errors.ts';
 
 /** `id`; BAD_REQUEST when it is not a project id (it names a file, so it is never taken as it comes). */
@@ -20,6 +20,15 @@ export function checkedMeta(meta: unknown): ProjectMeta {
     );
   }
   return checked;
+}
+
+/** The plays of `project`, whose first is `first`; BAD_REQUEST when its time line names them wrongly. */
+export function checkedPlays(first: ProjectPlay, project: unknown): ProjectPlay[] {
+  const plays = playsOfProject(first, project);
+  if ('problem' in plays) {
+    throw new OrdError('BAD_REQUEST', `That project's plays are wrong: ${plays.problem}.`);
+  }
+  return plays;
 }
 
 /** `name` cut of the spaces around it; BAD_REQUEST when it is not a version's name. */

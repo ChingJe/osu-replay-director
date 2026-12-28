@@ -38,8 +38,8 @@ export interface ProjectMeta {
   /** The version's name; the versions of one play have different names (see `projectNameProblem`). */
   name: string;
   /**
-   * The plays the project was made for: a project has exactly one play (`checkProjectMeta`
-   * refuses any other count). Projects are grouped by the first.
+   * The plays the project was made for: the first, by which projects are grouped, then those its
+   * time line names (`playsOfProject`).
    */
   plays: ProjectPlay[];
   /** The play's title (`Artist - Title [Difficulty]`). */
@@ -88,9 +88,10 @@ export type StoredProject =
       modifiedAt: number;
       /**
        * The format version of `project` as the file holds it: 1 for what 0.1.0 to 0.2.2 wrote,
-       * which the page upgrades (`upgradeStoredProject`) and writes back as version 2.
+       * which the page upgrades (`upgradeStoredProject`) and writes back as version 2; 3 for a
+       * project with more than one play.
        */
-      version: 1 | 2;
+      version: 1 | 2 | 3;
     };
 
 export interface ProjectChannels {

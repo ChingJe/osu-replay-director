@@ -205,6 +205,9 @@ export class ProjectTransfer {
         'That project file cannot be read, so it cannot be exported.',
       );
     }
+    if (stored.meta.plays.length > 1) {
+      throw new OrdError('BAD_REQUEST', 'A project with two replays cannot be exported to a file.');
+    }
     const play = stored.meta.plays[0]!;
     const shared = { ...stored, project: withoutWebsiteData(stored.project) };
     // The files of the asset folder the project names (the hashes written anywhere in it).
@@ -410,7 +413,7 @@ export class ProjectTransfer {
   async #addVersion(
     meta: ProjectMeta,
     project: unknown,
-    version: number,
+    version: ProjectArchive['version'],
   ): Promise<{ id: string; name: string }> {
     const { store } = this.#options;
     const play = meta.plays[0]!;
