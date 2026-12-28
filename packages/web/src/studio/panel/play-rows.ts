@@ -16,6 +16,7 @@ import { sharedValue } from '../../project/skin-gameplay.ts';
 import { panelTargetsOf, selectionSkinOf } from '../../project/skin-selection.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { formRow } from '../../ui/options-form.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { Select } from '../../ui/select.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, infoRow, section, withTip } from './parts.ts';
@@ -100,10 +101,12 @@ export function replaysRows(ctx: PanelContext): HTMLElement[] {
   if (timeline.others === undefined) return [];
   const left = leftPlayOf(timeline);
   const sides = [left, ...playsOf(timeline).filter((play) => play !== left)];
-  const rows = sides.flatMap((play, side) => [
-    infoRow(sideNames(timeline)[side]!, playNames.find((one) => one.play === play)?.name ?? ''),
-    ...skinRowOf(ctx, play),
-  ]);
+  const rows = sides.flatMap((play, side) => {
+    const name = playNames.find((one) => one.play === play)?.name ?? '';
+    const row = infoRow(sideNames(timeline)[side]!, name);
+    tipWhenClipped(row.querySelector<HTMLElement>('.studio-row__value')!);
+    return [row, ...skinRowOf(ctx, play)];
+  });
   const swap = button('Swap sides', 'swap-sides', () => {
     void state.edit({ op: 'swapSides' });
   });
