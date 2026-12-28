@@ -75,7 +75,8 @@ describe('the play of a clip', () => {
   it('is of no comparison, background or plain text, and needs a play the video has', () => {
     const before = newVideo(FAILED, PASSED);
     for (const id of ['comparison-clip', 'background-gameplay']) {
-      expect(setPlay(before, [id], 2)).toMatchObject({ ok: false });
+      const reason = expect.stringMatching(/is of no one play$/);
+      expect(setPlay(before, [id], 2)).toEqual({ ok: false, reason });
     }
     const { others: _, ...one } = before;
     expect(setPlay(one, ['playfield-1'], 2)).toMatchObject({ ok: false });

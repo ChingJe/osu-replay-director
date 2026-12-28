@@ -140,13 +140,10 @@ function checkOfPlayer({ player, topPlays }: Record<string, unknown>, path: stri
 }
 
 function checkOthers(value: unknown, path: string): void {
-  const seen = new Set<OtherPlay>();
   for (const [index, entry] of list(value, path, OTHER_PLAYS.length).entries()) {
     const at = `${path}[${index}]`;
     const fields = object(entry, at, ['play'], ['player', 'topPlays']);
-    const play = oneOf<OtherPlay>(fields.play, `${at}.play`, OTHER_PLAYS);
-    if (seen.has(play)) fail(`${at}.play`, 'a play not listed before');
-    seen.add(play);
+    oneOf<OtherPlay>(fields.play, `${at}.play`, OTHER_PLAYS);
     checkOfPlayer(fields, at);
   }
 }

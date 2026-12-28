@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BOARD_QUERY, readKeptWebsite } from '@ord/core';
 import type { BoardQuery, KeptWebsite, OrdBridge } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { clipsOfPlay, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo } from '../../core/test/two-plays-fixtures.ts';
@@ -187,6 +187,9 @@ describe('what a video of two plays lacks of the website', () => {
     expect(status.hint(both)).toEqual(hint);
     expect(status.badge(state.timeline)?.kind).toBe('missing');
     expect(status.hint(status.videoSections(state.timeline))?.action).toBe('retry');
+    const drawing = (play: 1 | 2) => ({ ...state.timeline, ...clipsOfPlay(state.timeline, play) });
+    expect(status.badge(drawing(1))).toBeNull();
+    expect(status.badge(drawing(2))?.kind).toBe('missing');
   });
 
   it('is nothing while both plays have their answers', async () => {
