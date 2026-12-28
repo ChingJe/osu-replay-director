@@ -18,7 +18,7 @@ import { until } from '../../../test-support/timing.ts';
 import { mergeKept, newSince, unkeptUrls } from '../src/playback/kept-collect.ts';
 import { isGrownFrom, keptPlayerOf } from '../src/playback/kept-website.ts';
 import { clipBoards } from './clip-boards.ts';
-import { ROUTES, serve } from './website-play.ts';
+import { serve } from './website-play.ts';
 import { idle, openStudio } from './website-studio.ts';
 import type { Studio } from './website-studio.ts';
 

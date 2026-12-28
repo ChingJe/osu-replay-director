@@ -65,7 +65,7 @@ function mounted(
     name: () => 'Song',
     shape: () => versions.find(({ id }) => id === now.id)?.shape ?? ('horizontal' as const),
     hasPlaysOf: ({ meta }: ProjectSummary) =>
-      samePlays(meta!.plays, versions.find(({ id }) => id === now.id)?.meta!.plays ?? META.plays),
+      samePlays(meta!.plays, (versions.find(({ id }) => id === now.id)?.meta ?? META).plays),
     versions: vi.fn(async () => {
       await listing;
       return versions;
