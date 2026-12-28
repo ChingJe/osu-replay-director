@@ -107,7 +107,7 @@ export function planOfSelection(
   };
 
   /** As `readAt`, for an element: with the time its numbers glide at once that passes the end. */
-  const elementReadAt = (clip: Readonly<ElementClip>, play: PlayNumber): ReplayData => {
+  const elementReadAt = (clip: Readonly<ReplayClip>, play: PlayNumber): ReplayData => {
     const data = readAt(clip, play);
     const past = replayInPoint(clip) + (time - clip.start) * rate;
     return past > extentOf(timeline, play).end ? { ...data, glideTime: past } : data;

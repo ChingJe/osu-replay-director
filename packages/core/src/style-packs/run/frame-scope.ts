@@ -22,6 +22,7 @@ export class FrameScope implements EvalScope {
   theme: ReadonlyMap<string, Value> = new Map();
   box = { width: 0, height: 0 };
   time = 0;
+  glideTime: number | undefined = undefined;
   play: PackPlayData | null = null;
   item: Item | null = null;
   index = 0;
