@@ -8,7 +8,7 @@ import { PlayGames } from '../src/export/play-games.ts';
 import { skinNames } from '../src/library/skin-name.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
 import { SkinLoans } from '../src/render/skin-loans.ts';
-import type { SkinResolver } from '../src/skin/types.ts';
+import type { LoadedSkin } from '../src/render/skin-loans.ts';
 
 const hoisted = vi.hoisted(() => ({
   /** The skins loaded, in order, and the renderers made with them. */
@@ -26,12 +26,13 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/playback/load.ts', () => ({
-  loadPlaySkin: async (skinId: string) => {
+  loadPlaySkin: async (skinId: string, _set: unknown, look: SkinEnvironment) => {
     hoisted.skinsLoaded.push(skinId);
     const hold = hoisted.held.get(skinId);
     if (hold !== undefined) await new Promise<void>((resolve) => hoisted.held.set(skinId, resolve));
     if (hoisted.failing.has(skinId)) throw new Error(`no skin ${skinId}`);
-    return { skin: { name: skinId, ini: { of: skinId } }, hasBeatmapSkin: false };
+    const skin = { name: skinId, ini: { of: skinId } };
+    return { skin, skinId, ignoresBeatmapSkin: look.ignoreBeatmapSkin };
   },
 }));
 vi.mock('../src/render/skin-textures.ts', () => {
@@ -59,13 +60,13 @@ vi.mock('../src/render/hud/font.ts', () => ({ loadHudFont: async () => undefined
 vi.mock('../src/export/plan-renderer.ts', () => ({
   createEnvironmentGame: async (
     _host: unknown,
-    input: { look: PlayfieldLook; skin: SkinResolver; skins: SkinLoans },
+    input: { look: PlayfieldLook; loaded: LoadedSkin; skins: SkinLoans },
   ) => {
-    const { look, skin, skins } = input;
+    const { look, loaded, skins } = input;
     const entry = { skinId: look.skinId, destroyed: false, resets: [] as number[] };
     hoisted.made.push(entry);
     const token = `loaded-${hoisted.made.length}-${look.skinId}`;
-    const textures = await skins.borrow(skinEnvironmentOf(look), skin, 'whole');
+    const textures = await skins.borrow(loaded, 'whole');
     return {
       skinId: look.skinId,
       skin: { token, textures },

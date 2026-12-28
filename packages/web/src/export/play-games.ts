@@ -236,8 +236,8 @@ export class PlayGames {
   private async loadImages(key: string, environment: SkinEnvironment): Promise<void> {
     const { play, skins } = this.input;
     try {
-      const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
-      const textures = await skins.borrow(environment, skin, 'hud');
+      const loaded = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
+      const textures = await skins.borrow(loaded, 'hud');
       // Nothing wants it any more (the clips changed while it loaded), or the video is down.
       if (this.disposed || !this.wantedImages.has(key)) {
         textures.destroy();
@@ -246,7 +246,7 @@ export class PlayGames {
       // On the GPU now, as a renderer's are: the first draw costs nothing.
       for (const source of textures.sources) this.host.pixiRenderer.texture.initSource(source);
       this.images.set(key, {
-        skin: createSkinSource(textures, skin.ini),
+        skin: createSkinSource(textures, loaded.skin.ini),
         destroy: () => textures.destroy(),
       });
       // A renderer of this environment that these pictures replace is let go of after the parts
@@ -272,7 +272,7 @@ export class PlayGames {
   private async load(key: string, environment: SkinEnvironment): Promise<void> {
     const { play, size, container, skins } = this.input;
     try {
-      const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
+      const loaded = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
       await loadHudFont();
       const look: PlayfieldLook = {
         ...environment,
@@ -284,7 +284,7 @@ export class PlayGames {
         container,
         play,
         size,
-        skin,
+        loaded,
         look,
         skins,
       });

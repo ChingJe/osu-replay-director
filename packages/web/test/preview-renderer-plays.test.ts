@@ -9,12 +9,10 @@ import {
   PerPlay,
   playfieldClipsOf,
   primaryPlayfieldLook,
-  skinEnvironmentOf,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayfieldLook, PlayNumber } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldLook, PlayNumber, SkinEnvironment } from '@ord/core/edit';
 import type { PlayGames } from '../src/export/play-games.ts';
-import type { SkinLoans } from '../src/render/skin-loans.ts';
-import type { SkinResolver } from '../src/skin/types.ts';
+import type { LoadedSkin, SkinLoans } from '../src/render/skin-loans.ts';
 import { withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
@@ -40,7 +38,11 @@ const fakes = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/playback/load.ts', () => ({
-  loadPlaySkin: async (skinId: string) => ({ skin: { name: skinId, ini: {} } }),
+  loadPlaySkin: async (skinId: string, _set: unknown, look: SkinEnvironment) => ({
+    skin: { name: skinId, ini: {} },
+    skinId,
+    ignoresBeatmapSkin: look.ignoreBeatmapSkin,
+  }),
 }));
 vi.mock('../src/render/skin-textures.ts', () => {
   const load = async (skin: { name: string }) => {
@@ -66,11 +68,11 @@ vi.mock('../src/render/media/media-memory.ts', () => ({
 }));
 vi.mock('../src/export/plan-renderer.ts', () => {
   const gameOf = async (
-    { look, skin, skins }: { look: PlayfieldLook; skin: SkinResolver; skins: SkinLoans },
+    { look, loaded, skins }: { look: PlayfieldLook; loaded: LoadedSkin; skins: SkinLoans },
     context: object,
   ) => {
     if (fakes.fails === look.skinId) throw new Error(`no skin ${look.skinId}`);
-    const textures = await skins.borrow(skinEnvironmentOf(look), skin, 'whole');
+    const textures = await skins.borrow(loaded, 'whole');
     const game = {
       canvas: {},
       context,
@@ -93,9 +95,8 @@ vi.mock('../src/export/plan-renderer.ts', () => {
   };
   return {
     partsOf: () => 'parts',
-    createPlanGame: (
-      input: { play: { data: { skin: SkinResolver } } } & Parameters<typeof gameOf>[0],
-    ) => gameOf({ ...input, skin: input.play.data.skin }, {}),
+    createPlanGame: (input: { play: { data: LoadedSkin } } & Parameters<typeof gameOf>[0]) =>
+      gameOf({ ...input, loaded: input.play.data }, {}),
     createEnvironmentGame: (host: { context: object }, input: Parameters<typeof gameOf>[0]) =>
       gameOf(input, host.context),
     createShot: (play: unknown) => ({ of: play, session: { stop: () => {} } }),
@@ -142,11 +143,14 @@ const projectOf = (timeline: EditTimeline): Project => ({
   lineage: LINEAGE,
 });
 
-function open(timeline: EditTimeline) {
+function open(timeline: EditTimeline, loadedIn: { readonly [play in PlayNumber]?: string } = {}) {
   const drawn = (play: PlayNumber) => {
     const look = primaryPlayfieldLook(timeline, play);
-    const skin = { name: look.skinId };
-    return { play: { data: { skin, manifest: {} } }, widgets: {}, facts: FACTS, look } as never;
+    // The skin a play has until it is loaded again may not be the one its time line names.
+    const skinId = loadedIn[play] ?? look.skinId;
+    const { ignoreBeatmapSkin: ignoresBeatmapSkin } = look;
+    const data = { skin: { name: skinId }, skinId, ignoresBeatmapSkin, manifest: {} };
+    return { play: { data }, widgets: {}, facts: FACTS, look } as never;
   };
   return PreviewRenderer.create({
     container: {} as HTMLElement,
@@ -222,6 +226,15 @@ it('has one set of images for each skin drawn, whichever play changes and is cha
   }
   renderer.dispose();
   expect(alive()).toEqual([]);
+  expect(imagesAlive()).toEqual([]);
+});
+
+it('draws a play in the images of the skin it was loaded with, when the other names that skin too', async () => {
+  // Both name `b`, which the first is not loaded in yet.
+  const renderer = await open(timelineIn('b', 'b'), { 1: 'a' });
+  await renderer.prepare();
+  expect(imagesAlive()).toEqual(['a', 'b']);
+  renderer.dispose();
   expect(imagesAlive()).toEqual([]);
 });
 

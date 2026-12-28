@@ -515,7 +515,10 @@ export class ProjectHost {
     others: readonly AttachedPlay[] = [],
   ): Attached {
     this.context = context;
-    const facts: PlaysFacts = { first, others };
+    const facts: PlaysFacts = {
+      first,
+      others: others.map(({ play, facts }) => ({ play, facts })),
+    };
     for (const { replay, player } of others) this.players.set(replay.hash, player);
     const edit = (): EditContext => ({
       ...this.context!(),

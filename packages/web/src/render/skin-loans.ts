@@ -1,7 +1,5 @@
 /** The skin images drawn with one WebGL context, lent to the renderers and the elements that draw them. */
 
-import type { SkinEnvironment } from '@ord/core/edit';
-import { skinEnvironmentKey } from '@ord/core/edit';
 import type { SkinResolver } from '../skin/types.ts';
 import { loadHudSkinTextures, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
@@ -10,6 +8,14 @@ import type { SkinTextures } from './skin-textures.ts';
 type ImageSet = 'whole' | 'hud';
 
 const LOAD = { whole: loadSkinTextures, hud: loadHudSkinTextures } as const;
+
+/** A skin as it was loaded for a play of the video's beatmap. */
+export interface LoadedSkin {
+  readonly skin: SkinResolver;
+  readonly skinId: string;
+  /** Whether the skin elements of the beatmap's folder were left out of `skin`. */
+  readonly ignoresBeatmapSkin: boolean;
+}
 
 interface Lent {
   readonly loading: Promise<SkinTextures>;
@@ -34,13 +40,12 @@ export class SkinLoans {
     return this.lent.size;
   }
 
-  /** The images of `skin`, the skin of `environment`; the borrower's own to destroy. */
+  /** The images of `loaded`; the borrower's own to destroy. */
   async borrow(
-    environment: Readonly<SkinEnvironment>,
-    skin: SkinResolver,
+    { skin, skinId, ignoresBeatmapSkin }: LoadedSkin,
     set: ImageSet,
   ): Promise<SkinTextures> {
-    const key = `${set} ${skinEnvironmentKey(environment)}`;
+    const key = JSON.stringify([set, skinId, ignoresBeatmapSkin]);
     const lent = this.lent.get(key) ?? this.load(key, LOAD[set](skin));
     lent.borrowers++;
     let textures: SkinTextures;

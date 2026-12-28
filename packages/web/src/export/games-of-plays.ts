@@ -37,8 +37,8 @@ export async function createGamesOfPlays(
   try {
     for (const [number, other] of plays.entries()) {
       if (number === 1) continue;
-      const { skin } = other.play.data;
-      const game = await createEnvironmentGame(host, { container, size, skins, skin, ...other });
+      const loaded = other.play.data;
+      const game = await createEnvironmentGame(host, { container, size, skins, loaded, ...other });
       others.push([number, gamesOf(game, number)]);
     }
   } catch (error) {
