@@ -14,7 +14,7 @@ import { DEFAULT_PLAYFIELD_LOOK } from '../src/edit/playfield-look.ts';
 import { extentOf, playOf } from '../src/edit/plays.ts';
 import type { PlayNumber } from '../src/edit/plays.ts';
 import { random } from '../../../test-support/random.ts';
-import { element, gameplay, videoTrack } from './edit-fixtures.ts';
+import { element, gameplay, playAudio, videoTrack } from './edit-fixtures.ts';
 import { clipOf, CTX } from './edit-ops-fixtures.ts';
 import {
   alone,
@@ -83,6 +83,24 @@ describe('the edits of a time line with two plays', () => {
     const moved = apply(value, { op: 'setReplay', clips: ['e1', 'e2'], patch: { startsAt: 1000 } });
     expect(clipOf(moved, 'e1')).toMatchObject({ replay: { inPoint: 1000 } });
     expect(clipOf(moved, 'e2')).toMatchObject({ replay: { inPoint: 5000 }, play: 2 });
+  });
+
+  it('stop the song at the range of both plays, and the sound of the second at its own', () => {
+    const value = sideBySide();
+    value.video = value.video.slice(0, 1);
+    value.links = [];
+    value.playExtent.start = 9000;
+    value.others![0]!.playExtent.start = 3000;
+    value.audio[0]!.clips = [playAudio('s1', 10_000, 9000, 31_000)];
+    value.audio[1]!.clips = [ofSecond(playAudio('s2', 10_000, 9000, 31_000))];
+    const trim = (id: string, to: number) =>
+      applyEdit(value, { op: 'trim', clips: [id], edge: 'start', to, alone: false }, CONTEXT);
+    expect(trim('s1', 4000).ok).toBe(true);
+    expect(trim('s1', 3900).ok).toBe(false);
+    value.playExtent.start = 3000;
+    value.others![0]!.playExtent.start = 9000;
+    expect(trim('s1', 4000).ok).toBe(true);
+    expect(trim('s2', 9900).ok).toBe(false);
   });
 
   it('split a clip into two of its play', () => {

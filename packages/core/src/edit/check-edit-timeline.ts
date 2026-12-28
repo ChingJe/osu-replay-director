@@ -281,8 +281,8 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
 }
 
 /**
- * Every clip that reads a replay starts inside the range of its own play; its end may pass
- * the replay's end (the clip then holds the last state).
+ * Every clip that reads a replay starts inside the range it has something to read in; its end may
+ * pass the end of that (the clip then holds the last state).
  */
 function checkReplayRanges(timeline: EditTimeline, path: string): void {
   const inside = (clip: VideoClip | AudioClip, from: number, at: string): void => {

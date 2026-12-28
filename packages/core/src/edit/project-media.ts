@@ -44,6 +44,7 @@ import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
+import { soundExtentOf } from './plays.ts';
 import { stepWithPlay } from './replay.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
@@ -292,7 +293,7 @@ function storyboardStart(
 /**
  * The clips of `item` starting at video time `at`, as a new project makes them:
  * - a song from its preview point (40 % into the song without one) to its end, or from its start;
- * - the game sound and the playfield over the whole range the time line was cut from;
+ * - the game sound and the playfield over the whole range each has something to read in;
  * - the storyboard as long as the background (the failure effect included), at the beatmap time
  *   of the play shown at `at` and with the dim of the background there (else from the play's start,
  *   dimmed as a new background is): a clip for each part that draws something and, when it plays
@@ -343,19 +344,21 @@ export function projectMediaClips(
         audio: [songClip(at, inPoint, Math.max(MIN_CLIP_MS, facts.songLength - inPoint), 'normal')],
       };
     }
-    case 'gameplayAudio':
+    case 'gameplayAudio': {
+      const heard = soundExtentOf(timeline, 1);
       return {
         video: [],
         audio: [
           gameplayAudioClip(
             at,
-            { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
+            { part: 'play', inPoint: heard.start, outPoint: heard.end },
             rules.mix.gameplay.stems,
             seed.ignoreBeatmapHitsounds,
             seed.look.skinId,
           ),
         ],
       };
+    }
     case 'playfield':
       return {
         video: [playfieldClip(at, playExtent.start, playExtent.end, seed.look)],
