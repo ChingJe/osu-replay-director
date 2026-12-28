@@ -197,7 +197,7 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     shape: 'vertical',
     oneGap: true,
     sizes: (lead) => [280 * lead, 0],
-    read: reach(() => 'left-scale-reach', 'y', 296.7),
+    read: reach(() => 'scale-reach', 'y', 296.7),
   },
   {
     look: 'facet',

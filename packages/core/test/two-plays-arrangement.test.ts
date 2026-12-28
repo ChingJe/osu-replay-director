@@ -44,6 +44,8 @@ const ACROSS: Partial<Record<LookId, RegExp>> = {
   visor: /^comparison {2}line-(?:before|after)(?:-tick-\d+)?(?:-edge)?$/u,
   riso: /^comparison {2}(?:strip|line-(?:above|below)|(?:left|right)-run|core-(?:under|over))$/u,
 };
+/** The scale of Visor, which stands between what a platform cuts off and the playfields. */
+const SCALE = /^comparison {2}scale-/u;
 const LOOKS = [...new Set(TWO_PLAY_LOOKS.map(({ look }) => look))];
 
 interface Box {
@@ -257,7 +259,11 @@ describe('the arrangement of two plays', () => {
           expect(size, texts[i]!.what).toBeGreaterThanOrEqual(27.99);
         for (const { what, x0, y0, x1, y1 } of [...texts, ...shapes]) {
           const edge = /-(?:bar|bed)/u.test(what) ? 2 : 0.5;
-          const [from, to] = y1 <= 790 ? [72, 1008] : [200, 880];
+          const [from, to] = SCALE.test(what)
+            ? [60, 135]
+            : y1 <= 790
+              ? [72, 1008]
+              : [200, 880];
           if (ACROSS[look]?.test(what) !== true) {
             expect(x0, what).toBeGreaterThanOrEqual(from - edge);
             expect(x1, what).toBeLessThanOrEqual(to + edge);

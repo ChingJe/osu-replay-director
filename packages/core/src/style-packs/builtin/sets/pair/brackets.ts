@@ -106,8 +106,8 @@ interface Scale {
   readonly y: number;
   /** From zero to an end. */
   readonly reach: number;
-  /** Which way the ticks and the pointer stand: up from a level scale, or to a side of a standing one. */
-  readonly towards: 'up' | 'rightwards' | 'leftwards';
+  /** Which way the ticks and the pointer stand: up from a level scale, rightwards of a standing one. */
+  readonly towards: 'up' | 'rightwards';
   readonly pointer: { readonly near: number; readonly far: number; readonly half: number };
   readonly ticks: string;
 }
@@ -118,12 +118,11 @@ const TICKS = { each: 20, every: 5, zero: 26, major: 17, minor: 9 } as const;
 function scale(spec: Scale): StyleNode[] {
   const { id, x, y, reach, towards, pointer } = spec;
   const level = towards === 'up';
-  const out = towards === 'rightwards' ? 1 : -1;
   const across = (from: number, length: number, at: number, thick: number) =>
     level
       ? { x: px(x + at - thick / 2), y: px(y - from - length), width: thick, height: length }
       : {
-          x: px(out === 1 ? x + from : x - from - length),
+          x: px(x + from),
           y: px(y + at - thick / 2),
           width: length,
           height: thick,
@@ -164,9 +163,9 @@ function scale(spec: Scale): StyleNode[] {
         [half, -far],
       ]
     : [
-        [out * near, 0],
-        [out * far, -half],
-        [out * far, half],
+        [near, 0],
+        [far, -half],
+        [far, half],
       ];
   return [
     rect(
@@ -312,11 +311,12 @@ const TALL = {
   middle: 964.7,
   line: { height: 4, ends: [390, 690], tick: { every: 30, from: 20, length: 12, width: 3 } },
   gap: { width: 272, height: 38, length: 12, stroke: 3, size: 34 },
-  scale: { x: { left: 208, right: 872 }, reach: 280, pointer: { near: 14, far: 32, half: 11 } },
+  /** Left of the playfields, clear of what a platform cuts off the side of the picture. */
+  scale: { x: 98, reach: 280, pointer: { near: 14, far: 32, half: 11 } },
   figure: { size: 46, unit: 28, room: 236, gap: 10, middle: { left: -48, right: 43 } },
 } as const;
 
-/** A ruled line across the picture that is zero, and a scale at each side of the playfields. */
+/** A ruled line across the picture that is zero, and a scale left of the playfields. */
 function overEachOther(tokens: SetTokens, shape: PairBrackets): StyleNode[] {
   const { width, y: top } = BOXES.vertical.comparison;
   const { line, gap, figure } = TALL;
@@ -361,16 +361,7 @@ function overEachOther(tokens: SetTokens, shape: PairBrackets): StyleNode[] {
       { length: gap.length, stroke: gap.stroke, colour: ACCENT },
     ),
     gapWords(tokens, { x: width / 2, y: middle, size: gap.size }),
-    ...SIDES.flatMap((side) =>
-      scale({
-        ...TALL.scale,
-        id: `${side}-scale`,
-        x: TALL.scale.x[side],
-        y: middle,
-        towards: side === 'left' ? 'rightwards' : 'leftwards',
-        ticks: MUTED,
-      }),
-    ),
+    ...scale({ ...TALL.scale, id: 'scale', y: middle, towards: 'rightwards', ticks: MUTED }),
     ...SIDES.map((side) =>
       ppRow(tokens, side, figure, {
         x: (width - figure.room) / 2,
@@ -719,7 +710,7 @@ const DESCRIPTIONS = {
   },
   vertical: {
     comparison:
-      'The pp of two plays one over the other on a ruled line, the difference between them in brackets, and a scale at each side of the playfields whose pointer moves towards the play ahead.',
+      'The pp of two plays one over the other on a ruled line, the difference between them in brackets, and a scale left of the playfields whose pointer moves towards the play ahead.',
     playerInfo:
       'The player of one of two plays in a centred row: the profile picture in brackets, the name and the mods.',
     accuracy:

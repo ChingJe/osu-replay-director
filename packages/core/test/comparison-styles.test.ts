@@ -338,6 +338,44 @@ describe('the scales of Visor', () => {
   });
 });
 
+describe('the scale of Visor in a vertical picture', () => {
+  const look = TWO_PLAY_LOOKS.find((each) => each.look === 'visor' && each.shape === 'vertical')!;
+
+  /** The rects and the pointer of the scale, from the left to the right of the frame. */
+  const spans = (left: number, right: number): (readonly [string, number, number])[] =>
+    placed(framesOf(packOf(look), [input(look, left, right)])[0]!)
+      .filter(({ node }) => node.id?.startsWith('scale-') === true && node.opacity > 0)
+      .map(({ node, x }) => {
+        if (node.type === 'polygon') {
+          const across = node.points.filter((_, i) => i % 2 === 0);
+          const half = (node.stroke?.width ?? 0) / 2;
+          return [node.id!, x + Math.min(...across) - half, x + Math.max(...across) + half];
+        }
+        return [node.id!, x, x + (node as RectFrame).width];
+      });
+
+  it.each([
+    ['the upper play a whole lead ahead', 500, 400],
+    ['the lower play a whole lead ahead', 400, 500],
+    ['level', 400, 400],
+  ])('stands left of the playfields, with %s', (_name, left, right) => {
+    const found = spans(left, right);
+    expect(found.map(([id]) => id)).toEqual(
+      expect.arrayContaining(['scale-rule', 'scale-tick-20', 'scale-reach', 'scale-pointer']),
+    );
+    for (const [id, from, to] of found) {
+      expect(from, id).toBeGreaterThanOrEqual(60);
+      expect(to, id).toBeLessThanOrEqual(135);
+    }
+  });
+
+  it('is the only one', () => {
+    const frame = placed(framesOf(packOf(look), [input(look, 500, 400)])[0]!);
+    const rules = frame.filter(({ node }) => /scale-rule$/u.test(node.id ?? ''));
+    expect(rules.map(({ node }) => node.id)).toEqual(['scale-rule']);
+  });
+});
+
 describe('the cut stone of Facet', () => {
   const stoneOf = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
     const one = TWO_PLAY_LOOKS.find((each) => each.look === 'facet' && each.shape === shape)!;
