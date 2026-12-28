@@ -700,6 +700,9 @@ export class Compositor {
       const cursor = clipCursorAt(this.input.timeline, this.input.facts, layer.clipId, time);
       if (cursor !== null) found = { ...found, state: { ...found.state, cursor } };
     }
+    // A result has the last values: every glide is over.
+    const glideTime = data.kind === 'replay' ? data.glideTime : Number.POSITIVE_INFINITY;
+    if (glideTime !== undefined) found = { ...found, state: { ...found.state, glideTime } };
     if (layer.sides !== undefined) {
       const [left, right] = layer.sides.map((side) => this.sideShown(side, time));
       if (left == null || right == null) return null;

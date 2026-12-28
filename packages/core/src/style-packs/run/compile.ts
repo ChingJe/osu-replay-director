@@ -639,7 +639,7 @@ function compileTransition(args: readonly Expr[]): Evaluator {
     const side = sided === null ? null : scope.sides?.[sided.side];
     const lag =
       sided === null
-        ? scope.play?.lag(name, scope.time, ms, ease(scope))
+        ? scope.play?.lag(name, scope.glideTime ?? scope.time, ms, ease(scope))
         : side?.play?.lag(sided.name, side.glideTime, ms, ease(scope));
     return current - (lag ?? 0);
   };
