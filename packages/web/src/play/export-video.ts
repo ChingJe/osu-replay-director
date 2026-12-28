@@ -3,9 +3,15 @@
  * on what the player shows (the studio's project as it stands, open or not, and the HUD as shown).
  */
 
+import { messageNaming } from '@ord/core';
+import { PerPlay, clipsOfPlay } from '@ord/core/edit';
+import type { OtherPlay } from '@ord/core/edit';
 import { openProjectExport } from '../export-ui/export-host.ts';
 import { exportSourceOf } from '../export/export-source.ts';
 import { previewJobOnline } from '../export/play-online.ts';
+import type { JobOnline, PreviewJob } from '../export/play-online.ts';
+import type { WidgetFeed } from '../playback/widget-sources.ts';
+import type { OtherPlayLoaded } from '../studio/control/other-play.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { describeError } from '../messages.ts';
 import { youtubeFilesOf } from '../thumbnail/youtube-files.ts';
@@ -14,6 +20,47 @@ import type { PlayContext } from './playback-types.ts';
 
 /** Several sentences may be read. */
 const LACKS_TOAST_MS = 8000;
+
+/** What the website tells a job of every play, asked for at once (`previewJobOnline`). */
+async function toldOfPlays(
+  others: readonly OtherPlayLoaded[],
+  feed: Readonly<WidgetFeed> | null,
+  asked: PreviewJob,
+): Promise<PerPlay<JobOnline> | 'loading' | 'closed'> {
+  let waits = false;
+  const waiting = (): void => {
+    if (!waits) asked.waiting();
+    waits = true;
+  };
+  const feeds = new PerPlay(
+    feed,
+    others.map(({ play, session }) => [play, session.widgetFeed] as const),
+  );
+  const asks = feeds.map((own, play) =>
+    previewJobOnline(own, { ...asked, waiting, timeline: clipsOfPlay(asked.timeline, play) }),
+  );
+  const [first, ...rest] = await Promise.all(asks.all());
+  const told: [OtherPlay, JobOnline][] = [];
+  if (first === 'closed' || rest.includes('closed')) return 'closed';
+  if (first === 'loading') return first;
+  for (const [index, each] of rest.entries()) {
+    if (typeof each === 'string') return each;
+    told.push([others[index]!.play, each]);
+  }
+  return new PerPlay(first!, told);
+}
+
+function lacksOf(
+  told: PerPlay<JobOnline>,
+  firstPlayer: string | null | undefined,
+  others: readonly OtherPlayLoaded[],
+): string[] {
+  if (others.length === 0) return [...told.first.lacks];
+  return told.entries().flatMap(([play, { lacks }]) => {
+    const other = others.find((each) => each.play === play);
+    return lacks.map((lack) => messageNaming(play, lack, other?.player ?? firstPlayer));
+  });
+}
 
 /** The function that opens the export dialog on the playback of `ctx`. */
 export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
@@ -48,12 +95,16 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       if (without === null) return;
       // The studio stays open to edits while the website is waited for: none of them is in the job.
       const pressed = project.state!.committed;
-      const told = await previewJobOnline(asked.session?.widgetFeed ?? null, {
-        waiting: () => showToast('Preparing online data…'),
-        open,
-        timeline: pressed.timeline,
-        cardPlaces: () => ctx.loaded?.studio.cardPlaces(),
-      });
+      const told = await toldOfPlays(
+        asked.loaded?.others ?? [],
+        asked.session?.widgetFeed ?? null,
+        {
+          waiting: () => showToast('Preparing online data…'),
+          open,
+          timeline: pressed.timeline,
+          cardPlaces: () => ctx.loaded?.studio.cardPlaces(),
+        },
+      );
       if (told === 'closed') return;
       if (told === 'loading') {
         showToast(
@@ -62,15 +113,21 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         );
         return;
       }
-      if (told.lacks.length > 0) {
-        showToast(told.lacks.join(' '), 'warning', { durationMs: LACKS_TOAST_MS, inPage: true });
+      const { first } = told;
+      const lacks = lacksOf(told, options.replay?.playerName, asked.loaded?.others ?? []);
+      if (lacks.length > 0) {
+        showToast(lacks.join(' '), 'warning', { durationMs: LACKS_TOAST_MS, inPage: true });
       }
       await openProjectExport({
         source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now(), pressed.auto),
-        online: told.online,
-        local: told.local,
-        unsetScoresFrom: told.unsetScoresFrom,
-        drawsPlace: told.drawsPlace,
+        online: first.online,
+        local: first.local,
+        unsetScoresFrom: first.unsetScoresFrom,
+        drawsPlace: first.drawsPlace,
+        others: (asked.loaded?.others ?? []).map(({ play, source }) => {
+          const { online, local, unsetScoresFrom } = told.of(play);
+          return { play, source, online, local, unsetScoresFrom };
+        }),
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         project: pressed,

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LayoutRect } from '@ord/core';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { onePlay, playfieldClipsOf } from '@ord/core/edit';
 import type { InspectorConfig } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import type { WebsiteHint } from '../src/project/website-hint.ts';
@@ -52,7 +52,7 @@ function shownInspector(website: object, playhead: () => number) {
   const inspector = new Inspector({
     state,
     seed: () => ({}),
-    facts: () => FAILED,
+    facts: () => onePlay(FAILED),
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],

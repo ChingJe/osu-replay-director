@@ -24,6 +24,7 @@ import { call } from '../ipc.ts';
 import { formatCount } from '../text-format.ts';
 import { playedSkinFolder } from './beatmap-overrides.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
+import type { LoadedSkin } from '../render/skin-loans.ts';
 import { usesBeatmapSkin } from '../render/skin-textures.ts';
 import { createSkinResolver, loadSkinManifests } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
@@ -81,7 +82,7 @@ export interface PlayData {
 }
 
 /** The skin a play is drawn with and whether the beatmap's folder brings skin elements. */
-export interface PlaySkin {
+interface PlaySkin {
   readonly skin: SkinResolver;
   /** Whether the set's folder has skin elements the renderer would draw, whether or not they are ignored. */
   readonly hasBeatmapSkin: boolean;
@@ -123,9 +124,10 @@ export async function loadPlaySkin(
   skinId: string,
   manifest: BeatmapSetManifest,
   look: PlayLoadLook,
-): Promise<PlaySkin> {
+): Promise<LoadedSkin> {
   const [selected, fallback] = await loadSkins(skinId);
-  return resolvePlaySkin(selected, fallback, manifest, look);
+  const { skin } = resolvePlaySkin(selected, fallback, manifest, look);
+  return { skin, skinId, ignoresBeatmapSkin: look.ignoreBeatmapSkin };
 }
 
 /**

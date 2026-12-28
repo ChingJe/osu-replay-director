@@ -26,7 +26,6 @@ function setUp(facts: PlayFacts = FACTS) {
   const host = (playhead: number): PointerHost => ({
     state,
     frameMs: () => FRAME,
-    facts: () => facts,
     pxPerMs: () => 0.1,
     snapping: () => true,
     playhead: () => playhead,

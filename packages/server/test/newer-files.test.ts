@@ -131,7 +131,7 @@ describe('a project of the library that a newer version wrote', () => {
       'the same first line',
       `${JSON.stringify({
         format: 'osu-replay-director/project',
-        version: 3,
+        version: 4,
         id: ID,
         meta: { ...META, more: 1, plays: [...META.plays, { kind: 'mania' }] },
       }).slice(0, -1)},"project":\n{}}\n`,

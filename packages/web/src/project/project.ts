@@ -64,7 +64,6 @@ import {
   DEFAULT_PLAYFIELD_SEED,
   withClipSkins,
   withStoryboardSkins,
-  onePlay,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -72,6 +71,7 @@ import type {
   CardBehind,
   EditTimeline,
   PlayFacts,
+  PlaysFacts,
   LayoutPresetTracks,
   PlayfieldLook,
   PlayfieldSeed,
@@ -464,7 +464,7 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
     if (error instanceof TypeError) return 'the stored time line is not shaped like one';
     throw error;
   }
-  return editTimelineProblem(stored, { looks: 'stored', assets });
+  return editTimelineProblem(stored, { looks: 'stored', assets, severalPlays: true });
 }
 
 /**
@@ -577,7 +577,7 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
  * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
  * layout preset it starts from (else `rules`) with that layout preset's tracks. A stored time line that does
  * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
- * and the shape it says it has, and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
+ * and the shape it says it has. `notes` tell what could not be done as the layout preset has it.
  * A new time line's background clips start with the dimming and blur of the cards' templates and,
  * under the gameplay, `gameplayDim` (0–1: the player's dimming in the settings).
  * Throws a `PlayLoadError` when no time line can be made for the play.
@@ -587,6 +587,7 @@ export function projectOf(
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
   gameplayDim: number,
+  others: PlaysFacts['others'] = [],
 ): {
   project: StudioProject;
   origin: TimelineOrigin;
@@ -659,7 +660,7 @@ export function projectOf(
       withClipSkins(stored, currentStyles()),
       facts.storyboard?.skinSprites === true,
     );
-    const fit = fitTimelineToPlayWithMap(read, onePlay(facts));
+    const fit = fitTimelineToPlayWithMap(read, { first: facts, others });
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
     // A slower play makes a very long video longer than one may be, say.

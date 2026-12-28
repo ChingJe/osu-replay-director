@@ -22,6 +22,14 @@ export function messageOfPlay(
   player?: string | null,
 ): string {
   if (job.others === undefined) return message;
-  const name = player || jobPlays(job).of(play).online.player?.username;
-  return `${PLAY_NAMES[play]}${name ? ` (${name})` : ''}: ${message}`;
+  return messageNaming(play, message, player || jobPlays(job).of(play).online.player?.username);
+}
+
+/** `message`, which says it is about `play`, played by `player` where that is known. */
+export function messageNaming(
+  play: PlayNumber,
+  message: string,
+  player: string | null | undefined,
+): string {
+  return `${PLAY_NAMES[play]}${player ? ` (${player})` : ''}: ${message}`;
 }

@@ -60,9 +60,10 @@ async function studio(first: OsuApiState) {
     },
   });
   const play = playOf();
-  const current = { feed: play.feed };
+  const current = { feed: play.feed, others: [] as (typeof play.feed)[] };
   const status = new WebsiteStatus({
     feed: () => current.feed,
+    others: () => current.others,
     playerName: () => 'Made Up Player',
     keeps: () => false,
     drawsPlace: () => undefined,
@@ -114,6 +115,22 @@ describe('the studio’s status of the website’s data', () => {
     await vi.waitFor(() => expect(status.retrying).toBe(false));
     expect(status.hint([{ section: 'player', needs: PLAYER }])).toBeNull();
     expect(told).toHaveBeenCalled();
+  });
+
+  it('asks again for, and listens to, every play of the project', async () => {
+    const { status, current, site, listeners } = await studio('unreachable');
+    const second = playOf();
+    current.others = [second.feed];
+    status.follow();
+    expect(second.listeners.size).toBe(listeners.size);
+    status.retry();
+    expect([site.asked, second.site.asked]).toEqual([1, 1]);
+    site.answer();
+    expect(status.retrying).toBe(true);
+    second.site.answer();
+    await vi.waitFor(() => expect(status.retrying).toBe(false));
+    status.dispose();
+    expect(second.listeners.size).toBe(0);
   });
 
   it('listens to the play that is loaded now, and to no other', async () => {

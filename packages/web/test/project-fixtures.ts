@@ -33,6 +33,7 @@ export const LOAD_LOOK: LoadLook = {
   ignoreBeatmapColours: DEFAULT_PREFS.playback.ignoreBeatmapColours,
   skipIntro: DEFAULT_PREFS.playback.skipIntro,
   autoMods: [],
+  others: [],
 };
 
 /**
@@ -77,7 +78,7 @@ export function timingOf(
       return timeline();
     },
   } as unknown as StudioState;
-  const plans = new PlanSource({ state, facts, frameMs: () => 1000 / 60, boxes });
+  const plans = new PlanSource({ state, facts: onePlay(facts), frameMs: () => 1000 / 60, boxes });
   return { timing: playerTiming({ state, plans }), plans, boxes };
 }
 

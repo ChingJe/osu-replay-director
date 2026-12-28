@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '@ord/core';
-import { clipEnd } from '@ord/core/edit';
+import { onePlay, clipEnd } from '@ord/core/edit';
 import { clipLooks, projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
@@ -32,7 +32,7 @@ function setup(): {
   });
   const plans = new PlanSource({
     state,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: () => 1000 / 60,
     boxes: () => new Map([['playfield', PLAYFIELD]]),
   });

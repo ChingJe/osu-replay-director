@@ -3,8 +3,10 @@
  * not want without a skin leaves nothing.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { youtubeFilesOf } from '../src/thumbnail/youtube-files.ts';
+import { withSecondPlay } from './clip-independence-world.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const calls = vi.hoisted(() => ({
@@ -26,17 +28,17 @@ type Ctx = Parameters<typeof exportVideoOf>[0];
 const FEED = {};
 const TOLD = { online: { boards: [] }, local: null, drawsPlace: () => false, lacks: [] };
 
-function contextOf(timeline = newTimeline()) {
+function contextOf(timeline = newTimeline(), others: readonly object[] = []) {
   const studio = {
     exportProblem: () => null,
     cardPlaces: () => undefined,
     showMixer: () => {},
   };
   return {
-    options: { onPrefsChange: () => {} },
+    options: { onPrefsChange: () => {}, replay: { playerName: 'Ann' } },
     project: { state: { committed: { timeline, auto: {} } } },
     controller: { pause: () => {}, current: { session: { widgetFeed: FEED } } },
-    loaded: { studio, playedAt: 1 },
+    loaded: { studio, playedAt: 1, others },
     disposed: false,
     volume: {},
     skins: { hold: () => () => {}, beforeExport: () => Promise.resolve(new Set()) },
@@ -119,6 +121,65 @@ describe('the export of the playback on screen', () => {
       'warning',
       expect.objectContaining({ inPage: true }),
     );
+  });
+
+  describe('of two plays', () => {
+    const SECOND = { play: 2, player: 'Bo', source: { replayId: 'second' } };
+    const theirFeed = {};
+    const both = () => {
+      const timeline = withSecondPlay(newTimeline());
+      const [board] = elementClipsOf(timeline);
+      board!.play = 2;
+      const context = contextOf(timeline, [{ ...SECOND, session: { widgetFeed: theirFeed } }]);
+      return { context, clip: board!.id };
+    };
+
+    it('asks for each play what its own clips draw, and says whose is missing', async () => {
+      const { context, clip } = both();
+      calls.previewJobOnline.mockImplementation(async (feed: object, { waiting }) => {
+        (waiting as () => void)();
+        const lacks = ['The leaderboard is missing.'];
+        return feed === theirFeed
+          ? { ...TOLD, online: { of: 'Bo' }, unsetScoresFrom: 'local', lacks }
+          : { ...TOLD, lacks };
+      });
+      await exportVideoOf(context)();
+      const asked = calls.previewJobOnline.mock.calls.map(([feed, { timeline }]) => [
+        feed === theirFeed,
+        elementClipsOf(timeline as EditTimeline).some(({ id }) => id === clip),
+      ]);
+      expect(asked).toEqual([
+        [false, false],
+        [true, true],
+      ]);
+      const job = calls.openProjectExport.mock.calls[0]![0];
+      expect(job.online).toBe(TOLD.online);
+      expect(job.others).toEqual([
+        {
+          play: 2,
+          source: SECOND.source,
+          online: { of: 'Bo' },
+          local: null,
+          unsetScoresFrom: 'local',
+        },
+      ]);
+      expect(calls.toast.mock.calls.map(([text]) => text)).toEqual([
+        'Preparing online data…',
+        'First play (Ann): The leaderboard is missing. Second play (Bo): The leaderboard is missing.',
+      ]);
+    });
+
+    it.each(['loading', 'closed'] as const)('makes none while the second is %s', async (state) => {
+      calls.previewJobOnline.mockImplementation(async (feed: object) =>
+        feed === theirFeed ? state : TOLD,
+      );
+      await exportVideoOf(both().context)();
+      expect(calls.openProjectExport).not.toHaveBeenCalled();
+      const said = 'The values of this play are still being worked out: export again in a moment.';
+      expect(calls.toast.mock.calls.map(([text]) => text)).toEqual(
+        state === 'loading' ? [said] : [],
+      );
+    });
   });
 
   it('says that the values of the play are not ready when the wait gives up, and leaves the button usable', async () => {

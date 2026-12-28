@@ -39,9 +39,6 @@ vi.mock('../src/export/play-games.ts', () => ({
         : this.host;
     }
     ready = (look: PlayfieldLook): boolean => hoisted.loaded.has(look.skinId);
-    get extraBytes(): number {
-      return 0;
-    }
     get size(): number {
       return hoisted.loaded.size;
     }

@@ -14,16 +14,27 @@ import { storedShapeOf } from '@ord/core/edit';
 import { isRecord } from '../fs/json-guards.ts';
 
 /**
- * The project file format's version, which every write stamps. Version 1 (what 0.1.0 to 0.2.2
+ * The format version of the file of a project with one play. Version 1 (what 0.1.0 to 0.2.2
  * wrote) is still read: the page upgrades its project to this version (`upgradeStoredProject`)
  * and writes it back, and the first write over a version 1 file keeps that file as
- * `<id>.json.v1-backup`. A file of a newer version is not read, and
+ * `<id>.json.v1-backup`. A file of a version after {@link NEWEST_PROJECT_VERSION} is not read, and
  * stays as it is.
  */
-export const PROJECT_VERSION = 2;
+const PROJECT_VERSION = 2;
 
-/** The versions of a project file that are read. */
-const READABLE_VERSIONS: readonly number[] = [1, PROJECT_VERSION];
+/** The version of a project with more than one play, and of no other. */
+const NEWEST_PROJECT_VERSION = 3;
+
+export type ProjectVersion = 1 | typeof PROJECT_VERSION | typeof NEWEST_PROJECT_VERSION;
+
+/** The format version a project the page wrote is stored in. */
+function versionOf(meta: Pick<ProjectMeta, 'plays'>): ProjectVersion {
+  return meta.plays.length > 1 ? NEWEST_PROJECT_VERSION : PROJECT_VERSION;
+}
+
+function isVersionFor(version: unknown, meta: ProjectMeta): version is ProjectVersion {
+  return version === versionOf(meta) || (version === 1 && meta.plays.length === 1);
+}
 
 /** The first line of a project file is at most this long, bytes. */
 const HEADER_BYTES = 16 * 1024;
@@ -47,14 +58,14 @@ export function shapeOfBody(rest: string, header: Header): FrameShape {
 
 /**
  * The first line of a project file: the header without its closing brace, up to the project
- * field. `version` is the format of the project that follows: the current one for a project
- * the page wrote, the file's own for a body that is copied as it is (a rename or a copy).
+ * field. `version` is the format of the project that follows: by default the one a project the
+ * page wrote has, the file's own for a body that is copied as it is (a rename or a copy).
  */
 export function headerLine(
   id: string,
   meta: ProjectMeta,
   shape: FrameShape,
-  version = PROJECT_VERSION,
+  version: ProjectVersion = versionOf(meta),
 ): string {
   const header = JSON.stringify({
     format: PROJECT_FORMAT,
@@ -71,7 +82,7 @@ export function projectFileText(
   id: string,
   meta: ProjectMeta,
   project: unknown,
-  version = PROJECT_VERSION,
+  version?: ProjectVersion,
 ): string {
   return `${headerLine(id, meta, shapeOfProject(project), version)}\n${JSON.stringify(project)}}\n`;
 }
@@ -79,26 +90,18 @@ export function projectFileText(
 export interface Header {
   id: string;
   meta: ProjectMeta;
-  /** The format version of the project that follows (one of {@link READABLE_VERSIONS}). */
-  version: number;
+  /** The format version of the project that follows. */
+  version: ProjectVersion;
   shape?: 'vertical';
 }
 
 /** The header `value` holds; null when it is not a project file's. */
 export function headerOf(value: unknown): Header | null {
-  if (
-    !isRecord(value) ||
-    value.format !== PROJECT_FORMAT ||
-    typeof value.version !== 'number' ||
-    !READABLE_VERSIONS.includes(value.version)
-  ) {
-    return null;
-  }
-  if (!isProjectId(value.id)) return null;
+  if (!isRecord(value) || value.format !== PROJECT_FORMAT || !isProjectId(value.id)) return null;
+  const { id, version } = value;
   const meta = checkProjectMeta(value.meta);
-  return 'problem' in meta
-    ? null
-    : { id: value.id, meta, version: value.version, ...shapeField(value.shape) };
+  if ('problem' in meta || !isVersionFor(version, meta)) return null;
+  return { id, meta, version, ...shapeField(value.shape) };
 }
 
 /** `line`, the first line of a project file, parsed as a header; null when it cannot be. */
@@ -136,7 +139,7 @@ export async function firstLineOf(handle: FileHandle): Promise<Header | NewerHea
   const { bytesRead } = await handle.read(buffer, 0, HEADER_BYTES, 0);
   const text = buffer.subarray(0, bytesRead).toString('utf-8');
   const end = text.indexOf('\n');
-  if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) {
+  if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), NEWEST_PROJECT_VERSION)) {
     return newerHeader(end < 0 ? text : text.slice(0, end));
   }
   if (end < 0) return null;

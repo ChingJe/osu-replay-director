@@ -3,6 +3,7 @@
  * the card whose own data changed gets a new view, and it shows its old one until the new one is
  * made. The plan, the games and the views are fakes; the views say what data they were made from.
  */
+import { PerPlay } from '@ord/core/edit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTurn, until } from '../../../test-support/timing.ts';
 
@@ -91,7 +92,10 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
 }));
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
-    extraBytes = 0;
+    readonly host: unknown;
+    constructor(host: unknown) {
+      this.host = host;
+    }
     async ensure() {
       return false;
     }
@@ -168,7 +172,7 @@ type Scenes = import('../src/studio/preview/preview-renderer.ts').PreviewScenes;
 type Project = import('../src/studio/preview/preview-renderer.ts').PreviewProject;
 
 const LINEAGE = {};
-const RESULT = {};
+const RESULTS = new PerPlay({});
 
 /** A project with a card ranked among each of the boards `styles` name; a clip is named by its style. */
 function projectOf(...styles: string[]): Project {
@@ -183,7 +187,7 @@ function withCards(cards: Record<string, string>, lineage: object = LINEAGE): Pr
     assets: [],
     absent: new Set(),
     offline: new Map(),
-    result: RESULT,
+    results: RESULTS,
   } as unknown as Project;
 }
 
@@ -217,10 +221,12 @@ const how = {
 async function rendererOf(project: Project, undrawn?: InstanceType<typeof UndrawnLog>) {
   return PreviewRenderer.create({
     container: {} as HTMLElement,
-    play: {} as never,
-    widgets: { sources: null },
-    facts: {} as never,
-    look: {} as never,
+    plays: new PerPlay({
+      play: {} as never,
+      widgets: { sources: null },
+      facts: {} as never,
+      look: {} as never,
+    }),
     size: { width: 1280, height: 720 },
     fps: 60,
     motionBlur: { enabled: false, frames: 1, shutter: 1 },
@@ -616,7 +622,10 @@ describe('the pictures of the preview when everything it draws with is made agai
     const { project, renderer } = await twoCards();
     await renderer.draw(1, how);
     fakes.log.length = 0;
-    renderer.sync({ ...project, result: {} } as Project, scenesOf({ global: 5, country: 2 }));
+    renderer.sync(
+      { ...project, results: new PerPlay({}) } as Project,
+      scenesOf({ global: 5, country: 2 }),
+    );
     await renderer.draw(2, how);
     expect(fakes.log).toEqual([
       'the pictures kept',

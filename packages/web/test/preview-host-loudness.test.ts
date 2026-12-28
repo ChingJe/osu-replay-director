@@ -73,6 +73,7 @@ vi.mock('../src/studio/preview/preview-transport.ts', () => ({
 }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { PreviewSource } = await import('../src/studio/preview/preview-source.ts');
 const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 function gate(): NonNullable<typeof sound.gate> {
@@ -101,6 +102,7 @@ function setUp() {
       parts: { data: { storyboard: null } },
       session: { widgetFeed: null, widgetSources: {} },
       songUrl: null,
+      others: [],
     }),
     prefs: () => ({
       export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
@@ -113,7 +115,7 @@ function setUp() {
   } as unknown as PreviewHostConfig;
   const host = new PreviewHost(config);
   // The project is not what these tests are about.
-  vi.spyOn(host as unknown as { projectOf(): unknown }, 'projectOf').mockReturnValue({});
+  vi.spyOn(PreviewSource.prototype, 'project').mockReturnValue({} as never);
   return { host, loudness };
 }
 

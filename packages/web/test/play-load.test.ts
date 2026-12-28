@@ -1,12 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_SLIDER_POINTS, createRules, parseBeatmap, parseSkinIni } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { PlayLoadError, loadPlayData, playableBeatmap } from '../src/playback/load.ts';
+import {
+  PlayLoadError,
+  loadPlayData,
+  loadPlaySkin,
+  playableBeatmap,
+} from '../src/playback/load.ts';
 import type { PlayData } from '../src/playback/load.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+it.each([true, false])(
+  'the skin of a play says whether the elements of the beatmap were left out: %s',
+  async (ignoreBeatmapSkin) => {
+    const invoke = (_channel: string, { id }: { id: string }) =>
+      Promise.resolve({ ok: true, value: { id, files: {}, ini: parseSkinIni('') } });
+    vi.stubGlobal('window', { ord: { invoke } });
+    const set = { id: 'imported:1', files: {} };
+    const loaded = await loadPlaySkin('imported:2', set, { ignoreBeatmapSkin });
+    expect(loaded).toMatchObject({ skinId: 'imported:2', ignoresBeatmapSkin: ignoreBeatmapSkin });
+  },
+);
 
 describe('the beatmap of a play', () => {
   it('is refused with the reason when its sliders have too many points', () => {

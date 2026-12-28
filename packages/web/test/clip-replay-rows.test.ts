@@ -4,7 +4,8 @@
  * and of several, and that a change reaches the clips selected and no other.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ElementClip, SceneClip } from '@ord/core/edit';
+import { onePlay } from '@ord/core/edit';
+import type { ElementClip, PlayFacts, SceneClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { sourceRows } from '../src/studio/panel/clip-replay.ts';
@@ -44,7 +45,10 @@ const contextOf = (state: StudioState): PanelContext =>
   ({
     state,
     frameMs: FRAME_MS,
-    facts: { play: state.timeline.playExtent, decidedAt: state.timeline.playExtent.end },
+    facts: onePlay({
+      play: state.timeline.playExtent,
+      decidedAt: state.timeline.playExtent.end,
+    } as PlayFacts),
   }) as unknown as PanelContext;
 
 /** The rows for the clips `pick` names now, on the page. */

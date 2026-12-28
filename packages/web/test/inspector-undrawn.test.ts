@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FrameLimitError, builtinSceneLooks } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { onePlay, elementClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import {
   currentStyles,
@@ -47,7 +47,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
   return new Inspector({
     state,
     seed: () => ({}),
-    facts: () => FACTS,
+    facts: () => onePlay(FACTS),
     frameMs: () => 10,
     files: {},
     styleFolds: {},

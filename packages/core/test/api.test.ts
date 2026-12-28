@@ -10,6 +10,7 @@ import { LIBRARY_SOURCES } from '../src/api-library.ts';
 import {
   DEFAULT_SKIN_ID,
   builtinSkinId,
+  findByHash,
   formatLibraryId,
   isLocalSource,
   parseLibraryId,
@@ -91,6 +92,17 @@ describe('library ids', () => {
     expect(builtinSkinId('neon')).toBe('builtin:neon');
     expect(DEFAULT_SKIN_ID).toBe('builtin:clean');
   });
+});
+
+it('findByHash finds a replay by its file hash in any source that has it', () => {
+  const [one, two] = ['a', 'b'].map((letter) => letter.repeat(32));
+  const listed = [
+    { id: `stable:${one}` },
+    { id: `imported:${'c'.repeat(32)}`, alsoIn: [`stable:${'d'.repeat(32)}`, `lazer:${two}`] },
+  ];
+  expect(findByHash(listed, one!)).toBe(listed[0]);
+  expect(findByHash(listed, two!)).toBe(listed[1]);
+  expect(findByHash(listed, 'e'.repeat(32))).toBeUndefined();
 });
 
 describe('isLocalSource', () => {

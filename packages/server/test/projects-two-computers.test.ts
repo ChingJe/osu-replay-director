@@ -107,7 +107,7 @@ describe('two computers on one library', () => {
   it('takes a file of a newer version as changed, and leaves it as it is', async () => {
     const a = computer();
     await a.save(ID, META, {}, true);
-    const newer = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+    const newer = `{"format":"osu-replay-director/project","version":4,"id":"${ID}","meta":{},"project":\n{}}\n`;
     await writeFile(fileOf(), newer);
     await expect(a.save(ID, META, { edit: 1 }, false)).rejects.toMatchObject(CHANGED);
     await expect(a.save(ID, META, { edit: 1 }, false, true)).rejects.toMatchObject(CHANGED);
@@ -203,7 +203,7 @@ describe('two computers on one library', () => {
 });
 
 describe('a file set aside for a project made again', () => {
-  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+  const NEWER = `{"format":"osu-replay-director/project","version":4,"id":"${ID}","meta":{},"project":\n{}}\n`;
 
   it.each([
     [
@@ -274,7 +274,7 @@ describe('a file set aside for a project made again', () => {
 });
 
 describe('a file read while it is away or of a newer version', () => {
-  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+  const NEWER = `{"format":"osu-replay-director/project","version":4,"id":"${ID}","meta":{},"project":\n{}}\n`;
 
   it.each([
     ['not there', 'to edit', () => rm(fileOf()), { status: 'missing' }, false],

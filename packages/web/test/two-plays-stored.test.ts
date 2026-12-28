@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { projectOf } from '../src/project/project.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
-import { second } from '../../core/test/two-plays-fixtures.ts';
+import { second, twoPlays } from '../../core/test/two-plays-fixtures.ts';
 import {
   FACTS,
   loadProject,
@@ -12,15 +12,17 @@ import {
   saveProject,
 } from './project-fixtures.ts';
 
-it('makes the time line of a stored project with another play again, as for an unknown field', () => {
+it('keeps the time line of a stored project with another play, and makes one with an unknown field again', () => {
   const scenes = builtinSceneLooks();
   const project = loadProject('replay:x', scenes);
   const originWith = (extra: object): string => {
     const store = projectMemory();
     saveProject('x', { ...project, timeline: { ...project.timeline, ...extra } }, store);
-    return projectOf(openProject('x', scenes, store), LONG_INTRO_RULES, FACTS, PLAYER_DIM).origin;
+    const others = 'others' in extra ? twoPlays(FACTS, FACTS).others : [];
+    const opened = openProject('x', scenes, store);
+    return projectOf(opened, LONG_INTRO_RULES, FACTS, PLAYER_DIM, others).origin;
   };
   expect(originWith({})).toBe('kept');
   expect(originWith({ nobody: 1 })).toBe('rebuilt');
-  expect(originWith({ others: second(0, 9000) })).toBe('rebuilt');
+  expect(originWith({ others: second(-1000, 9000) })).toBe('kept');
 });

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RowId } from '@ord/core';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { onePlay, playfieldClipsOf } from '@ord/core/edit';
 import type { InspectorConfig } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
@@ -50,7 +50,7 @@ function lists() {
   const inspector = new Inspector({
     state,
     seed: () => ({}),
-    facts: () => FAILED,
+    facts: () => onePlay(FAILED),
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],

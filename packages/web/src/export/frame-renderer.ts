@@ -5,24 +5,20 @@
  */
 
 import type { YuvLayout } from '@ord/core';
-import {
-  PerPlay,
-  clipsOfPlay,
-  playOf,
-  primaryPlayfieldLook,
-  skinEnvironmentOf,
-  skinEnvironmentsOf,
-} from '@ord/core/edit';
-import type { OtherPlay, PlayNumber } from '@ord/core/edit';
+import { clipsOfPlay, playOf, primaryPlayfieldLook, skinEnvironmentsOf } from '@ord/core/edit';
+import type { PerPlay, PlayNumber } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leftOutLine } from '../render/pack/undrawn.ts';
+import { SkinLoans } from '../render/skin-loans.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
+import type { ExportFailure } from './export-failure.ts';
 import { skinFailure } from './skin-failure.ts';
 import { createCardViews } from './card-views.ts';
-import { PlayGames } from './play-games.ts';
-import { PlanRenderer, createEnvironmentGame, createPlanGame } from './plan-renderer.ts';
+import { createGamesOfPlays, disposeGames } from './games-of-plays.ts';
+import type { PlayGames } from './play-games.ts';
+import { PlanRenderer } from './plan-renderer.ts';
 import type { FrameSource } from './frame-source.ts';
 import { graphicsAdapterName } from './graphics-adapter.ts';
 import { createRgbaReader } from './gl-frame-reader.ts';
@@ -149,16 +145,8 @@ class ExportFrameRenderer implements FrameRenderer {
     this.reader = null;
     this.renderer.dispose();
     for (const view of this.scenes.values()) view.destroy();
-    disposeGames(this.games.all());
+    disposeGames(this.games);
     this.host.remove();
-  }
-}
-
-/** Lets go of `games` and their hosts, the last first: the first one's context and images serve the others. */
-function disposeGames(games: readonly PlayGames[]): void {
-  for (const each of [...games].reverse()) {
-    each.dispose();
-    each.host.destroy();
   }
 }
 
@@ -168,49 +156,35 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden';
   document.body.append(host);
-  const made: PlayGames[] = [];
+  let made: PerPlay<PlayGames> | null = null;
   try {
-    const gamesOf = async (number: PlayNumber): Promise<PlayGames> => {
-      const { play, widgets, told } = loaded.plays.of(number);
+    // Each play is loaded with its first playfield's skin; its clips in other skins are drawn by
+    // renderers of their own, all made before the first frame.
+    const failed: ExportFailure[] = [];
+    const input = {
+      container: host,
+      size: job.video,
+      plays: loaded.plays.map(({ play: { play } }, number) => ({
+        play,
+        look: primaryPlayfieldLook(job.timeline, number),
+      })),
+      // The export stops (a video must not be drawn in another skin than the clip's).
+      onProblem: (number: PlayNumber, _message: string, skinId: string, error: unknown): void => {
+        const { widgets, told } = loaded.plays.of(number);
+        failed.push(skinFailure(widgets.skinNames, skinId, error, told));
+      },
+    };
+    made = await createGamesOfPlays(input, new SkinLoans());
+    for (const [number, games] of made.entries()) {
       const timeline = clipsOfPlay(job.timeline, number);
-      // The play is loaded with its first playfield's skin; its clips in other skins, and the
-      // other plays, are drawn by renderers that share the first one's WebGL context, all made
-      // before the first frame.
-      const look = primaryPlayfieldLook(timeline);
-      const environment = skinEnvironmentOf(look);
-      const failed: { skinId: string; error: unknown }[] = [];
-      const input = { container: host, play: play.play, look, size: job.video };
-      const beside = made[0];
-      const game =
-        beside === undefined
-          ? await createPlanGame(input)
-          : await createEnvironmentGame(beside.host, {
-              ...input,
-              skin: play.play.data.skin,
-              sharedTextures: beside.texturesOf(environment),
-            });
-      const games = new PlayGames(game, environment, {
-        container: host,
-        play: play.play,
-        size: job.video,
-        beside,
-        // The export stops (a video must not be drawn in another skin than the clip's).
-        onProblem: (_message, skinId, error) => failed.push({ skinId, error }),
-      });
-      made.push(games);
       const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
       await games.ensure(drawn, elementsOnly);
-      const [lost] = failed;
-      if (lost !== undefined) throw skinFailure(widgets.skinNames, lost.skinId, lost.error, told);
-      return games;
-    };
-    const first = await gamesOf(1);
-    const others: [OtherPlay, PlayGames][] = [];
-    for (const { play } of job.timeline.others ?? []) others.push([play, await gamesOf(play)]);
+      if (failed[0] !== undefined) throw failed[0];
+    }
     const scenes = await createCardViews(loaded);
-    return new ExportFrameRenderer(loaded, host, new PerPlay(first, others), scenes);
+    return new ExportFrameRenderer(loaded, host, made, scenes);
   } catch (error) {
-    disposeGames(made);
+    if (made !== null) disposeGames(made);
     host.remove();
     throw error;
   }

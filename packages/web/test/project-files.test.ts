@@ -14,7 +14,8 @@ import {
 import { saveProblem } from '../src/save-problems.ts';
 import { onProjectFile } from '../src/project/project-files.ts';
 import type { ProjectFileEvent } from '../src/project/project-files.ts';
-import { ProjectHost, projectOfPlay } from '../src/studio/versions/project-host.ts';
+import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import { projectOfPlay } from '../src/studio/versions/project-meta.ts';
 import { DEFAULT_TIMELINE_RULES, clipSkinOf, skinClipsOf } from '@ord/core/edit';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 import { ID_A, ID_B, META, OTHER_META, PLAY, page } from './project-files-fake.ts';

@@ -65,7 +65,6 @@ const dragOfIn = () =>
     {
       state,
       frameMs: () => 1000 / 60,
-      facts: () => FACTS,
       pxPerMs: () => PX_PER_MS,
       snapping: () => false,
       playhead: () => 0,

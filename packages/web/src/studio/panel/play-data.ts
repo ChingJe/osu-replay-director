@@ -1,0 +1,78 @@
+import { addedRowAtPlayEnd, playEndPlace, replayGradeOf } from '@ord/core';
+import { clipPlaces, playOf } from '@ord/core/edit';
+import type { PlayParts } from '../../playback/playback-setup.ts';
+import type { PlaybackSession } from '../../playback/session.ts';
+import { avatarOf, pictureUrl } from '../../render/media/pictures.ts';
+import { playerOfPlay } from '../../render/pack/leaderboard-items.ts';
+import { drawnMods } from '../../render/pack/mod-items.ts';
+import type { StudioConfig } from '../control/config.ts';
+import type { InspectorConfig } from './inspector.ts';
+
+interface ShownPlay {
+  readonly parts: PlayParts;
+  readonly session: Pick<PlaybackSession, 'widgetFeed' | 'record' | 'result'> | null;
+}
+
+/** What the inspector shows of a play: of the selected clip's, or the first with no clip. */
+export function playDataOfSelection(
+  config: Pick<StudioConfig, 'state' | 'controller' | 'others' | 'parts'>,
+): Pick<
+  InspectorConfig,
+  | 'rowPictures'
+  | 'boardRows'
+  | 'boardOrder'
+  | 'playEndPlace'
+  | 'newRow'
+  | 'boardsVersion'
+  | 'replayMods'
+  | 'drawnMods'
+> {
+  const shown = (): ShownPlay => {
+    const { state } = config;
+    const clip = state.clip === null ? undefined : clipPlaces(state.timeline).get(state.clip)?.clip;
+    const play = clip === undefined ? 1 : playOf(clip);
+    return (
+      config.others.find((other) => other.play === play) ?? {
+        parts: config.parts(),
+        session: config.controller.current?.session ?? null,
+      }
+    );
+  };
+  const feed = () => shown().session?.widgetFeed ?? null;
+  return {
+    rowPictures: () => {
+      const sources = feed()?.sources ?? null;
+      return {
+        key: sources?.avatars ?? null,
+        play: playerOfPlay(sources),
+        avatarUrl: (userId) => {
+          const sha256 = avatarOf(sources, userId);
+          return sha256 === null ? null : pictureUrl(sha256);
+        },
+      };
+    },
+    boardRows: (query) => feed()?.rowsOf(query) ?? null,
+    boardOrder: (query) => feed()?.orderOf(query) ?? null,
+    playEndPlace: (query) => {
+      const { session } = shown();
+      const sources = session?.widgetFeed?.sources ?? null;
+      return session === null || sources === null
+        ? null
+        : playEndPlace(sources, session.record, query);
+    },
+    newRow: () => {
+      const { session } = shown();
+      const sources = session?.widgetFeed?.sources ?? null;
+      if (session === null || sources === null) return null;
+      // The values of the end of the play, wherever the playhead is.
+      return (id) =>
+        addedRowAtPlayEnd(id, sources, session.record, replayGradeOf(session.result.grade));
+    },
+    boardsVersion: () => feed()?.boardsVersion ?? 0,
+    replayMods: () => shown().parts.rules.mods.map((mod) => mod.acronym),
+    drawnMods: () => {
+      const { mods, client } = shown().parts.rules;
+      return drawnMods(mods, client);
+    },
+  };
+}

@@ -273,7 +273,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
   const pointer: PointerHost = {
     state,
     frameMs: () => config.frameMs(),
-    facts: () => config.facts(),
     pxPerMs: () => hooks.pxPerMs(),
     snapping: () => hooks.snapping(),
     playhead: () => hooks.playhead(),

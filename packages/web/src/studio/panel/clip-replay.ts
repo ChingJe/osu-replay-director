@@ -14,7 +14,6 @@ import {
   replayInPoint,
   startsBeforePlayIsOver,
   stepOfClip,
-  onePlay,
 } from '@ord/core/edit';
 import type { ClipPlace, ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { readsFinalTag } from '@ord/core';
@@ -181,7 +180,7 @@ function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
 function tagRow(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement {
   const { state, facts } = ctx;
   const on = shared(cards.map((card) => card.finalTag === true));
-  const needed = cards.some((card) => startsBeforePlayIsOver(state.timeline, card, onePlay(facts)));
+  const needed = cards.some((card) => startsBeforePlayIsOver(state.timeline, card, facts));
   const control = createSwitch({
     label: 'Final result',
     stateText: { on: 'On', off: 'Off' },
