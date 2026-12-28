@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PerPlay, timelineEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { MixPlanInput, PlaySounds } from '../src/export/audio/audio-plan.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
@@ -12,6 +13,7 @@ import { mix } from '../src/export/audio/mixer.ts';
 import { MixFeeder, frameOfMs } from '../src/studio/preview/mix-feeder.ts';
 import type { FedChunk } from '../src/studio/preview/mix-feeder.ts';
 import { PREVIEW_RATE } from '../src/studio/preview/preview-stream.ts';
+import { toSecondPlay, withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
 /** A click at the mix's rate. */
@@ -23,10 +25,10 @@ function click(): Pcm {
   return { sampleRate: PREVIEW_RATE, channels: [data] };
 }
 
-/** Hits every 300 ms of the play, from its start. */
-function sounds(): PlaySounds {
+/** Hits every `every` ms of the play, from its start. */
+function sounds(every = 300): PlaySounds {
   const hits = [];
-  for (let time = FACTS.play.start + 300; time < FACTS.play.end; time += 300) {
+  for (let time = FACTS.play.start + every; time < FACTS.play.end; time += every) {
     hits.push({ time, action: { type: 'skin', name: 'combobreak' } as const });
   }
   return {
@@ -55,6 +57,24 @@ function input(range: MixPlanInput['range']): MixPlanInput {
   };
 }
 
+/** The input of the two plays of one time line, the second with hits of its own. */
+function inputOfBoth(range: MixPlanInput['range']): MixPlanInput {
+  const both = withSecondPlay(newTimeline());
+  const own = both.audio.find(({ clips }) => clips.some(({ kind }) => kind === 'gameplayAudio'))!;
+  const copied = { ...structuredClone(own), id: 'second', group: null };
+  copied.clips = copied.clips.map((clip) => ({ ...clip, id: `${clip.id}-2` }));
+  const timeline = copied.clips.reduce((made, { id }) => toSecondPlay(made, id), {
+    ...both,
+    audio: [...both.audio, copied],
+  } as EditTimeline);
+  return {
+    ...input(range),
+    timeline,
+    facts: new PerPlay(FACTS, [[2, FACTS]]),
+    sounds: new PerPlay(sounds(), [[2, sounds(470)]]),
+  };
+}
+
 const ASSETS = { music: null, samples: new Map([['click', click()]]) };
 
 function joined(chunks: readonly FedChunk[]): Float32Array {
@@ -78,8 +98,11 @@ function feed(plan: ReturnType<typeof mixPlanOf>, fromFrame: number): Float32Arr
 describe('the preview’s mix of the time line', () => {
   const total = timelineEnd(input(null).timeline);
 
-  it('from the start is the export’s mix, sample for sample', async () => {
-    const plan = mixPlanOf(input(null));
+  it.each([
+    ['of a play', input],
+    ['of two plays', inputOfBoth],
+  ])('from the start is the export’s mix, sample for sample: %s', async (_name, inputOf) => {
+    const plan = mixPlanOf(inputOf(null));
     const exported = await mix(plan, ASSETS);
     const heard = feed(plan, 0);
     expect(heard.length).toBe(exported.channels[0]!.length);
@@ -90,6 +113,19 @@ describe('the preview’s mix of the time line', () => {
     expect(same).toBe(true);
     // The video has sound: the hits are there.
     expect(heard.some((value) => Math.abs(value) > 0.1)).toBe(true);
+  });
+
+  it('has the hits of both plays', async () => {
+    const [one, both] = [mixPlanOf(input(null)), mixPlanOf(inputOfBoth(null))];
+    const [alone, together] = [await mix(one, ASSETS), await mix(both, ASSETS)];
+    const at = frameOfMs(
+      input(null)
+        .timeline.video.flatMap(({ clips }) => clips as { kind: string; start: number }[])
+        .find(({ kind }) => kind === 'playfield')!.start + 470,
+    );
+    const loudest = ({ channels }: typeof alone) =>
+      Math.max(...channels[0]!.subarray(at, at + 480).map(Math.abs));
+    expect(loudest(together)).toBeGreaterThan(loudest(alone) + 0.1);
   });
 
   it('cut at the playhead has the sounds of the whole mix from there on', async () => {

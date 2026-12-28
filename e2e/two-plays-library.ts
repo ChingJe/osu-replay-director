@@ -1,0 +1,134 @@
+/** A library with one short difficulty and replays of it made here, for tests of two plays. */
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { failTime, parseOsr } from '@ord/core';
+import {
+  framesFromInputs,
+  generateAutoInputs,
+  parseBeatmap,
+  processBeatmap,
+} from '../packages/core/src/index.ts';
+import { makeZip } from '../test-support/archives.ts';
+import { LAZER_VERSION, osrFile } from '../test-support/osr.ts';
+import { playReplay } from '../test-support/replay-verification.ts';
+import { syntheticFacts } from './edit-timeline.ts';
+import { difficultyKey } from './export-run.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
+import type { PairedPlay } from './two-plays-rig.ts';
+
+/** The highest HP drain: a replay that stops clicking fails. */
+const OSU = syntheticOsuFile('click.wav', 'Drain', 10);
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu';
+const HARD_ROCK = 16;
+
+interface MadeReplay {
+  player: string;
+  /** From this beatmap time on it clicks nothing. */
+  until?: number;
+  /** How late it clicks, ms. */
+  late?: number;
+  modsBits?: number;
+  lazer?: boolean;
+}
+
+/** Auto's play of the map as a replay file, changed as `made` says. */
+function replayFile({ player, until = Infinity, late = 0, modsBits = 0, lazer }: MadeReplay) {
+  const flips = (modsBits & HARD_ROCK) !== 0;
+  const auto = framesFromInputs(
+    generateAutoInputs(processBeatmap(parseBeatmap(OSU, 'stable')), { cursor: { style: 'lazer' } }),
+  );
+  let at = { x: 256, y: 192 };
+  const frames = auto.map(({ time, position, keys }) => {
+    at = position ?? at;
+    const pressed = time >= 0 && time < until ? keys.length : 0;
+    const buttons = [0, 5, 15][Math.min(2, pressed)]!;
+    return { time: Math.round(time + late), x: at.x, y: flips ? 384 - at.y : at.y, buttons };
+  });
+  return osrFile({
+    beatmapMd5: syntheticBeatmapMd5(OSU),
+    playerName: player,
+    counts: { n300: 5, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+    maxCombo: 7,
+    score: 1000 + late,
+    timestamp: Date.UTC(2026, 0, 1) + late,
+    modsBits,
+    frames,
+    ...(lazer === true
+      ? {
+          version: LAZER_VERSION,
+          lazer: {
+            onlineId: null,
+            mods: [],
+            statistics: { great: 5 },
+            maximumStatistics: {},
+            clientVersion: '',
+            rank: null,
+            userId: null,
+            totalScoreWithoutMods: null,
+            pauses: [],
+          },
+        }
+      : { stableStartFrames: true }),
+  });
+}
+
+const REPLAYS = {
+  stable: { player: 'Fake Stable' },
+  late: { player: 'Fake Stable', late: 30 },
+  lazer: { player: 'Fake Lazer', late: 12, lazer: true },
+  hardRock: { player: 'Fake Rock', late: 5, modsBits: HARD_ROCK },
+  /** Hits the first circle alone. */
+  fails: { player: 'Fake Faller', until: 1200 },
+} satisfies Record<string, MadeReplay>;
+export type ReplayName = keyof typeof REPLAYS;
+
+/** Puts the difficulty and the replays in the library of a freshly launched app. */
+export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayName, PairedPlay>> {
+  const { page } = launched;
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const archive = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  await writeFile(
+    archive,
+    makeZip([
+      { name: DIFFICULTY, data: OSU },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  const files: string[] = [];
+  const made = new Map<ReplayName, Uint8Array>();
+  for (const [name, replay] of Object.entries(REPLAYS) as [ReplayName, MadeReplay][]) {
+    const file = path.join(picked, `${name}.osr`);
+    made.set(name, replayFile(replay));
+    await writeFile(file, made.get(name)!);
+    files.push(file);
+  }
+  await answerImportDialog(launched.app, [archive, ...files]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  const beatmap = await difficultyKey(page, DIFFICULTY);
+  const listed = await invoke(page, 'library.listReplays', { beatmapMd5: beatmap.md5 });
+  const entries = [...made].map(([name, bytes]): [ReplayName, PairedPlay] => {
+    const header = parseOsr(bytes);
+    const found = listed.find(
+      (replay) => replay.playerName === header.playerName && replay.timestamp === header.timestamp,
+    );
+    if (found === undefined) throw new Error(`The replay ${name} was not imported`);
+    const { events } = playReplay(header, OSU);
+    return [
+      name,
+      {
+        replayId: found.id,
+        beatmap,
+        facts: syntheticFacts({ failTime: failTime(events) }),
+        rivals: [`Rival of ${name}`, 'Fake Rival'],
+      },
+    ];
+  });
+  return Object.fromEntries(entries) as Record<ReplayName, PairedPlay>;
+}
