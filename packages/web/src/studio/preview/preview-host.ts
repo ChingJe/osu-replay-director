@@ -3,19 +3,11 @@
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import { shapedVideo } from '@ord/core';
 import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
-import { primaryPlayfieldLook, shapeOf, timelineEnd } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
-import { styledClipsOf } from '@ord/core/edit';
+import { shapeOf, timelineEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
-import type { PlayParts } from '../../playback/playback-setup.ts';
-import type { PlaybackSession } from '../../playback/session.ts';
-import type { HudState } from '../../render/types.ts';
-import type { Prefs } from '../../prefs/prefs.ts';
-import type { ToastKind } from '../../messages.ts';
 import type { PlayScenes } from './play-scenes.ts';
-import type { StudioState } from '../../project/studio-state.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { LoudnessStatus } from './loudness-status.ts';
 import { trace } from '../../audio/capture/audio-capture.ts';
@@ -23,14 +15,15 @@ import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
-import type { MixLoop, MixProject } from './preview-mix.ts';
+import type { MixLoop } from './preview-mix.ts';
 import { frameHostOf } from './frame-host.ts';
 import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { framePicture } from './frame-picture.ts';
 import type { FramePicture } from './frame-picture.ts';
-import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
-import { PreviewResult } from './preview-result.ts';
+import type { PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
+import { PreviewSource } from './preview-source.ts';
+import type { PreviewPlayback, PreviewSourceConfig } from './preview-source.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
 import type { ScenesLoad } from './scene-asks.ts';
@@ -41,24 +34,10 @@ import { previewSize } from './preview-size.ts';
 import { videoKey } from './video-key.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
-/** What the host draws from: a loaded playback. */
-export interface PreviewPlayback {
-  readonly parts: PlayParts;
-  readonly session: Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
-  /** The beatmap's song; null when the set has none. */
-  readonly songUrl: string | null;
-}
-
-export interface PreviewHostConfig {
+export interface PreviewHostConfig extends PreviewSourceConfig {
   readonly undrawn: UndrawnLog;
   /** The element the picture is shown in (the canvas goes in it). */
   readonly stage: HTMLElement;
-  readonly state: StudioState;
-  readonly facts: Readonly<PlayFacts>;
-  /** The playback to draw; null until it is loaded. */
-  playback(): PreviewPlayback | null;
-  /** The player's settings now. */
-  prefs(): Prefs;
   /** The gain the preview plays at: the listening volume, 0 while it is muted. */
   listenGain(): number;
   /**
@@ -70,8 +49,6 @@ export interface PreviewHostConfig {
   cardPlaces(): CardPlaceJudge | undefined;
   /** Called when the scene data has been made and `sceneData()` gives it (what the studio draws from it follows). */
   sceneDataMade?(): void;
-  /** The audio tracks soloed in the timeline. */
-  solo(): ReadonlySet<string>;
   /** Where the loudness the preview measures is kept, for the mixer. */
   readonly loudness: LoudnessStatus;
   /** The loudness measured for earlier mixes, and the project file's. */
@@ -80,7 +57,6 @@ export interface PreviewHostConfig {
   loop(): MixLoop | null;
   /** Moves the studio's playhead (and the preview with it) to video `ms`, as a click on the ruler does (the test hook uses it). */
   seekPlayhead(ms: number): void;
-  toast(message: string, kind?: ToastKind): void;
   /** What the studio shows of the preview changed (its position, whether it plays, what is on show). */
   changed(): void;
 }
@@ -93,6 +69,7 @@ const MEASURE_REST_MS = 300;
 
 export class PreviewHost {
   private readonly config: PreviewHostConfig;
+  private readonly source: PreviewSource;
   private readonly holder: HTMLElement;
   private renderer: PreviewScreen | null = null;
   private transport: PreviewTransport | null = null;
@@ -122,8 +99,6 @@ export class PreviewHost {
   private needsScenes = false;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
-  /** What the elements show on a card: the play's result, kept while it says the same. */
-  private readonly result = new PreviewResult();
   private unexpose: () => void = () => {};
   private unsubscribeMedia: () => void = () => {};
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
@@ -132,8 +107,6 @@ export class PreviewHost {
   private mixSlowedBy = 0;
   /** Time each frame an exact draw goes through takes more than it needs, ms: only the tests set it (`slowWarmUp`). */
   private warmSlowedBy = 0;
-  /** The skin problems told already (the quick and the exact renderer find the same ones). */
-  private readonly told = new Set<string>();
   private volumeAt = 0;
   /** The gain the output was set to last. */
   private listened = 1;
@@ -144,6 +117,7 @@ export class PreviewHost {
 
   constructor(config: PreviewHostConfig) {
     this.config = config;
+    this.source = new PreviewSource(config);
     this.holder = el('div', { class: 'preview-holder', attrs: { 'data-preview': 'holder' } });
     this.holder.hidden = true;
     config.stage.append(this.holder);
@@ -371,7 +345,7 @@ export class PreviewHost {
       this.fps = this.chosenRate();
       const feed = playback.session.widgetFeed;
       const renderer = await PreviewScreen.create({
-        ...this.sourceOf(playback),
+        ...this.source.of(playback),
         container: this.holder,
         size,
         videoSize: { width: video.width, height: video.height },
@@ -406,7 +380,7 @@ export class PreviewHost {
                 events: playback.session.events,
                 songUrl: playback.songUrl,
               },
-              () => this.mixProject(),
+              () => this.source.mix(),
               this.config.loudness,
               this.config.loudnessMemory,
               (message) => this.config.toast(message, 'error'),
@@ -509,27 +483,9 @@ export class PreviewHost {
     }
   }
 
-  private sourceOf(
-    playback: PreviewPlayback,
-  ): Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'> {
-    const { widgetFeed, widgetSources } = playback.session;
-    return {
-      play: playback.parts,
-      widgets: widgetFeed ?? { sources: widgetSources },
-      facts: this.config.facts,
-      look: primaryPlayfieldLook(this.config.state.timeline),
-      project: this.projectOf(),
-      onProblem: (message) => {
-        if (this.told.has(message)) return;
-        this.told.add(message);
-        this.config.toast(message, 'warning');
-      },
-    };
-  }
-
   /** The video's frame at `ms` as the export draws it; null when it changed meanwhile or was let go of. */
   framePicture(ms: number): Promise<FramePicture | null> {
-    const source = (playback: PreviewPlayback) => this.sourceOf(playback);
+    const source = (playback: PreviewPlayback) => this.source.of(playback);
     return framePicture(
       frameHostOf({ ...this.config, video: () => this.video() }, source, () => this.disposed),
       ms,
@@ -551,48 +507,6 @@ export class PreviewHost {
   }
 
   // ---- Following the project --------------------------------------------------------------
-
-  /** The video's look and the files of its elements, and which of them the library lacks. */
-  private lookOf(): {
-    timeline: EditTimeline;
-    assets: ReturnType<typeof layoutAssets>;
-    absent: Set<string>;
-  } {
-    const { timeline } = this.config.state;
-    const assets = layoutAssets({ clips: styledClipsOf(timeline) }, knownAssets(), timeline);
-    const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
-    return { timeline, assets, absent };
-  }
-
-  private projectOf(): PreviewProject {
-    const { timeline, assets, absent } = this.lookOf();
-    return {
-      timeline,
-      assets,
-      absent,
-      offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),
-      result: this.resultOf(),
-      lineage: this.config.state.lineage,
-    };
-  }
-
-  /** What the elements show on a card (the play's result), made again only when the widgets' sources change. */
-  private resultOf(): HudState {
-    return this.result.of(this.config.playback()?.session, this.config.facts.play.end);
-  }
-
-  private mixProject(): MixProject {
-    const prefs = this.config.prefs();
-    const { timeline, absent } = this.lookOf();
-    return {
-      timeline,
-      facts: this.config.facts,
-      frameMs: 1000 / prefs.export.video.fps,
-      offline: absent,
-      solo: this.config.solo(),
-      normalize: timeline.master.normalize ? timeline.master.targetLufs : null,
-    };
-  }
 
   /**
    * Has the loudness of the whole mix measured once the project has rested for a moment (a fader
@@ -646,14 +560,14 @@ export class PreviewHost {
     transport.setLoop(this.config.loop());
     if (this.scenesArrived) {
       this.scenesArrived = false;
-      renderer.sync(this.projectOf(), this.scenes);
+      renderer.sync(this.source.project(), this.scenes);
       // An exact frame being worked out starts again when the picture is drawn again, so that is
       // done only for a frame that waited for them or for the line of a clip not drawn.
       if (renderer.waiting || !this.config.undrawn.empty) transport.invalidate();
     }
     if (this.dirty) {
       this.dirty = false;
-      const project = this.projectOf();
+      const project = this.source.project();
       renderer.sync(project, this.scenes);
       this.prepareScenes(project.timeline);
       transport.invalidate();
