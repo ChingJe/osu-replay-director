@@ -251,6 +251,22 @@ describe('the song under two plays, fitted', () => {
       ]);
     });
 
+    it('does not go back for a picture of which nothing is left', () => {
+      const piece: Piece = [10_000, 5000, 20_000];
+      const value = fields(
+        [piece],
+        [[10_000, 5000, 8000]],
+        [
+          [1000, 60_000],
+          [1000, 30_000],
+        ],
+      );
+      value.audio = [audioTrack('song', [playAudio('s', ...piece)])];
+      const fitted = fitTimelineToPlay(value, to([1000, 60_000], [1000, 3000]));
+      expect(fitted.video[1]!.clips[0]!.disabled).toBe(true);
+      expect(songsOf(fitted)).toEqual([piece]);
+    });
+
     it('is not taken from a picture that is a little out of step', () => {
       const value = whole([1000, 60_000], [1000, 50_000], [0, 1000, 60_000]);
       (value.video[0]!.clips[0] as PlayfieldClip).inPoint = 1100;
