@@ -41,10 +41,9 @@ interface Beside {
 type BlockOf = (reader: Reader) => unknown;
 
 /**
- * The song under two plays, whose clips are the first play's, goes with the pictures of either:
- * pieces that go on from one another have one range, and keep the borders inside it. In a block,
- * whose clips move together, one that becomes longer stops at the next that is heard, or at the
- * one before it, and that one becomes longer in its place.
+ * The song under two plays goes with the pictures of either: pieces that go on from one another
+ * have one range, and keep the borders inside it. In a block, one that becomes longer stops at the
+ * next that is heard, or at the one before it, and that one becomes longer in its place.
  */
 export function rangesOfSong(
   on: readonly Reader[],
