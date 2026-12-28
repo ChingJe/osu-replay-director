@@ -172,13 +172,24 @@ describe('BackgroundView', () => {
         expect(sprite!.position.y + halfHeight).toBeGreaterThanOrEqual(outline.maxY - 1e-6);
       }
       view.update(FRAME, { blur, dim: 0 });
-      // Only a blurred picture stays cut to its own box when it no longer follows.
-      expect(Boolean(sprite!.mask)).toBe(blur > 0);
+      expect(sprite!.mask).toBeFalsy();
       expect(sprite!.scale.x).toBeCloseTo(scale);
-      expect(view.display.children).toHaveLength(blur > 0 ? 3 : 2);
+      expect(view.display.children).toHaveLength(2);
       view.destroy();
     });
   }
+
+  it('lets the edges of a blurred picture fade out where nothing darkens it', () => {
+    const view = new BackgroundView(picture(1600, 900));
+    const { sprite } = partsOf(view);
+    view.update(FRAME, { blur: 20, dim: 0 });
+    expect(sprite!.mask).toBeFalsy();
+    view.update(FRAME, { blur: 20, dim: 0.1 });
+    expect(sprite!.mask).toBeTruthy();
+    view.update(FRAME, { blur: 20, dim: 0 });
+    expect(sprite!.mask).toBeFalsy();
+    view.destroy();
+  });
 
   it('without a picture is black under its dimming layer', () => {
     const view = new BackgroundView(null);

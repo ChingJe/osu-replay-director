@@ -43,7 +43,7 @@ export class BackgroundView {
   private readonly texture: Texture | null;
   private readonly picture: Sprite | null;
   private readonly dimming = new Graphics();
-  /** Masks a picture that follows, or a blurred one, to the box it has when still. */
+  /** Masks a picture that follows, or a darkened blurred one, to the box it has when still. */
   private readonly outline = new Graphics();
   private outlined: Box = { width: 0, height: 0, x: 0, y: 0 };
   private blur: BlurFilter | null = null;
@@ -83,7 +83,7 @@ export class BackgroundView {
     picture: Sprite,
     texture: Texture,
     frame: BackgroundFrame,
-    { blur: strength, follow }: BackgroundLook,
+    { blur: strength, dim, follow }: BackgroundLook,
     canvasScale: number,
   ): Box {
     if (strength <= 0 && follow === undefined) {
@@ -110,10 +110,10 @@ export class BackgroundView {
     );
     const width = texture.width * cover;
     const height = texture.height * cover;
-    // The blur fades the picture's edges out past them, where no dimming reaches: cut to the box,
-    // the picture covers exactly what is darkened.
     const box = { width, height, x: (frame.width - width) / 2, y: (frame.height - height) / 2 };
-    this.keepTo(picture, box);
+    // The blur fades the picture's edges out past them, where no dimming reaches: a darkened one
+    // is cut to the box, and covers exactly what is darkened.
+    this.keepTo(picture, follow !== undefined || dim > 0 ? box : null);
     if (strength <= 0) {
       this.setBlur(picture, null);
       return box;
