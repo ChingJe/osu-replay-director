@@ -4,6 +4,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 341.94,52.7 396.12x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -25,6 +26,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
       rect#left-ahead-over 0,0 62x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+17" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -52,6 +54,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 341.94,52.7 396.12x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -73,6 +76,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
       rect#left-ahead-over 0,0 62x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+17" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -100,6 +104,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 341.94,52.7 396.12x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -121,6 +126,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
       rect#left-ahead-over 0,0 62x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+17" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -148,6 +154,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 341.94,52.7 396.12x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -169,6 +176,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
       rect#left-ahead-over 0,0 62x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+17" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -196,6 +204,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 341.94,52.7 396.12x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -217,6 +226,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
       rect#left-ahead-over 0,0 62x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+17" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -244,6 +254,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 370,52.7 340x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -287,6 +298,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 370,52.7 340x16 fill #ff3d8b
 rect#right-run 308.38,62.7 463.25x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -325,6 +337,7 @@ group#right-line 385,80.7 310x50
       text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#right-ahead 106,0 62x40
       rect#right-ahead-strut 10,0 0x40 fill none
+      rect#right-ahead-paper 0,0 62x40 fill #e0e4e8
       rect#right-ahead-under 0,0 62x40 fill #ff3d8b
       rect#right-ahead-over 0,0 62x40 fill #2a55e6
       text#right-gap 10,29.94 0x0 "+29" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -335,6 +348,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 370,52.7 340x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -378,6 +392,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 200,52.7 680x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b
@@ -399,6 +414,7 @@ group#left-line 385,0.7 310x50
       text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 76x40
       rect#left-ahead-strut 10,0 0x40 fill none
+      rect#left-ahead-paper 0,0 76x40 fill #e0e4e8
       rect#left-ahead-under 0,0 76x40 fill #ff3d8b
       rect#left-ahead-over 0,0 76x40 fill #2a55e6
       text#left-gap 10,29.94 0x0 "+628" numbers 28 w900 left/baseline #e0e4e8 cap 19.6 shift 0,0
@@ -426,6 +442,7 @@ rect#line-above 0,50.7 1080x4 fill #ff3d8b
 rect#line-below 0,76.7 1080x4 fill #2a55e6
 rect#left-run 370,52.7 340x16 fill #ff3d8b
 rect#right-run 370,62.7 340x16 fill #2a55e6
+rect#core-paper 370,62.7 340x6 fill #e0e4e8
 rect#core-under 370,62.7 340x6 fill #ff3d8b
 rect#core-over 370,62.7 340x6 fill #2a55e6
 rect#left-ticket-ink 377,8.7 310x50 fill #ff3d8b

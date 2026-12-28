@@ -72,12 +72,13 @@ function frame(shape: PairSheets, side: Side): StyleNode[] {
   ];
 }
 
-/** Both inks on the same place: the second is printed over the first. */
+/** Both inks on the same place of a piece of paper: the second is printed over the first. */
 const overprint = (
   id: string,
   rect: Readonly<Record<string, number | string>>,
   shape: PairSheets,
 ): StyleNode[] => [
+  fill(`${id}-paper`, rect, PAPER),
   fill(`${id}-under`, rect, ACCENT),
   { ...fill(`${id}-over`, rect, shape.secondInk), blend: 'multiply' },
 ];

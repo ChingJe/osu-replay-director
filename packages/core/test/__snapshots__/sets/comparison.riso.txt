@@ -17,6 +17,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 718.57,712 104.43x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -98,6 +99,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 718.57,712 104.43x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -179,6 +181,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 718.57,712 104.43x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -260,6 +263,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 718.57,712 104.43x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -341,6 +345,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 718.57,712 104.43x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -422,6 +427,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 811,712 12x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 rect#left-ticket-ink 584,798 320x124 fill #ff3d8b
@@ -502,6 +508,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 811,712 12x52 fill #ff3d8b
 rect#right-run 1073,718 215x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+29 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -583,6 +590,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 811,712 12x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#level 948,758 0x0 "=" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -664,6 +672,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 251,712 572x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 text#gap 948,758 0x0 "+628 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
@@ -745,6 +754,7 @@ rect#right-after 1876,10 8x676 fill #e0e4e8
 rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
 rect#left-run 811,712 12x52 fill #ff3d8b
 rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
 rect#core-under 823,712 250x58 fill #ff3d8b
 rect#core-over 823,712 250x58 fill #2a55e6
 rect#left-ticket-ink 584,798 320x124 fill #ff3d8b
