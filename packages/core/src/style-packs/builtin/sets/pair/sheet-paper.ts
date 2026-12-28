@@ -104,6 +104,3 @@ export const chip = (id: string, spec: Chip, children: readonly StyleNode[]): St
     ],
   };
 };
-
-/* The comparison beside each other: a frame of paper round each playfield, the overprint and the
-   tickets under them. */
