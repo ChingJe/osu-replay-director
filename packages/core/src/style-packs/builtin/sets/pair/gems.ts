@@ -181,7 +181,7 @@ const CORNER = {
   inset: 6,
   gap: 10,
   picture: { side: 108, cut: 18, inset: 9, inner: 12, initial: 48 },
-  name: { height: 64, cut: 14, pad: 8, size: 40, most: 340 },
+  name: { height: 64, cut: 14, pad: 8, size: 40, most: 380 },
   mods: { y: 72, width: 62, height: 36, size: 22, gap: 5, speed: 80 },
 } as const;
 
