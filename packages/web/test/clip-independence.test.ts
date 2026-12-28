@@ -1,13 +1,13 @@
 /**
  * Every clip is independent: a setting is stored on the clip it belongs to, so editing it on one
  * clip changes no other clip, no thumbnail and nothing the project shares. For each kind of clip,
- * each option of each style of its type, every other property in one of the styles, and each sample
- * value, this builds a time line with two clips of the kind, A and its other half B, edits A, and
- * compares everything else before and after: the stored clips and `clipDrawInputs` of B at its
- * start, middle and end. That is a model in this folder, not the renderers:
- * `e2e/clip-independence.e2e.ts` proves the pictures. The edits that are not made on a clip are
- * applied the same way. What still breaks the rule is in `clip-independence.known.ts`; the test
- * fails for a violation that is not there, and for one there that no longer happens.
+ * each option of each style of its type, the change of style from and to each, every other property
+ * in one of the styles, and each sample value, this builds a time line with two clips of the kind,
+ * A and its other half B, edits A, and compares everything else before and after: the stored clips
+ * and `clipDrawInputs` of B at its start, middle and end. That is a model in this folder, not the
+ * renderers: `e2e/clip-independence.e2e.ts` proves the pictures. The edits that are not made on a
+ * clip are applied the same way. What still breaks the rule is in `clip-independence.known.ts`; the
+ * test fails for a violation that is not there, and for one there that no longer happens.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, defaultOptions, newThumbnailDesign, registryWithPacks } from '@ord/core';
@@ -201,7 +201,7 @@ function findViolations(): Found {
     const type = owner.includes(':') ? owner.slice(owner.indexOf(':') + 1) : null;
     const styleIds =
       type === null ? [null] : STYLES.stylesOf(type as never).map((style) => style.id);
-    // What is no option of a style is stored and written the same way in all of them.
+    // Only an option of a style and a change of style depend on the style.
     const inOneStyle = new Set<string>();
     for (const styleId of styleIds) {
       for (const [index, { timeline, a, b }] of pairsOf(owner, styleId).entries()) {
@@ -210,7 +210,7 @@ function findViolations(): Found {
         const unedited = JSON.stringify(timeline);
         for (const property of properties) {
           if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
-          if (!property.id.startsWith('option:')) {
+          if (!property.id.startsWith('option:') && property.id !== 'style') {
             const once = `${property.id} ${index}`;
             if (inOneStyle.has(once)) continue;
             inOneStyle.add(once);
@@ -219,6 +219,10 @@ function findViolations(): Found {
             candidate.clips.some((clip) => clip.id === a.id),
           )!;
           for (const sample of property.samples(a, STYLES)) {
+            // From the first style to each, and from each to the first.
+            if (property.id === 'style' && styleId !== styleIds[0] && sample !== styleIds[0]) {
+              continue;
+            }
             cases++;
             applied.add(property.id);
             const edit = property.edit({ clip: a, track }, sample);
