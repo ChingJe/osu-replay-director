@@ -1,6 +1,7 @@
 /** What every comparison draws of two pp: the figures, their difference, who leads, and its shapes. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { packIdOf, sameColour, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import type { TwoPlayLook } from '../../../test-support/two-play-looks.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
@@ -330,6 +331,24 @@ describe('the scales of Visor', () => {
       const coloured = kinds.map((acronyms) => new Set(acronyms.map(colourOf)));
       for (const colours of coloured) expect(colours.size).toBe(1);
       expect(new Set(coloured.flatMap((colours) => [...colours])).size).toBe(kinds.length);
+    },
+  );
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'put the pp ahead and the pointer in the accent, and neither when level, %s',
+    (shape) => {
+      const inks = (left: number, right: number) => {
+        const { node, theme } = nodesOf('visor', shape, left, right);
+        const accented = [
+          inkOf(node('left-pp')),
+          inkOf(node('right-pp')),
+          (node('scale-pointer').node as PolygonFrame).stroke!.colour,
+        ];
+        return accented.map((colour) => sameColour(colour as Colour, theme.accent));
+      };
+      expect(inks(500, 400)).toEqual([true, false, true]);
+      expect(inks(400, 500)).toEqual([false, true, true]);
+      expect(inks(400, 400)).toEqual([false, false, false]);
     },
   );
 
@@ -706,6 +725,43 @@ describe('the figures of Hairline', () => {
     // A text set on a baseline is placed by it.
     expect(behind.y).toBeCloseTo(ahead.y, 6);
     expect(node('rule').y - ahead.y).toBeCloseTo(24, 6);
+  });
+
+  const boxesAt = (shape: TwoPlayLook['shape'], left: number, right: number) => {
+    const one = TWO_PLAY_LOOKS.find((each) => each.look === 'hairline' && each.shape === shape)!;
+    const frame = framesOf(packOf(one), [input(one, left, right)])[0]!;
+    const { texts } = checkTextBoxes(frame, packOf(one).box, fontMeasurer(themeOf(one).fonts));
+    return (id: string) => texts.find((text) => text.id === id)!;
+  };
+  const LEADS = [
+    [500, 400],
+    [400, 500],
+    [21_500, 9],
+    [9, 21_500],
+  ] as const;
+
+  it.each(['horizontal', 'vertical'] as const)('keep each unit clear of its pp, %s', (shape) => {
+    for (const [left, right] of LEADS) {
+      const box = boxesAt(shape, left, right);
+      for (const side of ['left', 'right']) {
+        const gap = box(`${side}-unit`).x0 - box(`${side}-pp`).x1;
+        expect(gap, `${side} of ${left} to ${right}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keep off the line between the plays', () => {
+    for (const [left, right] of LEADS) {
+      const box = boxesAt('horizontal', left, right);
+      const line = nodesOf('hairline', 'horizontal', left, right).node('divider');
+      const end = line.x + (line.node as RectFrame).width;
+      for (const id of ['left-pp', 'left-unit']) {
+        expect(box(id).x1, `${id} of ${left} to ${right}`).toBeLessThan(line.x);
+      }
+      for (const id of ['right-pp', 'right-unit']) {
+        expect(box(id).x0, `${id} of ${left} to ${right}`).toBeGreaterThan(end);
+      }
+    }
   });
 
   it('stand on the line and hang under it where the plays are one over the other', () => {
