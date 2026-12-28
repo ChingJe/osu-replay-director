@@ -14,6 +14,12 @@ import type { SceneClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
 
+/** Whether the card of `earlier` goes on in `later`: from where it stops, in time and in the card. */
+export const goesOnIn = (earlier: Readonly<SceneClip>, later: Readonly<SceneClip>): boolean =>
+  earlier.scene === later.scene &&
+  near(later.start, earlier.start + earlier.duration) &&
+  near(later.inPoint, earlier.inPoint + earlier.duration);
+
 /** The length of the whole card `clip` is a piece of, ms of the card's own time. */
 function wholeLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): number {
   const pieces = tracks
@@ -25,11 +31,7 @@ function wholeLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): 
     );
   let last = clip;
   for (;;) {
-    const next = pieces.find(
-      (other) =>
-        near(other.start, last.start + last.duration) &&
-        near(other.inPoint, last.inPoint + last.duration),
-    );
+    const next = pieces.find((other) => goesOnIn(last, other));
     if (next === undefined) return last.inPoint + last.duration;
     last = next;
   }
