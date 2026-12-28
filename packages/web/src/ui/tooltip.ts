@@ -74,9 +74,11 @@ export function installTooltips(): void {
   document.body.append(tip);
   let timer = 0;
   let current: HTMLElement | null = null;
+  let waiting: HTMLElement | null = null;
   let hiddenAt = Number.NEGATIVE_INFINITY;
 
   const show = (target: HTMLElement): void => {
+    waiting = null;
     current = target;
     const text = target.dataset.tip ?? '';
     const { tipShortcut: shortcut } = target.dataset;
@@ -102,6 +104,7 @@ export function installTooltips(): void {
   };
   const hide = (): void => {
     window.clearTimeout(timer);
+    waiting = null;
     if (current !== null) hiddenAt = performance.now();
     current = null;
     tip.classList.remove('is-open');
@@ -109,6 +112,7 @@ export function installTooltips(): void {
   const targetOf = tipTarget;
   const schedule = (target: HTMLElement): void => {
     const delay = performance.now() - hiddenAt < CHAIN_MS ? 0 : SHOW_DELAY_MS;
+    waiting = target;
     timer = window.setTimeout(() => show(target), delay);
   };
   // The tipped disabled controls inside the element the pointer is over, and the one it is on.
@@ -123,7 +127,7 @@ export function installTooltips(): void {
         : [];
     onDisabled = null;
     const target = targetOf(event.target);
-    if (target === current) return;
+    if (target === (current ?? waiting)) return;
     hide();
     if (target === null) return;
     schedule(target);
