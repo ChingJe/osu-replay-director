@@ -102,3 +102,30 @@ export async function chooseClipSkin(page: Page, skinId: string): Promise<void> 
   }
   throw new Error(`The skin ${skinId} could not be chosen in the inspector`, { cause: lastError });
 }
+
+/**
+ * What of `panel` is wider than it: the panel's own sideways scroll, and the elements whose right
+ * edge is past the panel's (the colour input of a swatch is larger than the swatch, which clips it).
+ */
+export async function overflowOf(
+  page: Page,
+  panel: string,
+): Promise<{ scroll: number; over: string[] }> {
+  return page.$eval(panel, (node) => {
+    // The right edge of the part the content lives in: a vertical scrollbar takes the rest.
+    const edge = node.getBoundingClientRect().left + node.clientLeft + node.clientWidth;
+    return {
+      scroll: node.scrollWidth - node.clientWidth,
+      over: [...node.querySelectorAll('*')]
+        .filter((child) => child.parentElement?.closest('.studio-swatch') == null)
+        .filter((child) => child.getBoundingClientRect().width > 0)
+        .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
+        .slice(0, 6)
+        .map((child) => {
+          const row = child.closest('[data-prop]')?.getAttribute('data-prop');
+          const name = child.getAttribute('data-field') ?? child.getAttribute('data-act');
+          return `${child.tagName}.${child.className}|${row}|${name}|${child.textContent?.slice(0, 20)}|${Math.round(child.getBoundingClientRect().right - edge)}`;
+        }),
+    };
+  });
+}

@@ -1,28 +1,27 @@
 // A project with two plays in the studio: the preview draws and sounds what an export of it does,
 // and what is changed of a clip of one play changes nothing of the other's.
 import path from 'node:path';
-import { newProjectId, parseLibraryId } from '@ord/core';
 import { playOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { watchRenderWindow } from './export-run.ts';
-import { invoke, launchApp } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
   onFrameGrid,
   playedFor,
   previewDrained,
-  previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { importPlays } from './two-plays-library.ts';
 import type { ReplayName } from './two-plays-library.ts';
+import { openProjectOfTwo, previewHalves } from './two-plays-project.ts';
 import { pairJobs } from './two-plays-rig.ts';
-import type { PairedPlay, Side } from './two-plays-rig.ts';
+import type { PairedPlay } from './two-plays-rig.ts';
 
 const TIMEOUT = 600_000;
 /** A moment both plays are drawn at, with objects on the playfields, video ms. */
@@ -33,8 +32,6 @@ let page: Page;
 let render: { errors: string[] };
 let plays: Record<ReplayName, PairedPlay>;
 let base: SavedProject;
-
-const hashOf = ({ replayId }: PairedPlay): string => parseLibraryId(replayId)!.id;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -55,35 +52,8 @@ function bothTimeline(first: PairedPlay, second: PairedPlay): EditTimeline {
   return pairJobs(path.join(launched.tempDir, 'out'), 'both', first, second).both.timeline;
 }
 
-/** Stores a project of the two plays with `timeline`, and opens it: always in the studio. */
-async function openBoth(
-  first: PairedPlay,
-  second: PairedPlay,
-  timeline: EditTimeline,
-): Promise<string> {
-  const id = newProjectId();
-  await invoke(page, 'projects.save', {
-    id,
-    meta: {
-      ...base.meta,
-      name: id,
-      plays: [first, second].map((play) => ({ kind: 'replay', hash: hashOf(play) })),
-      players: ['Fake First', 'Fake Second'],
-    },
-    project: {
-      ...base.project,
-      timeline,
-      inOut: { in: 0, out: onFrameGrid(timelineEnd(timeline)) },
-    },
-    create: true,
-  });
-  if (await page.isVisible('.playback')) await page.click('[data-tip^="Back to the"]');
-  await page.click('.tabs [data-tab="projects"]');
-  await page.click(`#project-list [data-project="${id}"] [data-action="open-project"]`);
-  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-  return id;
-}
+const openBoth = (first: PairedPlay, second: PairedPlay, timeline: EditTimeline) =>
+  openProjectOfTwo(page, base, [first, second], timeline);
 
 const edit = async (change: TimelineEdit): Promise<void> => {
   expect(await page.evaluate((applied) => window.__ordTestEdit!(applied), change)).toBeNull();
@@ -104,18 +74,7 @@ const soundOf = (timeline: EditTimeline, play: 1 | 2): string =>
     .flatMap((track) => track.clips)
     .find((clip) => clip.kind === 'gameplayAudio' && playOf(clip) === play)!.id;
 
-/** The pixels of either half of the picture at `ms`. */
-async function halvesAt(ms: number): Promise<Record<Side, Buffer>> {
-  const pixels = await previewPixels(page, ms);
-  const { width, height } = await page.evaluate(() => window.__ordTestPreview!.status().size!);
-  const half = (from: number): Buffer =>
-    Buffer.concat(
-      Array.from({ length: height }, (_, y) =>
-        pixels.subarray((y * width + from) * 4, (y * width + from + width / 2) * 4),
-      ),
-    );
-  return { left: half(0), right: half(width / 2) };
-}
+const halvesAt = (ms: number) => previewHalves(page, ms);
 
 const gameplay = () => page.evaluate(() => window.__ordTestSchedule!()!.gameplay);
 
