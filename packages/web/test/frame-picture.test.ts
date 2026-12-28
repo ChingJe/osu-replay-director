@@ -73,12 +73,8 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
     readonly host: unknown;
-    extraBytes = 0;
     constructor(host: unknown) {
       this.host = host;
-    }
-    texturesOf() {
-      return undefined;
     }
     async ensure() {
       await nextTurn();

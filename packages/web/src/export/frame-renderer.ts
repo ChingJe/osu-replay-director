@@ -17,6 +17,7 @@ import type { OtherPlay, PlayNumber } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leftOutLine } from '../render/pack/undrawn.ts';
+import { SkinLoans } from '../render/skin-loans.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { skinFailure } from './skin-failure.ts';
@@ -154,7 +155,7 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 }
 
-/** Lets go of `games` and their hosts, the last first: the first one's context and images serve the others. */
+/** Lets go of `games` and their hosts, the last first: the first one's context serves the others. */
 function disposeGames(games: readonly PlayGames[]): void {
   for (const each of [...games].reverse()) {
     each.dispose();
@@ -169,6 +170,7 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
   host.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden';
   document.body.append(host);
   const made: PlayGames[] = [];
+  const skins = new SkinLoans();
   try {
     const gamesOf = async (number: PlayNumber): Promise<PlayGames> => {
       const { play, widgets, told } = loaded.plays.of(number);
@@ -179,21 +181,17 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       const look = primaryPlayfieldLook(timeline);
       const environment = skinEnvironmentOf(look);
       const failed: { skinId: string; error: unknown }[] = [];
-      const input = { container: host, play: play.play, look, size: job.video };
+      const input = { container: host, play: play.play, look, size: job.video, skins };
       const beside = made[0];
       const game =
         beside === undefined
           ? await createPlanGame(input)
-          : await createEnvironmentGame(beside.host, {
-              ...input,
-              skin: play.play.data.skin,
-              sharedTextures: beside.texturesOf(environment),
-            });
+          : await createEnvironmentGame(beside.host, { ...input, skin: play.play.data.skin });
       const games = new PlayGames(game, environment, {
         container: host,
         play: play.play,
         size: job.video,
-        beside,
+        skins,
         // The export stops (a video must not be drawn in another skin than the clip's).
         onProblem: (_message, skinId, error) => failed.push({ skinId, error }),
       });

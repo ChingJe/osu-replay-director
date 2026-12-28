@@ -17,8 +17,7 @@ import { skinEnvironmentKey, skinEnvironmentOf } from '@ord/core/edit';
 import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createSkinSource } from '../render/skin-source.ts';
-import { loadHudSkinTextures } from '../render/skin-textures.ts';
-import type { SkinTextures } from '../render/skin-textures.ts';
+import type { SkinLoans } from '../render/skin-loans.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { SkinSource } from '../render/types.ts';
 import { skinNotLoaded } from '../library/skin-name.ts';
@@ -32,11 +31,8 @@ export interface PlayGamesInput {
   /** The element the host's canvas is in (a shared renderer has none of its own). */
   readonly container: HTMLElement;
   readonly play: Pick<PlayParts, 'data' | 'rules'>;
-  /**
-   * The renderers of another play of the same beatmap: the images of the skins they have are drawn
-   * from them. They are let go of after these.
-   */
-  readonly beside?: PlayGames | undefined;
+  /** Lends the images of the skins to every renderer that draws with the host's context. */
+  readonly skins: SkinLoans;
   /** The video's size; absent for the player's renderers, which are laid out in its container. */
   readonly size?: { readonly width: number; readonly height: number } | undefined;
   /** Told why an environment could not be loaded (its plays are drawn in the host's skin). */
@@ -46,8 +42,6 @@ export interface PlayGamesInput {
 /** A skin only skin elements use: what their parts draw from it, and nothing of a playfield. */
 interface LoadedImages {
   readonly skin: SkinSource;
-  /** What the textures take decoded, bytes. */
-  readonly bytes: number;
   destroy(): void;
 }
 
@@ -135,11 +129,6 @@ export class PlayGames {
     return game;
   }
 
-  /** The images of `environment`'s skin, where a renderer has them loaded. */
-  texturesOf(environment: Readonly<SkinEnvironment>): SkinTextures | undefined {
-    return this.loaded.get(skinEnvironmentKey(environment))?.skin.textures;
-  }
-
   /** Whether a play with `look` is drawn in its own environment. */
   ready(look: Readonly<PlayfieldLook>): boolean {
     return this.loaded.has(skinEnvironmentKey(skinEnvironmentOf(look)));
@@ -155,17 +144,6 @@ export class PlayGames {
     const game = this.loaded.get(key);
     if (game !== undefined) return game === this.host ? null : game.skin;
     return this.images.get(key)?.skin ?? null;
-  }
-
-  /**
-   * What the skins of the environments loaded besides the host's take decoded, bytes (the host's
-   * skin is the one the video has always had, and is not counted).
-   */
-  get extraBytes(): number {
-    let sum = 0;
-    for (const [key, game] of this.loaded) if (key !== this.hostKey) sum += game.skinBytes;
-    for (const each of this.images.values()) sum += each.bytes;
-    return sum;
   }
 
   /** How many environments are loaded now (the host's included). */
@@ -256,26 +234,20 @@ export class PlayGames {
 
   /** Loads the pictures a skin element draws from `environment`'s skin, without a renderer. */
   private async loadImages(key: string, environment: SkinEnvironment): Promise<void> {
-    const { play } = this.input;
+    const { play, skins } = this.input;
     try {
       const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
-      const { beside } = this.input;
-      const shared = beside?.texturesOf(environment) ?? beside?.images.get(key)?.skin.textures;
-      const textures = shared ?? (await loadHudSkinTextures(skin));
-      const destroy = (): void => {
-        if (shared === undefined) textures.destroy();
-      };
+      const textures = await skins.borrow(environment, skin, 'hud');
       // Nothing wants it any more (the clips changed while it loaded), or the video is down.
       if (this.disposed || !this.wantedImages.has(key)) {
-        destroy();
+        textures.destroy();
         return;
       }
       // On the GPU now, as a renderer's are: the first draw costs nothing.
       for (const source of textures.sources) this.host.pixiRenderer.texture.initSource(source);
       this.images.set(key, {
         skin: createSkinSource(textures, skin.ini),
-        bytes: shared === undefined ? textures.bytes : 0,
-        destroy,
+        destroy: () => textures.destroy(),
       });
       // A renderer of this environment that these pictures replace is let go of after the parts
       // are made from the pictures (`retired`), not under them.
@@ -298,7 +270,7 @@ export class PlayGames {
   }
 
   private async load(key: string, environment: SkinEnvironment): Promise<void> {
-    const { play, size, container, beside } = this.input;
+    const { play, size, container, skins } = this.input;
     try {
       const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
       await loadHudFont();
@@ -314,7 +286,7 @@ export class PlayGames {
         size,
         skin,
         look,
-        sharedTextures: beside?.texturesOf(environment),
+        skins,
       });
       // Nothing wants it any more (the clips changed while it loaded), or the video is down.
       if (this.disposed || !this.wanted.has(key)) {

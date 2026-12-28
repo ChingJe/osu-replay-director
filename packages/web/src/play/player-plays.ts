@@ -15,6 +15,7 @@ import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
+import { SkinLoans } from '../render/skin-loans.ts';
 import type { PlayRoute } from '../render/play-route.ts';
 import { mediaMemory } from '../render/media/media-memory.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -46,6 +47,8 @@ export interface PlayerPlaysInput {
 
 export class PlayerPlays {
   private readonly games: PlayGames;
+  /** Lends the images of the skins besides the host's, which has its own. */
+  private readonly skins = new SkinLoans();
   private readonly input: PlayerPlaysInput;
   private readonly host: GameRenderer;
   /** The skin environments the renderers were last asked to have, to tell when they must change. */
@@ -65,6 +68,7 @@ export class PlayerPlays {
     this.games = new PlayGames(host, input.hostEnvironment, {
       container: input.container,
       play: input.play,
+      skins: this.skins,
       // Told once for each skin: the set of drawn skins changing again does not repeat it.
       onProblem: (message) => {
         if (this.told.has(message)) return;
@@ -125,7 +129,7 @@ export class PlayerPlays {
       const changed = await this.games.ensure(inLibrary(drawn), inLibrary(elementsOnly));
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the memory limit.
-      mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
+      mediaMemory.reserve(this.memoryOwner, this.skins.bytes);
       if (changed) this.input.onSkins();
     });
   }
@@ -149,11 +153,6 @@ export class PlayerPlays {
   /** Whether a play drawn with `look` has its own skin loaded (else the host's draws it). */
   ready(look: Readonly<PlayfieldLook>): boolean {
     return this.games.ready(look);
-  }
-
-  /** What the skins of the environments loaded besides the host's take decoded, bytes. */
-  get extraBytes(): number {
-    return this.games.extraBytes;
   }
 
   /** Lets go of every renderer of another skin; the host stays its owner's. */

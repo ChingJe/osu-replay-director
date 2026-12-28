@@ -42,6 +42,7 @@ import type { Shot } from '../../export/compose/shot-pool.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
+import { SkinLoans } from '../../render/skin-loans.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { withOwnCovers } from '../../scenes/own-covers.ts';
@@ -119,6 +120,7 @@ export class PreviewRenderer {
   /** The skin environments the renderers were last asked to have, to tell when they must change. */
   private environmentsKey = '';
   private skins: Promise<void> = Promise.resolve();
+  private readonly loans: SkinLoans;
   /** What the skins' memory is counted under (one owner for each renderer). */
   private readonly memoryOwner = `preview-skins-${nextOwner++}`;
   /** The playbacks, by the renderer's shot index: they outlive the renderer of a project. */
@@ -163,13 +165,15 @@ export class PreviewRenderer {
   /** Called when the renderer of a skin was made or let go of, so that the frame is drawn again with it. */
   onSkins: () => void = () => {};
 
-  private constructor(input: PreviewRendererInput, game: GameRenderer) {
+  private constructor(input: PreviewRendererInput, game: GameRenderer, loans: SkinLoans) {
     this.input = input;
+    this.loans = loans;
     this.game = game;
     this.games = new PlayGames(game, skinEnvironmentOf(input.look), {
       container: input.container,
       play: input.play,
       size: input.size,
+      skins: loans,
       onProblem: (message) => (input.onProblem ?? console.warn)(message),
     });
     this.canvas = game.canvas;
@@ -177,13 +181,15 @@ export class PreviewRenderer {
   }
 
   static async create(input: PreviewRendererInput): Promise<PreviewRenderer> {
+    const loans = new SkinLoans();
     const game = await createPlanGame({
       container: input.container,
       play: input.play,
       look: input.look,
       size: input.size,
+      skins: loans,
     });
-    return new PreviewRenderer(input, game);
+    return new PreviewRenderer(input, game, loans);
   }
 
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`); empty before the first draw. */
@@ -355,7 +361,7 @@ export class PreviewRenderer {
     this.skins = this.games.ensure(drawn, elementsOnly).then((changed) => {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
-      mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
+      mediaMemory.reserve(this.memoryOwner, this.loans.bytes - this.game.skinBytes);
       if (changed) {
         // The skin elements are made from the skins that are loaded (`partsOf` says which), so the
         // next draw makes the parts again from the project it has.

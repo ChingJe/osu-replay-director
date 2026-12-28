@@ -91,7 +91,6 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
 }));
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
-    extraBytes = 0;
     async ensure() {
       return false;
     }

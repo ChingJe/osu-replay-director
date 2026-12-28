@@ -39,6 +39,7 @@ import {
   elementClipFile,
   lookKey,
   shapeOf,
+  skinEnvironmentOf,
   skinEnvironmentsOf,
   factsOfPlays,
   playField,
@@ -63,7 +64,7 @@ import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
-import type { SkinTextures } from '../render/skin-textures.ts';
+import type { SkinLoans } from '../render/skin-loans.ts';
 import type { SkinResolver } from '../skin/types.ts';
 import type { HeldScenes, SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
@@ -468,6 +469,8 @@ export interface PlanGameInput {
   readonly look: PlayfieldLook;
   /** The video's size in pixels. */
   readonly size: { readonly width: number; readonly height: number };
+  /** Lends the images the renderers of the video draw. */
+  readonly skins: SkinLoans;
 }
 
 /** The renderer config the fixed-size renderers of a video's plays have in common. */
@@ -517,8 +520,12 @@ function planGameConfig(
 export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
   await loadHudFont();
   // The renderer draws the plays only: the element clips are the compositor's (`ElementLayers`).
-  const { container, play, look, size } = input;
-  return GameRenderer.create(planGameConfig(container, play, look, size, true, play.data.skin));
+  const { container, play, look, size, skins } = input;
+  const { skin } = play.data;
+  return GameRenderer.create({
+    ...planGameConfig(container, play, look, size, true, skin),
+    textures: skins.borrow(skinEnvironmentOf(look), skin, 'whole'),
+  });
 }
 
 /**
@@ -533,16 +540,15 @@ export async function createEnvironmentGame(
     readonly size?: PlanGameInput['size'] | undefined;
     readonly skin: SkinResolver;
     readonly look: PlayfieldLook;
-    readonly sharedTextures?: SkinTextures | undefined;
   },
 ): Promise<GameRenderer> {
-  const { container, play, look, size, skin, sharedTextures } = input;
+  const { container, play, look, size, skin, skins } = input;
   // Without a size the renderer fits the host's frame in its container, as the player's does.
   const frame = size ?? host.frameLayout.frame;
   return GameRenderer.create({
     ...planGameConfig(container, play, look, frame, size !== undefined, skin),
     sharedRenderer: host.pixiRenderer,
-    sharedTextures,
+    textures: skins.borrow(skinEnvironmentOf(look), skin, 'whole'),
     // The host has the picture; a shared renderer has no use for one.
     backgroundUrl: null,
   });
