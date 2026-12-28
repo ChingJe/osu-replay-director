@@ -18,15 +18,8 @@ import type {
 } from './edit-timeline.ts';
 import { audioTrack, videoTrack } from './element-tracks.ts';
 import { clipEnd, fitFades } from './clips.ts';
-import {
-  backgroundClip,
-  failClip,
-  gameplayAudioClip,
-  playfieldClip,
-  previewPoint,
-  sceneClip,
-  songClip,
-} from './media-clips.ts';
+import { backgroundClip, previewPoint, sceneClip, songClip } from './media-clips.ts';
+import { linkOfNew, playPictures, soundOfPlay, sortLinksById } from './play-clips.ts';
 import { layBehind } from './card-backgrounds.ts';
 import { setPlaySide } from './play-side.ts';
 import { followPlayOnResults } from './replay.ts';
@@ -123,15 +116,12 @@ function sequenceClips(
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
   card('beatmap-card', 'beatmapCard', rules.intro.beatmapCard);
-  const inPoint = play.start;
-  const outPoint = playEnd(play);
-  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint, seed.look) });
+  const { field, fail } = playPictures(play, at, rules.failure.effectMs, seed.look);
+  clips.push({ id: 'playfield-1', ...field });
   at += playsDuration(onePlay(facts));
-  const failed = play.failTime !== null;
-  if (failed) {
-    const { effectMs } = rules.failure;
-    clips.push({ id: 'fail', ...failClip(at, effectMs, seed.look) });
-    at += effectMs;
+  if (fail !== null) {
+    clips.push({ id: 'fail', ...fail });
+    at += fail.duration;
   }
   card('results', 'results', rules.outro.results);
   return clips;
@@ -211,8 +201,7 @@ export function buildEditTimeline(
   const sequence = sequenceClips(input, seed);
   const links: Link[] = [];
   const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
-    const clips = [video.id, ...others.map((other) => other.id)].sort();
-    links.push({ id: `link-${video.id}`, clips, fadesLinked: true });
+    links.push(linkOfNew(video, ...others));
   };
 
   const gameplaySounds: AudioClip[] = [];
@@ -227,34 +216,12 @@ export function buildEditTimeline(
   const firstIntro = introAt[0];
   const lastIntro = introAt[introAt.length - 1];
   for (const [at, clip] of sequence.entries()) {
-    if (clip.kind === 'playfield') {
-      const { inPoint, outPoint } = clip;
-      const sound = {
-        id: 'gameplay-audio-1',
-        ...gameplayAudioClip(
-          clip.start,
-          { part: 'play', inPoint, outPoint },
-          mix.gameplay.stems,
-          seed.ignoreBeatmapHitsounds,
-          seed.look.skinId,
-        ),
-      };
-      gameplaySounds.push(sound);
+    if (clip.kind === 'playfield' || clip.kind === 'fail') {
+      const id = clip.kind === 'playfield' ? 'gameplay-audio-1' : 'fail-audio';
+      const sound = { id, ...soundOfPlay(clip, mix.gameplay.stems, seed) };
+      gameplaySounds.push(sound as AudioClip);
       link(clip, sound);
-      stoppedAt = outPoint;
-    } else if (clip.kind === 'fail') {
-      const sound = {
-        id: 'fail-audio',
-        ...gameplayAudioClip(
-          clip.start,
-          { part: 'fail', duration: clip.duration },
-          mix.gameplay.stems,
-          seed.ignoreBeatmapHitsounds,
-          seed.look.skinId,
-        ),
-      };
-      gameplaySounds.push(sound);
-      link(clip, sound);
+      if (clip.kind === 'playfield') stoppedAt = clip.outPoint;
     } else if (clip.kind === 'scene') {
       const intro = clip.scene === 'playerCard' || clip.scene === 'beatmapCard';
       let sound: SongClip | null = null;
@@ -298,7 +265,7 @@ export function buildEditTimeline(
       }
     }
   }
-  links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  sortLinksById(links);
   const built: EditTimeline = {
     ...(input.shape === 'vertical' ? { shape: input.shape } : {}),
     clockRate: rate,
