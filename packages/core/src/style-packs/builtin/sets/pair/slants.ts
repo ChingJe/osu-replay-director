@@ -108,7 +108,6 @@ function mods(
     weight: WEIGHT,
     ink: 'theme.text',
     plate: plate('mod-plate', size.width),
-    filled: true,
     speed: { lead: 0, width: 80, plate: plate('mod-speed-plate', 80) },
   });
 }
@@ -390,7 +389,7 @@ function headSong(tokens: SetTokens, shape: PairSlants): StyleNode[] {
       fill: SURFACE,
       shadow: EDGE,
     }),
-    onChip(text),
+    text,
     secondRow(true),
     secondRow(false),
   ];
@@ -472,6 +471,7 @@ export function slantPairDrawing(shape: PairSlants): PairDrawing {
     boxes: BOXES,
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
+    platedTexts: ['playerInfo'],
     vars: slantVars,
     comparison: (tokens, of) => slantComparison(tokens, shape, of),
     player: (tokens, of) =>

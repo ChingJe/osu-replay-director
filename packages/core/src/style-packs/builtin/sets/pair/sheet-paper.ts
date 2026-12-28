@@ -1,6 +1,5 @@
 /** The paper and the two inks of Riso, and the writing on them. */
 
-import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -74,9 +73,9 @@ export interface Words {
   readonly colour?: string;
 }
 
-/** A writing of the style, on paper or ink of its own. */
+/** A writing of the style; one on an ink says so (`onChip`), the paper being the surface. */
 export const words = (tokens: SetTokens, spec: Words): StyleNode =>
-  onChip(cap(onBaseline(setText(tokens, { weight: WEIGHT, ...spec }))));
+  cap(onBaseline(setText(tokens, { weight: WEIGHT, ...spec })));
 
 export interface Chip {
   readonly height: number;

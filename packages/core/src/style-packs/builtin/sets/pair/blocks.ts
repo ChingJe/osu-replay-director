@@ -111,6 +111,9 @@ function cell(spec: Cell, content: readonly StyleNode[]): StyleNode {
   };
 }
 
+/** Whether the block of `side` is filled with the accent enough to be a colour of its own. */
+const filled = (side: Side): string => `var(--${side}Lit) >= 0.5`;
+
 const WIDE = {
   divider: { x: 300, y: 1.5, width: 12, height: 768.5 },
   /** The blocks of pp: `tall` with no lead, more for the leader and less for the other at a whole one. */
@@ -144,7 +147,7 @@ function ppWords(tokens: SetTokens, shape: PairBlocks, at: FigureAt): StyleNode[
       size: unitSize,
       colour: onLit(side, shape.ink, ACCENT),
     }),
-  ];
+  ].map((node) => onChip(node, filled(side)));
 }
 
 function besideEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
@@ -277,13 +280,16 @@ function overEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
       children: [
         rowOf(`${side}-figure`, height, figure.gap, figures),
         {
-          ...words(tokens, {
-            id: `${side}-gap`,
-            text: GAP_TEXT,
-            y: `${middle} + ${centredOn(0, gap.size)}`,
-            size: gap.size,
-            colour: onLit(side, shape.ink, ACCENT),
-          }),
+          ...onChip(
+            words(tokens, {
+              id: `${side}-gap`,
+              text: GAP_TEXT,
+              y: `${middle} + ${centredOn(0, gap.size)}`,
+              size: gap.size,
+              colour: onLit(side, shape.ink, ACCENT),
+            }),
+            filled(side),
+          ),
           visible: leads(side),
         },
       ],
@@ -489,7 +495,7 @@ function figures(tokens: SetTokens, pair: PairBlocks, shape: PairShape): StyleNo
     block(
       'accurate',
       pads[0],
-      [word('accuracy', '{accuracy.text}%', { colour: plateInk('theme.text', pair.ink) })],
+      [onChip(word('accuracy', '{accuracy.text}%', { colour: plateInk('theme.text', pair.ink) }))],
       { fill: 'theme.text' },
     ),
     block('graded', pads[1], [word('grade', '{grade}', { colour: ACCENT, weight: WEIGHT })], {
@@ -575,14 +581,16 @@ function headSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
         { type: 'rect', id: 'stars-block', width: rated, height: title.height, fill: ACCENT },
         songStar(stars.star.x, title.height / 2, stars.star.radius, ink),
         {
-          ...words(tokens, {
-            id: 'stars',
-            text: '{beatmap.stars.text}',
-            x: `${stars.number} + ${wider} / 2`,
-            y: centredOn(title.height / 2, stars.size),
-            size: stars.size,
-            colour: ink,
-          }),
+          ...onChip(
+            words(tokens, {
+              id: 'stars',
+              text: '{beatmap.stars.text}',
+              x: `${stars.number} + ${wider} / 2`,
+              y: centredOn(title.height / 2, stars.size),
+              size: stars.size,
+              colour: ink,
+            }),
+          ),
           align: 'center',
           maxWidth: `${2 * (stars.width - stars.number)} + ${wider}`,
           shrink: 'both',
@@ -595,7 +603,7 @@ function headSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
       ...block('difficulty-block', title.height, difficulty.height, platePalette(tokens).raised),
       visible: DIFFICULTY_SHOWN,
     },
-    cap({ ...version, uppercase: true, letterSpacing: '0.12em' }),
+    onChip(cap({ ...version, uppercase: true, letterSpacing: '0.12em' })),
   ];
 }
 
@@ -640,14 +648,16 @@ function stripSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
           visible: STARS_SHOWN,
         },
         [
-          words(tokens, {
-            id: 'stars',
-            text: '{beatmap.stars.text}',
-            x: stars.pad,
-            y: baseline(stars.size),
-            size: stars.size,
-            colour: plateInk(ACCENT, shape.ink),
-          }),
+          onChip(
+            words(tokens, {
+              id: 'stars',
+              text: '{beatmap.stars.text}',
+              x: stars.pad,
+              y: baseline(stars.size),
+              size: stars.size,
+              colour: plateInk(ACCENT, shape.ink),
+            }),
+          ),
         ],
       ),
       cell({ id: 'titled', fill: SURFACE, height, pad: title.pad }, [
@@ -661,7 +671,7 @@ function stripSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
           pad: difficulty.pad,
           visible: DIFFICULTY_SHOWN,
         },
-        [cap({ ...version, uppercase: true, letterSpacing: '0.12em' })],
+        [onChip(cap({ ...version, uppercase: true, letterSpacing: '0.12em' }))],
       ),
     ]),
   ];
@@ -690,11 +700,11 @@ const DESCRIPTIONS = {
 } as const;
 
 export function blockPairDrawing(pair: PairBlocks): PairDrawing {
-  const drawn = (nodes: readonly StyleNode[]): StyleNode[] => nodes.map((node) => onChip(node));
   return {
     boxes: BOXES,
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
+    platedTexts: ['playerInfo', 'accuracy'],
     vars: (shape) => {
       const { tall, gains, gives } = WIDE.block;
       const { row, takes } = TALL;
@@ -711,23 +721,22 @@ export function blockPairDrawing(pair: PairBlocks): PairDrawing {
             };
       return { ...heights, leftLit: lit('left'), rightLit: lit('right') };
     },
-    comparison: (tokens, shape) =>
-      drawn([
-        {
-          type: 'group',
-          id: 'plays',
-          ...(shape === 'vertical' ? { y: EDGE_WIDTH } : {}),
-          children:
-            shape === 'vertical' ? overEachOther(tokens, pair) : besideEachOther(tokens, pair),
-        },
-      ]),
+    comparison: (tokens, shape) => [
+      {
+        type: 'group',
+        id: 'plays',
+        ...(shape === 'vertical' ? { y: EDGE_WIDTH } : {}),
+        children:
+          shape === 'vertical' ? overEachOther(tokens, pair) : besideEachOther(tokens, pair),
+      },
+    ],
     player: (tokens, shape) =>
-      drawn(shape === 'vertical' ? blockLinePlayer(tokens) : blockCornerPlayer(tokens)),
+      shape === 'vertical' ? blockLinePlayer(tokens) : blockCornerPlayer(tokens),
     figures: (tokens, shape): FigureRow => ({
       gap: FIGURE_GAP,
-      children: drawn(figures(tokens, pair, shape)),
+      children: figures(tokens, pair, shape),
     }),
     song: (tokens, shape) =>
-      drawn(shape === 'vertical' ? stripSong(tokens, pair) : headSong(tokens, pair)),
+      shape === 'vertical' ? stripSong(tokens, pair) : headSong(tokens, pair),
   };
 }

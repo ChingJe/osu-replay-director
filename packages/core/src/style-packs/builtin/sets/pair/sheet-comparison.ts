@@ -1,5 +1,6 @@
 /** The comparison of Riso: the two inks over each other in the middle, and a ticket for each pp. */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairSheets } from '../variant-token-types.ts';
@@ -165,28 +166,32 @@ function besideEachOther(tokens: SetTokens, shape: PairSheets): StyleNode[] {
       shape,
     ),
     {
-      ...words(tokens, {
-        id: 'gap',
-        text: `${GAP_TEXT} ${tokens.units.pp}`,
-        x: run.centre,
-        y: gap.y,
-        align: 'center',
-        size: gap.size,
-        colour: PAPER,
-      }),
+      ...onChip(
+        words(tokens, {
+          id: 'gap',
+          text: `${GAP_TEXT} ${tokens.units.pp}`,
+          x: run.centre,
+          y: gap.y,
+          align: 'center',
+          size: gap.size,
+          colour: PAPER,
+        }),
+      ),
       maxWidth: run.core - 20,
       visible: "var(--leader) != 'none'",
     },
     {
-      ...words(tokens, {
-        id: 'level',
-        text: '=',
-        x: run.centre,
-        y: gap.y,
-        align: 'center',
-        size: gap.size,
-        colour: PAPER,
-      }),
+      ...onChip(
+        words(tokens, {
+          id: 'level',
+          text: '=',
+          x: run.centre,
+          y: gap.y,
+          align: 'center',
+          size: gap.size,
+          colour: PAPER,
+        }),
+      ),
       visible: LEVEL,
     },
     ...SIDES.flatMap((side) => ticket(tokens, shape, side)),
@@ -241,14 +246,16 @@ function difference(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode
     children: [
       { type: 'rect', id: `${side}-ahead-strut`, x: pad, width: 0, height },
       ...overprint(`${side}-ahead`, whole, shape),
-      words(tokens, {
-        id: `${side}-gap`,
-        text: GAP_TEXT,
-        x: pad,
-        y: centredOn(height / 2, size),
-        size,
-        colour: PAPER,
-      }),
+      onChip(
+        words(tokens, {
+          id: `${side}-gap`,
+          text: GAP_TEXT,
+          x: pad,
+          y: centredOn(height / 2, size),
+          size,
+          colour: PAPER,
+        }),
+      ),
     ],
   };
 }

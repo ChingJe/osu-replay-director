@@ -14,6 +14,8 @@ export interface PairDrawing {
   readonly describes: Readonly<Record<PairShape, Readonly<Record<PairType, string>>>>;
   /** The shapes whose song stands on a plate of its own and takes no edges. */
   readonly platedSong: readonly PairShape[];
+  /** The styles whose texts all stand on plates, which need no edge behind their letters. */
+  readonly platedTexts?: readonly ('playerInfo' | 'accuracy')[];
   /** Its comparison is written on the picture itself, so its letters take the edge of the look. */
   readonly bareComparison?: true;
   /** The player of a vertical video is drawn from one side or the other too. */

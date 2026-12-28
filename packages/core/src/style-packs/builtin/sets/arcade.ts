@@ -192,7 +192,7 @@ export const ARCADE_TOKENS: SetTokens = {
   variants: {
     pair: {
       shape: { kind: 'slants', ink: PLATE_INK, off: '#3a3a3a' },
-      edge: { colour: '#000000', scale: 1, shape: 1.5, platedRects: true, bareChips: true },
+      edge: { colour: '#000000', scale: 1, shape: 1.5, platedRects: true },
     },
     comboTrack: {
       shape: {

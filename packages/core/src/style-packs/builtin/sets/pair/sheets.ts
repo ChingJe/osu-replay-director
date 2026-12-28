@@ -118,7 +118,6 @@ function mods(
     weight: WEIGHT,
     ink: INK,
     plate: plate('mod-plate', sizes.width),
-    filled: true,
     speed: { lead: 6, width: 80, plate: plate('mod-speed-plate', 80) },
   });
 }
@@ -140,15 +139,13 @@ function sheetCornerPlayer(tokens: SetTokens, shape: PairSheets): StyleNode[] {
     picture: { side: sizes.side, gap, node: picture(tokens, shape, { x: 0, y: 0 }, sizes) },
     texts: ({ left, width, room }) => {
       const end = left ? {} : ({ align: 'end' } as const);
-      const text = onChip(
-        playerName(tokens, {
-          x: name.pad,
-          y: centredOn(name.height / 2, name.size),
-          size: name.size,
-          weight: WEIGHT,
-          room: `min(${name.room}, ${room}) - ${2 * name.pad}`,
-        }),
-      );
+      const text = playerName(tokens, {
+        x: name.pad,
+        y: centredOn(name.height / 2, name.size),
+        size: name.size,
+        weight: WEIGHT,
+        room: `min(${name.room}, ${room}) - ${2 * name.pad}`,
+      });
       return [
         {
           type: 'group',
@@ -193,15 +190,13 @@ function sheetLinePlayer(tokens: SetTokens, shape: PairSheets): StyleNode[] {
   const chips = LINE.mods;
   const taken = modsRoom({ ...chips, speed: { lead: 6, width: 80 } });
   const room = width - 2 * slipped - sizes.side - 2 * gap - 2 * name.pad;
-  const text = onChip(
-    playerName(tokens, {
-      x: name.pad,
-      y: centredOn(name.height / 2, name.size),
-      size: name.size,
-      weight: WEIGHT,
-      room: `max(120, ${room} - (${taken}))`,
-    }),
-  );
+  const text = playerName(tokens, {
+    x: name.pad,
+    y: centredOn(name.height / 2, name.size),
+    size: name.size,
+    weight: WEIGHT,
+    room: `max(120, ${room} - (${taken}))`,
+  });
   const row = centredLine({ width: width - 2 * slipped, height }, gap, [
     picture(tokens, shape, { x: 0, y: centre - sizes.side / 2 }, sizes),
     { ...chip('name-chip', { ...name, ink: ownInk(shape) }, [text]), y: centre - name.height / 2 },
@@ -313,18 +308,16 @@ const difficultyName = (
   shape: PairSheets,
   at: { readonly y: number; readonly room: number },
 ): StyleNode => ({
-  ...onChip(
-    songDifficulty(tokens, {
-      x: 0,
-      y: at.y,
-      size: HEAD.difficulty.size,
-      weight: tokens.labelWeight,
-      colour: shape.secondInk,
-      room: at.room,
-      floor: SMALLEST / HEAD.difficulty.size,
-      bare: true,
-    }),
-  ),
+  ...songDifficulty(tokens, {
+    x: 0,
+    y: at.y,
+    size: HEAD.difficulty.size,
+    weight: tokens.labelWeight,
+    colour: shape.secondInk,
+    room: at.room,
+    floor: SMALLEST / HEAD.difficulty.size,
+    bare: true,
+  }),
   uppercase: 'theme.uppercase',
   letterSpacing: '0.14em',
   visible: DIFFICULTY_SHOWN,
@@ -339,18 +332,16 @@ function headSong(tokens: SetTokens, shape: PairSheets): StyleNode[] {
     layer('accent-layer', -8, -4, ACCENT),
     layer('second-layer', 8, 8, shape.secondInk),
     layer('paper-layer', 0, 0, PAPER),
-    onChip(
-      cap(
-        songTitle(tokens, {
-          x: paper.x + paper.width / 2,
-          y: centredOn(title.y, title.size),
-          align: 'center',
-          size: title.size,
-          weight: WEIGHT,
-          room: paper.width - 30,
-          floor: 0.6,
-        }),
-      ),
+    cap(
+      songTitle(tokens, {
+        x: paper.x + paper.width / 2,
+        y: centredOn(title.y, title.size),
+        align: 'center',
+        size: title.size,
+        weight: WEIGHT,
+        room: paper.width - 30,
+        floor: 0.6,
+      }),
     ),
     fittedRow({
       id: 'line',
@@ -396,17 +387,15 @@ function stripSong(tokens: SetTokens, shape: PairSheets): StyleNode[] {
     height,
     fill: colour,
   });
-  const name = onChip(
-    cap(
-      songTitle(tokens, {
-        x: 0,
-        y: centredOn(height / 2, title.size),
-        size: title.size,
-        weight: WEIGHT,
-        room: title.room,
-        floor: SMALLEST / title.size,
-      }),
-    ),
+  const name = cap(
+    songTitle(tokens, {
+      x: 0,
+      y: centredOn(height / 2, title.size),
+      size: title.size,
+      weight: WEIGHT,
+      room: title.room,
+      floor: SMALLEST / title.size,
+    }),
   );
   const ticketed: StyleNode = {
     type: 'group',
@@ -474,6 +463,7 @@ export function sheetPairDrawing(shape: PairSheets): PairDrawing {
     boxes: BOXES,
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
+    platedTexts: ['playerInfo', 'accuracy'],
     sidedVertical: true,
     vars: () => ({
       leftRun: `${leads('left')} ? var(--lead) : 0`,

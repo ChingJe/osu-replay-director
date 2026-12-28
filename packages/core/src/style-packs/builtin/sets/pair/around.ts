@@ -120,6 +120,14 @@ export function centredLine(
   });
 }
 
+/** The edges of the style of `type`, none behind the letters of one whose texts stand on plates. */
+const edgeFor = (
+  drawing: PairDrawing,
+  type: NonNullable<PairDrawing['platedTexts']>[number],
+  edge: LineEdge | undefined,
+): LineEdge | undefined =>
+  edge !== undefined && drawing.platedTexts?.includes(type) === true ? { ...edge, bareTexts: true } : edge;
+
 const PLAYER_PARAMS: readonly StyleParam[] = [
   { key: 'avatar', kind: 'boolean', label: 'Profile picture', default: true },
   { key: 'name', kind: 'boolean', label: 'Name', default: true },
@@ -145,7 +153,7 @@ export function pairPlayer(
       keyframes: MISS_KEYFRAMES,
       root: known(drawing.player(tokens, shape)),
     },
-    pairVariant(shape, edge),
+    pairVariant(shape, edgeFor(drawing, 'playerInfo', edge)),
   );
 }
 
@@ -180,7 +188,7 @@ export function pairFigures(
       ...(vertical && drawing.sidedVertical !== true ? {} : { params: [SIDE_PARAM] }),
       root: known(vertical ? [line('center')] : sided),
     },
-    pairVariant(shape, edge),
+    pairVariant(shape, edgeFor(drawing, 'accuracy', edge)),
   );
 }
 

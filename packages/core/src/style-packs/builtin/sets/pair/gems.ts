@@ -167,16 +167,13 @@ const namePlate = (
     ...(spec.y === undefined ? {} : { y: spec.y }),
     visible: 'var(--name) and player.name != null',
     children: [
-      {
-        ...playerName(tokens, {
-          x: 0,
-          y: centredOn(spec.height / 2, spec.size),
-          size: spec.size,
-          weight: WEIGHT,
-          room: spec.room,
-        }),
-        onChip: true,
-      },
+      playerName(tokens, {
+        x: 0,
+        y: centredOn(spec.height / 2, spec.size),
+        size: spec.size,
+        weight: WEIGHT,
+        room: spec.room,
+      }),
     ],
   });
 
@@ -322,17 +319,14 @@ function songWords(tokens: SetTokens, of: PairShape): StyleNode[] {
   const baseline = centredOn(height / 2, meta.size);
   const radius = meta.size * 0.42;
   return [
-    {
-      ...songTitle(tokens, {
-        x: 0,
-        y: centredOn(height / 2, title.size),
-        size: title.size,
-        weight: WEIGHT,
-        room: title.room,
-        floor: title.floor,
-      }),
-      onChip: true,
-    },
+    songTitle(tokens, {
+      x: 0,
+      y: centredOn(height / 2, title.size),
+      size: title.size,
+      weight: WEIGHT,
+      room: title.room,
+      floor: title.floor,
+    }),
     rowOf('meta', height, SONG_PLATE.gap.meta, [
       {
         type: 'group',
@@ -349,7 +343,6 @@ function songWords(tokens: SetTokens, of: PairShape): StyleNode[] {
               colour: INK,
             }),
             weight: WEIGHT,
-            onChip: true,
           },
         ],
       },
@@ -367,7 +360,6 @@ function songWords(tokens: SetTokens, of: PairShape): StyleNode[] {
         visible: DIFFICULTY_SHOWN,
         uppercase: 'theme.uppercase',
         letterSpacing: '0.1em',
-        onChip: true,
       },
     ]),
   ];

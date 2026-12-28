@@ -1,5 +1,6 @@
 /** A cut stone on the line between two plays: the half of the play ahead is lit and grows. */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { cutPlate } from '../../cut-draw.ts';
 import { faceTone, gemInk } from '../../gem-draw.ts';
@@ -34,11 +35,9 @@ interface Words {
   readonly colour?: string;
 }
 
-/** A writing on a plate or a stone. */
-export const words = (tokens: SetTokens, spec: Words): StyleNode => ({
-  ...onBaseline(setText(tokens, { weight: WEIGHT, ...spec })),
-  onChip: true,
-});
+/** A writing on a plate or a stone; the plates are the surface, a lit stone says so (`onChip`). */
+export const words = (tokens: SetTokens, spec: Words): StyleNode =>
+  onBaseline(setText(tokens, { weight: WEIGHT, ...spec }));
 
 const polygon = (
   id: string,
@@ -71,24 +70,30 @@ interface Figure {
 
 /** The pp of a side and its unit. */
 function sum(tokens: SetTokens, side: Side, figure: Figure): StyleNode {
-  const onStone = (colour: string): string =>
-    `var(--${side}Lit) > 0.5 ? ${gemInk(ACCENT)} : ${colour}`;
+  const stone = `var(--${side}Lit) > 0.5`;
+  const onStone = (colour: string): string => `${stone} ? ${gemInk(ACCENT)} : ${colour}`;
   const y = centredOn(figure.height / 2, figure.size);
   return rowOf(`${side}-sum`, figure.height, 8, [
-    words(tokens, {
+    onChip(
+      words(tokens, {
       id: `${side}-pp`,
       text: ppText(side),
       y,
       size: figure.size,
-      colour: onStone(INK),
-    }),
-    words(tokens, {
+        colour: onStone(INK),
+      }),
+      stone,
+    ),
+    onChip(
+      words(tokens, {
       id: `${side}-unit`,
       text: tokens.units.pp,
       y,
       size: figure.unit,
-      colour: onStone(MUTED),
-    }),
+        colour: onStone(MUTED),
+      }),
+      stone,
+    ),
   ]);
 }
 

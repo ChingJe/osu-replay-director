@@ -98,6 +98,8 @@ interface Figure {
 /** The pp of a side and its unit: dark once its slab is filled with the accent. */
 function ppWords(tokens: SetTokens, shape: PairSlants, at: Figure, baseline: number): StyleNode[] {
   const { side, size, unit } = at;
+  // Filled with the accent from half way on, a slab is a colour of its own to stand on.
+  const filled = `var(--${side}Lit) >= 0.5`;
   return [
     onChip(
       words(tokens, {
@@ -107,6 +109,7 @@ function ppWords(tokens: SetTokens, shape: PairSlants, at: Figure, baseline: num
         size,
         colour: onLit(side, shape.ink, 'theme.text'),
       }),
+      filled,
     ),
     onChip(
       words(tokens, {
@@ -116,6 +119,7 @@ function ppWords(tokens: SetTokens, shape: PairSlants, at: Figure, baseline: num
         size: unit,
         colour: onLit(side, shape.ink, 'theme.muted'),
       }),
+      filled,
     ),
   ];
 }
