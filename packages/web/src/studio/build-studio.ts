@@ -5,7 +5,7 @@
  * `StudioHooks`.
  */
 
-import { addedRowAtPlayEnd, outputSize, playEndPlace, replayGradeOf } from '@ord/core';
+import { outputSize } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -58,13 +58,11 @@ import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
-import { playerOfPlay } from '../render/pack/leaderboard-items.ts';
+import { playDataOfSelection } from './panel/play-data.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { projectLeaderboards } from './control/project-leaderboards.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
-import { drawnMods } from '../render/pack/mod-items.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(
@@ -444,46 +442,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     state,
     seed: () => startSeed.seed(),
     rowSelection,
-    rowPictures: () => {
-      const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
-      return {
-        key: sources?.avatars ?? null,
-        play: playerOfPlay(sources),
-        avatarUrl: (userId) => {
-          const sha256 = avatarOf(sources, userId);
-          return sha256 === null ? null : pictureUrl(sha256);
-        },
-      };
-    },
-    boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
-    boardOrder: (query) => config.controller.current?.session.widgetFeed?.orderOf(query) ?? null,
-    playEndPlace: (query) => {
-      const session = config.controller.current?.session;
-      const sources = session?.widgetFeed?.sources ?? null;
-      return session === undefined || sources === null
-        ? null
-        : playEndPlace(sources, session.record, query);
-    },
-    newRow: () => {
-      const session = config.controller.current?.session;
-      const sources = session?.widgetFeed?.sources ?? null;
-      if (session === undefined || sources === null) return null;
-      // The values of the end of the play, wherever the playhead is.
-      return (id) =>
-        addedRowAtPlayEnd(id, sources, session.record, replayGradeOf(session.result.grade));
-    },
-    boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
+    ...playDataOfSelection(config),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files,
     styleFolds: {
       isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
       setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
-    },
-    replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
-    drawnMods: () => {
-      const { mods, client } = config.parts().rules;
-      return drawnMods(mods, client);
     },
     boxes: () => preview.boxes(),
     sceneData: () => preview.sceneData(),

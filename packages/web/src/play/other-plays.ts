@@ -82,6 +82,7 @@ async function loadOther(
     session: {
       events: loaded.events,
       result: loaded.result,
+      record: loaded.record,
       widgetFeed: feed,
       get widgetSources() {
         return feed.sources;

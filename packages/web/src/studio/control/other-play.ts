@@ -5,7 +5,10 @@ import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 
 /** What the studio reads of the run of a play and of what is known of it. */
-export type PlayRun = Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
+export type PlayRun = Pick<
+  PlaybackSession,
+  'events' | 'widgetFeed' | 'widgetSources' | 'result' | 'record'
+>;
 
 /** A play besides the first, loaded for the studio of a project that has it. */
 export interface OtherPlayLoaded {
