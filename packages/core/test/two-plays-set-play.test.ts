@@ -1,6 +1,6 @@
 /** Changing the play a clip reads: the clip keeps all else, and the other clips keep everything. */
 import { describe, expect, it } from 'vitest';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
@@ -68,8 +68,38 @@ describe('the play of a clip', () => {
     Object.assign(short, { duration: 1500 });
     expect(setPlay(early, ['accuracy-1-clip'], 2, ctx)).toMatchObject({
       ok: false,
-      reason: expect.stringMatching(/ends before that play starts/),
+      reason: '‘Accuracy’ would be shorter than 0.10 s',
     });
+  });
+
+  it('keeps the keyframes where they are in the video, and fades no longer than what is left', () => {
+    const late = facts({ start: 3000, clockRate: 1.5 });
+    const first = facts({ clockRate: 1.5 });
+    const ctx = { ...CTX, facts: twoPlays(first, late) };
+    const before = structuredClone(newVideo(first, late));
+    const playfield = clipsOf(before).get('playfield-1') as PlayfieldClip;
+    const figures = clipsOf(before).get('accuracy-1-clip') as ElementClip;
+    for (const { transform, start } of [playfield, figures]) {
+      transform.position.keys = [5000, 6000].map((at, n) => ({
+        id: `k${n}`,
+        at: at - start,
+        value: [n, n],
+        curve: [0, 0, 1, 1],
+      }));
+    }
+    const cut = 2000 / 1.5;
+    Object.assign(figures, { duration: cut + 300, fadeInMs: 200, fadeOutMs: 1000 });
+    const ids = [playfield.id, figures.id];
+    const after = clipsOf(ok(before, { op: 'setPlay', clips: ids, play: 2 }, ctx).timeline);
+    for (const id of ids) {
+      const { start, transform } = after.get(id) as PlayfieldClip | ElementClip;
+      expect(start).toBeCloseTo(clipsOf(before).get(id)!.start + cut);
+      const [one, two] = transform.position.keys;
+      expect(start + one!.at).toBeCloseTo(5000);
+      expect(start + two!.at).toBeCloseTo(6000);
+    }
+    const { fadeInMs, fadeOutMs } = after.get(figures.id)!;
+    expect([fadeInMs, Math.round(fadeOutMs)]).toEqual([200, 100]);
   });
 
   it('leaves a sound given to the first play its start, where the song has begun', () => {

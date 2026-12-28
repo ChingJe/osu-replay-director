@@ -1,10 +1,10 @@
-import { clipDuration } from '../clips.ts';
 import { factsOf, playField, playOf, playsOf, rangeRead } from '../plays.ts';
 import type { AudioClip, VideoClip } from '../edit-timeline.ts';
 import type { PlayNumber } from '../plays.ts';
 import { isOfOnePlay } from '../two-plays-sides.ts';
 import { clipName, listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
+import { trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
@@ -13,19 +13,15 @@ const showsFailure = (clip: Readonly<AnyClip>): boolean =>
 
 /** Takes off what of `clip` lies before the start of its play, so that it stays in step with the rest. */
 function startInside(draft: Draft, clip: VideoClip | AudioClip): void {
-  const { clockRate } = draft.tl;
-  const { start } = rangeRead(draft.tl, clip);
-  if (clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')) {
-    const early = Math.max(0, start - clip.inPoint);
-    clip.inPoint += early;
-    clip.start += early / clockRate;
-  } else if (clip.kind === 'element' && clip.replay !== null) {
-    const early = Math.max(0, start - clip.replay.inPoint);
-    clip.replay.inPoint += early;
-    clip.start += early / clockRate;
-    clip.duration -= early / clockRate;
-  }
-  if (clipDuration(clip, clockRate) <= 0) refuse(`${quoted(clip)} ends before that play starts`);
+  const from =
+    clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
+      ? clip.inPoint
+      : clip.kind === 'element'
+        ? clip.replay?.inPoint
+        : undefined;
+  if (from === undefined) return;
+  const early = rangeRead(draft.tl, clip).start - from;
+  if (early > 0) trimClip(draft, clip, 'start', clip.start + early / draft.tl.clockRate, 'own');
 }
 
 /** Has each clip read `edit.play`; where it is, its look and its sound stay the clip's own. */
