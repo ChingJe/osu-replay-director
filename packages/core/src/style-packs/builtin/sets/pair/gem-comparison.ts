@@ -8,7 +8,7 @@ import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairGems } from '../variant-token-types.ts';
 import { fittedRow, onBaseline } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, lit, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, lit, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
@@ -24,7 +24,6 @@ export const INK = 'theme.text';
 export const MUTED = 'theme.muted';
 export const SURFACE = 'theme.surface';
 const ACCENT = 'theme.accent';
-const SIDES: readonly Side[] = ['left', 'right'];
 
 interface Words {
   readonly id: string;

@@ -3,6 +3,8 @@ import type { PlateInk } from '../token-types.ts';
 
 export type Side = 'left' | 'right';
 
+export const SIDES: readonly Side[] = ['left', 'right'];
+
 /** The least difference, pp, that counts as a whole one, and the share of the higher pp that does. */
 const WHOLE = { least: 30, share: 0.2 } as const;
 

@@ -7,12 +7,11 @@ import type { SetTokens } from '../token-types.ts';
 import type { LineEdge } from '../../line-edges.ts';
 import { fittedRow } from '../vertical/geometry.ts';
 import { MISS_KEYFRAMES, known } from '../vertical/manifests.ts';
+import { SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { PairDrawing } from './drawing.ts';
 import { pairPlace, pairVariant } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
-
-const SIDES: readonly Side[] = ['left', 'right'];
 
 /** The side of the frame a style of one play stands on: it is drawn out from there. */
 const SIDE_PARAM: StyleParam = {

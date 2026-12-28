@@ -15,8 +15,6 @@ export const SHADOW = 6;
 export const WEIGHT = 900;
 /** The letters of the shadow of a slab: the slab alone is seen. */
 export const UNSEEN = `alpha(${EDGE}, 0)`;
-/** The smallest a text of a video watched on a phone is drawn, px. */
-export const SMALLEST = 28;
 
 export interface Words {
   readonly id: string;

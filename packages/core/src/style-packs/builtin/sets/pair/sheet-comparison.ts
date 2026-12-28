@@ -5,13 +5,13 @@ import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairSheets } from '../variant-token-types.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
 import { EDGE, EDGE_WIDTH, edgeOf } from './parts.ts';
 import type { Rect } from './parts.ts';
-import { SIDES, ACCENT, PAPER, INK, inkOf, fill, sheet, words, QUIET } from './sheet-paper.ts';
+import { ACCENT, PAPER, INK, inkOf, fill, sheet, words, QUIET } from './sheet-paper.ts';
 
 const WIDE = {
   /** The frames, px of the box: the paper round each window, `border` wide. */

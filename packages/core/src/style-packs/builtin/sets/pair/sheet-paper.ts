@@ -10,14 +10,11 @@ import type { Side } from './compare-vars.ts';
 import { cap } from './parts.ts';
 import type { Rect } from './parts.ts';
 
-export const SIDES: readonly Side[] = ['left', 'right'];
 export const ACCENT = 'theme.accent';
 export const PAPER = 'theme.surface';
 export const INK = 'theme.text';
 export const QUIET = 'theme.muted';
 export const WEIGHT = 900;
-/** The smallest a text of a video watched on a phone is drawn, px. */
-export const SMALLEST = 28;
 
 export const inkOf = (side: Side, { secondInk }: PairSheets): string =>
   side === 'left' ? ACCENT : secondInk;

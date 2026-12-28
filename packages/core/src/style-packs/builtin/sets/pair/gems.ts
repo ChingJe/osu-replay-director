@@ -30,7 +30,7 @@ import {
 import { huggingPlate } from './gem-plates.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { modPlates, modsRoom } from './parts.ts';
+import { modPlates, modsRoom, SMALLEST } from './parts.ts';
 
 const BOXES = {
   horizontal: {
@@ -48,8 +48,6 @@ const BOXES = {
 } as const satisfies PairBoxes;
 
 const ACCENT = 'theme.accent';
-/** The smallest a text of a video watched on a phone is drawn, px. */
-const SMALLEST = 28;
 
 interface Picture {
   readonly side: number;

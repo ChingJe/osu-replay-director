@@ -23,7 +23,7 @@ import { centredLine, cornerPlayer } from './around.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { EDGE, cap, modPlates, modsRoom } from './parts.ts';
+import { EDGE, cap, modPlates, modsRoom, SMALLEST } from './parts.ts';
 import type { ModPlates } from './parts.ts';
 import { slantComparison, slantVars } from './slant-comparison.ts';
 import {
@@ -37,7 +37,6 @@ import {
   slabShadow,
   slabbed,
   UNSEEN,
-  SMALLEST,
 } from './slant-slabs.ts';
 
 const BOXES = {

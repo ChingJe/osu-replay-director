@@ -5,6 +5,9 @@ import { OWN_SPEED, less } from '../../shared.ts';
 import type { SetTokens } from '../token-types.ts';
 import { playerMods } from '../vertical/top-parts.ts';
 
+/** The smallest a text of a video watched on a phone is drawn, px. */
+export const SMALLEST = 28;
+
 /** The colour of the edge under what stands on the picture without a plate. */
 export const EDGE = '#000000';
 

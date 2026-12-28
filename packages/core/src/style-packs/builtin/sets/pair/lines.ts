@@ -16,12 +16,12 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { bySide, centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { edgeOf, modPlates, modsRoom, ruleAcross } from './parts.ts';
+import { edgeOf, modPlates, modsRoom, ruleAcross, SMALLEST } from './parts.ts';
 import type { ModPlates } from './parts.ts';
 
 const BOXES = {
@@ -39,12 +39,9 @@ const BOXES = {
   },
 } as const satisfies PairBoxes;
 
-const SIDES: readonly Side[] = ['left', 'right'];
 const INK = 'var(--ink)';
 const ACCENT = 'theme.accent';
 const RULE = `alpha(${INK}, 0.45)`;
-/** The smallest a text of a video watched on a phone is drawn, px. */
-const SMALLEST = 28;
 
 const muted = ({ muted: share }: PairLines): string => `alpha(${INK}, ${share})`;
 

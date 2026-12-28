@@ -16,12 +16,21 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, lit, onLit, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, lit, onLit, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { EDGE, EDGE_WIDTH, cap, edgeOf, modPlates, modsRoom, ruleAcross } from './parts.ts';
+import {
+  EDGE,
+  EDGE_WIDTH,
+  cap,
+  edgeOf,
+  modPlates,
+  modsRoom,
+  ruleAcross,
+  SMALLEST,
+} from './parts.ts';
 import type { ModPlates } from './parts.ts';
 
 const BOXES = {
@@ -40,7 +49,6 @@ const BOXES = {
   },
 } as const satisfies PairBoxes;
 
-const SIDES: readonly Side[] = ['left', 'right'];
 const SURFACE = 'theme.surface';
 const ACCENT = 'theme.accent';
 const WEIGHT = 900;
@@ -469,8 +477,6 @@ const FIGURES: Readonly<Record<PairShape, Figures>> = {
 };
 
 const FIGURE_GAP = 4;
-/** The smallest a text of a video watched on a phone is drawn, px. */
-const SMALLEST = 28;
 
 /** The accuracy on a light block, the grade, the combo and the misses on dark ones. */
 function figures(tokens: SetTokens, pair: PairBlocks, shape: PairShape): StyleNode[] {

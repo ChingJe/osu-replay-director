@@ -5,16 +5,14 @@ import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairSlants } from '../variant-token-types.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, lit, onLit, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, lit, onLit, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
-import { EDGE, edgeOf, ruleAcross } from './parts.ts';
+import { EDGE, edgeOf, ruleAcross, SMALLEST } from './parts.ts';
 import type { Rect } from './parts.ts';
-import { ACCENT, SURFACE, slab, words, SMALLEST, leaning, slabbed } from './slant-slabs.ts';
+import { ACCENT, SURFACE, slab, words, leaning, slabbed } from './slant-slabs.ts';
 import type { Words } from './slant-slabs.ts';
-
-const SIDES: readonly Side[] = ['left', 'right'];
 
 interface Notch {
   readonly side: Side;

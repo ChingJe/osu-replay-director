@@ -23,7 +23,7 @@ import { leads } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { cap, modPlates, modsRoom } from './parts.ts';
+import { cap, modPlates, modsRoom, SMALLEST } from './parts.ts';
 import type { ModPlates } from './parts.ts';
 import {
   ACCENT,
@@ -31,7 +31,6 @@ import {
   INK,
   QUIET,
   WEIGHT,
-  SMALLEST,
   ownInk,
   otherInk,
   fill,
