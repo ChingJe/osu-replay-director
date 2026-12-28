@@ -37,6 +37,7 @@ import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { addStoryboardToNewProject } from './new-project-storyboard.ts';
 import { tellMadeInstead } from '../studio/versions/made-instead.ts';
+import { loadOtherPlays } from './other-plays.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
@@ -177,13 +178,30 @@ export async function loadPlayback(
   );
   const target = { ...wanted.target, skinId };
   const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
-  if (ctx.disposed) {
-    // Another mount took this one's place while it loaded: its play must not reach the project
-    // (the time line would be fitted to a look the project no longer has). The caller ignores the
-    // error of a disposed mount.
+  const release = (): void => {
     setup.session.stop();
     bank.dispose();
     setup.renderer.destroy();
+  };
+  if (ctx.disposed) {
+    // Another mount took this one's place while it loaded: its play must not reach the project.
+    release();
+    throw new Error('The playback was replaced while it loaded.');
+  }
+  const others = await loadOtherPlays({
+    wanted: wanted.others ?? [],
+    target,
+    beside: setup,
+    beatmapMd5: options.beatmapMd5,
+    skipIntro: ctx.look.skipIntro,
+    timeline: () => project.state?.timeline ?? null,
+    gone: () => ctx.disposed,
+  }).catch((error: unknown) => {
+    release();
+    throw error;
+  });
+  if (ctx.disposed) {
+    release();
     throw new Error('The playback was replaced while it loaded.');
   }
   const panel = createPanel(ctx, setup);
@@ -208,6 +226,7 @@ export async function loadPlayback(
     playback: ctx.look,
     replay: options.replay,
     auto,
+    others: wanted.others,
   });
   // The project's time line for this play: kept, fitted to it, or new.
   const attached = project.attach(
@@ -218,6 +237,7 @@ export async function loadPlayback(
     }),
     look,
     { step, wanted: () => lookOfOptions(ctx.wanted()) },
+    others,
   );
   if (attached.origin === 'fitted') {
     showLongNotice('The timeline had parts outside this play; they were cut to fit it.');
@@ -272,6 +292,7 @@ export async function loadPlayback(
       project: attached.state,
       setup,
       facts,
+      others,
       target,
       markers,
       frameMs: () => project.frameMs(),
@@ -292,6 +313,7 @@ export async function loadPlayback(
       layoutPresets: options.layoutPresets,
       startSeed: ctx.startSeed,
       file: project.file,
+      leave: () => ctx.exit(),
       showInProjects: () => ctx.exit(project.play),
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),
@@ -306,6 +328,7 @@ export async function loadPlayback(
           cursor = path;
         }),
     facts,
+    others,
     songLength: setup.songLength,
   };
   // A project made in place of an unusable one gets nothing by itself: its file must stay until an edit.

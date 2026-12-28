@@ -23,6 +23,7 @@ import type {
   KeptWebsite,
   ProjectMeta,
   ProjectPlay,
+  ReplayPlay,
 } from '@ord/core';
 import {
   fitTimelineToPlayWithMap,
@@ -30,15 +31,20 @@ import {
   storedPlayfieldSeed,
   storedShapeOf,
   timelineEnd,
-  onePlay,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
+import type {
+  EditContext,
+  PlayFacts,
+  PlaysFacts,
+  TimelineEdit,
+  TimelineRules,
+} from '@ord/core/edit';
 import type { ProjectVideo } from '../../playback/video-look.ts';
 import { everyBoard, projectBoards } from '../../playback/project-boards.ts';
 import type { ProjectBoards } from '../../playback/project-boards.ts';
-import { projectLookOf, sameLook } from '../../project/load-look.ts';
-import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
+import { otherPlaysOf, projectLookOf, sameLook } from '../../project/load-look.ts';
+import type { LoadLook, OtherPlayWanted, ProjectLook } from '../../project/load-look.ts';
 import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
 import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
@@ -116,6 +122,12 @@ export interface Attached {
   readonly videoMap: (t: number) => number;
 }
 
+/** A play besides the first, as a load of the playback has it. */
+export type AttachedPlay = PlaysFacts['others'][number] & {
+  readonly replay: ReplayPlay;
+  readonly player: string;
+};
+
 /** What a load of the playback began from, which `attach` needs to put its play to the right step. */
 export interface LoadStart {
   /** The step of the project's history when the load read the project's look (`ProjectHost.step`). */
@@ -160,7 +172,9 @@ export class ProjectHost {
   private attachedLook: LoadLook | null = null;
   private context: (() => PageEditContext) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
-  private facts: Readonly<PlayFacts> | null = null;
+  private facts: PlaysFacts | null = null;
+  /** Who played the other plays loaded so far, by the hash of the replay. */
+  private readonly players = new Map<string, string>();
   /**
    * The last time line of the project that was cut for the play loaded (its rate is the play's):
    * what the In and Out marks were set on, so that an undo or a redo to another rate can take
@@ -254,7 +268,7 @@ export class ProjectHost {
         this.written!.wrote(project);
       },
       beginNew: () => this.begin(openProject(this.scenes)),
-      startOver: (opened) => this.startOver(opened),
+      startOver: (opened, file) => this.startOver(opened, file),
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
@@ -307,7 +321,7 @@ export class ProjectHost {
     return () => this.startedOver.delete(listener);
   }
 
-  private startOver(opened: OpenedProject): void {
+  private startOver(opened: OpenedProject, file?: FileIdentity): void {
     this.stopState?.();
     this.current?.replaced();
     this.current = null;
@@ -316,7 +330,8 @@ export class ProjectHost {
     this.written = null;
     this.attachedLook = null;
     this.opened = opened;
-    becomeDraft(this.ident);
+    if (file === undefined) becomeDraft(this.ident);
+    else Object.assign(this.ident, file);
     this.links.startOver();
     this.changed(true);
     for (const listener of this.startedOver) listener();
@@ -382,6 +397,16 @@ export class ProjectHost {
     return { primary: seed.look, skipIntro };
   }
 
+  /** The plays besides the first that the playback is loaded with, known when {@link look} is. */
+  get others(): OtherPlayWanted[] {
+    return otherPlaysOf(this.play, this.timeline);
+  }
+
+  /** The project's time line; before the playback has loaded the stored one, which is not checked yet. */
+  private get timeline(): unknown {
+    return this.current?.project.timeline ?? (this.begun ? this.opened.kept?.timeline : undefined);
+  }
+
   /**
    * What the project is before the playback has loaded: the project as it started (a stored
    * project's time line is read, a new project starts with its seed), and until it has (a stored
@@ -390,7 +415,7 @@ export class ProjectHost {
   private opening(): StartLook {
     if (!this.begun) return this.newStart.look();
     const { kept, seed, look } = this.opened;
-    const started = kept === null ? seed : storedPlayfieldSeed(kept.timeline, seed);
+    const started = kept === null ? seed : storedPlayfieldSeed(kept.timeline, seed, 1);
     return { seed: started, skipIntro: look.skipIntro, thumbnail: look.thumbnail };
   }
 
@@ -416,8 +441,7 @@ export class ProjectHost {
 
   /** The shape of the video, known before the playback loads (see {@link look}). */
   get shape(): FrameShape {
-    const stored = this.begun ? this.opened.kept?.timeline : null;
-    return storedShapeOf(this.current?.project.timeline ?? stored);
+    return storedShapeOf(this.timeline);
   }
 
   /**
@@ -484,18 +508,21 @@ export class ProjectHost {
    * look it loaded with.
    */
   attach(
-    facts: Readonly<PlayFacts>,
+    first: Readonly<PlayFacts>,
     context: () => PageEditContext,
     loadedWith: LoadLook,
     started: LoadStart = { step: null, wanted: () => loadedWith },
+    others: readonly AttachedPlay[] = [],
   ): Attached {
     this.context = context;
+    const facts: PlaysFacts = { first, others };
+    for (const { replay, player } of others) this.players.set(replay.hash, player);
     const edit = (): EditContext => ({
       ...this.context!(),
       styles: currentStyles(),
       boxOnStyleChange,
       keepsAspect: sizeKeepsAspect,
-      facts: onePlay(facts),
+      facts,
       frameMs: this.frameLength(),
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
@@ -509,8 +536,9 @@ export class ProjectHost {
       const { project, origin, notes } = projectOf(
         this.opened,
         this.rules(),
-        facts,
+        first,
         playerBackgroundDim(),
+        others,
       );
       const state = new StudioState(project, edit);
       this.written = new WrittenParts(state.committed);
@@ -550,8 +578,9 @@ export class ProjectHost {
           },
         },
         this.rules(),
-        facts,
+        first,
         playerBackgroundDim(),
+        others,
       );
     // The step the load began for was undone (or has a step after it): it is fitted where it is, so
     // that a redo gives the step as it is fitted to this play. A time line made again is not put
@@ -605,7 +634,7 @@ export class ProjectHost {
   /** Remembers the project's time line when it is cut for the play loaded. */
   private noteShown(state: StudioState): void {
     const { timeline } = state.committed;
-    if (this.facts !== null && timeline.clockRate === this.facts.play.clockRate) {
+    if (timeline.clockRate === this.facts?.first.play.clockRate) {
       this.shown = timeline;
     }
   }
@@ -616,15 +645,13 @@ export class ProjectHost {
    * stay on their beatmap time. They are no step of the history. Gives the map, or null when the
    * rate did not change.
    */
-  private keepMarksOnRate(
-    state: StudioState,
-    facts: Readonly<PlayFacts>,
-  ): ((t: number) => number) | null {
+  private keepMarksOnRate(state: StudioState, facts: PlaysFacts): ((t: number) => number) | null {
     const was = this.shown;
-    if (was === null || was.clockRate === facts.play.clockRate) return null;
-    if (state.committed.timeline.clockRate !== facts.play.clockRate) return null;
+    const { clockRate } = facts.first.play;
+    if (was === null || was.clockRate === clockRate) return null;
+    if (state.committed.timeline.clockRate !== clockRate) return null;
     try {
-      const { map } = fitTimelineToPlayWithMap(was, onePlay(facts));
+      const { map } = fitTimelineToPlayWithMap(was, facts);
       const marks = state.committed.inOut;
       state.setInOut(marksThrough(marks, map, timelineEnd(state.committed.timeline)));
       return map;
@@ -699,10 +726,11 @@ export class ProjectHost {
   private metaOf(project: StudioProject): ProjectMeta {
     const { ident } = this;
     const described = this.describe();
-    return projectMetaOf(project, [this.play], described, {
+    const version = {
       name: ident.name ?? freeVersionName(described.title, this.follow.taken),
       createdAt: ident.createdAt ?? Date.now(),
-    });
+    };
+    return projectMetaOf(project, this.play, described, version, this.players);
   }
 
   /** Writes the project, a moment from now, unless a Save as is under way (what is unwritten is written after it). */

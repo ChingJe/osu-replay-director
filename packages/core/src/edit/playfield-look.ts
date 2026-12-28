@@ -181,17 +181,19 @@ export const DEFAULT_PLAYFIELD_SEED: Readonly<PlayfieldSeed> = Object.freeze({
 
 /**
  * The seed a clip put in later takes: a copy of the look of the playfield clip that starts first
- * among those drawn (else among all: the clip `primaryPlayfieldLook` names) and the first game
- * sound clip's hit sound choice (by start), else of `fallback`.
+ * among those drawn (else among all: the clip `primaryPlayfieldLook` names; of `play` alone when it
+ * is given) and the first game sound clip's hit sound choice (by start), else of `fallback`.
  */
 export function newPlayfieldSeed(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
   fallback: Readonly<PlayfieldSeed>,
+  play?: PlayNumber,
 ): PlayfieldSeed {
-  const play = earliestPlayfield(timeline, true) ?? earliestPlayfield(timeline, false);
+  const playfield =
+    earliestPlayfield(timeline, true, play) ?? earliestPlayfield(timeline, false, play);
   const sound = earliest(gameSoundClipsOf(timeline));
   return {
-    look: copyData(play?.look ?? fallback.look) as PlayfieldLook,
+    look: copyData(playfield?.look ?? fallback.look) as PlayfieldLook,
     ignoreBeatmapHitsounds: sound?.ignoreBeatmapHitsounds ?? fallback.ignoreBeatmapHitsounds,
   };
 }
@@ -204,9 +206,11 @@ export function newPlayfieldSeed(
 export function storedPlayfieldSeed(
   timeline: unknown,
   fallback: Readonly<PlayfieldSeed>,
+  play?: PlayNumber,
 ): PlayfieldSeed {
   try {
-    const seed = newPlayfieldSeed(timeline as Pick<EditTimeline, 'video' | 'audio'>, fallback);
+    const stored = timeline as Pick<EditTimeline, 'video' | 'audio'>;
+    const seed = newPlayfieldSeed(stored, fallback, play);
     checkPlayfieldLook(seed.look, 'look');
     if (typeof seed.ignoreBeatmapHitsounds === 'boolean') return seed;
   } catch {

@@ -12,7 +12,7 @@ import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import { icon } from '../ui/icons.ts';
+import { studioButton } from './control/studio-button.ts';
 import { StudioLayout } from './workspace/panel-layout.ts';
 import { createStudioTools } from './transport/tools.ts';
 import type { StudioToolbarParts } from './transport/tools.ts';
@@ -137,28 +137,6 @@ export interface StudioParts {
   readonly unsubscribe: () => void;
   readonly resizeObserver: ResizeObserver;
   readonly lifetime: AbortController;
-}
-
-export const EDIT_TIP = 'Edit the video: its layout, elements and timeline';
-
-/** The button, in the player's bottom-right transport row, that opens and closes the studio. */
-function studioButton(toggle: () => void): HTMLButtonElement {
-  const button = el(
-    'button',
-    {
-      class: 'btn btn--ghost studio-toggle',
-      attrs: {
-        type: 'button',
-        'aria-pressed': 'false',
-        'data-player': 'studio',
-        'data-tip': EDIT_TIP,
-        'data-tip-shortcut': 'player.studio',
-      },
-    },
-    [icon('scissors', 'sm'), el('span', { text: 'Edit video' })],
-  );
-  button.addEventListener('click', toggle);
-  return button;
 }
 
 /** The parts the studio's listeners and keys are made on. */

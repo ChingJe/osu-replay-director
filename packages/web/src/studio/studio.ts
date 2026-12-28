@@ -13,10 +13,9 @@ import type { AssetRef, CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import { restoreUntouched, withTouched } from './control/studio-view.ts';
 import type { StudioView } from './control/studio-view.ts';
-import { shapeOf, timelineEnd } from '@ord/core/edit';
+import { playsOf, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { closePlayerFill } from '../ui/player-fill-list.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -56,7 +55,8 @@ import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './control/keys.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import type { StudioWorkspaces, ThumbnailHost } from './workspace/workspaces.ts';
-import { EDIT_TIP, buildStudio } from './build-studio.ts';
+import { buildStudio } from './build-studio.ts';
+import { faceStudioButton } from './control/studio-button.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
@@ -248,19 +248,15 @@ export class Studio {
 
   /** `goingOn`: {@link resumeAt} puts the playhead back, unless it is moved before that. */
   toggle({ goingOn = false } = {}): void {
+    if (this.open && this.comparesPlays) {
+      this.config.leave();
+      return;
+    }
     this.open = !this.open;
     const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
     setStudioOpen(this.open);
-    this.button.setAttribute('aria-pressed', String(this.open));
-    const label = this.open ? 'Playback view' : 'Edit video';
-    this.button.querySelector('span')!.textContent = label;
-    this.button.setAttribute('aria-label', label);
-    this.button.dataset.tip = this.open ? 'Playback view: watch the replay' : EDIT_TIP;
-    // The button leaves for the player while the studio is open: a player icon, not the scissors.
-    this.button
-      .querySelector('svg')!
-      .replaceWith(icon(this.open ? 'monitor-play' : 'scissors', 'sm'));
+    this.updateButton();
     if (!this.open) {
       closePlayerFill();
       this.layout.restore();
@@ -285,6 +281,16 @@ export class Studio {
     }
     this.mixer.setVisible(this.open && this.timeline.view === 'mixer');
     this.config.onToggle(this.open);
+  }
+
+  /** Whether the project has a second play, which only the studio can show. */
+  private get comparesPlays(): boolean {
+    return playsOf(this.config.state.timeline).length > 1;
+  }
+
+  private updateButton(): void {
+    const outside = this.comparesPlays ? 'library' : 'player';
+    faceStudioButton(this.button, this.open ? outside : 'edit');
   }
 
   toggleMixer(): void {
@@ -466,6 +472,7 @@ export class Studio {
     this.inspector.setStale(true);
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
+      this.updateButton();
       this.updateStatus();
       this.updateMarks();
       if (this.workspaces.thumbnail) {

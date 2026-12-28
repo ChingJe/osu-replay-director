@@ -18,6 +18,7 @@ import type { StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
 import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 import type { PlayScenesCache } from '../preview/play-scenes.ts';
 import type { ProjectFile } from '../versions/file-host.ts';
+import type { OtherPlayLoaded } from './other-play.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { ThumbnailHost } from '../workspace/workspaces.ts';
 
@@ -73,6 +74,8 @@ export interface StudioConfig {
   readonly range: TimelineRange;
   /** The play's facts: its extent, rate and the song. */
   readonly facts: Readonly<PlayFacts>;
+  /** The project's other plays, each loaded whole. */
+  readonly others: readonly OtherPlayLoaded[];
   /** What the playback's sessions are made from now (the preview draws the same play). */
   parts(): PlayParts;
   /** The project's frame length, ms. */
@@ -105,6 +108,8 @@ export interface StudioConfig {
   readonly thumbnail: ThumbnailHost;
   /** How the user sized the panels, and the place to keep a new size. */
   readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
+  /** Leaves the player for where the library was. */
+  leave(): void;
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
   /** Leaves the player for the library, which imports the files `tokens` name (a replay dropped on the studio). */

@@ -30,6 +30,7 @@ import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/control/config.ts';
+import type { OtherPlayLoaded } from '../studio/control/other-play.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { ThumbnailHost } from '../studio/workspace/workspaces.ts';
 
@@ -47,6 +48,7 @@ export interface StudioHost {
   readonly setup: PlaybackSetup;
   /** The facts of the play the time line is cut from. */
   readonly facts: Readonly<PlayFacts>;
+  readonly others: readonly OtherPlayLoaded[];
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
@@ -67,6 +69,8 @@ export interface StudioHost {
   readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
+  /** Leaves the player for where the library was. */
+  leave(): void;
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
   /** Leaves the player for the library, which imports the files `tokens` name. */
@@ -183,6 +187,7 @@ export function mountStudio(host: StudioHost): Studio {
       controller.current?.renderer.elementBoxes() ?? new Map(),
     range,
     facts,
+    others: host.others,
     parts: () => setup.parts(),
     frameMs: () => host.frameMs(),
     songUrl: data.audioUrl,
@@ -197,6 +202,7 @@ export function mountStudio(host: StudioHost): Studio {
     layoutPresets: host.layoutPresets,
     startSeed: host.startSeed,
     file: host.file,
+    leave: () => host.leave(),
     showInProjects: () => host.showInProjects(),
     showInLibrary: (tokens) => host.showInLibrary(tokens),
     layout: host.layout,

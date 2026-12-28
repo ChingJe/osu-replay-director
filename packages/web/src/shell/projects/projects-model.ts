@@ -4,12 +4,21 @@
  */
 
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
-import { defaultVersion, foldName, madeByNewer, playKeyOf, versionsOf } from '@ord/core';
+import {
+  defaultVersion,
+  findByHash,
+  foldName,
+  madeByNewer,
+  playKeyOf,
+  shapeOfVersion,
+  versionsOf,
+} from '@ord/core';
 import type {
   IndexedDifficulty,
   IndexedReplay,
   LibraryIndex,
 } from '../../library/library-index.ts';
+import { missingReplayOf } from '../../project/missing-replay.ts';
 
 /** The projects whose name, title or subtitle holds every word of `search` (case aside, as the library's search). */
 export function matchingProjects(
@@ -34,7 +43,7 @@ export interface PlayGroup {
   readonly play: ProjectPlay;
   /** All the play's readable versions, the one saved last first. */
   readonly versions: readonly ProjectSummary[];
-  /** The version the play opens with (see `defaultVersion`). */
+  /** The version its button opens: the play's own (see `defaultVersion`), else one with another play. */
   readonly opens: ProjectSummary;
   /** The versions the search keeps, in the same order; the group is listed when there are any. */
   readonly shown: readonly ProjectSummary[];
@@ -64,7 +73,10 @@ export function groupProjects(projects: readonly ProjectSummary[], search: strin
     const versions = versionsOf(projects, play).filter(
       (project) => project.meta !== null && playKeyOf(project.meta.plays[0]!) === key,
     );
-    const opens = defaultVersion(versions, play)!;
+    const opens =
+      defaultVersion(versions, play) ??
+      versions.find((version) => shapeOfVersion(version) === 'horizontal') ??
+      versions[0]!;
     return {
       key,
       play,
@@ -104,6 +116,28 @@ export function whyUnreadable(project: Pick<ProjectSummary, 'newer'>): string {
     : 'This project file cannot be read. It may be damaged or made by a newer version of the app. Deleting it starts the play afresh.';
 }
 
+function indexedReplay(
+  { replays }: Pick<LibraryIndex, 'replays'>,
+  hash: string,
+): IndexedReplay | undefined {
+  return replays.find(
+    ({ id, info: { alsoIn } }) =>
+      findByHash([{ id, ...(alsoIn && { alsoIn }) }], hash) !== undefined,
+  );
+}
+
+/** Why {@link playOfProject} says `missing`, for the user. */
+export function whyMissing(
+  { meta }: Pick<ProjectSummary, 'meta'>,
+  index: Pick<LibraryIndex, 'replays'>,
+): string {
+  const listed = (hash: string): boolean => indexedReplay(index, hash) !== undefined;
+  return (
+    (meta === null ? null : missingReplayOf(meta, listed)) ??
+    'The beatmap (or replay) of this project is not in the library. Import it, then open the project again.'
+  );
+}
+
 /** The play a project opens: its difficulty, its replay (null for Auto) and its id. */
 export interface PlayToOpen {
   readonly difficulty: IndexedDifficulty;
@@ -114,21 +148,22 @@ export interface PlayToOpen {
 
 /**
  * The play `project` opens, or why it cannot be opened yet: `damaged` (its file cannot be read),
- * or `missing` (the replay or the beatmap it was made for is not in the library). A replay is
- * found by its hash whatever source lists it; Auto's difficulty by its MD5 in any set.
+ * or `missing` (one of its replays or its beatmap is not in the library). A replay is found by its
+ * hash whatever source lists it, Auto's difficulty by its MD5 in any set.
  */
 export function playOfProject(
   project: Pick<ProjectSummary, 'id' | 'meta' | 'damaged'>,
   index: Pick<LibraryIndex, 'sets' | 'replays'>,
 ): PlayToOpen | 'damaged' | 'missing' {
   if (project.damaged || project.meta === null) return 'damaged';
-  const target = project.meta.plays[0];
+  const [target] = project.meta.plays;
   if (target === undefined) return 'damaged';
   if (target.kind === 'replay') {
-    const replay = index.replays.find((entry) =>
-      [entry.id, ...(entry.info.alsoIn ?? [])].some((id) => id.endsWith(`:${target.hash}`)),
-    );
-    return replay?.difficulty
+    const replay = indexedReplay(index, target.hash);
+    const others = project.meta.plays.slice(1);
+    const isThere = (play: ProjectPlay): boolean =>
+      play.kind === 'auto' || indexedReplay(index, play.hash) !== undefined;
+    return replay?.difficulty && others.every(isThere)
       ? { difficulty: replay.difficulty, replay, id: project.id }
       : 'missing';
   }

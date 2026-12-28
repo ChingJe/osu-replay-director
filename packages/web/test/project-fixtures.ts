@@ -33,6 +33,7 @@ export const LOAD_LOOK: LoadLook = {
   ignoreBeatmapColours: DEFAULT_PREFS.playback.ignoreBeatmapColours,
   skipIntro: DEFAULT_PREFS.playback.skipIntro,
   autoMods: [],
+  others: [],
 };
 
 /**

@@ -17,17 +17,22 @@ import type { DeleteAsking } from './delete-projects.ts';
 import { exportProject } from './export-project-dialog.ts';
 import { exportProjects } from './export-projects-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
-import { playOfProject, whyUnreadable } from './projects-model.ts';
+import { playOfProject, whyMissing, whyUnreadable } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 import type { ProjectsAway } from './projects-tab.ts';
 
 export interface LibraryProjectsOptions {
   index(): Pick<LibraryIndex, 'sets' | 'replays'>;
   /**
-   * Plays a difficulty with Auto (`replay` null) or with a replay: opens the studio, on the
-   * project `projectId`.
+   * Plays a difficulty with Auto (`replay` null) or with a replay, on the project `projectId`:
+   * in the player, or in the studio (`openStudio`).
    */
-  play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectId: string): void;
+  play(
+    difficulty: IndexedDifficulty,
+    replay: IndexedReplay | null,
+    projectId: string,
+    openStudio: boolean,
+  ): void;
   /** The selected project changed, or the list it is chosen from did. */
   onSelect(): void;
   /** The projects cannot be read: what is wrong with the library, asked anew. */
@@ -167,12 +172,9 @@ export class LibraryProjects {
     if (play === 'damaged') {
       showToast(whyUnreadable(project), 'error');
     } else if (play === 'missing') {
-      showToast(
-        'The beatmap (or replay) of this project is not in the library. Import it, then open the project again.',
-        'warning',
-      );
+      showToast(whyMissing(project, this.options.index()), 'warning');
     } else {
-      this.options.play(play.difficulty, play.replay, play.id);
+      this.options.play(play.difficulty, play.replay, play.id, project.meta!.plays.length > 1);
     }
   }
 

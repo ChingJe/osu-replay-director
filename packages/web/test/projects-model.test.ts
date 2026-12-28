@@ -1,12 +1,18 @@
 /** Which projects the search box keeps, and the play a project opens. */
 import { describe, expect, it } from 'vitest';
 import type { ProjectMeta, ProjectSummary } from '@ord/core';
-import type { IndexedDifficulty, IndexedReplay, IndexedSet } from '../src/library/library-index.ts';
+import type {
+  IndexedDifficulty,
+  IndexedReplay,
+  IndexedSet,
+  LibraryIndex,
+} from '../src/library/library-index.ts';
 import {
   groupProjects,
   matchingProjects,
   playOfProject,
   versionTag,
+  whyMissing,
   whyUnreadable,
 } from '../src/shell/projects/projects-model.ts';
 import { projectPlay } from '../src/project/project.ts';
@@ -125,6 +131,32 @@ describe('the play a project opens', () => {
     ).toBe('missing');
   });
 
+  it('is missing when a replay besides the first is not in the library, told by whose it is', () => {
+    const other = '12'.repeat(16);
+    const both = summary(
+      {},
+      {
+        plays: [
+          { kind: 'replay', hash },
+          { kind: 'replay', hash: other },
+        ],
+        players: ['First Player', 'Second Player'],
+      },
+    );
+    const { replays } = index;
+    const found = { ...index, replays: [...replays, { ...replays[0]!, id: `lazer:${other}` }] };
+    const told = (player: string) =>
+      `The replay by ${player} of this project is not in the library. Import it, then open the project again.`;
+    expect(playOfProject(both, index)).toBe('missing');
+    expect(whyMissing(both, index)).toBe(told('Second Player'));
+    expect(playOfProject(both, found)).toMatchObject({ difficulty, replay: replays[0] });
+    const listed = { ...replays[0]!, id: `lazer:${other}`, info: {} } as unknown as IndexedReplay;
+    const onlyOther: Pick<LibraryIndex, 'sets' | 'replays'> = { ...index, replays: [listed] };
+    expect(playOfProject(both, onlyOther)).toBe('missing');
+    expect(whyMissing(both, onlyOther)).toBe(told('First Player'));
+    expect(whyMissing(summary({}), { replays: [] })).toMatch(/^The beatmap \(or replay\)/);
+  });
+
   it('is damaged for a file that cannot be read', () => {
     expect(playOfProject(summary({ damaged: true }, null), index)).toBe('damaged');
     expect(playOfProject(summary({ damaged: true }), index)).toBe('damaged');
@@ -176,6 +208,21 @@ describe('the projects grouped by play', () => {
     const of = (key: string) => ids(groups.find((group) => group.key === key)!.versions);
     expect(of(`replay:${HASH}`)).toEqual(['g', 'c', 'a', 'd']);
     expect(of(`auto:${other}`)).toEqual(['f']);
+  });
+
+  it('opens a version with another play from the group only when the play has none of its own', () => {
+    const plays = [HASH, '12'.repeat(16)].map((at) => ({ kind: 'replay' as const, hash: at }));
+    const both = (id: string, modifiedAt: number, shape?: 'vertical') =>
+      summary(
+        { id: id.repeat(12), modifiedAt, ...(shape && { shape }) },
+        { plays, players: ['One', 'Two'] },
+      );
+    const pair = [both('1', 900, 'vertical'), both('2', 800)];
+    const opened = (list: readonly ProjectSummary[]) =>
+      groupProjects(list, '').groups.find(({ key }) => key === `replay:${HASH}`)!.opens.id[0];
+    expect(opened([...projects, ...pair])).toBe('c');
+    expect(opened(pair)).toBe('2');
+    expect(opened(pair.slice(0, 1))).toBe('1');
   });
 
   it('lists the versions the search keeps, a play with none is not listed, and the latest stays the latest', () => {

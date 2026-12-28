@@ -45,6 +45,7 @@ export type { WindowLook } from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
+export type { ReplayPlay } from './library/project-play.ts';
 export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
 export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
 export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';

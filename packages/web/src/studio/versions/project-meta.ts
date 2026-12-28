@@ -14,6 +14,8 @@ export interface PlayDescription {
   readonly title: string;
   /** Whose play: `Replay by <player>`, or `Auto`. */
   readonly subtitle: string;
+  /** Who played it; absent for Auto. */
+  readonly player?: string;
   readonly beatmapMd5: string | null;
 }
 
@@ -31,23 +33,34 @@ export function projectOfPlay(play: {
       play.replay === null ? projectPlay.auto(play.beatmapMd5) : projectPlay.replay(play.replay.id),
     describe: () => ({
       title: play.title,
-      subtitle: play.replay === null ? 'Auto' : `Replay by ${playerLabel(play.replay)}`,
+      ...(play.replay === null
+        ? { subtitle: 'Auto' }
+        : {
+            subtitle: `Replay by ${playerLabel(play.replay)}`,
+            player: playerLabel(play.replay),
+          }),
       beatmapMd5: play.beatmapMd5,
     }),
   };
 }
 
+/** `players`: who played the other plays, by the hash of the replay. */
 export function projectMetaOf(
   project: StudioProject,
-  plays: ProjectPlay[],
-  { title, subtitle, beatmapMd5 }: PlayDescription,
+  play: ProjectPlay,
+  { title, subtitle, player, beatmapMd5 }: PlayDescription,
   version: Pick<ProjectMeta, 'name' | 'createdAt'>,
+  players: ReadonlyMap<string, string>,
 ): ProjectMeta {
+  const others = (project.timeline.others ?? []).map(({ replay }) => replay);
   return {
     name: version.name,
-    plays,
+    plays: [play, ...others],
     title,
     subtitle,
+    ...(others.length === 0
+      ? {}
+      : { players: [player ?? '', ...others.map(({ hash }) => players.get(hash) ?? '')] }),
     beatmapMd5,
     durationMs: Math.round(timelineEnd(project.timeline)),
     mediaCount: mediaRows(project, knownAssets(), assetName).length,

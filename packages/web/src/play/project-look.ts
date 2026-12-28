@@ -8,7 +8,7 @@
  */
 
 import type { AutoSettings } from '../prefs/prefs.ts';
-import type { LoadLook, ProjectLook } from '../project/load-look.ts';
+import type { LoadLook, OtherPlayWanted, ProjectLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
 
 /**
@@ -36,6 +36,16 @@ export function withProjectLook(options: PlaybackOptions, look: ProjectLook): Pl
 }
 
 /**
+ * The options with the project's other plays, `others`.
+ */
+export function withProjectPlays(
+  options: PlaybackOptions,
+  { others }: { readonly others: readonly OtherPlayWanted[] },
+): PlaybackOptions {
+  return { ...options, others };
+}
+
+/**
  * The options with the Auto play of the project `project` (null: a replay's, which has none): its
  * mods set how long the play is, which the project's time line is laid out for, and its cursor is
  * what the playback shows. A replay has no Auto play to change.
@@ -51,7 +61,7 @@ export function withProjectAuto(
 
 /** The look `options` load a playback with. */
 export function lookOfOptions(
-  options: Pick<PlaybackOptions, 'target' | 'playback' | 'replay' | 'auto'>,
+  options: Pick<PlaybackOptions, 'target' | 'playback' | 'replay' | 'auto' | 'others'>,
 ): LoadLook {
   const { playback } = options;
   return {
@@ -60,5 +70,6 @@ export function lookOfOptions(
     ignoreBeatmapColours: playback.ignoreBeatmapColours,
     skipIntro: playback.skipIntro,
     autoMods: options.replay === null ? options.auto.mods : [],
+    others: (options.others ?? []).map(({ replay }) => replay.hash),
   };
 }

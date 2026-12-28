@@ -1,0 +1,179 @@
+/** A project with two plays opened, saved, switched to and left, with real files. */
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { builtinSceneLooks } from '@ord/core';
+import type { ProjectMeta, ProjectPlay } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { EditTimeline, PlaysFacts } from '@ord/core/edit';
+import { projectFolder } from '../../../test-support/project-folder.ts';
+import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
+import type { LoadLook } from '../src/project/load-look.ts';
+import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
+import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import { ID_A, ID_B, META } from './project-files-fake.ts';
+import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
+
+vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
+
+const [ENTRY] = second(-1000, 9000);
+const REPLAY = ENTRY!.replay;
+const PLAY: ProjectPlay = { kind: 'replay', hash: 'a'.repeat(32) };
+const ONE: ProjectMeta = { ...META, plays: [PLAY], name: 'One' };
+const TWO: ProjectMeta = {
+  ...META,
+  plays: [PLAY, REPLAY],
+  players: ['First Player', 'Second Player'],
+  name: 'Both',
+};
+const OTHERS = [{ play: 2, facts: FACTS, replay: REPLAY, player: 'Second Player' }] as const;
+const BOTH_LOOK: LoadLook = { ...LOAD_LOOK, others: [REPLAY.hash] };
+const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+
+let folder: string;
+let fileOf: (id: string) => string;
+let listed: string[];
+let host: ProjectHost;
+
+function newHost(id?: string): ProjectHost {
+  return new ProjectHost(
+    { play: PLAY, id },
+    builtinSceneLooks(),
+    () => DEFAULT_TIMELINE_RULES,
+    () => 1000 / 60,
+    (opened) => Promise.resolve(opened),
+    () => ({
+      title: 'Song',
+      subtitle: 'Replay by First Player',
+      player: 'First Player',
+      beatmapMd5: null,
+    }),
+  );
+}
+
+/** Loads the plays the project asks for, as the playback does. */
+function attach(): void {
+  const others: (PlaysFacts['others'] & typeof OTHERS) | [] =
+    host.others.length === 0 ? [] : OTHERS;
+  host.attach(FACTS, context, others.length === 0 ? LOAD_LOOK : BOTH_LOOK, undefined, others);
+}
+
+/** `timeline` with the last playfield clip read from the second play. */
+function withSecond(timeline: Readonly<EditTimeline>): EditTimeline {
+  const both = structuredClone(timeline) as EditTimeline;
+  both.others = second(-1000, 9000);
+  for (const track of both.video) {
+    track.clips = track.clips.map((clip) =>
+      clip.kind === 'playfield'
+        ? { ...ofSecond(clip), look: { ...clip.look, skinId: 'stable:Other' } }
+        : clip,
+    );
+  }
+  return both;
+}
+
+beforeEach(async () => {
+  folder = await mkdtemp(path.join(os.tmpdir(), 'ord-two-plays-'));
+  const projects = projectFolder(path.join(folder, 'projects'), async () => null);
+  fileOf = projects.fileOf;
+  listed = [`stable:${'a'.repeat(32)}`, `lazer:${REPLAY.hash}`];
+  const invoke = (channel: string, request: unknown) =>
+    channel === 'library.listReplays'
+      ? Promise.resolve({ ok: true, value: listed.map((id) => ({ id })) })
+      : projects.ord.invoke(channel as never, request as never);
+  vi.stubGlobal('window', { ord: { ...projects.ord, invoke }, addEventListener: () => {} });
+  host = newHost();
+  await host.ready();
+  attach();
+  const project = host.state!.committed;
+  host.dispose();
+  await createProjectNow(ID_A, ONE, { ...project, layoutPresetId: 'a' });
+  await createProjectNow(ID_B, TWO, {
+    ...project,
+    layoutPresetId: 'b',
+    timeline: withSecond(project.timeline),
+  });
+});
+afterEach(async () => {
+  host.dispose();
+  await flushProjects();
+  vi.unstubAllGlobals();
+  await rm(folder, { recursive: true, force: true });
+});
+
+const stored = async (id: string) => {
+  const text = await readFile(fileOf(id), 'utf8');
+  return JSON.parse(text) as { version: number; meta: ProjectMeta; project: { timeline: object } };
+};
+
+it('asks for the other play with the look of its own clips, and says so before it is loaded', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  const wanted = [
+    { play: 2, replay: REPLAY, look: expect.objectContaining({ skinId: 'stable:Other' }) },
+  ];
+  expect(host.others).toEqual(wanted);
+  attach();
+  expect(host.others).toEqual(wanted);
+  expect(host.state!.timeline.others).toEqual([ENTRY]);
+});
+
+it('writes both plays and their players', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  expect(host.state!.commit({ layoutPresetId: 'edited' }, 'Edit').ok).toBe(true);
+  await flushProjects();
+  expect(await stored(ID_B)).toMatchObject({
+    version: 3,
+    meta: { plays: [PLAY, REPLAY], players: ['First Player', 'Second Player'], name: 'Both' },
+    project: { layoutPresetId: 'edited' },
+  });
+});
+
+it('opens a version with other plays by loading them, with its own file, once this one is written', async () => {
+  host = newHost(ID_A);
+  await host.ready();
+  attach();
+  expect(host.others).toEqual([]);
+  const startedOver = vi.fn();
+  host.onStartedOver(startedOver);
+  host.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+  expect(await host.file.switchTo(ID_B)).toBe(true);
+  expect(startedOver).toHaveBeenCalledOnce();
+  expect(await stored(ID_A)).toMatchObject({ project: { layoutPresetId: 'edited' } });
+  await host.ready();
+  expect(host.id).toBe(ID_B);
+  expect(host.others).toHaveLength(1);
+  attach();
+  expect(host.name).toBe('Both');
+  expect(host.state!.committed.layoutPresetId).toBe('b');
+  host.state!.commit({ layoutPresetId: 'edited b' }, 'Edit');
+  await flushProjects();
+  expect(await stored(ID_B)).toMatchObject({ version: 3, project: { layoutPresetId: 'edited b' } });
+  expect(await stored(ID_A)).toMatchObject({ version: 2, project: { layoutPresetId: 'edited' } });
+});
+
+it('goes back to a version of the first play alone the same way', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  expect(await host.file.switchTo(ID_A)).toBe(true);
+  await host.ready();
+  attach();
+  expect(host.id).toBe(ID_A);
+  expect(host.state!.timeline.others).toBeUndefined();
+});
+
+it('stays where it is when a replay of the other version is not in the library', async () => {
+  host = newHost(ID_A);
+  await host.ready();
+  attach();
+  listed = listed.slice(0, 1);
+  await expect(host.file.switchTo(ID_B)).rejects.toThrow(
+    'The replay by Second Player of this project is not in the library. Import it, then open the project again.',
+  );
+  expect(host.id).toBe(ID_A);
+  expect(host.state!.committed.layoutPresetId).toBe('a');
+});

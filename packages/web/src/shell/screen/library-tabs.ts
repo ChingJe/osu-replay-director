@@ -85,7 +85,8 @@ export class LibraryTabs {
     this.projects = new LibraryProjects({
       index: () => lib.data.index,
       onSelect: () => lib.detail.followPreview(),
-      play: (difficulty, replay, projectId) => lib.selection.play(difficulty, replay, projectId),
+      play: (difficulty, replay, projectId, openStudio) =>
+        lib.selection.play(difficulty, replay, projectId, openStudio),
       onProblem: (problem) => lib.showProblem(problem),
       onError: (error) => lib.reportError(error),
       deleting: {
