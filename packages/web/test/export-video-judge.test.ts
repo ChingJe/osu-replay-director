@@ -175,7 +175,10 @@ describe('the export of the playback on screen', () => {
       );
       await exportVideoOf(both().context)();
       expect(calls.openProjectExport).not.toHaveBeenCalled();
-      expect(calls.toast).toHaveBeenCalledTimes(state === 'loading' ? 1 : 0);
+      const said = 'The values of this play are still being worked out: export again in a moment.';
+      expect(calls.toast.mock.calls.map(([text]) => text)).toEqual(
+        state === 'loading' ? [said] : [],
+      );
     });
   });
 

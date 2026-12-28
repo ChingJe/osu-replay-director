@@ -6,17 +6,20 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import type { EditTimeline, PlaysFacts } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
 import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import type { LoadLook } from '../src/project/load-look.ts';
 import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
+import type { StudioProject } from '../src/project/project.ts';
+import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { ID_A, ID_B, META } from './project-files-fake.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
 
+const ID_C = 'cccccccccccc';
 const [ENTRY] = second(-1000, 9000);
 const REPLAY = ENTRY!.replay;
 const PLAY: ProjectPlay = { kind: 'replay', hash: 'a'.repeat(32) };
@@ -32,10 +35,15 @@ const LOADED = { skinId: 'stable:Other', ignoreBeatmapSkin: false, ignoreBeatmap
 const BOTH_LOOK: LoadLook = { ...LOAD_LOOK, others: [{ ...LOADED, hash: REPLAY.hash }] };
 const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
+const factsUntil = (end: number) => ({ ...FACTS, play: { ...FACTS.play, end } });
+const endOfSecond = () => host.state!.timeline.others![0]!.playExtent.end;
+
 let folder: string;
 let fileOf: (id: string) => string;
 let listed: string[];
 let host: ProjectHost;
+let alone: StudioProject;
+let both: StudioProject;
 
 function newHost(id?: string): ProjectHost {
   return new ProjectHost(
@@ -53,10 +61,10 @@ function newHost(id?: string): ProjectHost {
   );
 }
 
-/** Loads the plays the project asks for, as the playback does. */
-function attach(): void {
-  const others: (PlaysFacts['others'] & typeof OTHERS) | [] =
-    host.others.length === 0 ? [] : OTHERS;
+/** Loads the plays the project asks for, as the playback does; the second lasts until `end`. */
+function attach(end = FACTS.play.end): void {
+  const others: (typeof OTHERS)[number][] =
+    host.others.length === 0 ? [] : [{ ...OTHERS[0], facts: factsUntil(end) }];
   host.attach(FACTS, context, others.length === 0 ? LOAD_LOOK : BOTH_LOOK, undefined, others);
 }
 
@@ -88,13 +96,11 @@ beforeEach(async () => {
   await host.ready();
   attach();
   const project = host.state!.committed;
+  alone = { ...project, layoutPresetId: 'a' };
+  both = { ...project, layoutPresetId: 'b', timeline: withSecond(project.timeline) };
   host.dispose();
-  await createProjectNow(ID_A, ONE, { ...project, layoutPresetId: 'a' });
-  await createProjectNow(ID_B, TWO, {
-    ...project,
-    layoutPresetId: 'b',
-    timeline: withSecond(project.timeline),
-  });
+  await createProjectNow(ID_A, ONE, alone);
+  await createProjectNow(ID_B, TWO, both);
 });
 afterEach(async () => {
   host.dispose();
@@ -118,6 +124,42 @@ it('asks for the other play with the look of its own clips, and says so before i
   attach();
   expect(host.others).toEqual(wanted);
   expect(host.state!.timeline.others).toEqual([ENTRY]);
+});
+
+it('goes by the second play as it was loaded last, in this version and in one switched to', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  expect(endOfSecond()).toBe(9000);
+  attach(8000);
+  expect(endOfSecond()).toBe(8000);
+  await createProjectNow(ID_C, { ...TWO, name: 'Both again' }, both);
+  expect(await host.file.switchTo(ID_C)).toBe(true);
+  expect(host.id).toBe(ID_C);
+  expect(endOfSecond()).toBe(8000);
+});
+
+it('makes a vertical version of both beside that of the first play alone, and opens it the next time', async () => {
+  const vertical = (project: StudioProject): StudioProject => ({
+    ...project,
+    timeline: { ...project.timeline, shape: 'vertical' },
+  });
+  const start: VerticalStart = {
+    name: 'Same',
+    prepare: async () => {},
+    make: (project) => ({ project: vertical(project), notes: [] }),
+  };
+  await createProjectNow(ID_C, { ...ONE, name: 'One upright' }, vertical(alone));
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  expect(await host.file.createVertical(start)).toMatchObject({ created: true });
+  const made = host.id!;
+  expect([ID_B, ID_C]).not.toContain(made);
+  expect(await stored(made)).toMatchObject({ meta: { plays: [PLAY, REPLAY] } });
+  expect(await host.file.switchTo(ID_B)).toBe(true);
+  expect(await host.file.createVertical(start)).toMatchObject({ created: false });
+  expect(host.id).toBe(made);
 });
 
 it('writes both plays and their players', async () => {

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CardPlaceJudge } from '@ord/core';
 import { PerPlay, cardClipsOf, clipsOfPlay, elementClipsOf } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { solidPng } from '../../../test-support/images.ts';
 import { bridgeTo, fixture, quickClient } from '../../../test-support/website-application.ts';
 import type { ClientSetup } from '../../../test-support/website-application.ts';
@@ -62,14 +62,18 @@ const drawnOf = (feed: Feed) => ({
   },
 });
 
-const knownOf = (feed: Feed, told: (message: string) => string) => ({
+const knownOf = (feed: Feed, told: (message: string) => string, sources = () => feed.sources) => ({
   feed,
-  sources: () => feed.sources,
+  sources,
   told,
 });
 
 /** The preview of `timeline`, of which frames are saved. */
-function previewOf(timeline: EditTimeline, judge?: CardPlaceJudge) {
+function previewOf(
+  timeline: EditTimeline,
+  judge?: CardPlaceJudge,
+  sourcesOf: (play: PlayNumber, feed: Feed) => Feed['sources'] = (_play, feed) => feed.sources,
+) {
   const { feed, setup, result } = openPlay({
     boards: (drawsPlace) => projectBoards(clipsOfPlay(timeline, 1), null, undefined, drawsPlace),
     ...(judge === undefined ? {} : { cardPlaces: () => judge }),
@@ -98,8 +102,23 @@ function previewOf(timeline: EditTimeline, judge?: CardPlaceJudge) {
   });
   const host = {
     plays: new PerPlay(
-      knownOf(feed, (message) => (other === null ? message : `First: ${message}`)),
-      other === null ? [] : [[2, knownOf(other, (message) => `Second: ${message}`)]],
+      knownOf(
+        feed,
+        (message) => (other === null ? message : `First: ${message}`),
+        () => sourcesOf(1, feed),
+      ),
+      other === null
+        ? []
+        : [
+            [
+              2,
+              knownOf(
+                other,
+                (message) => `Second: ${message}`,
+                () => sourcesOf(2, other),
+              ),
+            ],
+          ],
     ),
     gone: () => false,
     read: () => parts,
@@ -160,6 +179,24 @@ it('says whose leaderboard is missing, and only of a play that the frame shows',
   ]);
   expect(await lacksAt(timeline, first!.start + half * 2.5)).toEqual([`Second: ${NO_BOARD}`]);
 });
+
+it.each([1, 2] as const)(
+  'is drawn from one state of every play: asks again when the data of play %i changed meanwhile',
+  async (changing) => {
+    const timeline = withSecondPlay(only((type) => type === 'leaderboard'));
+    const [first] = elementClipsOf(timeline);
+    const other = { ...structuredClone(first!), id: 'of-second', play: 2 as const };
+    timeline.video.push({ ...timeline.video[0]!, id: 'other', transitions: [], clips: [other] });
+    let changes = 3;
+    const preview = previewOf(timeline, undefined, (play, feed) =>
+      play === changing && changes-- > 0 ? { ...feed.sources! } : feed.sources,
+    );
+    expect((await preview.frameAt(DURING)).warnings).toEqual([]);
+    expect(changes).toBeLessThan(0);
+    changes = Infinity;
+    await expect(preview.frameAt(DURING)).rejects.toThrow();
+  },
+);
 
 it.each([
   ['failed', () => fails(ROUTES.beatmap)],

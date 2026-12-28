@@ -218,6 +218,23 @@ async function exportProject(
 
 const PROJECT = { layout: { elements: [{ picture: TINY_PNG_SHA256 }] }, edited: true };
 
+it('refuses to put a project with two replays in a file', async () => {
+  const computer = await start('a');
+  const id = newProjectId();
+  const plays = ['a', 'b'].map((letter) => playOfKey(`replay:${letter.repeat(32)}`));
+  const others = [{ play: 2, replay: plays[1], playExtent: { start: 0, end: 1000 } }];
+  await computer.projects.save(
+    id,
+    { ...META(null), plays, players: ['Fake First', 'Fake Second'] },
+    { timeline: { clockRate: 1, others } },
+    true,
+  );
+  await expect(computer.projects.exportPlan(id)).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
+    message: 'A project with two replays cannot be exported as a project file.',
+  });
+});
+
 describe('a project taken to another computer', () => {
   it('arrives with its asset files, its replay and, when included, its beatmap set', async () => {
     const a = await start('a');

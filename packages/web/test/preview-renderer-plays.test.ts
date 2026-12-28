@@ -25,6 +25,7 @@ interface Game {
 }
 interface Drawn {
   readonly games: PlayGames;
+  readonly widgets: unknown;
   readonly makeShot: (index: number, games: PlayGames) => { readonly of: unknown };
 }
 
@@ -150,7 +151,8 @@ function open(timeline: EditTimeline, loadedIn: { readonly [play in PlayNumber]?
     const skinId = loadedIn[play] ?? look.skinId;
     const { ignoreBeatmapSkin: ignoresBeatmapSkin } = look;
     const data = { skin: { name: skinId }, skinId, ignoresBeatmapSkin, manifest: {} };
-    return { play: { data }, widgets: {}, facts: FACTS, look } as never;
+    const widgets = { sources: { of: play } };
+    return { play: { data }, widgets, facts: FACTS, look } as never;
   };
   return PreviewRenderer.create({
     container: {} as HTMLElement,
@@ -191,6 +193,10 @@ it('draws each play from its own session and skin, in one context', async () => 
   const [first, second] = plays.all();
   expect((first!.games.host as unknown as Game).skinId).toBe('a');
   expect((second!.games.host as unknown as Game).skinId).toBe('b');
+  expect(plays.map(({ widgets }) => widgets).all()).toEqual([
+    { sources: { of: 1 } },
+    { sources: { of: 2 } },
+  ]);
   expect(new Set(alive().map(({ context }) => context)).size).toBe(1);
   const shots = [first!.makeShot(0, first!.games), second!.makeShot(0, second!.games)];
   expect(shots[0]!.of).toMatchObject({ data: { skin: { name: 'a' } } });
@@ -229,14 +235,16 @@ it('has one set of images for each skin drawn, whichever play changes and is cha
   expect(imagesAlive()).toEqual([]);
 });
 
-it('draws a play in the images of the skin it was loaded with, when the other names that skin too', async () => {
-  // Both name `b`, which the first is not loaded in yet.
-  const renderer = await open(timelineIn('b', 'b'), { 1: 'a' });
-  await renderer.prepare();
-  expect(imagesAlive()).toEqual(['a', 'b']);
-  renderer.dispose();
-  expect(imagesAlive()).toEqual([]);
-});
+it.each([1, 2] as const)(
+  'draws play %i in the images of the skin it was loaded with, when both name another',
+  async (late) => {
+    const renderer = await open(timelineIn('b', 'b'), { [late]: 'a' });
+    await renderer.prepare();
+    expect(imagesAlive()).toEqual(['a', 'b']);
+    renderer.dispose();
+    expect(imagesAlive()).toEqual([]);
+  },
+);
 
 it('leaves nothing when it is opened and let go of twenty times, the first play’s renderer last', async () => {
   for (let round = 0; round < 20; round++) {
