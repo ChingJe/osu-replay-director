@@ -531,7 +531,10 @@ function headSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
   const { width } = BOXES.horizontal.mapInfo;
   const { stars, title, difficulty } = HEAD;
   const ink = plateInk(ACCENT, shape.ink);
-  const left = `(${STARS_SHOWN} ? ${stars.width} : 0)`;
+  // Two figures before the point need a wider block.
+  const wider = `19 * max(0, length(beatmap.stars.text ?? '') - 4)`;
+  const rated = `${stars.width} + ${wider}`;
+  const left = `(${STARS_SHOWN} ? ${rated} : 0)`;
   const rest = `(${width} - ${left})`;
   const centre = `${left} + ${rest} / 2`;
   const block = (id: string, y: number, height: number, fill: string): StyleNode => ({
@@ -569,18 +572,20 @@ function headSong(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
       id: 'rating',
       visible: STARS_SHOWN,
       children: [
-        { type: 'rect', id: 'stars-block', width: stars.width, height: title.height, fill: ACCENT },
+        { type: 'rect', id: 'stars-block', width: rated, height: title.height, fill: ACCENT },
         songStar(stars.star.x, title.height / 2, stars.star.radius, ink),
         {
           ...words(tokens, {
             id: 'stars',
             text: '{beatmap.stars.text}',
-            x: stars.number,
+            x: `${stars.number} + ${wider} / 2`,
             y: centredOn(title.height / 2, stars.size),
             size: stars.size,
             colour: ink,
           }),
           align: 'center',
+          maxWidth: `${2 * (stars.width - stars.number)} + ${wider}`,
+          shrink: 'both',
         },
       ],
     },

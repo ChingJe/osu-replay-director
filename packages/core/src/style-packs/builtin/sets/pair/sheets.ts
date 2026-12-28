@@ -301,6 +301,8 @@ function rating(
       onChip({
         ...songStars(tokens, { x: x - pad, y: centredOn(height / 2, size), size }),
         colour: INK,
+        maxWidth: `${wide} - ${x - pad + 2}`,
+        shrink: 'both',
       }),
     ],
   };
