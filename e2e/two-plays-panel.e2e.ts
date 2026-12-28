@@ -64,7 +64,10 @@ async function openNew(shape: 'horizontal' | 'vertical' = 'horizontal'): Promise
     look: 'arc',
     shape,
   });
-  return openProjectOfTwo(page, base, pair, timeline, PLAYERS);
+  const id = await openProjectOfTwo(page, base, pair, timeline, PLAYERS);
+  // A new time line is as long as its plays: nothing of it is to be fitted, or saved again.
+  expect(await page.locator('.toast', { hasText: 'cut to fit' }).count()).toBe(0);
+  return id;
 }
 
 const halves = async () => {

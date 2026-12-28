@@ -1,7 +1,7 @@
 // A project with two plays in the studio: the preview draws and sounds what an export of it does,
 // and what is changed of a clip of one play changes nothing of the other's.
 import path from 'node:path';
-import { playOf, timelineEnd } from '@ord/core/edit';
+import { playOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ import { savedProject } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { importPlays } from './two-plays-library.ts';
 import type { ReplayName } from './two-plays-library.ts';
-import { openProjectOfTwo, previewHalves } from './two-plays-project.ts';
+import { lastOnGrid, openProjectOfTwo, previewHalves } from './two-plays-project.ts';
 import { pairJobs } from './two-plays-rig.ts';
 import type { PairedPlay } from './two-plays-rig.ts';
 
@@ -110,7 +110,7 @@ describe('the preview of two plays', () => {
       ] as const;
       const timeline = bothTimeline(...pair);
       await openBoth(...pair, timeline);
-      const span = onFrameGrid(timelineEnd(timeline));
+      const span = lastOnGrid(timeline);
       const { unequal, identical } = await comparePreviewWithExport(page, 0, {
         span,
         scenarios: [0.15, 0.3, 0.5, 0.75, 0.95].map((share) => ({

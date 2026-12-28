@@ -4,12 +4,16 @@ import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { invoke } from './launch.ts';
-import { onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
+import { FRAME_MS, onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
 import type { SavedProject } from './saved.ts';
 import type { PairedPlay, Side } from './two-plays-rig.ts';
 
 export const hashOf = ({ replayId }: Pick<PairedPlay, 'replayId'>): string =>
   parseLibraryId(replayId)!.id;
+
+/** The last moment of the frame grid in the video of `timeline`, where its Out mark stands. */
+export const lastOnGrid = (timeline: EditTimeline): number =>
+  onFrameGrid(timelineEnd(timeline) - FRAME_MS);
 
 /**
  * Stores a project of the two `plays` with `timeline`, all else as in `base`, and opens it: always
@@ -34,7 +38,7 @@ export async function openProjectOfTwo(
     project: {
       ...base.project,
       timeline,
-      inOut: { in: 0, out: onFrameGrid(timelineEnd(timeline)) },
+      inOut: { in: 0, out: lastOnGrid(timeline) },
     },
     create: true,
   });
