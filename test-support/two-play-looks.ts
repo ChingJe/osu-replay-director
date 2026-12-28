@@ -149,7 +149,7 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     look: 'hairline',
     shape: 'horizontal',
     oneGap: true,
-    sizes: (lead) => [96 + 70 * lead, 96 - 34 * lead],
+    sizes: (lead) => [116 + 30 * lead, 116 - 16 * lead],
     read: figure,
   },
   {

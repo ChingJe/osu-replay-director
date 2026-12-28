@@ -536,6 +536,47 @@ describe('the blocks of Block', () => {
   });
 });
 
+describe('the difference on the rule of Hairline', () => {
+  const look = TWO_PLAY_LOOKS.find((each) => each.look === 'hairline')!;
+  const MIDDLE = 902;
+  const drawnMarks = (left: number | null, right: number | null) => {
+    const all = placed(framesOf(packOf(look), [input(look, left, right)])[0]!).filter(
+      ({ node }) => node.opacity > 0,
+    );
+    const of = (id: string) => all.find(({ node }) => node.id === id);
+    return { bar: of('bar'), end: of('bar-end'), gap: of('gap') };
+  };
+
+  it.each([
+    ['half a lead', 500, 450, 185],
+    ['a whole lead', 500, 400, 370],
+    ['more than a whole lead', 9999, 1, 370],
+    ['the smallest lead', 400, 399, 370 / 80],
+  ])('reaches from the middle to the play ahead, %s', (_name, ahead, behind, long) => {
+    for (const [left, right, towards] of [
+      [ahead, behind, -1],
+      [behind, ahead, 1],
+    ] as const) {
+      const { bar, end, gap } = drawnMarks(left, right);
+      const tip = MIDDLE + towards * long;
+      const { width } = bar!.node as RectFrame;
+      expect(width).toBeCloseTo(long, 6);
+      expect(bar!.x).toBeCloseTo(Math.min(MIDDLE, tip), 6);
+      expect(end!.x + (end!.node as RectFrame).width / 2).toBeCloseTo(tip, 6);
+      expect(gap!.x).toBeCloseTo(tip, 6);
+      expect((gap!.node as TextFrame).text).toBe(`+${(ahead - behind).toLocaleString('en-US')}`);
+    }
+  });
+
+  it.each([
+    ['level', 400, 400],
+    ['the left pp unknown', null, 400],
+    ['the right pp unknown', 400, null],
+  ])('is not drawn, the rule alone, with the plays %s', (_name, left, right) => {
+    expect(drawnMarks(left, right)).toEqual({ bar: undefined, end: undefined, gap: undefined });
+  });
+});
+
 describe('the figures of Hairline', () => {
   it('mirror the row of the player below', () => {
     const manifest = BUILTIN_PACKS.find(
@@ -581,7 +622,7 @@ describe('the figures of Hairline', () => {
     const [ahead, behind] = [node('left-pp'), node('right-pp')];
     // A text set on a baseline is placed by it.
     expect(behind.y).toBeCloseTo(ahead.y, 6);
-    expect(node('rule').y - ahead.y).toBeCloseTo(12, 6);
+    expect(node('rule').y - ahead.y).toBeCloseTo(20, 6);
   });
 
   it('stand on the line and hang under it where the plays are one over the other', () => {

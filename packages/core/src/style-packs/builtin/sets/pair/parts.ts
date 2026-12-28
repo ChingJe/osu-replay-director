@@ -1,7 +1,7 @@
 /** Shapes and texts that more than one look draws two plays with. */
 
 import type { StyleNode } from '../../../types.ts';
-import { OWN_SPEED } from '../../shared.ts';
+import { OWN_SPEED, less } from '../../shared.ts';
 import type { SetTokens } from '../token-types.ts';
 import { playerMods } from '../vertical/top-parts.ts';
 
@@ -20,15 +20,15 @@ export interface Rect {
 /** A dark line round `rect`, which has the picture under it. */
 export const edgeOf = (
   id: string,
-  { x, y, width, height }: Rect,
+  { x, y, width, height }: Readonly<Record<keyof Rect, number | string>>,
   colour: string = EDGE,
 ): StyleNode => ({
   type: 'rect',
   id: `${id}-edge`,
-  x: x - EDGE_WIDTH,
-  y: y - EDGE_WIDTH,
-  width: width + 2 * EDGE_WIDTH,
-  height: height + 2 * EDGE_WIDTH,
+  x: less(x, EDGE_WIDTH),
+  y: less(y, EDGE_WIDTH),
+  width: less(width, -2 * EDGE_WIDTH),
+  height: less(height, -2 * EDGE_WIDTH),
   stroke: { width: EDGE_WIDTH, colour },
   outlineEdge: { auto: true },
 });

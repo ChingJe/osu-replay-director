@@ -108,16 +108,61 @@ const gapWords = (tokens: SetTokens, spec: Omit<Words, 'text' | 'weight' | 'colo
 
 const WIDE = {
   /** The size of a pp with no lead, and what the leader gains and the other loses at a whole one. */
-  size: { level: 96, gains: 70, gives: 34 },
+  size: { level: 116, gains: 30, gives: 16 },
+  /** The line between the plays, and the foot that takes it down to the rule. */
   divider: { x: 900.5, y: 2, width: 3, height: 704 },
+  foot: { x: 900.5, y: 720, width: 3, height: 140 },
   rule: { x: 2, y: 848, width: 1800, height: 1 },
   /** Where each figure ends or starts, and the room it has. */
-  figure: { left: 792, right: 1012, room: 600, height: 200, baseline: 836, gap: 12, unit: 26 },
-  gap: { x: 902, y: 910.5, size: 52 },
+  figure: { left: 866, right: 938, room: 600, height: 200, baseline: 828, gap: 12, unit: 26 },
+  /** The stretch of the rule that is the difference: from the middle, `longest` at a whole lead. */
+  reach: { middle: 902, longest: 370, y: 845, height: 6 },
+  end: { y: 830, width: 3, height: 36 },
+  gap: { y: 916, size: 56 },
 } as const;
 
+const AHEAD = "var(--leader) != 'none'";
+
+interface Mark {
+  readonly id: string;
+  readonly x: number | string;
+  readonly y: number;
+  readonly width: number | string;
+  readonly height: number;
+  readonly fill: string;
+  readonly visible?: string;
+}
+
+/**
+ * The difference on the rule: a stretch in the accent from the middle towards the play ahead, as
+ * long as its lead, with a stroke at its end; and where that end is.
+ */
+function differenceBar(): { readonly tip: string; readonly marks: readonly Mark[] } {
+  const { reach, end } = WIDE;
+  const long = `var(--lead) * ${reach.longest}`;
+  const tip = `${reach.middle} + (${leads('left')} ? -1 : 1) * ${long}`;
+  const drawn = { fill: ACCENT, visible: AHEAD };
+  const bar = {
+    id: 'bar',
+    x: `${reach.middle} - (${leads('left')} ? ${long} : 0)`,
+    y: reach.y,
+    width: long,
+    height: reach.height,
+    ...drawn,
+  };
+  const stroke = {
+    id: 'bar-end',
+    x: `${tip} - ${end.width / 2}`,
+    y: end.y,
+    width: end.width,
+    height: end.height,
+    ...drawn,
+  };
+  return { tip, marks: [bar, stroke] };
+}
+
 function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
-  const { divider, rule, figure, gap } = WIDE;
+  const { divider, foot, rule, figure, gap } = WIDE;
   const top = figure.baseline - 0.8 * figure.height;
   const figureOf = (side: Side): StyleNode =>
     fittedRow({
@@ -136,16 +181,25 @@ function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
         unitSize: figure.unit,
       }),
     });
+  const difference = differenceBar();
+  const marks: readonly Mark[] = [
+    { id: 'divider', ...divider, fill: INK },
+    { id: 'rule', ...rule, fill: RULE },
+    { id: 'foot', ...foot, fill: INK },
+    ...difference.marks,
+  ];
   return [
-    edgeOf('divider', divider, shape.edgeColour),
-    { type: 'rect', id: 'divider', ...divider, fill: INK },
-    edgeOf('rule', rule, shape.edgeColour),
-    { type: 'rect', id: 'rule', ...rule, fill: RULE },
+    // Every edge under every line, so that none cuts across the one it meets.
+    ...marks.map((mark) => {
+      const edge = edgeOf(mark.id, mark, shape.edgeColour);
+      return mark.visible === undefined ? edge : { ...edge, visible: mark.visible };
+    }),
+    ...marks.map((mark): StyleNode => ({ type: 'rect', ...mark })),
     ...SIDES.map(figureOf),
     {
-      ...gapWords(tokens, { id: 'gap', x: gap.x, y: gap.y, size: gap.size }),
+      ...gapWords(tokens, { id: 'gap', x: difference.tip, y: gap.y, size: gap.size }),
       align: 'center',
-      visible: "var(--leader) != 'none'",
+      visible: AHEAD,
     },
   ];
 }
