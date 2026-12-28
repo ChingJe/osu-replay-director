@@ -70,12 +70,12 @@ describe('fitting a time line with two plays', () => {
     expect(['s2', 'e2', 'f2', 'card'].map((id) => startOf(second, id))).toEqual([
       11_000, 11_000, 42_000, 63_000,
     ]);
-    // Nothing is left before 5 s of the beatmap: the video starts there.
+    // Nothing is left before 5 s of the beatmap: the video starts there, and the song with it.
     const first = fitTimelineToPlay(value, twoPlays(played(BOTH.first, { start: 9000 }), SECOND));
     expect(clipOf(first, 'g1')).toMatchObject({ start: 7000, inPoint: 9000 });
     expect(clipOf(first, 'g2')).toMatchObject({ start: 3000, inPoint: 5000 });
     expect(['s1', 'e1', 's2', 'e2', 'f2', 'card'].map((id) => startOf(first, id))).toEqual([
-      7000, 7000, 3000, 3000, 38_000, 59_000,
+      3000, 7000, 3000, 3000, 38_000, 59_000,
     ]);
   });
 

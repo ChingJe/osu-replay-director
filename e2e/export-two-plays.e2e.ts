@@ -7,10 +7,11 @@ import path from 'node:path';
 import { BUILTIN_THEMES, REFERENCE_FRAMES } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { arrangeTwoPlays, playOf } from '@ord/core/edit';
-import type { VideoClip } from '@ord/core/edit';
+import type { AudioClip, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { arrangedJob } from '../test-support/arranged-plays.ts';
+import { canNameAPlay } from '../packages/core/src/edit/plays.ts';
 import { exportFramesDir, watchRenderWindow } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -163,6 +164,50 @@ describe('the song under two plays', () => {
       // … and after it the song alone, which is not in the video without it.
       const after = await compareMix(page, song, [silent], { from: failAt + 2000 });
       expect(after.most).toBeGreaterThan(0.05);
+    },
+    TIMEOUT,
+  );
+});
+
+describe('the song under two plays that begin apart', () => {
+  it(
+    'sounds from the first picture on, which is the second play’s, without the first play’s hits',
+    async () => {
+      const LATER_MS = 4000;
+      const { both, left } = pairJobs(videos, 'apart', plays.stable, plays.late);
+      const { timeline } = both;
+      const { start } = timeline.playExtent;
+      timeline.playExtent.start = start + LATER_MS;
+      for (const track of [...timeline.video, ...timeline.audio]) {
+        for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+          if (!canNameAPlay(clip.kind) || playOf(clip) !== 1) continue;
+          clip.start += LATER_MS;
+          if ('inPoint' in clip) clip.inPoint += LATER_MS;
+          if (clip.kind !== 'element') continue;
+          clip.duration -= LATER_MS;
+          if (clip.replay !== null) clip.replay.inPoint += LATER_MS;
+        }
+      }
+      const silent = await exportKept(page, both);
+      const heard = structuredClone(both);
+      const [clip] = soundsOf(heard, 1);
+      if (clip?.part !== 'play') throw new Error('The first play has no sound');
+      Object.assign(clip, { start: 0, inPoint: start });
+      clip.stems.musicDb = 0;
+      const song = await exportKept(page, heard);
+      const alone = structuredClone(left);
+      for (const each of soundsOf(alone, 1)) each.stems.musicDb = 0;
+      const [first, leftSilent] = [await exportKept(page, alone), await exportKept(page, left)];
+      const before = await compareMix(page, song, [silent, first], {
+        to: LATER_MS - 100,
+        minus: leftSilent,
+      });
+      expect(before.most).toBeLessThan(2e-6);
+      const added = await compareMix(page, song, [silent], { to: LATER_MS - 100 });
+      expect(added.most).toBeGreaterThan(0.05);
+      const hits = await compareMix(page, leftSilent, [], { to: LATER_MS - 100 });
+      expect(hits.peak).toBeGreaterThan(0.01);
+      expect(render.errors).toEqual([]);
     },
     TIMEOUT,
   );

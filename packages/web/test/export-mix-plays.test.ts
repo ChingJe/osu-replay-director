@@ -1,6 +1,6 @@
 /** The mix of two plays: one song, and the sounds of each play as it has them alone. */
 import { describe, expect, it } from 'vitest';
-import { PerPlay, audioSchedule } from '@ord/core/edit';
+import { PerPlay, audioSchedule, fitTimelineToPlay } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import type { HitSoundInfo } from '@ord/core';
 import { failAudio } from '../../core/test/edit-audio-fixtures.ts';
@@ -16,6 +16,7 @@ import { ofSecond, second, twoPlays } from '../../core/test/two-plays-fixtures.t
 import { planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixPlay, SampleSet } from '../src/export/audio/mix-plan.ts';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
+import { mix } from '../src/export/audio/mixer.ts';
 
 const INFO: HitSoundInfo = {
   hitSound: 0,
@@ -50,6 +51,14 @@ const FACTS = twoPlays(
   facts({ start: 1000, end: 50_000, failTime: 50_000 }),
 );
 
+const SCHEDULED: Parameters<typeof audioSchedule>[2] = {
+  preview: false,
+  solo: new Set(),
+  range: null,
+  offline: new Set(),
+  frameMs: 1000 / 60,
+};
+
 function planOf(...tracks: AudioClip[][]): MixPlan {
   const value: EditTimeline = timeline({
     playExtent: { start: 1000, end: 20_000 },
@@ -60,14 +69,19 @@ function planOf(...tracks: AudioClip[][]): MixPlan {
     ],
     audio: tracks.map((clips, index) => audioTrack(`a${index}`, clips)),
   });
-  const schedule = audioSchedule(value, FACTS, {
-    preview: false,
-    solo: new Set(),
-    range: null,
-    offline: new Set(),
-    frameMs: 1000 / 60,
-  });
+  const schedule = audioSchedule(value, FACTS, SCHEDULED);
   return planMix({ schedule, plays: PLAYS, files: new Map() });
+}
+
+/** The loudest sample of the mix of `plan` in every tenth of a second, over a song of one tone. */
+async function loudest(plan: MixPlan): Promise<number[]> {
+  const tone = Float32Array.from({ length: 60 * 8000 }, (_, i) => 0.5 * Math.sin(i / 3));
+  const music = { sampleRate: 8000, channels: [tone] };
+  const { sampleRate, channels } = await mix(plan, { music, samples: new Map() });
+  const step = sampleRate / 10;
+  return Array.from({ length: Math.floor(channels[0]!.length / step) }, (_, n) =>
+    channels[0]!.subarray(n * step, (n + 1) * step).reduce((most, x) => Math.max(most, x), 0),
+  );
 }
 
 const heard = (plan: MixPlan) => plan.sounds.map(({ sample, at }) => [sample, at]);
@@ -108,6 +122,30 @@ describe('the mix of two plays', () => {
       plan.sounds.filter(({ sample }) => sample.startsWith(name));
     expect(own(both, 'one')).toEqual(one.sounds);
     expect(own(both, 'two')).toEqual(two.sounds);
+  });
+
+  it('has the song from the first picture on where the plays begin apart', async () => {
+    const [one, two] = [
+      { start: 3740, end: 20_000 },
+      { start: 2240, end: 20_000 },
+    ];
+    const together = timeline({
+      playExtent: two,
+      others: second(two.start, two.end),
+      video: [
+        videoTrack('one', [gameplay('g1', 0, two.start, two.end)]),
+        videoTrack('two', [ofSecond(gameplay('g2', 0, two.start, two.end))]),
+      ],
+      audio: [audioTrack('a', [playAudio('s1', 0, two.start, two.end)])],
+    });
+    const played = twoPlays(facts(one), facts(two));
+    const value = fitTimelineToPlay(together, played);
+    const schedule = audioSchedule(value, played, SCHEDULED);
+    const plan = planMix({ schedule, plays: PLAYS, files: new Map() });
+    const parts = await loudest(plan);
+    expect(parts).toHaveLength(177);
+    expect(Math.min(...parts)).toBeGreaterThan(0.45);
+    expect(Math.max(...parts)).toBeLessThan(0.55);
   });
 
   it('plays each clip in the skin it chose, and each failure with its own play’s sound', () => {

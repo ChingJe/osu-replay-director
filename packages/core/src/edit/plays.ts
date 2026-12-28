@@ -56,15 +56,22 @@ export function extentOf(extents: PlayExtents, play: PlayNumber): Readonly<Repla
   return entry.playExtent;
 }
 
+/** From the first start of the plays to the last end. */
+function extentOfAll(extents: PlayExtents): Readonly<ReplayRange> {
+  if (extents.others === undefined) return extents.playExtent;
+  const ranges = playsOf(extents).map((play) => extentOf(extents, play));
+  return {
+    start: Math.min(...ranges.map(({ start }) => start)),
+    end: Math.max(...ranges.map(({ end }) => end)),
+  };
+}
+
 /**
  * The beatmap range a game sound clip of `play` has something to play in. The first play's clips
- * have the song, which goes on to the end of the longest play.
+ * have the song, which sounds while any play is there.
  */
 export function soundExtentOf(extents: PlayExtents, play: PlayNumber): Readonly<ReplayRange> {
-  const own = extentOf(extents, play);
-  if (play !== 1 || extents.others === undefined) return own;
-  const end = Math.max(own.end, ...extents.others.map(({ playExtent }) => playExtent.end));
-  return { start: own.start, end };
+  return play === 1 ? extentOfAll(extents) : extentOf(extents, play);
 }
 
 /** Whether `clip` shows two plays against each other: it is of both, and names neither. */
@@ -79,20 +86,14 @@ export function sidesOf(clip: Readonly<Pick<ElementClip, 'options'>>): [PlayNumb
   return clip.options[LEFT_PLAY_KEY] === SECOND_PLAY ? [2, 1] : [1, 2];
 }
 
-/**
- * The beatmap range `clip` has something to read in: its play's; for a comparison, from the first
- * start of its plays to the last end.
- */
+/** The beatmap range `clip` has something to read in: its play's; every play's for a comparison and the song. */
 export function rangeRead(
   extents: PlayExtents,
   clip: Readonly<VideoClip | AudioClip>,
 ): Readonly<ReplayRange> {
-  if (!comparesPlays(clip)) return extentOf(extents, playOf(clip));
-  const ranges = sidesOf(clip).map((play) => extentOf(extents, play));
-  return {
-    start: Math.min(...ranges.map(({ start }) => start)),
-    end: Math.max(...ranges.map(({ end }) => end)),
-  };
+  if (comparesPlays(clip)) return extentOfAll(extents);
+  const read = clip.kind === 'gameplayAudio' ? soundExtentOf : extentOf;
+  return read(extents, playOf(clip));
 }
 
 /** The facts of every play of a time line; those of the song are the same in each. */

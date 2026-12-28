@@ -10,7 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { isSong, mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
+import { mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
 import { settleBeside } from './fit-room.ts';
 import { placeInStep } from './fit-two-plays.ts';
@@ -35,7 +35,7 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import { extentOf, factsOf, playOf, rangeRead, readsAPlay, soundExtentOf } from './plays.ts';
+import { extentOf, factsOf, playOf, rangeRead, readsAPlay } from './plays.ts';
 import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
@@ -193,10 +193,8 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       const old = rangeOf(reader, rates.from);
       oldRanges.set(clip.id, old);
       const minimum = leastOf(reader, rate);
-      const extent = (extents: PlayExtents): Readonly<ReplayRange> =>
-        isSong(clip) ? soundExtentOf(extents, playOf(clip)) : rangeRead(extents, clip);
-      const within = extent(now);
-      const moved = movedRange(old, extent(before), within);
+      const within = rangeRead(now, clip);
+      const moved = movedRange(old, rangeRead(before, clip), within);
       ranges.set(clip.id, rangeWithin(moved, old.in, within, minimum));
     }
   }

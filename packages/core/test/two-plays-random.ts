@@ -94,34 +94,36 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
   });
   // Half of the time lines are whole; in the others a block may lack a kind of clip.
   const holes = r() < 0.5;
-  // The song of the first play may go on to the end of the longer one.
+  // The song of the first play may be there as long as either play.
   const songEnd = r() < 0.5 ? longest : ends[0]!;
+  const songStart = r() < 0.7 ? Math.min(...starts) : starts[0]!;
   const sides = ([1, 2] as const).map((play) => {
     const own = play === 1 ? <C>(clip: C): C => clip : ofSecond;
-    const piecesTo = <C>(
+    const pieces = <C>(
+      start: number,
       end: number,
       make: (at: number, from: number, to: number, n: number) => C,
     ) =>
       blocks.flatMap((block, n): C[] => {
-        const from = Math.max(block.from, starts[play - 1]!);
+        const from = Math.max(block.from, start);
         const to = Math.min(block.end, end);
         if (to - from < 1000 || (holes && r() < 0.2)) return [];
         const clip = make(from - block.origin, from, to, n);
         return [holes && r() < 0.15 ? { ...clip, disabled: true } : clip];
       });
-    const end = ends[play - 1]!;
-    const hud = piecesTo(end, (at, from, to, n) =>
+    const [start, end] = [starts[play - 1]!, ends[play - 1]!];
+    const hud = pieces(start, end, (at, from, to, n) =>
       own(element(`e${play}-${n}`, 'score', at, to - from, { replay: { inPoint: from } })),
     );
     return {
       field: videoTrack(
         `field-${play}`,
-        piecesTo(end, (at, from, to, n) => own(gameplay(`g${play}-${n}`, at, from, to))),
+        pieces(start, end, (at, from, to, n) => own(gameplay(`g${play}-${n}`, at, from, to))),
       ),
       hud: videoTrack(`hud-${play}`, hud),
       sound: audioTrack(
         `sound-${play}`,
-        piecesTo(play === 1 ? songEnd : end, (at, from, to, n) =>
+        pieces(play === 1 ? songStart : start, play === 1 ? songEnd : end, (at, from, to, n) =>
           own(playAudio(`s${play}-${n}`, at, from, to)),
         ),
       ),
