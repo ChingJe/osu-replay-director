@@ -2,6 +2,10 @@ import type { OptionSpec } from './option-schema.ts';
 
 export const LEFT_PLAY_KEY = 'left';
 export const SECOND_PLAY = 'second';
+/** Which side of the frame a style of one play is drawn out from. */
+export const SIDE_KEY = 'side';
+/** What says which play stands where in a video of two: no matter of the look. */
+export const SIDE_KEYS: readonly string[] = [SIDE_KEY, LEFT_PLAY_KEY];
 
 /** Which play a comparison has on its left, or above: a choice of the clip, whatever its style. */
 export const LEFT_PLAY_OPTION = {

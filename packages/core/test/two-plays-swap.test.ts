@@ -13,7 +13,7 @@ import { lookKey } from '../src/edit/clip-look.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import { leftPlayOf, lookOfTwoPlays } from '../src/edit/two-plays-sides.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
-import { element, facts } from './edit-fixtures.ts';
+import { element, facts, timeline as timelineOf, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok } from './edit-ops-fixtures.ts';
 import { newVideo, ofSecond, twoPlays } from './two-plays-fixtures.ts';
 
@@ -179,6 +179,47 @@ describe('swap sides', () => {
     const other = structuredClone(newVideo(FAILED, PASSED));
     other.video.find(({ id }) => id === 'background')!.locked = true;
     ok(other, { op: 'swapSides' }, context);
+  });
+});
+
+describe('the side of a play', () => {
+  const pairs = ['comparison-clip', 'player-info-1-clip', 'accuracy-2-clip'];
+  const plain = { styleId: 'builtin:accuracy.classic' };
+  const sidesOfClips = (timeline: EditTimeline) =>
+    pairs.map((id) => {
+      const { left, side } = clipOf(timeline, id).options;
+      return left ?? side;
+    });
+
+  it.each([
+    { left: 1, sides: ['first', 'left', 'right'] },
+    { left: 2, sides: ['second', 'right', 'left'] },
+  ] as const)('stays through a reset and a new style, play $left left', ({ left, sides }) => {
+    let video = newVideo(FAILED, PASSED);
+    if (left === 2) video = swapped(video);
+    expect(sidesOfClips(video)).toEqual(sides);
+    for (const id of pairs) {
+      const { type } = clipOf(video, id);
+      const other = clipOf(newVideo(FAILED, PASSED, { look: 'riso' }), id).styleId;
+      const reset = edited(video, { op: 'setLook', clips: [id], resetOptions: true });
+      expect([type, ...sidesOfClips(reset)]).toEqual([type, ...sides]);
+      const styled = edited(video, { op: 'setLook', clips: [id], styleId: other });
+      expect([type, ...sidesOfClips(styled)]).toEqual([type, ...sides]);
+    }
+    const back = clipOf(video, 'accuracy-2-clip').styleId;
+    const without = edited(video, { op: 'setLook', clips: ['accuracy-2-clip'], ...plain });
+    expect(clipOf(without, 'accuracy-2-clip').options).not.toHaveProperty('side');
+    const again = edited(without, { op: 'setLook', clips: ['accuracy-2-clip'], styleId: back });
+    expect(sidesOfClips(again)).toEqual(sides);
+  });
+
+  it('is an option like the others in a video of one play', () => {
+    const { styleId, options } = clipOf(newVideo(FAILED, PASSED), 'accuracy-2-clip');
+    const at = { replay: { inPoint: 1000 } };
+    const clip = element('one', 'accuracy', 0, 1000, { ...at, styleId, options });
+    const one = timelineOf({ video: [videoTrack('v', [clip])] });
+    const reset = edited(one, { op: 'setLook', clips: [clip.id], resetOptions: true });
+    expect(clipOf(reset, clip.id).options.side).toBe('left');
   });
 });
 

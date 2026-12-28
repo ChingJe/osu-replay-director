@@ -1,5 +1,5 @@
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
-import { LEFT_PLAY_KEY } from '../styles/comparison-option.ts';
+import { SIDE_KEYS } from '../styles/comparison-option.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import type { EditTimeline, ElementClip } from './edit-timeline.ts';
@@ -22,9 +22,6 @@ function placeIn(
       type === clip.type && (isOfBoth(arrangement, type) || play === playOf(clip)),
   );
 }
-
-/** What says whose side a clip is of; the other options are the user's. */
-const SIDE_KEYS = ['side', LEFT_PLAY_KEY];
 
 function placed(clip: Readonly<ElementClip>, { styleId, options, rect }: Arranged): ElementClip {
   const { values } = resolveOptions(BUILTIN_STYLES.get(styleId)!.options, clip.options);

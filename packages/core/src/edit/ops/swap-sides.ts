@@ -1,4 +1,4 @@
-import { LEFT_PLAY_KEY, SECOND_PLAY } from '../../styles/comparison-option.ts';
+import { LEFT_PLAY_KEY, SECOND_PLAY, SIDE_KEY } from '../../styles/comparison-option.ts';
 import { lookKey } from '../clip-look.ts';
 import type { ElementClip, FailClip, PlayfieldClip, VideoClip } from '../edit-timeline.ts';
 import { shapeOf } from '../frame-shape.ts';
@@ -51,8 +51,8 @@ export function swapSides(draft: Draft): Outcome {
     if (box !== undefined) {
       clip.transform = mirroredTransform(clip.transform, shape, places, box);
     }
-    const side = OTHER_SIDE[String(clip.options.side)];
-    if (side !== undefined) clip.options = { ...clip.options, side };
+    const side = OTHER_SIDE[String(clip.options[SIDE_KEY])];
+    if (side !== undefined) clip.options = { ...clip.options, [SIDE_KEY]: side };
   };
 
   const hasSide = (clip: Readonly<VideoClip>): boolean => {
