@@ -190,10 +190,18 @@ describe('a frame of two plays', () => {
       'B shows {"of":2} at 500',
     ]);
     const result = { kind: 'result' };
+    // JSON writes a time without an end as null: the numbers of a result do not glide.
     expect(frames(drawn, planOf(shows(1, result), shows(2, result)))).toEqual([
-      'A shows {"result":1} at 60000',
-      'B shows {"result":2} at 40000',
+      'A shows {"result":1,"glideTime":null} at 60000',
+      'B shows {"result":2,"glideTime":null} at 40000',
     ]);
+  });
+
+  it('tells an element of one play where its numbers glide once the play has ended', () => {
+    const data = { kind: 'replay', session: 'a', time: 500, glideTime: 510 };
+    expect(frames(compositor(), planOf(shows(1, data))).at(-1)).toBe(
+      'A shows {"of":1,"glideTime":510} at 500',
+    );
   });
 
   it('hands a comparison both plays in the order of its sides, each where its numbers glide', () => {
@@ -211,15 +219,15 @@ describe('a frame of two plays', () => {
     expect(frames(drawn, planOf(versus(one, [one, two])))).toEqual([
       'play 1 from 500',
       'play 2 from 400',
-      'A shows {"of":1,"sides":{"left":{"state":{"of":1},"glideTime":510},"right":{"state":{"of":2},"glideTime":510}}} at 500',
+      'A shows {"of":1,"glideTime":510,"sides":{"left":{"state":{"of":1},"glideTime":510},"right":{"state":{"of":2},"glideTime":510}}} at 500',
     ]);
     expect(frames(drawn, planOf(versus(one, [two, one]))).at(-1)).toBe(
-      'A shows {"of":1,"sides":{"left":{"state":{"of":2},"glideTime":510},"right":{"state":{"of":1},"glideTime":510}}} at 500',
+      'A shows {"of":1,"glideTime":510,"sides":{"left":{"state":{"of":2},"glideTime":510},"right":{"state":{"of":1},"glideTime":510}}} at 500',
     );
     const result = { kind: 'result' };
     // JSON writes a time without an end as null: the numbers of a result do not glide.
     expect(frames(drawn, planOf(versus(result, [result, { ...result, play: 2 }])))).toEqual([
-      'A shows {"result":1,"sides":{"left":{"state":{"result":1},"glideTime":null},"right":{"state":{"result":2},"glideTime":null}}} at 60000',
+      'A shows {"result":1,"glideTime":null,"sides":{"left":{"state":{"result":1},"glideTime":null},"right":{"state":{"result":2},"glideTime":null}}} at 60000',
     ]);
   });
 

@@ -24,6 +24,7 @@ import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { followValue } from './follow.ts';
 import { fixed, pad, thousands } from './format.ts';
+import { glideTimeOf } from './scope.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 import {
   countUpText,
@@ -639,7 +640,7 @@ function compileTransition(args: readonly Expr[]): Evaluator {
     const side = sided === null ? null : scope.sides?.[sided.side];
     const lag =
       sided === null
-        ? scope.play?.lag(name, scope.time, ms, ease(scope))
+        ? scope.play?.lag(name, glideTimeOf(scope), ms, ease(scope))
         : side?.play?.lag(sided.name, side.glideTime, ms, ease(scope));
     return current - (lag ?? 0);
   };

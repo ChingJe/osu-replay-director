@@ -172,6 +172,11 @@ export interface HudState {
   score: number;
   /** The player's current combo. */
   combo: number;
+  /**
+   * Beatmap ms the numbers glide at, past the end of the play, where the rest of the state stays;
+   * absent: the time it is drawn at.
+   */
+  readonly glideTime?: number;
   /** The highest combo so far (the `{combo}` of the text the user adds); absent when not known. */
   maxCombo?: number;
   /**

@@ -104,7 +104,8 @@ describe('the frame plan of two plays', () => {
     // The first play's pp and score go on after the second's last judgement.
     expect(planned(value, BOTH, 45_000).map((layer) => 'data' in layer && layer.data)).toEqual([
       { kind: 'replay', session: 'replay:1000', time: 46_000 },
-      { kind: 'replay', session: 'replay:2:1000', play: 2, time: 40_000 },
+      // Past its end its numbers still glide.
+      { kind: 'replay', session: 'replay:2:1000', play: 2, time: 40_000, glideTime: 46_000 },
     ]);
   });
 

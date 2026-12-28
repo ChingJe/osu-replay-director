@@ -9,7 +9,7 @@ import { solidPng } from '../test-support/images.ts';
 import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { previewPixels } from './preview-rig.ts';
-import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { launchWithLongMap, lightNewProjects, openStudioWith } from './preview-setup.ts';
 import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
@@ -75,7 +75,7 @@ const squares = (pixels: Buffer) => ({
 let bare: ReturnType<typeof squares>;
 
 beforeAll(async () => {
-  ({ launched, page } = await launchWithLongMap(async () => {}, undefined, undefined, undefined, {
+  ({ launched, page } = await launchWithLongMap(lightNewProjects, undefined, undefined, undefined, {
     files: [
       { name: 'Synthetic Artist - Preview Song (Test Mapper).osb', data: OSB },
       { name: 'red.png', data: solidPng(64, 64, [255, 0, 0, 255]) },

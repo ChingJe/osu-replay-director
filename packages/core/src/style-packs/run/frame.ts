@@ -45,6 +45,7 @@ import {
   lineStrokeOf,
   strokeOf,
 } from './raw-values.ts';
+import { glideTimeOf } from './scope.ts';
 import type { EvalScope, Evaluator, PolygonPoints } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
@@ -482,7 +483,7 @@ class FrameBuilder {
           const key = itemKey(repeat.move.key, scope);
           if (key !== null && !keys!.has(key)) {
             keys!.add(key);
-            scope.slot = table.slotAt(key, scope.time, at);
+            scope.slot = table.slotAt(key, glideTimeOf(scope), at);
           }
         }
         const resolved = this.node(repeat.item, parent);
@@ -755,7 +756,7 @@ function frameOfFollow(program: PackProgram, scope: EvalScope): FollowFrame | nu
   const rows = scope.values.get('leaderboard.rows');
   const options = followOptions(program.follow, scope);
   if (!Array.isArray(rows) || options === null) return null;
-  return followFrame(options, rows as readonly Item[], scope.play, scope.time);
+  return followFrame(options, rows as readonly Item[], scope.play, glideTimeOf(scope));
 }
 
 /**

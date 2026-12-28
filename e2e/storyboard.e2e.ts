@@ -13,7 +13,7 @@ import {
   previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
-import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { launchWithLongMap, lightNewProjects, openStudioWith } from './preview-setup.ts';
 import { flushSaves, savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
@@ -82,7 +82,7 @@ const WIDE = {
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(
-    async () => {},
+    lightNewProjects,
     undefined,
     undefined,
     undefined,

@@ -264,6 +264,7 @@ export class PackElement implements HudElement {
         withoutUnreadableFlags(scope.values, this.media);
         scope.sides = program.needsPlay ? sidesOf(state) : null;
         scope.time = time;
+        scope.glideTime = state.glideTime;
         scope.cursor = program.readsCursor ? (state.cursor ?? null) : null;
         if (this.liveParams.length > 0) {
           fillTemplates(

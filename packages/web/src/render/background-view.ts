@@ -1,13 +1,6 @@
 /**
- * The beatmap's background as the video draws it: the picture covering the frame, blurred when
- * asked, under a dimming layer. The player's gameplay picture and the background clips of a
- * composed video draw it the same way, so it has a view of its own; each lays its frame out and
- * says how blurred and how dark the picture is. The texture is borrowed: whoever loaded it
- * destroys it.
- *
- * Without blur the picture covers the frame exactly. With blur it is enlarged by twice the blur
- * strength on every side, so that the blur never reaches the edge of the picture and the
- * transparent border of the filter is never in view.
+ * The beatmap's background: the picture covering the frame, blurred when asked, under a dimming
+ * layer over all the picture covers. The texture is borrowed: whoever loaded it destroys it.
  */
 
 import { BlurFilter, Container, Graphics, Sprite } from 'pixi.js';
@@ -31,6 +24,16 @@ export interface BackgroundFrame {
   readonly height: number;
 }
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const sameBox = (a: Box, b: Box): boolean =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
 /** The quality of the blur filter, for the background and for a pack's blurred pictures alike. */
 export const BLUR_QUALITY = 4;
 
@@ -40,12 +43,12 @@ export class BackgroundView {
   private readonly texture: Texture | null;
   private readonly picture: Sprite | null;
   private readonly dimming = new Graphics();
-  /** Masks a picture that follows to where it is when still. */
+  /** Masks a picture that follows, or a darkened blurred one, to the box it has when still. */
   private readonly outline = new Graphics();
-  private outlined = { width: 0, height: 0, x: 0, y: 0 };
+  private outlined: Box = { width: 0, height: 0, x: 0, y: 0 };
   private blur: BlurFilter | null = null;
   private blurred = false;
-  private drawnFrame: BackgroundFrame | null = null;
+  private darkened: Box = { width: 0, height: 0, x: 0, y: 0 };
 
   /** `texture` is the picture, or null for a background that is only black under its dimming layer. */
   constructor(texture: Texture | null) {
@@ -60,23 +63,29 @@ export class BackgroundView {
    * canvas in one of the frame, as a PixiJS blur is not scaled with what it is on.
    */
   update(frame: BackgroundFrame, look: BackgroundLook, canvasScale = 1): void {
-    if (this.drawnFrame?.width !== frame.width || this.drawnFrame.height !== frame.height) {
-      this.dimming.clear().rect(0, 0, frame.width, frame.height).fill(0x000000);
-      this.drawnFrame = { width: frame.width, height: frame.height };
-    }
+    const covered =
+      this.picture && this.texture
+        ? this.placePicture(this.picture, this.texture, frame, look, canvasScale)
+        : { x: 0, y: 0, width: frame.width, height: frame.height };
+    this.darken(covered);
     this.dimming.alpha = look.dim;
     this.dimming.visible = look.dim > 0;
-    if (this.picture && this.texture)
-      this.placePicture(this.picture, this.texture, frame, look, canvasScale);
   }
 
+  private darken(box: Box): void {
+    if (sameBox(box, this.darkened)) return;
+    this.darkened = box;
+    this.dimming.clear().rect(box.x, box.y, box.width, box.height).fill(0x000000);
+  }
+
+  /** Returns the box of the frame's units the picture covers. */
   private placePicture(
     picture: Sprite,
     texture: Texture,
     frame: BackgroundFrame,
-    { blur: strength, follow }: BackgroundLook,
+    { blur: strength, dim, follow }: BackgroundLook,
     canvasScale: number,
-  ): void {
+  ): Box {
     if (strength <= 0 && follow === undefined) {
       // Without blur: the picture covers the frame and is centred on it.
       picture.anchor.set(0);
@@ -85,7 +94,8 @@ export class BackgroundView {
       picture.position.set(cover.x, cover.y);
       this.keepTo(picture, null);
       this.setBlur(picture, null);
-      return;
+      const { x, y, scale } = cover;
+      return { x, y, width: texture.width * scale, height: texture.height * scale };
     }
     const margin = Math.max(0, strength) * 2;
     const cover = Math.max(
@@ -100,23 +110,22 @@ export class BackgroundView {
     );
     const width = texture.width * cover;
     const height = texture.height * cover;
-    this.keepTo(
-      picture,
-      follow === undefined
-        ? null
-        : { width, height, x: (frame.width - width) / 2, y: (frame.height - height) / 2 },
-    );
+    const box = { width, height, x: (frame.width - width) / 2, y: (frame.height - height) / 2 };
+    // The blur fades the picture's edges out past them, where no dimming reaches: a darkened one
+    // is cut to the box, and covers exactly what is darkened.
+    this.keepTo(picture, follow !== undefined || dim > 0 ? box : null);
     if (strength <= 0) {
       this.setBlur(picture, null);
-      return;
+      return box;
     }
     const onCanvas = strength * canvasScale;
     this.blur ??= new BlurFilter({ strength: onCanvas, quality: BLUR_QUALITY });
     if (this.blur.strength !== onCanvas) this.blur.strength = onCanvas;
     this.setBlur(picture, this.blur);
+    return box;
   }
 
-  private keepTo(picture: Sprite, box: BackgroundView['outlined'] | null): void {
+  private keepTo(picture: Sprite, box: Box | null): void {
     const masked = this.outline.parent !== null;
     if (box === null) {
       if (!masked) return;
@@ -125,8 +134,7 @@ export class BackgroundView {
       return;
     }
     const { x, y, width, height } = box;
-    const old = this.outlined;
-    if (x !== old.x || y !== old.y || width !== old.width || height !== old.height) {
+    if (!sameBox(box, this.outlined)) {
       this.outlined = box;
       this.outline.clear().rect(x, y, width, height).fill(0xffffff);
     }
