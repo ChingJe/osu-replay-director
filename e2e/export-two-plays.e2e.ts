@@ -15,6 +15,7 @@ import { canNameAPlay } from '../packages/core/src/edit/plays.ts';
 import { exportFramesDir, watchRenderWindow } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { SYNTHETIC_TIMES } from './synthetic-map.ts';
 import { importPlays } from './two-plays-library.ts';
 import type { ReplayName } from './two-plays-library.ts';
 import {
@@ -116,6 +117,55 @@ describe('two plays as the application arranges them', () => {
         };
         const [found] = await pixelDifferences(page, first, second, area, [96]);
         expect(found!.where === null, type).toBe(type === 'mapInfo');
+      }
+      expect(render.errors).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});
+
+describe('a spinner under two plays as the application arranges them', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'is drawn as each play’s own video has it, but for its spins a minute where a half is short: %s',
+    async (shape) => {
+      const jobs = pairJobs(videos, `spinner-${shape}`, plays.stable, plays.late);
+      const { playfields } = arrangeTwoPlays(shape);
+      const { width, height } = REFERENCE_FRAMES[shape];
+      const { start } = plays.stable.facts.play;
+      const [slider, spinner] = [SYNTHETIC_TIMES.sliderMiddle, SYNTHETIC_TIMES.spinnerMiddle].map(
+        (time) => Math.round(((time - start) * jobs.both.video.fps) / 1000),
+      );
+      const made = async (job: ExportJob, fields: typeof playfields) => {
+        job.video = { ...job.video, width, height };
+        if (shape === 'vertical') job.timeline.shape = shape;
+        const arranged = arrangedJob(job, { playfields: fields, elements: [] }, BUILTIN_THEMES.arc);
+        const item = await exportKept(page, arranged, [slider!, spinner!]);
+        await writePicture(page, item, { folder: framesDir, frame: spinner! });
+        return item;
+      };
+      const both = await made(jobs.both, playfields);
+      for (const [half, job] of [jobs.left, jobs.right].entries()) {
+        const { rect, crop } = playfields[half]!;
+        const alone = await made(job, [{ ...playfields[half]!, play: 1 }]);
+        const area = {
+          x: crop[0],
+          y: crop[1],
+          width: 1 - crop[0] - crop[2],
+          height: 1 - crop[1] - crop[3],
+        };
+        const found = await pixelDifferences(page, both, alone, area, [slider!, spinner!]);
+        expect(found[0]!.where).toBeNull();
+        if (shape === 'horizontal') {
+          expect(found[1]!.where).toBeNull();
+          continue;
+        }
+        // The spins a minute are below the playfield, and nothing else is gone.
+        const [left, top, right, bottom] = found[1]!.where!;
+        const below = rect.y + rect.height - height * area.y;
+        expect(top).toBeGreaterThan(below);
+        expect(bottom).toBeLessThan(below + 65);
+        expect(left).toBeGreaterThan(width / 2 - 150);
+        expect(right).toBeLessThan(width / 2 + 150);
       }
       expect(render.errors).toEqual([]);
     },

@@ -29,6 +29,7 @@ import {
   drawnPlayfieldLook,
   playEnd,
   playOf,
+  showsSpinRate,
   slowedTime,
 } from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
@@ -422,7 +423,7 @@ export class Compositor {
     target: RenderTexture | null,
   ): void {
     game.setPlayfield(rect, 'auto');
-    game.setPlayLook(look);
+    game.setPlayLook(look, showsSpinRate(this.input.timeline));
     game.drawTo(capturedFrame(shot.captured, time), target, {
       shot: shot.index,
       clear: false,
