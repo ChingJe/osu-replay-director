@@ -1,5 +1,5 @@
 import { shapeOfVersion } from '@ord/core';
-import type { ProjectSummary } from '@ord/core';
+import type { ProjectMeta, ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import { plural } from '../../text-format.ts';
@@ -68,9 +68,16 @@ export interface VersionRow {
   onOpen(): void;
 }
 
+/** Whose plays a project of several shows, as one text; none for a project of one. */
+function playersOf({ players = [] }: ProjectMeta): string[] {
+  const named = players.filter((player) => player !== '');
+  return named.length === 0 ? [] : [named.join(' and ')];
+}
+
 export function versionRow(project: ProjectSummary, options: VersionRow): HTMLElement {
   const meta = project.meta!;
   const { tag } = options;
+  const media = plural(meta.mediaCount, 'media item');
   const open = el(
     'button',
     { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'open-project' } },
@@ -89,7 +96,7 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
           ? null
           : el('span', { class: 'tag', text: tag.text, attrs: { 'data-tag': tag.name } }),
       ]),
-      el('span', { class: 'faint', text: plural(meta.mediaCount, 'media item') }),
+      el('span', { class: 'faint', text: [...playersOf(meta), media].join(' · ') }),
     ]),
     el('span', {
       class: 'project-row__date',

@@ -20,7 +20,7 @@ import type {
 } from '../../library/library-index.ts';
 import { missingReplayOf } from '../../project/missing-replay.ts';
 
-/** The projects whose name, title or subtitle holds every word of `search` (case aside, as the library's search). */
+/** The projects whose name, title, subtitle or players hold every word of `search` (case aside, as the library's search). */
 export function matchingProjects(
   projects: readonly ProjectSummary[],
   search: string,
@@ -31,7 +31,11 @@ export function matchingProjects(
   if (words.length === 0) return [...projects];
   return projects.filter((project) => {
     const { meta } = project;
-    const text = foldName(meta === null ? '' : `${meta.name} ${meta.title} ${meta.subtitle}`);
+    const text = foldName(
+      meta === null
+        ? ''
+        : [meta.name, meta.title, meta.subtitle, ...(meta.players ?? [])].join(' '),
+    );
     return words.every((word) => text.includes(word));
   });
 }

@@ -83,6 +83,16 @@ describe('the search of the projects tab', () => {
     expect(matchingProjects(projects, 'ghoul cafe')).toEqual([]);
     expect(matchingProjects(projects, 'INSANE')).toHaveLength(1);
   });
+
+  it('finds a project of two plays by either player', () => {
+    const other = { kind: 'replay', hash: 'cd'.repeat(16) } as const;
+    const both = summary(
+      { id: '4'.repeat(12) },
+      { plays: [{ kind: 'replay', hash: HASH }, other], players: ['Someone', 'Marlowick'] },
+    );
+    expect(matchingProjects([...projects, both], 'marlowick')).toEqual([both]);
+    expect(matchingProjects([...projects, both], 'someone marlowick')).toEqual([both]);
+  });
 });
 
 describe('the play a project opens', () => {
