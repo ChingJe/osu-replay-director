@@ -259,11 +259,7 @@ describe('the arrangement of two plays', () => {
           expect(size, texts[i]!.what).toBeGreaterThanOrEqual(27.99);
         for (const { what, x0, y0, x1, y1 } of [...texts, ...shapes]) {
           const edge = /-(?:bar|bed)/u.test(what) ? 2 : 0.5;
-          const [from, to] = SCALE.test(what)
-            ? [60, 135]
-            : y1 <= 790
-              ? [72, 1008]
-              : [200, 880];
+          const [from, to] = SCALE.test(what) ? [60, 135] : y1 <= 790 ? [72, 1008] : [200, 880];
           if (ACROSS[look]?.test(what) !== true) {
             expect(x0, what).toBeGreaterThanOrEqual(from - edge);
             expect(x1, what).toBeLessThanOrEqual(to + edge);

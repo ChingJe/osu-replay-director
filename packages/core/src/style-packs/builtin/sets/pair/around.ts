@@ -126,7 +126,9 @@ const edgeFor = (
   type: NonNullable<PairDrawing['platedTexts']>[number],
   edge: LineEdge | undefined,
 ): LineEdge | undefined =>
-  edge !== undefined && drawing.platedTexts?.includes(type) === true ? { ...edge, bareTexts: true } : edge;
+  edge !== undefined && drawing.platedTexts?.includes(type) === true
+    ? { ...edge, bareTexts: true }
+    : edge;
 
 const PLAYER_PARAMS: readonly StyleParam[] = [
   { key: 'avatar', kind: 'boolean', label: 'Profile picture', default: true },

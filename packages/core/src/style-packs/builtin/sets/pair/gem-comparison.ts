@@ -76,20 +76,20 @@ function sum(tokens: SetTokens, side: Side, figure: Figure): StyleNode {
   return rowOf(`${side}-sum`, figure.height, 8, [
     onChip(
       words(tokens, {
-      id: `${side}-pp`,
-      text: ppText(side),
-      y,
-      size: figure.size,
+        id: `${side}-pp`,
+        text: ppText(side),
+        y,
+        size: figure.size,
         colour: onStone(INK),
       }),
       stone,
     ),
     onChip(
       words(tokens, {
-      id: `${side}-unit`,
-      text: tokens.units.pp,
-      y,
-      size: figure.unit,
+        id: `${side}-unit`,
+        text: tokens.units.pp,
+        y,
+        size: figure.unit,
         colour: onStone(MUTED),
       }),
       stone,
