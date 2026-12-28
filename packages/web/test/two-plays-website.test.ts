@@ -111,6 +111,20 @@ describe('Keep as it is, of two plays', () => {
     expect(state.committed.website).toBeUndefined();
   });
 
+  it('keeps the best scores of the player whose clips show them, the second alone too', async () => {
+    const opened = await studio();
+    const { videoNeeds } = opened.status;
+    vi.spyOn(opened.status, 'videoNeeds').mockImplementation((timeline, play) => ({
+      ...videoNeeds.call(opened.status, timeline, play),
+      topPlays: play === 2,
+    }));
+    opened.keeper.setKeep(true);
+    await idle(opened);
+    const website = opened.state.committed.website!;
+    expect(website.others![0]!.topPlays!.value).not.toHaveLength(0);
+    expect(website).not.toHaveProperty('topPlays');
+  });
+
   it('shows both plays from what is kept, asking nothing of the website', async () => {
     const first = await kept();
     const website = structuredClone(first.state.committed.website!);

@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { OsuKnownPlayer } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, clipPlaces } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
+import { SAMPLE_USER } from '../../../test-support/scene-data.ts';
+import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo } from '../../core/test/two-plays-fixtures.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { Studio } from '../src/studio/studio.ts';
 import { ShownYear } from '../src/studio/panel/month-grid.ts';
@@ -34,6 +39,24 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** The Player section of the clips `shown`, as the panel has it now. */
+function drawRows(state: StudioState, shown: Parameters<typeof clipPlayerRows>[1]): void {
+  const rows = clipPlayerRows(
+    {
+      state,
+      sceneData: null,
+      wantScenes: () => undefined,
+      scenesLoad: () => null,
+      undrawnLine: () => null,
+      files: {},
+      monthYear,
+      websiteLine: () => null,
+    } as unknown as PanelContext,
+    shown,
+  ) as unknown as FakeElement[];
+  FakeElement.body.replaceChildren(...rows);
+}
+
 /** A project with two player cards, and the panel as it is drawn for its selection. */
 function studio() {
   const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
@@ -43,23 +66,11 @@ function studio() {
   const [a, b] = cards().map((clip) => clip.id) as [string, string];
   const other = cardClipsOf(state.timeline).find((clip) => clip.scene !== 'playerCard')!.id;
 
-  const draw = (): void => {
-    const shown = cards().filter((clip) => state.selected.clips.includes(clip.id));
-    const rows = clipPlayerRows(
-      {
-        state,
-        sceneData: null,
-        wantScenes: () => undefined,
-        scenesLoad: () => null,
-        undrawnLine: () => null,
-        files: {},
-        monthYear,
-        websiteLine: () => null,
-      } as unknown as PanelContext,
-      shown,
-    ) as unknown as FakeElement[];
-    FakeElement.body.replaceChildren(...rows);
-  };
+  const draw = (): void =>
+    drawRows(
+      state,
+      cards().filter((clip) => state.selected.clips.includes(clip.id)),
+    );
   const select = (...clips: string[]): void => {
     state.select({ clips });
     draw();
@@ -76,6 +87,28 @@ async function open(): Promise<void> {
 }
 
 describe('the player list over selections', () => {
+  it('has the kept player of the play the clip is of', async () => {
+    const [first, second] = ['Ostrelle', 'Marlowick'].map((username, at) => ({
+      value: { ...SAMPLE_USER, userId: 4_200_000_001 + at, username, avatarUrl: null },
+      fetchedAt: 1,
+    }));
+    const empty = { boards: [], avatars: [], pictures: [] };
+    const website = { ...empty, player: first!, others: [{ play: 2 as const, player: second! }] };
+    const timeline = newVideo(facts({}), facts({}));
+    const project = loadProject('k', builtinSceneLooks(), null, FACTS);
+    const state = newState({ ...project, timeline, website });
+    for (const [clip, player] of [
+      ['player-info-1-clip', 'Ostrelle'],
+      ['player-info-2-clip', 'Marlowick'],
+    ] as const) {
+      state.select({ clips: [clip] });
+      drawRows(state, [clipPlaces(timeline).get(clip)!.clip as ElementClip]);
+      await open();
+      const kept = expect.objectContaining({ user: expect.objectContaining({ username: player }) });
+      expect(call).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ kept }));
+    }
+  });
+
   it('stays closed when other clips with a Player section were selected in between', async () => {
     const { a, b, select } = studio();
     select(a);

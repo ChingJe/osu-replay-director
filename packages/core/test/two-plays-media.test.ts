@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { beatmapVideoSpan } from '../src/edit/beatmap-video.ts';
 import { DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
-import { clipEnd } from '../src/edit/clips.ts';
+import { clipEnd, clipPlaces } from '../src/edit/clips.ts';
 import type { AudioClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import type { ProjectMedia } from '../src/edit/project-media.ts';
@@ -49,6 +49,18 @@ function placed(first: PlayFacts, second: PlayFacts, item: ProjectMedia, at = 0)
 const span = (clip: VideoClip | AudioClip): [number, number] => [clip.start, clipEnd(clip, 1)];
 
 describe('the media of the song in a video of two plays', () => {
+  it('take the failure effect of the other play for no end of a play that passes', () => {
+    const until = facts({ end: 40_000 });
+    const cut = applyEdit(
+      newVideo(FAILED, until),
+      { op: 'split', clips: ['playfield-1'], at: 20_000, alone: true },
+      { ...CTX, facts: twoPlays(FAILED, until) },
+    );
+    if (!cut.ok) throw new Error(cut.reason);
+    const { start, duration } = beatmapVideoSpan(cut.timeline, { offsetMs: 0, lengthMs: 90_000 })!;
+    expect(start + duration).toBe(clipEnd(clipPlaces(cut.timeline).get('playfield-2')!.clip, 1));
+  });
+
   it.each([
     ['the first fails', FAILED, PASSED, 60_000],
     ['the second fails', PASSED, FAILED, 60_000],

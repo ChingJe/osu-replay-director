@@ -4,6 +4,7 @@ import type {
   Crop,
   EditTimeline,
   ElementClip,
+  FailClip,
   PlayfieldClip,
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
@@ -99,6 +100,25 @@ describe('swap sides', () => {
     expect(rect).toEqual({ x: 100, y: 929.4, width: 800, height: 600 });
     expect(position.value).toEqual([3, -5]);
     expect(crop.value).toEqual([0.1, 0.4, 0.3, 0.2]);
+    expect(swapped(after)).toEqual(before);
+  });
+
+  it('mirrors a crop that moves, and leaves a failure effect that fills the picture there', () => {
+    let before = newVideo(FAILED, PASSED);
+    before = changed<PlayfieldClip>(before, 'playfield-1', ({ transform }) => {
+      transform.crop.keys = [
+        { id: 'k', at: 1000, value: [0.4, 0.1, 0.05, 0], curve: [0, 0, 1, 1] },
+      ];
+    });
+    before = changed<FailClip>(before, 'fail', ({ transform }) => {
+      transform.rect = null;
+      transform.position.value = [10, 0];
+    });
+    const after = swapped(before);
+    const { keys } = clipOf<PlayfieldClip>(after, 'playfield-1').transform.crop;
+    expect(keys.map(({ value }) => value)).toEqual([[0.05, 0.1, 0.4, 0]]);
+    const { rect, position } = clipOf<FailClip>(after, 'fail').transform;
+    expect([rect, position.value]).toEqual([null, [10, 0]]);
     expect(swapped(after)).toEqual(before);
   });
 
@@ -231,6 +251,10 @@ describe('who stands left', () => {
       transform.position.value = [1200, 0];
     });
     expect(leftPlayOf(dragged)).toBe(2);
+    const moving = changed<PlayfieldClip>(video, 'playfield-1', ({ transform }) => {
+      transform.position.keys = [{ id: 'k', at: 0, value: [1200, 0], curve: [0, 0, 1, 1] }];
+    });
+    expect(leftPlayOf(moving)).toBe(2);
     expect(leftPlayOf(newVideo(FAILED, PASSED, { shape: 'vertical', left: 2 }))).toBe(2);
     let level = newVideo(FAILED, PASSED, { left: 2 });
     for (const id of ['playfield-1', 'playfield-2']) {
@@ -249,6 +273,10 @@ describe('who stands left', () => {
       clip.styleId = 'builtin:accuracy.visor-pair';
     });
     expect(lookOfTwoPlays(other)).toBe('riso');
+    const over = structuredClone(video);
+    const styleId = 'builtin:accuracy.visor-pair';
+    over.video.at(-1)!.clips.push(element('top', 'accuracy', 0, 1000, { styleId }) as never);
+    expect(lookOfTwoPlays(over)).toBe('riso');
     const bare = edited(other, {
       op: 'delete',
       clips: ['comparison-clip', 'map-info-clip', 'player-info-1-clip'],

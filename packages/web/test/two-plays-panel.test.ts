@@ -123,6 +123,7 @@ function panel(state: StudioState, ids: string[] = [], selected = ids) {
       : multiPanel(ctx, ids)) as unknown as FakeElement[];
   const all = (selector: string) => rows.flatMap((row) => allOf(row, selector));
   return {
+    all,
     text: rows.map((row) => row.textContent).join('\n'),
     row: (prop: string) => all(`[data-prop="${prop}"]`)[0],
     button: (name: string) => all(`[data-studio="${name}"]`)[0]!,
@@ -240,6 +241,13 @@ describe('Replays', () => {
     expect(after.text).toContain(`${first}Marlowick · HR\n`);
     expect(after.text).toContain(`${second}Ostrelle · HD\n`);
     expect(changedIn(state.timeline, newVideo(FAILED, PASSED, { shape, left: 2 }))).toEqual([]);
+  });
+
+  it('says a name in full where the row cuts it short', () => {
+    const [value] = panel(studio()).all('.studio-row__value');
+    Object.assign(value!, { scrollWidth: 200, clientWidth: 90 });
+    value!.dispatch('pointerover');
+    expect(value!.dataset.tip).toBe('Ostrelle · HD');
   });
 
   it('writes a skin to every clip of one player, says what they have, and keeps nothing itself', () => {

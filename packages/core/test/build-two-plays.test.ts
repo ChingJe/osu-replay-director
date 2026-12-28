@@ -142,6 +142,13 @@ describe('the time line of two plays', () => {
     }
   });
 
+  it('fades out the failure effect that ends a play, as the rules say', () => {
+    const { durationMs } = DEFAULT_TIMELINE_RULES.failure.out!;
+    expect(newVideo(FAILED, PASSED).video.flatMap(({ transitions }) => transitions)).toMatchObject([
+      { durationMs, at: { edge: 'end', clip: 'fail' } },
+    ]);
+  });
+
   it('has one background under both to the end of the last failure effect', () => {
     const backgrounds = structuredClone(DEFAULT_BACKGROUNDS);
     backgrounds.gameplay.dim = 0.35;

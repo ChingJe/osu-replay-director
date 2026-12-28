@@ -37,6 +37,7 @@ import { toSecondPlay, withSecondPlay } from './clip-independence-world.ts';
 import { drawnRowsKey } from '../src/render/pack/board-row-sites.ts';
 import type { DrawnRow } from '../src/render/pack/board-row-sites.ts';
 import { drawRows, listedBoardKey } from '../src/studio/panel/board-rows.ts';
+import { ROWS_KIND } from '../src/studio/panel/board-row-fields.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
 import { RowsListCache } from '../src/studio/panel/rows-list-cache.ts';
@@ -751,6 +752,23 @@ describe('the fields of a row of a leaderboard', () => {
     expect(add.disabled).toBe(true);
     add.click();
     expect(boardOf(state, boards[0]).rows).toBeUndefined();
+  });
+
+  it('adds nothing to the leaderboards of two plays while one of them is not known', () => {
+    const { state, boards } = studio();
+    const views = boards.map((id, at) => {
+      const clip = structuredClone(boardOf(state, id));
+      return { clip: at === 0 ? clip : { ...clip, play: 2 } };
+    });
+    const { newRow } = context(state, boards, []);
+    const add = (known: readonly number[]) =>
+      ROWS_KIND.edit.add(
+        { newRow: (play: number) => (known.includes(play) ? newRow(play as 1) : null) } as never,
+        views as never,
+      );
+    expect(add([1, 2])!('mine')).toHaveLength(2);
+    expect(add([1])).toBeNull();
+    expect(add([2])).toBeNull();
   });
 });
 

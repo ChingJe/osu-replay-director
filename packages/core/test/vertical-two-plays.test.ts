@@ -81,6 +81,17 @@ describe('the vertical version of two plays', () => {
     expect(halves[1]!.transform.rect).toEqual(halves[0]!.transform.rect);
   });
 
+  it('fills in what the options of another style lack, and cuts the playfields for good', () => {
+    const video = structuredClone(newVideo(PASSED, FAILED));
+    Object.assign(elementOf(video, 'player-info-2-clip'), {
+      styleId: 'builtin:clean',
+      options: {},
+    });
+    const { transform } = clipPlaces(video).get('playfield-1')!.clip as PlayfieldClip;
+    transform.crop.keys = [{ id: 'k', at: 1000, value: [0.4, 0, 0, 0], curve: [0, 0, 1, 1] }];
+    expect(vertical(video)).toEqual(newVideo(PASSED, FAILED, { shape: 'vertical' }));
+  });
+
   it('is in Arc when no element says a look', () => {
     const clips = [...clipPlaces(newVideo(PASSED, FAILED, { look: 'riso' })).values()]
       .filter(({ clip }) => clip.kind === 'element')

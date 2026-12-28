@@ -140,6 +140,15 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
   );
 });
 
+it('marks a video by the play that has nothing before one that has old data', () => {
+  const old = playOf('unreachable', expired('unreachable'));
+  const nothing = playOf('unreachable', missing('unreachable'));
+  const needs = new PerPlay(NEEDS.player, [[2, NEEDS.player]]);
+  for (const plays of [new PerPlay(old, [[2, nothing]]), new PerPlay(nothing, [[2, old]])]) {
+    expect(badgeOfPlays(needs, plays, NOW)?.kind).toBe('missing');
+  }
+});
+
 describe('the one line of a place with several sections', () => {
   const all = (['board', 'player', 'beatmap'] as const).map((section) => ({
     section,

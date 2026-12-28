@@ -265,6 +265,12 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
   const source = { prefs: () => DEFAULT_PREFS, context: () => host.state!.editContext() };
   const start = twoPlaysStart(source, host.state!.timeline);
   expect(start.name).toBe('Riso Vertical');
+  const shorter = { first: FACTS, others: [{ play: 2 as const, facts: factsUntil(7000) }] };
+  const cut = twoPlaysStart(
+    { ...source, context: () => ({ ...source.context(), facts: shorter }) },
+    host.state!.timeline,
+  ).make(host.state!.committed);
+  expect(cut.project.timeline.others![0]!.playExtent.end).toBe(7000);
   expect(await host.file.createVertical(start)).toMatchObject({ created: true, notes: [] });
   const upright = host.state!.committed;
   expect(host.shape).toBe('vertical');
