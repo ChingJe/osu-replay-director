@@ -23,6 +23,7 @@ function file(more: Partial<VersionFile> = {}): VersionFile {
     ask: () => () => true,
     switchTo: async () => true,
     shape: () => 'horizontal',
+    hasPlaysOf: () => true,
     createVertical: async () => null,
     startHorizontal: async () => true,
     stay: () => {},

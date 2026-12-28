@@ -42,8 +42,10 @@ import type {
   FrameShape,
   KeptWebsite,
   LayoutPresetParts,
+  LookId,
   MadeChanges,
   ProjectPlay,
+  ReplayPlay,
   SceneChoice,
   SceneKind,
   ThumbnailDesign,
@@ -51,6 +53,7 @@ import type {
 } from '@ord/core';
 import {
   buildEditTimeline,
+  buildTwoPlaysTimeline,
   firstLooksOf,
   editTimelineProblem,
   fitTimelineToPlayWithMap,
@@ -71,6 +74,7 @@ import type {
   CardBehind,
   EditTimeline,
   PlayFacts,
+  PlayNumber,
   PlaysFacts,
   LayoutPresetTracks,
   PlayfieldLook,
@@ -329,6 +333,16 @@ export interface Start {
   readonly cursor?: LayoutPresetParts['cursor'];
 }
 
+/** The second play of a new project, and how the two are laid out. */
+export interface Beside {
+  readonly replay: ReplayPlay;
+  /** The names shown of the first player and of this one. */
+  readonly players: readonly [string, string];
+  readonly look: LookId;
+  /** The play on the left side. */
+  readonly left: PlayNumber;
+}
+
 /** A project's look and what it keeps besides, read before the play is loaded. */
 export interface OpenedProject {
   /** The stored project's look; for a new project the default one until {@link withStart}. */
@@ -357,6 +371,7 @@ export interface OpenedProject {
   readonly skin?: LayoutPresetParts['skin'];
   /** The cursor part of the layout preset the project starts from, when it has one. */
   readonly cursor?: LayoutPresetParts['cursor'];
+  readonly beside?: Beside;
 }
 
 /**
@@ -595,7 +610,7 @@ export function projectOf(
   /** Where a video time of the stored time line went in the fitted one (the identity for the same rate); absent for a time line made new. */
   map?: (t: number) => number;
 } {
-  const { look, kept, tracks: laidTracks, auto } = opened;
+  const { look, kept, tracks: laidTracks, auto, beside } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
@@ -613,14 +628,25 @@ export function projectOf(
         },
         laid,
       );
+    const buildBoth = ({ replay, ...sides }: Beside): EditTimeline =>
+      buildTwoPlaysTimeline({
+        ...sides,
+        rules: opened.rules ?? rules,
+        facts: { first: facts, others },
+        second: replay,
+        seed: opened.seed,
+        backgrounds: backgroundsOf(look.scenes, gameplayDim),
+      });
     try {
       let timeline: EditTimeline;
       try {
-        timeline = build(laidTracks ?? defaultTracksOf(look));
+        timeline =
+          beside === undefined ? build(laidTracks ?? defaultTracksOf(look)) : buildBoth(beside);
       } catch (error) {
         // Tracks that do not fit this play (a limit) are not the play's problem: its time line
         // is made with the default look's.
-        if (!(error instanceof RangeError) || laidTracks === null) throw error;
+        if (!(error instanceof RangeError) || laidTracks === null || beside !== undefined)
+          throw error;
         timeline = build(defaultTracksOf(look));
         notes = [
           ...notes,
@@ -631,6 +657,7 @@ export function projectOf(
       notes = [...notes, ...layingNotes(laid)];
       return {
         ...look,
+        ...(beside && { layoutPresetId: null }),
         auto,
         timeline,
         inOut: { in: null, out: null },

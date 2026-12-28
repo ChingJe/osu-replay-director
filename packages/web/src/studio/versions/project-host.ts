@@ -55,6 +55,7 @@ import { call } from '../../ipc.ts';
 import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
+  Beside,
   OpenedProject,
   SceneDefaults,
   StudioProject,
@@ -188,6 +189,7 @@ export class ProjectHost {
     ask: () => this.ops.ask(),
     switchTo: (id, asked) => this.ops.switchTo(id, asked),
     shape: () => this.shape,
+    hasPlaysOf: (version) => this.ops.hasPlaysOf(version),
     createVertical: (start, asked) => this.ops.createVertical(start, asked),
     startHorizontal: (asked) => this.ops.startHorizontal(asked),
     stay: () => this.ops.stay(),
@@ -252,7 +254,7 @@ export class ProjectHost {
         this.follow.created(this.ident.name!);
         this.writes.created(project);
       },
-      beginNew: () => this.begin(openProject(this.scenes)),
+      beginNew: (beside) => this.beginNew(beside),
       startOver: (opened, file) => this.startOver(opened, file),
       asFitting: (run) => this.writes.asFitting(this.current!, run),
       seeListing: (listed) => this.follow.seeListing(listed),
@@ -304,6 +306,10 @@ export class ProjectHost {
   onStartedOver(listener: () => void): () => void {
     this.startedOver.add(listener);
     return () => this.startedOver.delete(listener);
+  }
+
+  private beginNew(beside: Beside | undefined): Promise<OpenedProject> {
+    return this.begin({ ...openProject(this.scenes), ...(beside && { beside }) });
   }
 
   private startOver(opened: OpenedProject, file?: FileIdentity): void {
@@ -384,6 +390,10 @@ export class ProjectHost {
 
   /** The plays besides the first that the playback is loaded with, known when {@link look} is. */
   get others(): OtherPlayWanted[] {
+    const { beside, seed } = this.opened;
+    if (this.current === null && beside !== undefined) {
+      return [{ play: 2, replay: beside.replay, look: seed.look }];
+    }
     return otherPlaysOf(this.play, this.timeline);
   }
 
