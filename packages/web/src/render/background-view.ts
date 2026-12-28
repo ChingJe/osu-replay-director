@@ -78,8 +78,6 @@ export class BackgroundView {
     this.dimming.clear().rect(box.x, box.y, box.width, box.height).fill(0x000000);
   }
 
-
-
   /** Returns the box of the frame's units the picture covers. */
   private placePicture(
     picture: Sprite,

@@ -84,7 +84,11 @@ describe('the pieces of a card that another rate only moves', () => {
     const apart = overPlay();
     const tracks = apart.video.find((track) => track.id === 'cards')!;
     tracks.clips.push(
-      scene('later', 30_000, 6000, { scene: 'results', inPoint: 2000, replay: { inPoint: 28_000 } }),
+      scene('later', 30_000, 6000, {
+        scene: 'results',
+        inPoint: 2000,
+        replay: { inPoint: 28_000 },
+      }),
     );
     expect(piecesOf(atRate(apart, 1.5))[1]!.inPoint).toBe(2000);
   });

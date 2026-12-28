@@ -225,9 +225,9 @@ describe('reading stored settings', () => {
   });
 
   it('keeps the playback values only within their ranges', () => {
-    expect(
-      parsePlaybackPrefs({ gameplayDim: 101, cursorSize: 0.25, audioOffsetMs: -100 }),
-    ).toEqual({ ...DEFAULT_PLAYBACK_PREFS, audioOffsetMs: -100 });
+    expect(parsePlaybackPrefs({ gameplayDim: 101, cursorSize: 0.25, audioOffsetMs: -100 })).toEqual(
+      { ...DEFAULT_PLAYBACK_PREFS, audioOffsetMs: -100 },
+    );
   });
 
   it('adds the switches that ignore the beatmap to playback prefs saved before them', () => {
