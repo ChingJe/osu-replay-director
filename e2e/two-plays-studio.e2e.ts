@@ -55,12 +55,12 @@ function bothTimeline(first: PairedPlay, second: PairedPlay): EditTimeline {
   return pairJobs(path.join(launched.tempDir, 'out'), 'both', first, second).both.timeline;
 }
 
-/** Stores a project of the two plays with `timeline`, and opens it in the studio. */
+/** Stores a project of the two plays with `timeline`, and opens it: always in the studio. */
 async function openBoth(
   first: PairedPlay,
   second: PairedPlay,
   timeline: EditTimeline,
-): Promise<void> {
+): Promise<string> {
   const id = newProjectId();
   await invoke(page, 'projects.save', {
     id,
@@ -80,10 +80,9 @@ async function openBoth(
   if (await page.isVisible('.playback')) await page.click('[data-tip^="Back to the"]');
   await page.click('.tabs [data-tab="projects"]');
   await page.click(`#project-list [data-project="${id}"] [data-action="open-project"]`);
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  if (!(await page.isVisible('.playback[data-studio]'))) await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
+  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  return id;
 }
 
 const edit = async (change: TimelineEdit): Promise<void> => {
@@ -240,3 +239,17 @@ describe('what is changed of a clip of one play', () => {
     TIMEOUT,
   );
 });
+
+it(
+  'goes back to the list of projects when its studio is closed',
+  async () => {
+    const pair = [plays.stable, plays.lazer] as const;
+    const id = await openBoth(...pair, bothTimeline(...pair));
+    const leave = page.locator('.studio-toggle');
+    expect(await leave.textContent()).toBe('Library');
+    await leave.click();
+    await page.waitForSelector('.playback', { state: 'detached' });
+    await page.waitForSelector(`#project-list [data-project="${id}"]`);
+  },
+  TIMEOUT,
+);
