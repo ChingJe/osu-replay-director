@@ -91,7 +91,8 @@ export function timelineWithStoryboard(
   ) {
     return null;
   }
-  const at = playfieldClipsOf(project.timeline)[0]?.start ?? 0;
+  const starts = playfieldClipsOf(project.timeline).map(({ start: at }) => at);
+  const at = starts.length === 0 ? 0 : Math.min(...starts);
   const placed = applyEdit(
     project.timeline,
     {

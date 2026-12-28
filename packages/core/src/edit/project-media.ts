@@ -44,6 +44,8 @@ import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
+import { extentOf, factsOf, playsOf, soundExtentOf } from './plays.ts';
+import type { PlaysFacts } from './plays.ts';
 import { stepWithPlay } from './replay.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
@@ -290,14 +292,33 @@ function storyboardStart(
 }
 
 /**
+ * How long the plays of `timeline` last in the video, ms, from the first start to the last end,
+ * each failed one with `effectMs` after it.
+ */
+export function playsLength(
+  timeline: Pick<EditTimeline, 'playExtent' | 'others' | 'clockRate'>,
+  facts: PlaysFacts,
+  effectMs: number,
+): number {
+  const plays = playsOf(timeline).map((play) => ({
+    ...extentOf(timeline, play),
+    failed: factsOf(facts, play).play.failTime !== null,
+  }));
+  const start = Math.min(...plays.map((play) => play.start));
+  return Math.max(
+    ...plays.map(({ end, failed }) => (end - start) / timeline.clockRate + (failed ? effectMs : 0)),
+  );
+}
+
+/**
  * The clips of `item` starting at video time `at`, as a new project makes them:
  * - a song from its preview point (40 % into the song without one) to its end, or from its start;
- * - the game sound and the playfield over the whole range the time line was cut from;
+ * - the game sound and the playfield over the whole range each has something to read in;
  * - the storyboard as long as the background (the failure effect included), at the beatmap time
  *   of the play shown at `at` and with the dim of the background there (else from the play's start,
  *   dimmed as a new background is): a clip for each part that draws something and, when it plays
  *   samples, one for its sounds, in the skin of the game sound heard at `at` (else the seed's);
- * - the background as long as the play and, for a failed play, the failure effect, as the one
+ * - the background as long as the plays and, for a failed play, the failure effect, as the one
  *   under the gameplay of a new project;
  * - a card as long as the rules say;
  * - the failure effect as long as the rules say, with its sound (which a link joins to it).
@@ -309,15 +330,15 @@ function storyboardStart(
 export function projectMediaClips(
   item: ProjectMedia,
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  plays: PlaysFacts,
   params: Readonly<ProjectMediaParams>,
   at: number,
   seed: Readonly<PlayfieldSeed>,
 ): ProjectMediaClips | null {
+  const { first: facts } = plays;
   if (!projectMediaAvailable(item, facts)) return null;
   const { rules } = params;
-  const { playExtent, clockRate } = timeline;
-  const playMs = (playExtent.end - playExtent.start) / clockRate;
+  const { playExtent } = timeline;
   const scene = SCENES[item];
   if (scene !== undefined) {
     const rule =
@@ -343,41 +364,40 @@ export function projectMediaClips(
         audio: [songClip(at, inPoint, Math.max(MIN_CLIP_MS, facts.songLength - inPoint), 'normal')],
       };
     }
-    case 'gameplayAudio':
+    case 'gameplayAudio': {
+      const heard = soundExtentOf(timeline, 1);
       return {
         video: [],
         audio: [
           gameplayAudioClip(
             at,
-            { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
+            { part: 'play', inPoint: heard.start, outPoint: heard.end },
             rules.mix.gameplay.stems,
             seed.ignoreBeatmapHitsounds,
             seed.look.skinId,
           ),
         ],
       };
+    }
     case 'playfield':
       return {
         video: [playfieldClip(at, playExtent.start, playExtent.end, seed.look)],
         audio: [],
       };
-    case 'background': {
-      const failed = facts.play.failTime !== null;
+    case 'background':
       return {
         video: [
           backgroundClip(
             at,
-            playMs + (failed ? rules.failure.effectMs : 0),
+            playsLength(timeline, plays, rules.failure.effectMs),
             params.gameplayBackground,
           ),
         ],
         audio: [],
       };
-    }
     case 'storyboard': {
-      const failed = facts.play.failTime !== null;
       const under = storyboardStart(timeline, at);
-      const duration = playMs + (failed ? rules.failure.effectMs : 0);
+      const duration = playsLength(timeline, plays, rules.failure.effectMs);
       const inPoint = under.inPoint ?? playExtent.start;
       // A storyboard that asks for the skin's pictures draws them with the skin of the playfield
       // clip under it, as a skin element put there does.

@@ -143,6 +143,7 @@ export {
   playField,
   playOf,
   playsOf,
+  soundExtentOf,
 } from './plays.ts';
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';
 /** @internal Not used by another package yet. */
@@ -172,6 +173,7 @@ export type { AssetClipUse, AssetUses } from './remove-asset.ts';
 export {
   PROJECT_MEDIA,
   PROJECT_MEDIA_NAMES,
+  playsLength,
   projectMediaAvailable,
   projectMediaLane,
   projectMediaUses,

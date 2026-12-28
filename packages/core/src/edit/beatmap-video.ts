@@ -13,6 +13,7 @@
 import { clipEnd } from './clips.ts';
 import type { EditTimeline, FailClip, PlayfieldClip } from './edit-timeline.ts';
 import { MIN_CLIP_MS } from './limits.ts';
+import { playOf, playsOf } from './plays.ts';
 
 /**
  * What the track the beatmap's video is put on, directly above the background's, is called when it
@@ -40,10 +41,11 @@ export interface BeatmapVideoSpan {
   duration: number;
 }
 
-/** The first enabled playfield clip of the time line, and the failure effect that follows it. */
-function firstPlay(
-  timeline: Readonly<EditTimeline>,
-): { play: PlayfieldClip; fail: FailClip | null } | null {
+/**
+ * The first enabled playfield clip of the time line, and the video time its play ends at with the
+ * failure effect that follows it; of two plays, the later end.
+ */
+function firstPlay(timeline: Readonly<EditTimeline>): { play: PlayfieldClip; end: number } | null {
   const plays: PlayfieldClip[] = [];
   const fails: FailClip[] = [];
   for (const track of timeline.video) {
@@ -53,11 +55,17 @@ function firstPlay(
       else if (clip.kind === 'fail') fails.push(clip);
     }
   }
-  const [play] = plays.sort((a, b) => a.start - b.start);
+  plays.sort((a, b) => a.start - b.start);
+  const [play] = plays;
   if (play === undefined) return null;
-  const end = clipEnd(play, timeline.clockRate);
-  const fail = fails.find((clip) => Math.abs(clip.start - end) < 1) ?? null;
-  return { play, fail };
+  const ends = playsOf(timeline).flatMap((number) => {
+    const first = plays.find((clip) => playOf(clip) === number);
+    if (first === undefined) return [];
+    const end = clipEnd(first, timeline.clockRate);
+    const fail = fails.find((clip) => playOf(clip) === number && Math.abs(clip.start - end) < 1);
+    return [fail === undefined ? end : clipEnd(fail, timeline.clockRate)];
+  });
+  return { play, end: Math.max(...ends) };
 }
 
 /**
@@ -74,15 +82,14 @@ export function beatmapVideoSpan(
 ): BeatmapVideoSpan | null {
   const found = firstPlay(timeline);
   if (found === null) return null;
-  const { play, fail } = found;
+  const { play, end } = found;
   const rate = timeline.clockRate;
-  const playEnd = fail === null ? clipEnd(play, rate) : clipEnd(fail, rate);
   // The video time of the video's first frame: the play's clock maps beatmap time to video time.
   const firstFrame = play.start + (video.offsetMs - play.inPoint) / rate;
   const start = Math.max(play.start, firstFrame);
   // A video that began before the play's start is cut there: its frame at that moment is the first.
   const inPoint = Math.max(0, start - firstFrame) * rate;
-  const duration = Math.min((video.lengthMs - inPoint) / rate, playEnd - start);
+  const duration = Math.min((video.lengthMs - inPoint) / rate, end - start);
   if (!(duration >= MIN_CLIP_MS)) return null;
   return { start, inPoint, speed: rate, duration };
 }

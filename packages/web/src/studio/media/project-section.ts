@@ -13,9 +13,11 @@ import {
   PROJECT_MEDIA_NAMES,
   projectMediaAvailable,
   previewPoint,
+  playsLength,
   projectMediaUses,
+  soundExtentOf,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
+import type { EditTimeline, PlaysFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
@@ -55,23 +57,27 @@ const TIPS: Readonly<Record<ProjectMedia, string>> = {
 /** The line under an item's name: where it starts or how long it is. */
 function detailOf(
   item: ProjectMedia,
-  facts: Readonly<PlayFacts>,
   params: Readonly<ProjectMediaParams>,
-  play: number,
+  timeline: Readonly<EditTimeline>,
+  plays: PlaysFacts,
 ): string {
   const { rules } = params;
+  const { first: facts } = plays;
+  const lengthOf = ({ start, end }: { start: number; end: number }): string =>
+    formatLength((end - start) / timeline.clockRate);
   switch (item) {
     case 'songPreview':
       return `from ${formatTenths(previewPoint(facts))}`;
     case 'songStart':
       return `from 0:00 · ${formatLength(facts.songLength)}`;
     case 'gameplayAudio':
+      return lengthOf(soundExtentOf(timeline, 1));
     case 'playfield':
-      return formatLength(play);
+      return lengthOf(timeline.playExtent);
     case 'background':
-      return formatLength(play + (facts.play.failTime === null ? 0 : rules.failure.effectMs));
+      return formatLength(playsLength(timeline, plays, rules.failure.effectMs));
     case 'storyboard':
-      return formatLength(play);
+      return formatLength(playsLength(timeline, plays, 0));
     case 'failure':
       return formatLength(rules.failure.effectMs);
     case 'playerCard':
@@ -210,12 +216,17 @@ function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
 /** The section: its head and a row for each item the play has. */
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
-  const { first: facts } = state.editContext().facts;
+  const { facts } = state.editContext();
   const params = config.params();
   const { timeline } = state.committed;
-  const play = (timeline.playExtent.end - timeline.playExtent.start) / timeline.clockRate;
-  const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
-    row(config, media, detailOf(media, facts, params, play), projectMediaUses(timeline, media)),
+  const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts.first)).map(
+    (media) =>
+      row(
+        config,
+        media,
+        detailOf(media, params, timeline, facts),
+        projectMediaUses(timeline, media),
+      ),
   );
   if (config.beatmapVideo.kind === 'found') {
     rows.push(beatmapVideoRow(config, config.beatmapVideo, beatmapVideoUses(timeline)));
