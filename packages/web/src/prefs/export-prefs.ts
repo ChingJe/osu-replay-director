@@ -26,14 +26,14 @@ import {
   WEBCODECS_HARDWARE,
 } from '@ord/core';
 import type { EncoderSettings, OutputSettings, SettingsObject, VideoSettings } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import { optionOr } from './stored-values.ts';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
-  /** Background dim behind gameplay, percent (0–100); 70 by default. */
-  readonly backgroundDim: number;
+  /** Background dim behind gameplay, percent (0–100). */
+  readonly gameplayDim: number;
   /** Cursor size, 1 being the skin's; 0.5–2, in steps of 0.05. */
   readonly cursorSize: number;
   /**
@@ -82,7 +82,7 @@ export interface PlaybackPrefs {
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
-  backgroundDim: 70,
+  gameplayDim: Math.round(DEFAULT_BACKGROUNDS.gameplay.dim * 100),
   cursorSize: 1,
   automaticCursorSize: false,
   audioOffsetMs: 0,
@@ -166,12 +166,21 @@ function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
+/**
+ * The dim 0.4.1 and earlier stored, `backgroundDim`. Their default, 70, stands for no choice, so
+ * it reads as today's default.
+ */
+function releasedDim(value: unknown): number {
+  const { gameplayDim } = DEFAULT_PLAYBACK_PREFS;
+  return value === 70 ? gameplayDim : inRange(value, 0, 100, gameplayDim);
+}
+
 /** Reads the Playback category's prefs. */
 export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
   const source = record(value);
   const fallback = DEFAULT_PLAYBACK_PREFS;
   return {
-    backgroundDim: inRange(source.backgroundDim, 0, 100, fallback.backgroundDim),
+    gameplayDim: inRange(source.gameplayDim, 0, 100, releasedDim(source.backgroundDim)),
     cursorSize: inRange(source.cursorSize, 0.5, 2, fallback.cursorSize),
     automaticCursorSize: flag(source.automaticCursorSize, fallback.automaticCursorSize),
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),

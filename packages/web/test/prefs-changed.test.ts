@@ -127,7 +127,7 @@ describe('the settings written', () => {
       })),
       changed((p) => ({
         export: { ...p.export, output: { folder: '/somewhere', fileNameTemplate: '{title}' } },
-        playback: { ...p.playback, audioOffsetMs: 20, backgroundDim: 10 },
+        playback: { ...p.playback, audioOffsetMs: 20, gameplayDim: 10 },
         shortcuts: { 'player.toggleHud': { code: 'KeyH', shift: false } },
       })),
     ];

@@ -101,7 +101,7 @@ These are the values a new project starts with. To change a project you already 
 | Default skin                          | The skin                                                                                   | Clean                        |
 | Default Auto cursor                   | How the cursor of Auto moves: **Natural**, **lazer** or **Dancer**                         | Natural                      |
 | Show 300s                             | Draws the 300 judgements, which osu! normally hides                                        | Off                          |
-| Background dim                        | How dark the background is                                                                 | 70 %                         |
+| Background dim                        | How dark the background is                                                                 | 90 %                         |
 | Use the beatmap's video               | Adds the video of the beatmap                                                              | On                           |
 | Beatmap storyboard                    | Adds the [storyboard](/guide/skin#storyboard) of the beatmap                               | On                           |
 | Cursor size                           | From half to twice the size of the one in the skin                                         | 1×                           |

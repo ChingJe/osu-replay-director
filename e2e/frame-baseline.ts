@@ -353,7 +353,7 @@ export function parsePlayback(text: string | undefined): Partial<PlaybackPrefs> 
   const names = Object.keys(DEFAULT_PLAYBACK_PREFS);
   const ofType = (type: string): string[] =>
     names.filter((name) => typeof DEFAULT_PLAYBACK_PREFS[name as keyof PlaybackPrefs] === type);
-  const wanted = `ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for ${ofType('boolean').join(', ')} and a number in the range the app keeps for ${ofType('number').join(', ')}, such as {"beatmapVideo":false,"backgroundDim":50}`;
+  const wanted = `ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for ${ofType('boolean').join(', ')} and a number in the range the app keeps for ${ofType('number').join(', ')}, such as {"beatmapVideo":false,"gameplayDim":50}`;
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

@@ -307,8 +307,8 @@ describe('the playback settings a run stores before each case', () => {
       beatmapVideo: false,
       ignoreBeatmapSkin: true,
     });
-    expect(parsePlayback('{"backgroundDim":50,"cursorSize":1.5,"audioOffsetMs":-20}')).toEqual({
-      backgroundDim: 50,
+    expect(parsePlayback('{"gameplayDim":50,"cursorSize":1.5,"audioOffsetMs":-20}')).toEqual({
+      gameplayDim: 50,
       cursorSize: 1.5,
       audioOffsetMs: -20,
     });
@@ -324,13 +324,13 @@ describe('the playback settings a run stores before each case', () => {
       '{"beatmapVideo":"no"}',
       '{"beatmapVideo":0}',
       '{"beatmapvideo":false}',
-      '{"backgroundDim":"50"}',
-      '{"backgroundDim":true}',
-      '{"backgroundDim":500}',
+      '{"gameplayDim":"50"}',
+      '{"gameplayDim":true}',
+      '{"gameplayDim":500}',
       '{"cursorSize":0}',
     ]) {
       expect(() => parsePlayback(bad), bad).toThrow(
-        /^ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for .*beatmapVideo.* and a number .* for .*backgroundDim/,
+        /^ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for .*beatmapVideo.* and a number .* for .*gameplayDim/,
       );
     }
   });

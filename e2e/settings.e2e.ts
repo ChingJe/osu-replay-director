@@ -381,7 +381,7 @@ describe('the settings screen', () => {
     const prefs = await stored();
     expect(prefs.showHit300).toBe(true);
     expect(prefs.playback).toEqual({
-      backgroundDim: 40,
+      gameplayDim: 40,
       cursorSize: 1.5,
       automaticCursorSize: true,
       audioOffsetMs: 20,
@@ -1309,8 +1309,8 @@ describe('the settings screen', () => {
     const held = await waitForPlayback(page, (state) => !state.playing);
     // Space belongs to the settings now, not to the player.
     await page.keyboard.press('Space');
-    await slide('background-dim', 90);
-    expect((await stored()).playback).toMatchObject({ backgroundDim: 90 });
+    await slide('background-dim', 60);
+    expect((await stored()).playback).toMatchObject({ gameplayDim: 60 });
     const still = await waitForPlayback(page, (state) => !state.playing);
     expect(still.time).toBeCloseTo(held.time, 0);
     await page.keyboard.press('Escape');

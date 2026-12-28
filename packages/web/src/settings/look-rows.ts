@@ -239,10 +239,9 @@ export function backgroundDimControl(ctx: SettingsContext): HTMLElement {
     min: 0,
     max: 100,
     step: 1,
-    value: ctx.prefs().playback.backgroundDim,
+    value: ctx.prefs().playback.gameplayDim,
     format: (value) => `${value}%`,
-    onInput: (backgroundDim) =>
-      ctx.update({ playback: { ...ctx.prefs().playback, backgroundDim } }),
+    onInput: (gameplayDim) => ctx.update({ playback: { ...ctx.prefs().playback, gameplayDim } }),
   });
 }
 

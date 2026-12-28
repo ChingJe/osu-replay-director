@@ -47,7 +47,6 @@ import {
   studioIsReady,
   WINDOW,
   applyVertical,
-  darkenBackgroundAndClose,
   openSettings,
   openShape,
 } from './site-app.ts';
@@ -422,7 +421,8 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.settings');
     await settle(['.settings']);
     await save('settings-window');
-    await darkenBackgroundAndClose();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
   };
 
   steps['library-overview'] = async () => {

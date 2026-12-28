@@ -201,9 +201,9 @@ async function monitorColour(ms: number): Promise<[number, number, number]> {
   return probed(await previewPixels(page, ms));
 }
 
-/** Whether `colour` is a red darkened to about 30 % (the 70 % dim) and nothing of the white picture under it. */
+/** Whether `colour` is a red darkened to about 10 % (the 90 % dim) and nothing of the white picture under it. */
 function darkRed([r, g, b]: readonly number[]): boolean {
-  return r! >= 55 && r! <= 100 && g! < 20 && b! < 20;
+  return r! >= 15 && r! <= 40 && g! < 10 && b! < 10;
 }
 
 describeWithFfmpeg('the beatmap video', () => {
@@ -256,7 +256,7 @@ describeWithFfmpeg('the beatmap video', () => {
     expect(clip).toMatchObject({
       type: 'video',
       name: TRACK,
-      options: { fit: 'cover', dim: 70 },
+      options: { fit: 'cover', dim: 90 },
     });
     expect(
       timeline.audio.flatMap((track) => track.clips).some((entry) => entry.kind === 'media'),
@@ -278,22 +278,22 @@ describeWithFfmpeg('the beatmap video', () => {
 
   it('draws the video in the monitor, its dim on the video and the white picture under it not showing through', async () => {
     const clip = await clipOf();
-    // The red segment, the blue one and the white one: dimmed to 30 %.
+    // The red segment, the blue one and the white one: dimmed to 10 %.
     const red = await monitorColour(clip.start + SEGMENT_MS / 2);
     expect(darkRed(red), `red segment: ${red}`).toBe(true);
     const [r, g, b] = await monitorColour(clip.start + SEGMENT_MS * 2.5);
-    expect(b).toBeGreaterThanOrEqual(55);
-    expect(b).toBeLessThanOrEqual(100);
-    expect(r).toBeLessThan(20);
-    expect(g).toBeLessThan(20);
+    expect(b).toBeGreaterThanOrEqual(15);
+    expect(b).toBeLessThanOrEqual(40);
+    expect(r).toBeLessThan(10);
+    expect(g).toBeLessThan(10);
     const white = await monitorColour(clip.start + SEGMENT_MS * 3.5);
     for (const level of white) {
-      expect(level).toBeGreaterThanOrEqual(55);
-      expect(level).toBeLessThanOrEqual(100);
+      expect(level).toBeGreaterThanOrEqual(15);
+      expect(level).toBeLessThanOrEqual(40);
     }
-    // After the video ends the background picture shows again: white at 30 %, dimmed as before.
+    // After the video ends the background picture shows again: white at 10 %, dimmed as before.
     const after = await monitorColour(clip.start + VIDEO_MS + 400);
-    for (const level of after) expect(level).toBeGreaterThanOrEqual(55);
+    for (const level of after) expect(level).toBeGreaterThanOrEqual(15);
     await saveShot(page, 'beatmap-video-studio', { stable: ['.playback-stage canvas'] });
   });
 
@@ -461,9 +461,9 @@ describeWithFfmpeg('the beatmap video', () => {
     expect(darkRed(await monitorColour(clip.start + 150))).toBe(true);
     // Then green (dimmed: ffmpeg's green is 128 at full strength).
     const [r, g, b] = await monitorColour(clip.start + SEGMENT_MS / 1.5 + 100);
-    expect(g).toBeGreaterThanOrEqual(20);
-    expect(r).toBeLessThan(20);
-    expect(b).toBeLessThan(20);
+    expect(g).toBeGreaterThanOrEqual(8);
+    expect(r).toBeLessThan(6);
+    expect(b).toBeLessThan(6);
     expect(await page.locator('.tl-clip__speed').first().textContent()).toBe('150%');
     // Back to a normal rate for what follows.
     await page.click('[data-tip="Back to the library"]');

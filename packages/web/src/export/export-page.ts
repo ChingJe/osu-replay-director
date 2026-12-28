@@ -358,7 +358,7 @@ export async function startExportPage(): Promise<void> {
         opened,
         prefs.export.timeline,
         facts,
-        prefs.playback.backgroundDim / 100,
+        prefs.playback.gameplayDim / 100,
       );
       let { project } = made;
       if (made.origin === 'rebuilt') {

@@ -114,7 +114,7 @@ export async function createPlaybackRenderer(
       hidden: hasMod(rules.mods, 'HD'),
       classicFade: fadesEarly(rules),
       fadeMissedTicks: rules.client === 'lazer',
-      backgroundDim: look.backgroundDim / 100,
+      backgroundDim: look.gameplayDim / 100,
       cursorSize: look.cursorSize,
       automaticCursorSize: look.automaticCursorSize,
       hideHit300: !settings.showHit300,

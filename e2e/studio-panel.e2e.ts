@@ -279,7 +279,7 @@ describe('the property panel', () => {
     await page.locator('[data-clip="background-gameplay"]').first().click();
     await waitForInspector(page);
     await page.waitForSelector('[data-field="background-dim"]');
-    expect(await page.inputValue('[data-field="background-dim"]')).toBe('70');
+    expect(await page.inputValue('[data-field="background-dim"]')).toBe('90');
     expect(await page.inputValue('[data-field="background-blur"]')).toBe('0');
     const set = async (name: string, value: string): Promise<void> => {
       const input = page.locator(`[data-field="${name}"]`);
@@ -301,13 +301,13 @@ describe('the property panel', () => {
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (t) => backgroundOf(t)?.blur === 0);
     await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => backgroundOf(t)?.dim === 0.7);
+    await savedWhen(page, (t) => backgroundOf(t)?.dim === 0.9);
     // Out of range values are refused and the field shows the clip's value again.
     await set('background-dim', '150');
     await page.waitForFunction(
       () =>
         (document.querySelector('[data-field="background-dim"]') as HTMLInputElement).value ===
-        '70',
+        '90',
     );
     // The play's clip is selected again, as the tests before left it.
     await page.locator('[data-clip="playfield-1"]').click();

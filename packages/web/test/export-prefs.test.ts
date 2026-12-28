@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIDEO_SETTINGS } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import {
   DEFAULT_EXPORT_PREFS,
   DEFAULT_PLAYBACK_PREFS,
@@ -11,6 +11,30 @@ import {
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
+
+describe('the background dim of new projects', () => {
+  const read = (playback: object): number => parsePrefs({ playback }).playback.gameplayDim;
+
+  it('is 90 % where nothing is stored, as a time line built without the settings has it', () => {
+    expect(read({})).toBe(90);
+    expect(DEFAULT_BACKGROUNDS.gameplay.dim).toBe(0.9);
+  });
+
+  it('turns a 70 stored by 0.4.1 and earlier into 90, and keeps any other value', () => {
+    expect(read({ backgroundDim: 70 })).toBe(90);
+    expect(read({ backgroundDim: 55 })).toBe(55);
+    expect(read({ backgroundDim: 0 })).toBe(0);
+    expect(read({ backgroundDim: 101 })).toBe(90);
+  });
+
+  it('keeps a 70 chosen now through the settings files, also beside the old value', () => {
+    const chosen = { ...DEFAULT_PREFS, playback: { ...DEFAULT_PLAYBACK_PREFS, gameplayDim: 70 } };
+    const { portable, machine } = changedHalves(chosen);
+    expect(portable).toEqual({ playback: { gameplayDim: 70 } });
+    expect(parsePrefs(joinPrefs(portable, machine)).playback.gameplayDim).toBe(70);
+    expect(read({ gameplayDim: 70, backgroundDim: 40 })).toBe(70);
+  });
+});
 
 describe('prefs saved before the settings screen', () => {
   it('load with the default playback, export and shortcut settings and keep the rest', () => {
@@ -30,7 +54,7 @@ describe('prefs saved before the settings screen', () => {
 
   it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, classic effect on failure', () => {
     expect(DEFAULT_PREFS.playback).toEqual({
-      backgroundDim: 70,
+      gameplayDim: 90,
       cursorSize: 1,
       automaticCursorSize: false,
       audioOffsetMs: 0,
@@ -202,12 +226,12 @@ describe('reading stored settings', () => {
 
   it('keeps the playback values only within their ranges', () => {
     expect(
-      parsePlaybackPrefs({ backgroundDim: 101, cursorSize: 0.25, audioOffsetMs: -100 }),
+      parsePlaybackPrefs({ gameplayDim: 101, cursorSize: 0.25, audioOffsetMs: -100 }),
     ).toEqual({ ...DEFAULT_PLAYBACK_PREFS, audioOffsetMs: -100 });
   });
 
   it('adds the switches that ignore the beatmap to playback prefs saved before them', () => {
-    const saved = { backgroundDim: 40, cursorSize: 1.5, audioOffsetMs: 10 };
+    const saved = { gameplayDim: 40, cursorSize: 1.5, audioOffsetMs: 10 };
     expect(parsePlaybackPrefs(saved)).toEqual({
       ...saved,
       automaticCursorSize: false,
