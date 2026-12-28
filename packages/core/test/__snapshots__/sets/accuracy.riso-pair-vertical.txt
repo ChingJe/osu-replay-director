@@ -5,7 +5,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
         rect#figured-paper 0,0 322.83x38 fill #e0e4e8
         group#figures 12,9 298.83x20.3
           group#accurate 0,0 113.33x20.3
@@ -24,7 +24,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
         rect#figured-paper 0,0 322.83x38 fill #e0e4e8
         group#figures 12,9 298.83x20.3
           group#accurate 0,0 113.33x20.3
@@ -43,7 +43,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 293.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 293.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 293.83x38 fill #ff3d8b
         rect#figured-paper 0,0 293.83x38 fill #e0e4e8
         group#figures 12,9 269.83x20.3
           group#accurate 0,0 113.33x20.3
@@ -62,7 +62,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
         rect#figured-paper 0,0 322.83x38 fill #e0e4e8
         group#figures 12,9 298.83x20.3
           group#accurate 0,0 113.33x20.3
@@ -81,7 +81,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
         rect#figured-paper 0,0 322.83x38 fill #e0e4e8
         group#figures 12,9 298.83x20.3
           group#accurate 0,0 113.33x20.3
@@ -100,7 +100,7 @@ group#known 0,0 680x46
       rect#room-before 0,0 6x0 fill none
       group#figured 6,2 322.83x38
         rect#figured-strut 12,0 0x38 fill none
-        rect#figured-ink -6,4 322.83x38 fill #ff3d8b
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
         rect#figured-paper 0,0 322.83x38 fill #e0e4e8
         group#figures 12,9 298.83x20.3
           group#accurate 0,0 113.33x20.3

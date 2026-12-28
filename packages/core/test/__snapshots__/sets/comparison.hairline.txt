@@ -157,7 +157,7 @@ group#right-line 938,664 600x200
   group#right-fit 0,80 148.4x100
     text#right-pp 0,80 0x0 "12" numbers 100 w300 left/baseline #f2efe8@0.75
     text#right-unit 112,80 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
-text#gap 532,916 0x0 "+628" display 56 w400 italic center/baseline #ff4f1f
+text#gap 592,916 0x0 "+628" display 56 w400 italic center/baseline #ff4f1f
 
 ## one-unknown
 rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
