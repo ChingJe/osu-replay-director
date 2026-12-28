@@ -590,6 +590,34 @@ describe('the song under two plays, fitted', () => {
       ]);
     });
 
+    it.each([
+      ['which it does not reach', 35_300, 35_300],
+      ['which it would run into', 45_500, 35_750],
+    ])('ends by the video time of the next song at 1.5x, %s', (_, end, expected) => {
+      // The second block is 500 ms of video later than it would be in step with the first.
+      const later = 3000 + (35_000 - 2000) / 1.5 + 500;
+      const value = fields(
+        [[3000, 2000, 31_000]],
+        [
+          [4767, 4500, 35_000],
+          [later, 35_000, 42_500],
+        ],
+        [
+          [2000, 31_000],
+          [4500, 42_500],
+        ] as never,
+      );
+      value.clockRate = 1.5;
+      value.audio = [
+        audioTrack('late', [playAudio('b', later, 35_000, 42_500)]),
+        audioTrack('early', [playAudio('a', 3000, 2000, 35_000)]),
+      ];
+      const fitted = fitTimelineToPlay(value, to([2000, end], [4500, 42_500], 1.5));
+      const [late, early] = fitted.audio.map(piecesOn);
+      expect(late).toEqual([[later, 35_000, 42_500]]);
+      expect(early).toEqual([[3000, 2000, expected]]);
+    });
+
     it('begins after a song that it would go back over', () => {
       const value = fields(
         [[19_000, 19_000, 30_000]],
