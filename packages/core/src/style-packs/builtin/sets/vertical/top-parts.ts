@@ -154,6 +154,8 @@ export function playerPicture(
     readonly radius: number;
     readonly initial: { readonly size: number; readonly weight: number };
     readonly edge: number;
+    /** The colours under and of the initial; those of the set where left out. */
+    readonly standIn?: { readonly fill: string; readonly ink: string };
     /** What is drawn under and over the picture and moves with it. */
     readonly under?: readonly StyleNode[];
     readonly over?: readonly StyleNode[];
@@ -178,7 +180,7 @@ export function playerPicture(
         avatar: 'player.avatar',
         side,
         radius,
-        fill: tokens.palette.standIn,
+        fill: spec.standIn?.fill ?? tokens.palette.standIn,
         pictureId: 'picture',
         initial: setText(tokens, {
           id: 'initial',
@@ -189,7 +191,7 @@ export function playerPicture(
           align: 'center',
           size: spec.initial.size,
           weight: spec.initial.weight,
-          colour: tokens.palette.standInInk,
+          colour: spec.standIn?.ink ?? tokens.palette.standInInk,
         }),
       }),
       ...(spec.over ?? []),
@@ -216,6 +218,8 @@ export function playerMods(
     readonly size: number;
     readonly weight: number;
     readonly ink?: string;
+    /** Between the letters of an acronym, `em`. */
+    readonly spacing?: string;
     /** How much wider than `width` the plate is, for plates that lean over the next one. */
     readonly overhang?: number;
     /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
@@ -280,6 +284,7 @@ export function playerMods(
                   maxWidth: width - 4,
                   shrink: 'both',
                   shadow: false,
+                  ...(spec.spacing === undefined ? {} : { letterSpacing: spec.spacing }),
                 }),
                 true,
               ),

@@ -146,6 +146,16 @@ builtin:keys.block-vertical
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
 builtin:hitError.block-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.block
+builtin:playerInfo.block-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.block-pair
+builtin:mapInfo.block-pair
+builtin:comparison.block-vertical
+builtin:playerInfo.block-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.block-pair-vertical
+builtin:mapInfo.block-pair-vertical
 builtin:health.hairline
 builtin:playerInfo.hairline
 builtin:stars.hairline
@@ -190,6 +200,16 @@ builtin:strainGraph.hairline-vertical
   strains: item.readingPart item.total
 builtin:hitError.hairline-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.hairline
+builtin:playerInfo.hairline-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.hairline-pair
+builtin:mapInfo.hairline-pair
+builtin:comparison.hairline-vertical
+builtin:playerInfo.hairline-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.hairline-pair-vertical
+builtin:mapInfo.hairline-pair-vertical
 builtin:health.arcade
 builtin:playerInfo.arcade
 builtin:stars.arcade
@@ -232,6 +252,16 @@ builtin:keys.arcade-vertical
 builtin:accuracy.arcade-vertical
 builtin:hitError.arcade-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.arcade
+builtin:playerInfo.arcade-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arcade-pair
+builtin:mapInfo.arcade-pair
+builtin:comparison.arcade-vertical
+builtin:playerInfo.arcade-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arcade-pair-vertical
+builtin:mapInfo.arcade-pair-vertical
 builtin:health.riso
 builtin:playerInfo.riso
 builtin:stars.riso
@@ -274,6 +304,16 @@ builtin:keys.riso-vertical
 builtin:accuracy.riso-vertical
 builtin:hitError.riso-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.riso
+builtin:playerInfo.riso-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.riso-pair
+builtin:mapInfo.riso-pair
+builtin:comparison.riso-vertical
+builtin:playerInfo.riso-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.riso-pair-vertical
+builtin:mapInfo.riso-pair-vertical
 builtin:health.visor
 builtin:playerInfo.visor
 builtin:stars.visor
@@ -319,6 +359,16 @@ builtin:strainGraph.visor-vertical
   strains: item.aim item.reading item.speed
 builtin:hitError.visor-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.visor
+builtin:playerInfo.visor-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.visor-pair
+builtin:mapInfo.visor-pair
+builtin:comparison.visor-vertical
+builtin:playerInfo.visor-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.visor-pair-vertical
+builtin:mapInfo.visor-pair-vertical
 builtin:health.facet
 builtin:playerInfo.facet
 builtin:stars.facet
@@ -360,6 +410,16 @@ builtin:keys.facet-vertical
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
 builtin:hitError.facet-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.facet
+builtin:playerInfo.facet-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.facet-pair
+builtin:mapInfo.facet-pair
+builtin:comparison.facet-vertical
+builtin:playerInfo.facet-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.facet-pair-vertical
+builtin:mapInfo.facet-pair-vertical
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image

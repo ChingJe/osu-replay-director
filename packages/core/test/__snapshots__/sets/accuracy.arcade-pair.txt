@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 332.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 70.49x30
+        text#left-combo 0,24 0x0 "412" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 51.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 240.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "1" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## low-health
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 332.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 70.49x30
+        text#left-combo 0,24 0x0 "412" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 51.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 240.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "1" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## after-break
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 302.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 40.49x30
+        text#left-combo 0,24 0x0 "0" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 21.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 210.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "2" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 332.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 70.49x30
+        text#left-combo 0,24 0x0 "412" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 51.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 240.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "1" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## no-api
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 332.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 70.49x30
+        text#left-combo 0,24 0x0 "412" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 51.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 240.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "1" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## no-performance
+group#known 0,0 470x44
+  group#left-line 0,0 470x44
+    group#left-line-fit 0,8.65 332.46x30
+      group#left-accurate 0,0 122.49x30
+        text#left-accuracy 0,24 0x0 "98.42%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-grade 103.24,24 0x0 "S" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-combo-part 146.49,0 70.49x30
+        text#left-combo 0,24 0x0 "412" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+        text#left-combo-mark 51.24,24 0x0 "x" numbers 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+      group#left-missed 240.97,0 91.49x30
+        text#left-miss-label 0,24 0x0 "Miss" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
+        text#left-misses 72.24,24 0x0 "1" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000

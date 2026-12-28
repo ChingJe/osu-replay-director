@@ -19,6 +19,8 @@ export interface LineEdge {
   readonly platedRects?: true;
   /** Its texts on a chip need no edge of the style's own. */
   readonly bareChips?: true;
+  /** Its texts all stand on plates, and need no edge of the style's own. */
+  readonly bareTexts?: true;
 }
 
 /** What a drawing of lines too fine for an edge of their own has behind it instead. */
@@ -156,7 +158,8 @@ function edgedNodes(
     ...edges,
     ...nodes.map((node): StyleNode => {
       if (node.type === 'text') {
-        if (!use.own || (edge.bareChips === true && node.onChip === true)) return node;
+        const bare = edge.bareTexts === true || (edge.bareChips === true && node.onChip === true);
+        if (!use.own || bare) return node;
         const px = edge.text ?? textEdge((node.size as number) * edge.scale);
         return { ...node, outline: { width: ownPx(edge, px), colour: edge.colour } };
       }
