@@ -72,6 +72,15 @@ describe('the play of a clip', () => {
     });
   });
 
+  it('leaves a sound given to the first play its start, where the song has begun', () => {
+    const late = facts({ start: 3000 });
+    const ctx = { ...CTX, facts: twoPlays(late, PASSED) };
+    const before = newVideo(late, PASSED);
+    const { timeline } = ok(before, { op: 'setPlay', clips: ['gameplay-audio-2'], play: 1 }, ctx);
+    const { play: _, ...was } = clipsOf(before).get('gameplay-audio-2')! as { play?: 2 };
+    expect(clipsOf(timeline).get('gameplay-audio-2')).toEqual(was);
+  });
+
   it('is of no comparison, background or plain text, and needs a play the video has', () => {
     const before = newVideo(FAILED, PASSED);
     for (const id of ['comparison-clip', 'background-gameplay']) {

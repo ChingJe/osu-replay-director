@@ -86,6 +86,8 @@ export class SpinnerView implements ObjectView<Spinner> {
   private readonly approach: Sprite;
   private readonly spin: Sprite;
   private readonly clear: Sprite;
+  /** The spins a minute and the skin's picture behind them. */
+  private readonly rpm = new Container();
   private readonly rpmText: SpriteText;
   private readonly bonusText: SpriteText;
   private readonly judgement: JudgementSprite;
@@ -155,7 +157,7 @@ export class SpinnerView implements ObjectView<Spinner> {
     const rpmBackground = new Sprite(textures.image('spinner-rpm') ?? Texture.EMPTY);
     rpmBackground.scale.set(SKIN_TO_VIRTUAL);
     rpmBackground.position.set(RPM_BACKGROUND_X, RPM_BACKGROUND_Y);
-    root.addChild(rpmBackground);
+    this.rpm.addChild(rpmBackground);
     this.rpmText = new SpriteText({
       glyphs: textures.font('score'),
       overlap: context.ini.fonts.scoreOverlap,
@@ -164,7 +166,8 @@ export class SpinnerView implements ObjectView<Spinner> {
     });
     this.rpmText.container.scale.set(SKIN_TO_VIRTUAL * 0.9);
     this.rpmText.container.position.set(RPM_TEXT_X, RPM_TEXT_Y);
-    root.addChild(this.rpmText.container);
+    this.rpm.addChild(this.rpmText.container);
+    root.addChild(this.rpm);
 
     // Drawn over the other parts of the spinner, as lazer does.
     this.bonusText = new SpriteText({
@@ -241,6 +244,7 @@ export class SpinnerView implements ObjectView<Spinner> {
       this.clear.alpha = clearState.alpha;
       this.clear.scale.set(SKIN_TO_VIRTUAL * clearState.scale);
 
+      this.rpm.visible = this.context.showSpinRate;
       const rpm = Math.max(0, Math.trunc(state.spinnerRpm));
       if (rpm !== this.shownRpm) {
         this.shownRpm = rpm;

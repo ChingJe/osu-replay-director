@@ -7,7 +7,8 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import type { FrameShape, LayoutRect } from '../styles/reference-frame.ts';
 import type { LookId } from '../theme/looks.ts';
-import type { Crop, ElementClipType } from './edit-timeline.ts';
+import type { Crop, EditTimeline, ElementClipType } from './edit-timeline.ts';
+import { shapeOf } from './frame-shape.ts';
 import type { PlayNumber } from './plays.ts';
 
 interface ArrangedPlayfield {
@@ -101,6 +102,14 @@ function arranged(
     play,
     rect: { ...rect },
   };
+}
+
+/**
+ * Whether the spins a minute of a spinner are drawn, which skins have below the playfield: where
+ * two plays stand one above the other their own figures are there.
+ */
+export function showsSpinRate(timeline: Readonly<Pick<EditTimeline, 'shape' | 'others'>>): boolean {
+  return timeline.others === undefined || shapeOf(timeline) !== 'vertical';
 }
 
 /**

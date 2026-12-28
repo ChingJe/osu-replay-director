@@ -23,6 +23,7 @@ export interface FrameInput {
   params?: Record<string, Value>;
   theme?: Record<string, Value>;
   time?: number;
+  glideTime?: number;
   play?: PackPlayData | null;
   cursor?: PackCursor | null;
   /** The plays of a comparison. */
@@ -88,6 +89,7 @@ export function framesOf(
     scope.theme = new Map(Object.entries(input.theme ?? {}));
     scope.box = input.box ?? { width: manifest.box.width, height: manifest.box.height };
     scope.time = input.time ?? 0;
+    scope.glideTime = input.glideTime;
     scope.play = input.play ?? null;
     scope.cursor = input.cursor ?? null;
     scope.sides = input.sides ?? null;

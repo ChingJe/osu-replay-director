@@ -95,7 +95,7 @@ describe('buildEditTimeline: the background track', () => {
     expect(plain.map((clip) => [clip.dim, clip.blur])).toEqual([
       [0.7, 28],
       [0.7, 28],
-      [0.7, 0],
+      [0.9, 0],
       [0.7, 28],
     ]);
     const given = backgroundTrack(
@@ -363,7 +363,7 @@ describe('applyLayoutPresetScenes', () => {
     expect(clips.map((clip) => [clip.id, clip.dim, clip.blur, clip.colour])).toEqual([
       ['background-player-card', 0.1, 10, '#111111'],
       ['background-beatmap-card', 0.2, 20, '#222222'],
-      ['background-gameplay', 0.7, 0, null],
+      ['background-gameplay', 0.9, 0, null],
       ['background-results', 0.4, 40, '#444444'],
     ]);
     expect(cardClipsOf(after).map((card) => [card.id, card.styleId, card.options])).toEqual([
@@ -378,7 +378,7 @@ describe('applyLayoutPresetScenes', () => {
       'builtin:results.arc',
     ]);
     expect(backgroundTrack(before).clips.map((clip) => (clip as BackgroundClip).dim)).toEqual([
-      0.7, 0.7, 0.7, 0.7,
+      0.7, 0.7, 0.9, 0.7,
     ]);
   });
 

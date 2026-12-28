@@ -108,7 +108,11 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     const soundOf = (picture: PlayfieldClip | FailClip, id: string): GameplayAudioClip =>
       ({ id, ...playField(play), ...soundOfPlay(picture, stems, seed) }) as GameplayAudioClip;
     const heard = soundOf(field, `gameplay-audio-${play}`);
-    if (heard.part === 'play') heard.outPoint = soundExtentOf(plays, play).end;
+    if (heard.part === 'play') {
+      const { start, end } = soundExtentOf(plays, play);
+      heard.start += (start - heard.inPoint) / rate;
+      Object.assign(heard, { inPoint: start, outPoint: end });
+    }
     const failSound =
       fail === null ? null : soundOf(fail, play === 1 ? 'fail-audio' : `fail-audio-${play}`);
     links.push(linkOfNew(field, heard));

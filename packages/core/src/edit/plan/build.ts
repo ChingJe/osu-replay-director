@@ -106,13 +106,18 @@ export function planOfSelection(
     };
   };
 
+  /** As `readAt`, for an element: with the time its numbers glide at once that passes the end. */
+  const elementReadAt = (clip: Readonly<ReplayClip>, play: PlayNumber): ReplayData => {
+    const data = readAt(clip, play);
+    const past = replayInPoint(clip) + (time - clip.start) * rate;
+    return past > extentOf(timeline, play).end ? { ...data, glideTime: past } : data;
+  };
+
   const sidesAt = (clip: Readonly<ElementClip>): [SideData, SideData] => {
     const sideOf = (play: PlayNumber): SideData => {
       if (!readsReplay(clip)) return { kind: 'result', ...playField(play) };
-      const data = readAt(clip, play);
-      const { end } = extentOf(timeline, play);
-      const past = replayInPoint(clip) + (time - clip.start) * rate;
-      return { ...data, glideTime: data.time < end ? data.time : Math.max(end, past) };
+      const data = elementReadAt(clip, play);
+      return { ...data, glideTime: data.glideTime ?? data.time };
     };
     const [left, right] = sidesOf(clip);
     return [sideOf(left), sideOf(right)];
@@ -220,7 +225,9 @@ export function planOfSelection(
         };
       case 'element': {
         // Each reads its own range of the replay, or the result.
-        const data = readsReplay(clip) ? readAt(clip) : ({ kind: 'result' } as const);
+        const data = readsReplay(clip)
+          ? elementReadAt(clip, playOf(clip))
+          : ({ kind: 'result' } as const);
         const file = elementClipFile(clip, input.styles);
         const fileName = file === null ? undefined : input.offline.get(file);
         return {

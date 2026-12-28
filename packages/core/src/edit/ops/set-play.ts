@@ -1,5 +1,5 @@
 import { clipDuration } from '../clips.ts';
-import { extentOf, factsOf, playField, playOf, playsOf } from '../plays.ts';
+import { factsOf, playField, playOf, playsOf, rangeRead } from '../plays.ts';
 import type { AudioClip, VideoClip } from '../edit-timeline.ts';
 import type { PlayNumber } from '../plays.ts';
 import { isOfOnePlay } from '../two-plays-sides.ts';
@@ -14,7 +14,7 @@ const showsFailure = (clip: Readonly<AnyClip>): boolean =>
 /** Takes off what of `clip` lies before the start of its play, so that it stays in step with the rest. */
 function startInside(draft: Draft, clip: VideoClip | AudioClip): void {
   const { clockRate } = draft.tl;
-  const { start } = extentOf(draft.tl, playOf(clip));
+  const { start } = rangeRead(draft.tl, clip);
   if (clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')) {
     const early = Math.max(0, start - clip.inPoint);
     clip.inPoint += early;

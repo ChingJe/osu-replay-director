@@ -8,7 +8,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { makePng } from '../test-support/images.ts';
 import { wavFile } from './wav.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
@@ -26,6 +26,16 @@ function backgroundPng(): Uint8Array {
     ((x + y) % 64) * 4,
     255,
   ]);
+}
+
+/** The settings under which the pictures of a new project keep enough light to tell colours apart. */
+export const LIT_PICTURES = { playback: { backgroundDim: 70 } };
+
+/** Stores `LIT_PICTURES` as the settings, before the projects are made; the page reads them again. */
+export async function lightNewProjects({ page }: { readonly page: Page }): Promise<void> {
+  await invoke(page, 'settings.writePortable', { settings: LIT_PICTURES });
+  await page.reload();
+  await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
 }
 
 /** The length of the map the tests share, ms: its last circle is at this time. */

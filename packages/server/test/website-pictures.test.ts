@@ -70,6 +70,19 @@ const roots = (pictures: string, websitePictures: string): OrdRoots => ({
   local: null,
 });
 
+/** A callback that stays unanswered until `answer`; `called` resolves once it has been called. */
+function heldCallback<T = void>() {
+  let answer!: (value: T) => void;
+  let enter!: () => void;
+  const answered = new Promise<T>((resolve) => (answer = resolve));
+  const called = new Promise<void>((resolve) => (enter = resolve));
+  const callback = () => {
+    enter();
+    return answered;
+  };
+  return { callback, called, answer };
+}
+
 describe('a picture a project keeps', () => {
   it('is copied into the library, and answered as a download is', async () => {
     const { kept, folder } = stores();
@@ -120,11 +133,12 @@ describe('the cleaning of the kept pictures', () => {
     const { kept, folder } = stores();
     await kept.keep([ADDRESS]);
     await longAgo(path.join(folder, `${SHA256}.png`));
-    let name!: (used: string[]) => void;
-    const pruning = kept.prune(() => new Promise<string[]>((resolve) => (name = resolve)));
+    const used = heldCallback<string[]>();
+    const pruning = kept.prune(used.callback);
     const keeping = kept.keep([ADDRESS]);
+    await used.called;
     expect(await settlesWithin(keeping, 200)).toBe(false);
-    name([]);
+    used.answer([]);
     expect(await pruning).toBe(1);
     expect(await keeping).toEqual([SHA256]);
     expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
@@ -236,18 +250,16 @@ describe('pictures a project file brings', () => {
       if (moving) throw new Error('The library is being moved.');
     };
     const kept = new WebsitePictures({ folder: () => folder, pictures, refuseWrites });
-    let release!: () => void;
-    const first = kept.add(
-      [await brought(SHA256, PICTURE)],
-      () => new Promise<void>((resolve) => (release = resolve)),
-    );
+    const step = heldCallback();
+    const first = kept.add([await brought(SHA256, PICTURE)], step.callback);
     const next = vi.fn(nothing);
     const second = kept.add([await brought(OTHER_SHA256, OTHER)], next);
     const refused = expect(second).rejects.toThrow('The library is being moved.');
+    await step.called;
     expect(await settlesWithin(kept.idle(), 200)).toBe(false);
     expect(next).not.toHaveBeenCalled();
     moving = true;
-    release();
+    step.answer();
     await first;
     await refused;
     expect(next).not.toHaveBeenCalled();
@@ -256,16 +268,14 @@ describe('pictures a project file brings', () => {
 
   it('are in place before a cleaning that was asked for meanwhile', async () => {
     const { kept, folder } = stores();
-    let release!: () => void;
-    const adding = kept.add(
-      [await brought(SHA256, PICTURE)],
-      () => new Promise<void>((resolve) => (release = resolve)),
-    );
+    const step = heldCallback();
+    const adding = kept.add([await brought(SHA256, PICTURE)], step.callback);
     const used = vi.fn(async () => [SHA256]);
     const pruning = kept.prune(used);
+    await step.called;
     expect(await settlesWithin(pruning, 200)).toBe(false);
     expect(used).not.toHaveBeenCalled();
-    release();
+    step.answer();
     await adding;
     expect(await pruning).toBe(0);
     expect(await readdir(folder)).toEqual([`${SHA256}.png`]);

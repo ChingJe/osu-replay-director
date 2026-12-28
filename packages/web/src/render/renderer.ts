@@ -620,16 +620,18 @@ export class GameRenderer {
   }
 
   /**
-   * How the next draws show the play: the cursor's size (with the automatic cursor size) and
-   * whether 300s are left out. A play is drawn with its clip's own values, so the compositor sets
-   * them before each draw; nothing is loaded or made again.
+   * How the next draws show the play: the cursor's size (with the automatic cursor size), whether
+   * 300s are left out and whether a spinner shows its spins a minute. A play is drawn with its
+   * clip's own values, so the compositor sets them before each draw; nothing is loaded or made again.
    */
   setPlayLook(
     look: Pick<LookOptions, 'cursorSize' | 'automaticCursorSize'> & { hideHit300: boolean },
+    showSpinRate = true,
   ): void {
     if (this.destroyed || this.lost) return;
     this.shots.setCursorSize(this.cursorSize(look));
     this.context.hideHit300 = look.hideHit300;
+    this.context.showSpinRate = showSpinRate;
   }
 
   /** The size the cursor is drawn at, relative to the skin's. */

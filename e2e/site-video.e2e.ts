@@ -27,7 +27,6 @@ import {
   applyVertical,
   calm,
   checkReplays,
-  darkenBackgroundAndClose,
   enabled,
   framePng,
   launched,
@@ -35,7 +34,6 @@ import {
   maps,
   momentMs,
   openSecondReplay,
-  openSettings,
   openShape,
   outDir,
   page,
@@ -44,14 +42,9 @@ import {
 } from './site-app.ts';
 import { ffmpeg } from './test-videos.ts';
 
-/**
- * Starts the app and opens the replay the videos show in the studio, its background as dark as in
- * the pictures of the manual: set first, for the project to be made with it.
- */
+/** Starts the app and opens the replay the videos show in the studio. */
 async function openPlay(): Promise<void> {
   await launchSiteApp({ connected: true });
-  await openSettings('playback');
-  await darkenBackgroundAndClose();
   const replays = maps.sets.flatMap((set) => set.replays);
   await checkReplays(replays);
   const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);

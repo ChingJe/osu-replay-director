@@ -152,7 +152,7 @@ describe('a new project’s Background clip', () => {
 
   it('starts with the Dim the settings have (their percent over 100)', () => {
     expect(dimOf(0.4)).toBeCloseTo(0.4);
-    expect(dimOf(DEFAULT_PREFS.playback.backgroundDim / 100)).toBeCloseTo(0.7);
+    expect(dimOf(DEFAULT_PREFS.playback.backgroundDim / 100)).toBeCloseTo(0.9);
   });
 });
 

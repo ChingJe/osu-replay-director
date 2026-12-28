@@ -26,13 +26,13 @@ import {
   WEBCODECS_HARDWARE,
 } from '@ord/core';
 import type { EncoderSettings, OutputSettings, SettingsObject, VideoSettings } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import { optionOr } from './stored-values.ts';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
-  /** Background dim behind gameplay, percent (0–100); 70 by default. */
+  /** Background dim behind gameplay, percent (0–100). */
   readonly backgroundDim: number;
   /** Cursor size, 1 being the skin's; 0.5–2, in steps of 0.05. */
   readonly cursorSize: number;
@@ -82,7 +82,7 @@ export interface PlaybackPrefs {
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
-  backgroundDim: 70,
+  backgroundDim: Math.round(DEFAULT_BACKGROUNDS.gameplay.dim * 100),
   cursorSize: 1,
   automaticCursorSize: false,
   audioOffsetMs: 0,

@@ -1,11 +1,4 @@
-/**
- * "Save as thumbnail style": the thumbnail's design (its style and the style's options, its
- * layers and the values typed for its tokens; never whose play it shows) becomes the thumbnail part of a layout preset, and the
- * YouTube title and description templates its YouTube part unless the user leaves them out;
- * either into the layout preset the project was made with or as a new layout preset of those parts alone.
- * The pictures it shows (the layers' and those the style's options name) are packed with the layout preset, and so is the style's pack when it is an installed one. The accent colour and the rest of the thumbnail's theme are
- * part of the design.
- */
+/** "Save as thumbnail style": the thumbnail's design, and the YouTube templates, into a layout preset. */
 
 import {
   LAYOUT_PRESET_LIMITS,
@@ -78,7 +71,7 @@ function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promi
     sync();
     dialog.body.append(
       el('p', {
-        text: 'Saves the style with its options, your layers and the values you typed, not the replay’s data: other replays get the same look with their own data.',
+        text: 'Saves the style, its options and your layers, so other replays get the same look with their own data. The values you typed and the player’s picture and country are not saved.',
       }),
       el('label', { class: 'thumb-choice' }, [
         intoLayoutPreset,
@@ -122,7 +115,7 @@ function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promi
 }
 
 /**
- * Saves `design` (with `youtube`, unless left out) as a thumbnail style (see the module's notes),
+ * Saves `design` (with `youtube`, unless left out) as a thumbnail style,
  * asking where; resolves to what was told the user, or null when nothing was saved.
  */
 export async function saveThumbnailStyle(
@@ -135,8 +128,8 @@ export async function saveThumbnailStyle(
   const style = currentStyles().get(design.styleId);
   const target = await askTarget(applied, `${style?.name ?? 'My'} thumbnail`);
   if (target === null) return null;
-  // The values typed in the Data tab belong to this play: the style keeps the design only, and
-  // its files are those of the design (the player's own avatar is not one of them).
+  // The files are those of the design without the play's values: the player's own avatar is not
+  // one of them.
   const parts: LayoutPresetParts = { thumb: withoutPlayValues(design) };
   const files = layoutPresetAssets(parts, await refreshAssets());
   if (files === null) {

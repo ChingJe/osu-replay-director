@@ -72,6 +72,48 @@ describe('the song under two plays', () => {
     expect(past!.stems.music.constant).toBe(1);
   });
 
+  describe('before the start of the first play', () => {
+    const LATE = twoPlays(
+      facts({ start: 5000, end: 20_000, failTime: null }),
+      facts({ start: 1000, end: 50_000 }),
+    );
+    const late = (...clips: AudioClip[]) => {
+      const value = withSounds(clips);
+      value.playExtent.start = 5000;
+      return heard(value, LATE);
+    };
+    const gain = (of: ReturnType<typeof late>[number], stem: 'music' | 'effects', at: number) =>
+      levelGainAt(of.level, at) * levelGainAt(of.stems[stem], at);
+
+    it('is all that is heard', () => {
+      const [on] = late(playAudio('s1', 0, 1000, 20_000));
+      const [alone] = late(playAudio('s1', 4000, 5000, 20_000));
+      expect([on!.at, on!.source.from]).toEqual([0, 1000]);
+      for (const at of [100, 3900, 4005, 10_000]) expect(gain(on!, 'music', at)).toBe(1);
+      for (const at of [0, 100, 3999, 4000]) expect(gain(on!, 'effects', at)).toBe(0);
+      for (const at of [4005, 4015, 4021, 10_000, 18_990]) {
+        expect(gain(on!, 'effects', at), `at ${at}`).toBeCloseTo(gain(alone!, 'effects', at), 9);
+      }
+      expect(on!.stems.hitsounds).toEqual(on!.stems.effects);
+    });
+
+    it('is all that is heard in a sound that ends there, or goes on past both ends', () => {
+      const [before] = late(playAudio('s1', 0, 1000, 5000));
+      expect(before!.stems.effects).toEqual({ constant: 0, curves: [] });
+      expect(gain(before!, 'music', 2000)).toBe(1);
+      const [through] = late(playAudio('s1', 0, 1000, 50_000));
+      expect([2000, 10_000, 30_000].map((at) => gain(through!, 'effects', at))).toEqual([0, 1, 0]);
+      expect([2000, 10_000, 30_000].map((at) => gain(through!, 'music', at))).toEqual([1, 1, 1]);
+    });
+
+    it('is there to cross over from another part of it', () => {
+      const parts = late(playAudio('s1', 0, 10_000, 12_000), playAudio('s2', 2000, 2000, 9000));
+      expect(parts.map(({ at }) => at)).toEqual([0, 1980]);
+      const first = late(playAudio('s1', 0, 10_000, 12_000), playAudio('s2', 2000, 1000, 9000));
+      expect(first.map(({ at }) => at)).toEqual([0, 2000]);
+    });
+  });
+
   it('meets the failure as a sound that ends there does', () => {
     const failing = [failAudio('fs', 19_000, 1500)];
     const on = heard(withSounds([playAudio('s1', 0, 1000, 50_000)], failing));

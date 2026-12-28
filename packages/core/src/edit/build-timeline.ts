@@ -58,7 +58,7 @@ export interface BackgroundDefaults {
 
 /** The background of a new time line when the caller gives none: the player's usual dimming and the built-in cards' blur. */
 export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
-  gameplay: Object.freeze({ dim: 0.7, blur: 0, colour: null }),
+  gameplay: Object.freeze({ dim: 0.9, blur: 0, colour: null }),
   cards: Object.freeze({
     playerCard: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),
     beatmapCard: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),

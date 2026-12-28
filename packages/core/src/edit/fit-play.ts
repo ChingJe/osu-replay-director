@@ -10,9 +10,11 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { isSong, mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
+import { mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
-import { placeInStep, settleBeside } from './fit-two-plays.ts';
+import { settleBeside } from './fit-room.ts';
+import { placeInStep } from './fit-two-plays.ts';
+import { goesOnIn } from './plan/card-timing.ts';
 import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
@@ -34,7 +36,7 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import { extentOf, factsOf, playOf, rangeRead, readsAPlay, soundExtentOf } from './plays.ts';
+import { extentOf, factsOf, playOf, rangeRead, readsAPlay } from './plays.ts';
 import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
@@ -84,6 +86,30 @@ function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, star
   const { inPoint } = card.replay;
   const { end } = extentOf(timeline, play);
   card.replay.inPoint = Math.max(inPoint, Math.min(end, inPoint + (to - from)));
+}
+
+/**
+ * A card cut into pieces stays one card when the pieces' lengths change: each later piece goes on
+ * in the card from where the one before it now stops.
+ */
+function joinCardPieces(before: Readonly<EditTimeline>, after: EditTimeline): void {
+  const cardsOf = (timeline: Readonly<EditTimeline>): SceneClip[] =>
+    timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip): clip is SceneClip => clip.kind === 'scene')
+      .toSorted((a, b) => a.start - b.start);
+  const olds = cardsOf(before);
+  const now = new Map(cardsOf(after).map((card) => [card.id, card]));
+  // In the order of the video: the piece before has its new place when the next one reads it.
+  for (const later of olds) {
+    const earlier = olds.find((card) => goesOnIn(card, later));
+    if (earlier === undefined) continue;
+    const { inPoint, duration } = now.get(earlier.id)!;
+    const piece = now.get(later.id)!;
+    if (Math.abs(piece.inPoint - (inPoint + duration)) > TIME_EPSILON) {
+      piece.inPoint = inPoint + duration;
+    }
+  }
 }
 
 /** A time line fitted to a play, and where the video times of the old one went. */
@@ -192,10 +218,8 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       const old = rangeOf(reader, rates.from);
       oldRanges.set(clip.id, old);
       const minimum = leastOf(reader, rate);
-      const extent = (extents: PlayExtents): Readonly<ReplayRange> =>
-        isSong(clip) ? soundExtentOf(extents, playOf(clip)) : rangeRead(extents, clip);
-      const within = extent(now);
-      const moved = movedRange(old, extent(before), within);
+      const within = rangeRead(now, clip);
+      const moved = movedRange(old, rangeRead(before, clip), within);
       ranges.set(clip.id, rangeWithin(moved, old.in, within, minimum));
     }
   }
@@ -252,6 +276,7 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
   if (rates.from !== rates.to) retimeContents(before, after, map, rates);
   settleTimelineRounding(after);
   settleTimelineTransitions(after);
+  joinCardPieces(before, after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
   for (const track of tracks) {
     for (const clip of track.clips as (VideoClip | AudioClip)[]) {

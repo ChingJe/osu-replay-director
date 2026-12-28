@@ -29,6 +29,7 @@ import {
   drawnPlayfieldLook,
   playEnd,
   playOf,
+  showsSpinRate,
   slowedTime,
 } from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
@@ -422,7 +423,7 @@ export class Compositor {
     target: RenderTexture | null,
   ): void {
     game.setPlayfield(rect, 'auto');
-    game.setPlayLook(look);
+    game.setPlayLook(look, showsSpinRate(this.input.timeline));
     game.drawTo(capturedFrame(shot.captured, time), target, {
       shot: shot.index,
       clear: false,
@@ -671,20 +672,19 @@ export class Compositor {
     data: ElementLayer['data'],
     play: PlayNumber,
     time: number,
-  ): { state: Readonly<HudState>; time: number } | null {
-    if (data.kind === 'result') {
-      return { state: this.input.results.of(play), time: this.input.facts.of(play).play.end };
-    }
-    const state = this.hudOf(data, time);
-    return state === null ? null : { state, time: data.time };
+  ): { state: Readonly<HudState>; time: number; glideTime: number | undefined } | null {
+    const result = data.kind === 'result';
+    const state = result ? this.input.results.of(play) : this.hudOf(data, time);
+    if (state === null) return null;
+    // A result has the last values: every glide is over.
+    return result
+      ? { state, time: this.input.facts.of(play).play.end, glideTime: Number.POSITIVE_INFINITY }
+      : { state, time: data.time, glideTime: data.glideTime };
   }
 
   private sideShown(data: SideData, time: number): HudSide | null {
     const shown = this.playShown(data, playOf(data), time);
-    if (shown === null) return null;
-    // A result has the last values: every glide is over.
-    const glideTime = data.kind === 'replay' ? data.glideTime : Number.POSITIVE_INFINITY;
-    return { state: shown.state, glideTime };
+    return shown && { state: shown.state, glideTime: shown.glideTime ?? shown.time };
   }
 
   /** The state an element layer shows, and the beatmap time it shows. */
@@ -700,6 +700,8 @@ export class Compositor {
       const cursor = clipCursorAt(this.input.timeline, this.input.facts, layer.clipId, time);
       if (cursor !== null) found = { ...found, state: { ...found.state, cursor } };
     }
+    const { glideTime } = read;
+    if (glideTime !== undefined) found = { ...found, state: { ...found.state, glideTime } };
     if (layer.sides !== undefined) {
       const [left, right] = layer.sides.map((side) => this.sideShown(side, time));
       if (left == null || right == null) return null;

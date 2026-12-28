@@ -13,6 +13,7 @@ import { osuFile } from '../test-support/osu-file.ts';
 import { snapshotTree } from '../test-support/stable-install.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { lightNewProjects } from './preview-setup.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, untilFileRead } from './media-panel.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
@@ -136,6 +137,7 @@ beforeAll(async () => {
     () => ({ ORD_STABLE_PATH: stableRoot }),
   );
   page = launched.page;
+  await lightNewProjects(launched);
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.waitForSelector(`[data-set-id="stable:${FOLDER}"]`, { timeout: 60_000 });
 }, 180_000);

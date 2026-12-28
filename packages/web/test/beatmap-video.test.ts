@@ -144,7 +144,7 @@ describe('putting the video on the time line', () => {
     expect(clip).toMatchObject({
       type: 'video',
       name: 'Beatmap video',
-      options: { file: VIDEO, fit: 'cover', dim: 70 },
+      options: { file: VIDEO, fit: 'cover', dim: 90 },
       transform: { rect: { x: 0, y: 0, width: 1920, height: 1080 } },
     });
     // The sound of the video is not on the time line.

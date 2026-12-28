@@ -48,11 +48,18 @@ function slots(
   past: ListHistory | null,
   time: number,
   rate = 1,
+  glideTime?: number,
 ): Record<string, number> {
   const lists = new Map(past === null ? [] : [['leaderboard.rows', () => past] as const]);
   const play = new PackPlayData(rate, new Map(), new Map(), null, lists);
   const group = only(
-    frameOf(manifest, { values: { 'leaderboard.rows': list }, params: { rows: 5 }, time, play }),
+    frameOf(manifest, {
+      values: { 'leaderboard.rows': list },
+      params: { rows: 5 },
+      time,
+      ...(glideTime === undefined ? {} : { glideTime }),
+      play,
+    }),
     'group',
   ) as GroupFrame;
   return Object.fromEntries(
@@ -74,6 +81,11 @@ describe('rows that move to a new place', () => {
   it('stand at their places before the list changes', () => {
     expect(slots(board(), before, climb, 999)).toEqual({ A: 0, B: 1, Live: 2 });
     expect(slots(board(), before, climb, -5000)).toEqual({ A: 0, B: 1, Live: 2 });
+  });
+
+  it('go by the time the glides are at, past the end of the play', () => {
+    // The play stays where the list changed; the glide goes on.
+    expect(slots(board(), after, climb, 1000, 1, 2000)).toEqual({ Live: 0, A: 1, B: 2 });
   });
 
   it('start gliding when the list changed, from the place they had', () => {

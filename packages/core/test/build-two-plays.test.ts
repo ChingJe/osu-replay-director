@@ -4,6 +4,7 @@ import { DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { comparesPlays, playOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -11,7 +12,7 @@ import { arrangeTwoPlays } from '../src/edit/two-plays-arrangement.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { facts } from './edit-fixtures.ts';
-import { newVideo } from './two-plays-fixtures.ts';
+import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 
 const PASSED = facts({});
 const FAILED = facts({ end: 40_000, failTime: 40_000 });
@@ -150,6 +151,8 @@ describe('the time line of two plays', () => {
     const found = clipsOf(timeline).filter(({ kind }) => kind === 'background');
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ start: 0, duration: 59_500 + effectMs, dim: 0.35 });
+    const usual = byId(newVideo(PASSED, PASSED), 'background-gameplay');
+    expect(usual).toMatchObject(DEFAULT_BACKGROUNDS.gameplay);
     expect(found[0]).toMatchObject({ transform: { rect: null } });
   });
 
@@ -199,6 +202,16 @@ describe('the time line of two plays', () => {
     const other = newVideo(PASSED, FAILED);
     expect(spanOf(other, 'gameplay-audio-2')).toEqual([0, 39_000]);
     expect(other.audio.map(({ clips }) => clips.length)).toEqual([1, 2, 0]);
+  });
+
+  it('starts the song with the earliest play, and needs no fitting then', () => {
+    const early = facts({ start: -2000 });
+    const timeline = newVideo(PASSED, early);
+    expect(problemOf(timeline)).toBeNull();
+    expect(spanOf(timeline, 'playfield-1')).toEqual([3000, 63_000]);
+    expect(spanOf(timeline, 'gameplay-audio-1')).toEqual([0, 63_000]);
+    expect(byId(timeline, 'gameplay-audio-1')).toMatchObject({ inPoint: -2000, outPoint: 61_000 });
+    expect(fitTimelineToPlay(timeline, twoPlays(PASSED, early))).toEqual(timeline);
   });
 
   it('refuses plays of two clock rates and a play too short to show', () => {

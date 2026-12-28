@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIDEO_SETTINGS } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import {
   DEFAULT_EXPORT_PREFS,
   DEFAULT_PLAYBACK_PREFS,
@@ -11,6 +11,28 @@ import {
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
+
+describe('the background dim of new projects', () => {
+  const read = (playback: object): number => parsePrefs({ playback }).playback.backgroundDim;
+
+  it('is 90 % where nothing is stored, as a time line built without the settings has it', () => {
+    expect(read({})).toBe(90);
+    expect(DEFAULT_BACKGROUNDS.gameplay.dim).toBe(0.9);
+  });
+
+  it('keeps any stored value within the range', () => {
+    expect(read({ backgroundDim: 55 })).toBe(55);
+    expect(read({ backgroundDim: 0 })).toBe(0);
+    expect(read({ backgroundDim: 101 })).toBe(90);
+  });
+
+  it('keeps a chosen 70 through the settings files', () => {
+    const chosen = { ...DEFAULT_PREFS, playback: { ...DEFAULT_PLAYBACK_PREFS, backgroundDim: 70 } };
+    const { portable, machine } = changedHalves(chosen);
+    expect(portable).toEqual({ playback: { backgroundDim: 70 } });
+    expect(parsePrefs(joinPrefs(portable, machine)).playback.backgroundDim).toBe(70);
+  });
+});
 
 describe('prefs saved before the settings screen', () => {
   it('load with the default playback, export and shortcut settings and keep the rest', () => {
@@ -30,7 +52,7 @@ describe('prefs saved before the settings screen', () => {
 
   it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, classic effect on failure', () => {
     expect(DEFAULT_PREFS.playback).toEqual({
-      backgroundDim: 70,
+      backgroundDim: 90,
       cursorSize: 1,
       automaticCursorSize: false,
       audioOffsetMs: 0,

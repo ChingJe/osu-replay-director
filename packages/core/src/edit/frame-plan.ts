@@ -210,6 +210,8 @@ export type SideData =
 export interface ReplayData {
   kind: 'replay';
   time: number;
+  /** An element's, past the end of its play: as `time`, which stays there, going on. */
+  glideTime?: number;
   session: string;
   /** The play it is a playback of, one of `EditTimeline.others`; absent: the first. */
   play?: OtherPlay;
