@@ -6,7 +6,7 @@ import { leadersOf, rankOf, TimeMap } from './fit-map.ts';
 import type { Rates, Reader, Refit } from './fit-map.ts';
 import { placeOf, settleReaders } from './fit-room.ts';
 import type { Place, Spot } from './fit-room.ts';
-import { rangesOfSong } from './fit-song.ts';
+import { rangesOfSong, soundOnce } from './fit-song.ts';
 import { playOf, playsOf } from './plays.ts';
 import type { PlayExtents, PlayNumber } from './plays.ts';
 
@@ -60,6 +60,7 @@ export function placeInStep(
     clips.sort((a, b) => claim(a) - claim(b) || a.from.start - b.from.start);
     for (const [id, spot] of settleReaders(clips, moveOf, rates)) spots.set(id, spot);
   }
+  soundOnce(on, spots, rates.to);
 
   const own = new Map<PlayNumber, TimeMap>();
   for (const play of playsOf(was)) {

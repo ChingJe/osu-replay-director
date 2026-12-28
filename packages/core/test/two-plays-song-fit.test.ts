@@ -503,6 +503,125 @@ describe('the song under two plays, fitted', () => {
     });
   });
 
+  describe('in pieces that are set apart from one another', () => {
+    const set = (first: Range, second: Range, ...songs: Piece[]): EditTimeline => {
+      const value = fields(
+        [[20_000, ...first]],
+        [[20_000 + second[0] - first[0], ...second]],
+        [first, second],
+      );
+      value.audio = [
+        audioTrack(
+          'song',
+          songs.map((piece, n) => playAudio(`s${n}`, ...piece)),
+        ),
+      ];
+      return value;
+    };
+
+    it('does not begin sooner in the piece before, which is not in step', () => {
+      const value = set(
+        [7000, 38_000],
+        [9500, 31_000],
+        [20_000, 6000, 8000],
+        [22_000, 7000, 12_000],
+      );
+      const fitted = fitTimelineToPlay(value, to([18_000, 40_000], [1500, 42_000]));
+      expect(songsOf(fitted)).toEqual([[22_000, 1500, 12_000]]);
+    });
+
+    it('ends at the nearest of the pieces after it', () => {
+      const value = set(
+        [7500, 36_000],
+        [8000, 37_000],
+        [20_000, 6500, 8000],
+        [22_000, 7500, 11_000],
+        [28_000, 12_500, 13_500],
+      );
+      const fitted = fitTimelineToPlay(value, to([2500, 40_500], [11_500, 27_500]));
+      expect(songsOf(fitted)).toEqual([
+        [21_000, 2500, 3500],
+        [22_000, 2500, 11_000],
+        [33_000, 12_500, 13_500],
+      ]);
+    });
+  });
+
+  describe('at one time', () => {
+    const two = (songs: Piece[][], second: Piece[]): EditTimeline => {
+      const value = fields(
+        [[3000, 2000, 31_000]],
+        second as never,
+        [
+          [2000, 31_000],
+          [4500, 42_500],
+        ] as never,
+      );
+      value.audio = songs.map((pieces, index) =>
+        audioTrack(
+          `sound-${index}`,
+          pieces.map((piece, n) => playAudio(`s${index}${n}`, ...piece)),
+        ),
+      );
+      return value;
+    };
+    const SECOND: Piece[] = [
+      [5600, 4500, 35_000],
+      [36_500, 35_000, 42_500],
+    ];
+
+    it.each([
+      ['two tracks', [[[36_500, 35_000, 42_500]], [[3000, 2000, 35_000]]]],
+      [
+        'one track',
+        [
+          [
+            [3000, 2000, 35_000],
+            [36_500, 35_000, 42_500],
+          ],
+        ],
+      ],
+    ] as [string, Piece[][]][])('is heard once where the first play grows: %s', (_, songs) => {
+      const fitted = fitTimelineToPlay(two(songs, SECOND), to([2000, 45_500], [4500, 42_500]));
+      const heard = songsOf(fitted).sort((a, b) => a[0] - b[0]);
+      expect(heard).toEqual([
+        [3000, 2000, 35_500],
+        [36_500, 35_000, 42_500],
+      ]);
+    });
+
+    it('begins after a song that it would go back over', () => {
+      const value = fields(
+        [[19_000, 19_000, 30_000]],
+        [
+          [3000, 3500, 17_000],
+          [17_100, 17_000, 30_000],
+        ],
+        [
+          [19_000, 40_000],
+          [3500, 30_000],
+        ] as never,
+      );
+      value.audio = [
+        audioTrack('late', [playAudio('b', 19_000, 19_000, 30_000)]),
+        audioTrack('early', [playAudio('a', 3000, 3500, 17_000)]),
+      ];
+      const fitted = fitTimelineToPlay(value, to([1000, 40_000], [3500, 30_000]));
+      const [late, early] = fitted.audio.map(piecesOn);
+      expect(early).toHaveLength(1);
+      const [start, inPoint, outPoint] = early![0]!;
+      expect(outPoint - inPoint).toBe(13_500);
+      expect(late).toMatchObject([[start + 13_500, expect.any(Number), 30_000]]);
+    });
+
+    it('stays twice where it was made so', () => {
+      const songs: Piece[][] = [[[3000, 2000, 35_000]], [[20_000, 10_000, 30_000]]];
+      const value = two(songs, [[3000, 4500, 42_500]]);
+      const same = fitTimelineToPlay(value, to([2000, 31_000], [4500, 42_500]));
+      expect(same).toEqual(value);
+    });
+  });
+
   it('is one piece where too little is left of each', () => {
     const was: Range = [1000, 40_000];
     const now: Range = [5000, 40_000];

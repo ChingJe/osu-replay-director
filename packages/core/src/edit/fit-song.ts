@@ -1,6 +1,7 @@
 import { TIME_EPSILON } from './clips.ts';
 import { inStep, isSong, movedRange, originOf, overlaps, rangeWithin, rankOf } from './fit-map.ts';
 import type { NewRange, Reader } from './fit-map.ts';
+import type { Spot } from './fit-room.ts';
 import { soundExtentOf } from './plays.ts';
 import type { PlayExtents } from './plays.ts';
 import type { ReplayRange } from './replay.ts';
@@ -214,4 +215,50 @@ function songOf(
     beganWithPictures: start.withPictures,
     endedWithPictures: end.withPictures,
   };
+}
+
+/**
+ * Ends a song where the next one begins, on whichever track and in whichever block, once all have
+ * their places. Two that sounded together before were made so, and still do.
+ */
+export function soundOnce(on: readonly Reader[], spots: Map<string, Spot>, rate: number): void {
+  const songs = on
+    .filter(({ clip }) => isSong(clip) && spots.has(clip.id))
+    .sort((a, b) => a.from.start - b.from.start);
+  const startOf = ({ clip }: Reader): number => spots.get(clip.id)!.start;
+  const endOf = ({ clip }: Reader): number => {
+    const { start, range } = spots.get(clip.id)!;
+    return start + (range.out - range.in) / rate;
+  };
+  /** Keeps `reader` between two video times; with too little left it has no spot. */
+  const keep = ({ clip, minimum }: Reader, from: number, until: number): boolean => {
+    const { start, range } = spots.get(clip.id)!;
+    const kept = { in: range.in + (from - start) * rate, out: range.in + (until - start) * rate };
+    const fits = kept.out - kept.in >= minimum - TIME_EPSILON;
+    if (fits) spots.set(clip.id, { start: from, range: kept });
+    else spots.delete(clip.id);
+    return fits;
+  };
+
+  const placed: Reader[] = [];
+  for (const song of songs) {
+    // One that went back over the whole of a song before it begins after that.
+    const inside = placed.filter(
+      (one) =>
+        !overlaps(one.from, song.from) &&
+        startOf(one) > startOf(song) + TIME_EPSILON &&
+        endOf(one) < endOf(song) - TIME_EPSILON,
+    );
+    if (inside.length === 0 || keep(song, Math.max(...inside.map(endOf)), endOf(song))) {
+      placed.push(song);
+    }
+  }
+  const heard: Reader[] = [];
+  for (const song of placed.sort(
+    (a, b) => startOf(b) - startOf(a) || b.from.start - a.from.start,
+  )) {
+    const later = heard.filter((one) => !overlaps(one.from, song.from));
+    const next = Math.min(...later.map(startOf));
+    if (endOf(song) <= next + TIME_EPSILON || keep(song, startOf(song), next)) heard.push(song);
+  }
 }
