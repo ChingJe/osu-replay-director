@@ -1,8 +1,4 @@
-/**
- * What a project's meta may hold, and what a version's name may be. A play (a replay, or a
- * difficulty played by Auto) can have any number of projects (see `versions.ts`), each
- * with its own id and name.
- */
+/** What a project's meta may hold, and what a version's name may be. */
 
 import { MAX_PROJECT_TEXT } from '../api-projects.ts';
 import type { ProjectMeta, ProjectPlay } from '../api-projects.ts';
@@ -15,6 +11,7 @@ import {
   integer,
   isMd5Hex,
   isPlainObject,
+  list,
   object,
   text,
 } from '../field-checks.ts';
@@ -54,6 +51,16 @@ export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
   });
 }
 
+function checkPlayers(value: unknown, plays: number): string[] | null {
+  if (plays === 1)
+    return value === undefined ? null : fail('meta.players', 'left out for one play');
+  const players = list(value, 'meta.players', plays);
+  if (players.length !== plays) fail('meta.players', 'one name for each play');
+  return players.map((player, index) =>
+    text(player, `meta.players[${index}]`, MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
+  );
+}
+
 /**
  * Whether `value` (from the page, or the project's file) is exactly a {@link ProjectMeta}: the
  * problem of the first wrong field, or the meta with the name trimmed and the texts cut to
@@ -62,26 +69,24 @@ export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
 export function checkProjectMeta(value: unknown): ProjectMeta | { problem: string } {
   let checked: ProjectMeta | null = null;
   const problem = firstProblem(() => {
-    const fields = object(value, 'meta', [
-      'name',
-      'plays',
-      'title',
-      'subtitle',
-      'beatmapMd5',
-      'durationMs',
-      'mediaCount',
-      'createdAt',
-    ]);
+    const fields = object(
+      value,
+      'meta',
+      ['name', 'plays', 'title', 'subtitle', 'beatmapMd5', 'durationMs', 'mediaCount', 'createdAt'],
+      ['players'],
+    );
     if (typeof fields.name !== 'string') fail('meta.name', 'a text');
     const nameProblem = projectNameProblem(fields.name);
     if (nameProblem !== null) fail('meta.name', `a name (${nameProblem})`);
     const plays = checkProjectPlays(fields.plays, 'meta.plays');
+    const players = checkPlayers(fields.players, plays.length);
     if (fields.beatmapMd5 !== null && !isMd5Hex(fields.beatmapMd5)) {
       fail('meta.beatmapMd5', 'an MD5 in lower-case hex, or null');
     }
     checked = {
       name: fields.name.trim(),
       plays,
+      ...(players === null ? {} : { players }),
       title: text(fields.title, 'meta.title', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       subtitle: text(fields.subtitle, 'meta.subtitle', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       beatmapMd5: fields.beatmapMd5,

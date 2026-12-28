@@ -11,6 +11,7 @@ const SECOND: ProjectPlay = { kind: 'replay', hash: 'b'.repeat(32) };
 const meta = (...plays: ProjectPlay[]): ProjectMeta => ({
   name: 'Both',
   plays,
+  ...(plays.length > 1 ? { players: plays.map((_, index) => `Player ${index + 1}`) } : {}),
   title: 'Made Up - Song [Hard]',
   subtitle: 'Replay by Someone',
   beatmapMd5: null,

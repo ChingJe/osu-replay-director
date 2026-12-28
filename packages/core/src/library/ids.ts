@@ -45,6 +45,14 @@ export function findListed<T extends { readonly id: string; readonly alsoIn?: re
   return items.find((item) => item.id === id || item.alsoIn?.includes(id) === true);
 }
 
+/** The item of a library list whose file has the hash `hash`, whatever source lists it. */
+export function findByHash<T extends { readonly id: string; readonly alsoIn?: readonly string[] }>(
+  items: readonly T[],
+  hash: string,
+): T | undefined {
+  return items.find(({ id, alsoIn = [] }) => [id, ...alsoIn].some((at) => at.endsWith(`:${hash}`)));
+}
+
 /** Whether `value` names one of the local installations (`LOCAL_SOURCES`). */
 export function isLocalSource(value: unknown): value is LocalSource {
   return (LOCAL_SOURCES as readonly unknown[]).includes(value);

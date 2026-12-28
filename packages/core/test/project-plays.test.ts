@@ -53,6 +53,7 @@ function version(id: string, plays: ProjectPlay[], modifiedAt: number): ProjectS
   const meta: ProjectMeta = {
     name: id,
     plays,
+    ...(plays.length > 1 ? { players: plays.map((_, index) => `Player ${index + 1}`) } : {}),
     title: 'Made Up - Song [Hard]',
     subtitle: 'Replay by Someone',
     beatmapMd5: null,

@@ -192,6 +192,7 @@ export { CHOOSE_OSU_AGAIN, NO_FFMPEG, isIpcChannel, isPlainObject } from './api.
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,
+  findByHash,
   findListed,
   formatLibraryId,
   isLocalSource,

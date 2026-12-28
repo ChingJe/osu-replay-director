@@ -42,6 +42,8 @@ export interface ProjectMeta {
    * time line names (`playsOfProject`).
    */
   plays: ProjectPlay[];
+  /** Who played each of `plays`; only where there is more than one. */
+  players?: string[];
   /** The play's title (`Artist - Title [Difficulty]`). */
   title: string;
   /** Whose play: `Replay by <player>`, or `Auto`. */

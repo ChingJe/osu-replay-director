@@ -332,9 +332,12 @@ describe('the meta of a project', () => {
 
   it('has one play, or two different replays', () => {
     const other: ProjectPlay = { kind: 'replay', hash: 'd'.repeat(32) };
-    expect(checkProjectMeta({ ...META, plays: [REPLAY, other] })).toMatchObject({
-      plays: [REPLAY, other],
-    });
+    const both = { ...META, plays: [REPLAY, other], players: ['One', 'Two'] };
+    expect(checkProjectMeta(both)).toEqual(both);
+    expect(problem({ ...both, players: undefined })).toMatch(/players/);
+    expect(problem({ ...both, players: ['One'] })).toMatch(/players/);
+    expect(problem({ ...both, players: ['One', 2] })).toMatch(/players\[1\]/);
+    expect(problem({ ...META, players: ['One'] })).toMatch(/players/);
     expect(problem({ ...META, plays: [] })).toMatch(/plays/);
     expect(problem({ ...META, plays: [REPLAY, AUTO] })).toMatch(/plays\[1\]\.kind/);
     expect(problem({ ...META, plays: [AUTO, REPLAY] })).toMatch(/plays\[0\]\.kind/);
