@@ -15,6 +15,7 @@ import type { ProjectMedia, ProjectMediaParams } from '../src/edit/project-media
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
+import { second } from './two-plays-fixtures.ts';
 import { videoTrack } from '../src/edit/element-tracks.ts';
 
 const PARAMS: ProjectMediaParams = {
@@ -213,6 +214,16 @@ describe('placeMedia: the tracks', () => {
     expect(made).not.toHaveProperty('stems');
     // The clip carries the levels: those of the rules, which are 0 dB by default.
     expect(made.clips[0]).toMatchObject({ stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 } });
+  });
+
+  it('gives new game sound of two plays the song as long as either play is there', () => {
+    const base = project();
+    base.others = second(500, 70_000);
+    const placed = place(base, 'gameplayAudio', 100_000);
+    expect(trackOf(placed.timeline, placed.select![0]!).clips.at(-1)).toMatchObject({
+      inPoint: 500,
+      outPoint: 70_000,
+    });
   });
 
   it('gives new game sound the stems of the rules, on a track of its own or an old one', () => {

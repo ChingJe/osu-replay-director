@@ -91,10 +91,11 @@ export function addPlay(
   const rate = ctx.timeline.clockRate;
   const length = (clip.outPoint - clip.inPoint) / rate;
   const end = clip.start + length;
-  const roomBefore = Math.max(0, (clip.inPoint - facts.play.start) / rate);
-  const ownEnd = extentOf(ctx.timeline, play).end;
-  const replayEnd = soundExtentOf(ctx.timeline, play).end;
-  const lastSound = playEnd(facts.play) + (replayEnd - ownEnd);
+  const own = extentOf(ctx.timeline, play);
+  const { start: replayStart, end: replayEnd } = soundExtentOf(ctx.timeline, play);
+  const firstSound = facts.play.start + (replayStart - own.start);
+  const roomBefore = Math.max(0, (clip.inPoint - firstSound) / rate);
+  const lastSound = playEnd(facts.play) + (replayEnd - own.end);
   const roomAfter = Math.max(0, (lastSound - clip.outPoint) / rate);
   const lead: Edge = leadEdge(clip.start, length, neighbours.into, roomBefore);
   // A clip lengthened past what it has to play is silent from there on: the sound ends there like
@@ -135,18 +136,26 @@ export function addPlay(
       ctx.songFillers.push({ music: stems.music, from: end, to: tail.at });
     }
   }
-  if (replayEnd > ownEnd && clip.outPoint > ownEnd + TIME_EPSILON * rate) {
-    // The song runs on alone: the play's own sounds end as they do in a clip that ends there.
-    const last = toVideo(ownEnd);
-    const join = failingAt(last);
-    if (last <= clip.start + TIME_EPSILON) {
+  // Where the song sounds alone, the play's own sounds begin and end as they do in a clip that
+  // begins or ends there.
+  const songBefore = replayStart < own.start && clip.inPoint < own.start - TIME_EPSILON * rate;
+  const songAfter = replayEnd > own.end && clip.outPoint > own.end + TIME_EPSILON * rate;
+  if (songBefore || songAfter) {
+    const first = songBefore ? toVideo(own.start) : clip.start;
+    const last = songAfter ? toVideo(own.end) : end;
+    if (last - first <= TIME_EPSILON) {
       stems.hitsounds = constantLevel(0);
       stems.effects = constantLevel(0);
     } else {
-      const { curves } =
-        join === undefined
-          ? tailEdge(last, last - clip.start, 'none', 0)
-          : failTailEdge(last, join.edge);
+      const curves = songBefore ? leadEdge(first, last - first, 'none', 0).curves : [];
+      if (songAfter) {
+        const join = failingAt(last);
+        const { curves: out } =
+          join === undefined
+            ? tailEdge(last, last - first, 'none', 0)
+            : failTailEdge(last, join.edge);
+        curves.push(...out);
+      }
       stems.hitsounds.curves.push(...curves);
       stems.effects.curves.push(...curves);
     }

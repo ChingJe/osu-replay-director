@@ -147,6 +147,7 @@ export {
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';
 /** @internal Not used by another package yet. */
 export { arrangeTwoPlays } from './two-plays-arrangement.ts';
+export { showsSpinRate } from './two-plays-arrangement.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {

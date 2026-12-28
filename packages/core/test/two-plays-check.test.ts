@@ -153,6 +153,20 @@ describe('the check of a time line with two plays', () => {
       '(1000 to 61000 ms',
     );
   });
+
+  it('holds the song within the range of both plays', () => {
+    const from = (inPoint: number, own: number, other: number) =>
+      problemOfDamaged((value) => {
+        value.playExtent.start = own;
+        value.others[0].playExtent.start = other;
+        for (const track of value.video) track.clips = [];
+        value.audio[1].clips = [];
+        value.audio[0].clips[0].inPoint = inPoint;
+      });
+    expect(from(1000, 5000, 1000)).toBeNull();
+    expect(from(1000, 1000, 5000)).toBeNull();
+    expect(from(900, 5000, 1000)).toContain('(1000 to 61000 ms');
+  });
 });
 
 describe('the readers of stored data', () => {

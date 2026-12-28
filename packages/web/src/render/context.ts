@@ -88,6 +88,8 @@ export interface RenderContext {
   readonly fadeMissedTicks: boolean;
   /** Leave out the 300 judgement sprites. Changed between draws (`GameRenderer.setPlayLook`). */
   hideHit300: boolean;
+  /** Whether a spinner shows its spins a minute. Changed between draws, as `hideHit300` is. */
+  showSpinRate: boolean;
   /** Circle radius in osu! pixels. */
   readonly radius: number;
   /** Scale of circle-like sprites: skin pixels to osu! pixels. */
@@ -194,6 +196,7 @@ export function createRenderContext(init: ContextInit): RenderContext {
     earlyFade: init.earlyFade,
     fadeMissedTicks: init.fadeMissedTicks,
     hideHit300: init.hideHit300,
+    showSpinRate: true,
     radius: beatmap.difficulty.radius,
     circleScale: beatmap.difficulty.radius / OBJECT_RADIUS,
     preempt: beatmap.difficulty.preempt,

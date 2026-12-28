@@ -7,13 +7,15 @@ import path from 'node:path';
 import { BUILTIN_THEMES, REFERENCE_FRAMES } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { arrangeTwoPlays, playOf } from '@ord/core/edit';
-import type { VideoClip } from '@ord/core/edit';
+import type { AudioClip, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { arrangedJob } from '../test-support/arranged-plays.ts';
+import { canNameAPlay } from '../packages/core/src/edit/plays.ts';
 import { exportFramesDir, watchRenderWindow } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { SYNTHETIC_TIMES } from './synthetic-map.ts';
 import { importPlays } from './two-plays-library.ts';
 import type { ReplayName } from './two-plays-library.ts';
 import {
@@ -122,6 +124,55 @@ describe('two plays as the application arranges them', () => {
   );
 });
 
+describe('a spinner under two plays as the application arranges them', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'is drawn as each play’s own video has it, but for its spins a minute where a half is short: %s',
+    async (shape) => {
+      const jobs = pairJobs(videos, `spinner-${shape}`, plays.stable, plays.late);
+      const { playfields } = arrangeTwoPlays(shape);
+      const { width, height } = REFERENCE_FRAMES[shape];
+      const { start } = plays.stable.facts.play;
+      const [slider, spinner] = [SYNTHETIC_TIMES.sliderMiddle, SYNTHETIC_TIMES.spinnerMiddle].map(
+        (time) => Math.round(((time - start) * jobs.both.video.fps) / 1000),
+      );
+      const made = async (job: ExportJob, fields: typeof playfields) => {
+        job.video = { ...job.video, width, height };
+        if (shape === 'vertical') job.timeline.shape = shape;
+        const arranged = arrangedJob(job, { playfields: fields, elements: [] }, BUILTIN_THEMES.arc);
+        const item = await exportKept(page, arranged, [slider!, spinner!]);
+        await writePicture(page, item, { folder: framesDir, frame: spinner! });
+        return item;
+      };
+      const both = await made(jobs.both, playfields);
+      for (const [half, job] of [jobs.left, jobs.right].entries()) {
+        const { rect, crop } = playfields[half]!;
+        const alone = await made(job, [{ ...playfields[half]!, play: 1 }]);
+        const area = {
+          x: crop[0],
+          y: crop[1],
+          width: 1 - crop[0] - crop[2],
+          height: 1 - crop[1] - crop[3],
+        };
+        const found = await pixelDifferences(page, both, alone, area, [slider!, spinner!]);
+        expect(found[0]!.where).toBeNull();
+        if (shape === 'horizontal') {
+          expect(found[1]!.where).toBeNull();
+          continue;
+        }
+        // The spins a minute are below the playfield, and nothing else is gone.
+        const [left, top, right, bottom] = found[1]!.where!;
+        const below = rect.y + rect.height - height * area.y;
+        expect(top).toBeGreaterThan(below);
+        expect(bottom).toBeLessThan(below + 65);
+        expect(left).toBeGreaterThan(width / 2 - 150);
+        expect(right).toBeLessThan(width / 2 + 150);
+      }
+      expect(render.errors).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});
+
 const soundsOf = (job: ExportJob, play: 1 | 2) =>
   job.timeline.audio.flatMap((track) =>
     track.clips.flatMap((clip) =>
@@ -163,6 +214,50 @@ describe('the song under two plays', () => {
       // … and after it the song alone, which is not in the video without it.
       const after = await compareMix(page, song, [silent], { from: failAt + 2000 });
       expect(after.most).toBeGreaterThan(0.05);
+    },
+    TIMEOUT,
+  );
+});
+
+describe('the song under two plays that begin apart', () => {
+  it(
+    'sounds from the first picture on, which is the second play’s, without the first play’s hits',
+    async () => {
+      const LATER_MS = 4000;
+      const { both, left } = pairJobs(videos, 'apart', plays.stable, plays.late);
+      const { timeline } = both;
+      const { start } = timeline.playExtent;
+      timeline.playExtent.start = start + LATER_MS;
+      for (const track of [...timeline.video, ...timeline.audio]) {
+        for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+          if (!canNameAPlay(clip.kind) || playOf(clip) !== 1) continue;
+          clip.start += LATER_MS;
+          if ('inPoint' in clip) clip.inPoint += LATER_MS;
+          if (clip.kind !== 'element') continue;
+          clip.duration -= LATER_MS;
+          if (clip.replay !== null) clip.replay.inPoint += LATER_MS;
+        }
+      }
+      const silent = await exportKept(page, both);
+      const heard = structuredClone(both);
+      const [clip] = soundsOf(heard, 1);
+      if (clip?.part !== 'play') throw new Error('The first play has no sound');
+      Object.assign(clip, { start: 0, inPoint: start });
+      clip.stems.musicDb = 0;
+      const song = await exportKept(page, heard);
+      const alone = structuredClone(left);
+      for (const each of soundsOf(alone, 1)) each.stems.musicDb = 0;
+      const [first, leftSilent] = [await exportKept(page, alone), await exportKept(page, left)];
+      const before = await compareMix(page, song, [silent, first], {
+        to: LATER_MS - 100,
+        minus: leftSilent,
+      });
+      expect(before.most).toBeLessThan(2e-6);
+      const added = await compareMix(page, song, [silent], { to: LATER_MS - 100 });
+      expect(added.most).toBeGreaterThan(0.05);
+      const hits = await compareMix(page, leftSilent, [], { to: LATER_MS - 100 });
+      expect(hits.peak).toBeGreaterThan(0.01);
+      expect(render.errors).toEqual([]);
     },
     TIMEOUT,
   );

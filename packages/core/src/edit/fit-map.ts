@@ -141,6 +141,14 @@ const SAME_ORIGIN = 1e-3;
 export const originOf = (from: Readonly<Stretch>, rate: number): number =>
   from.in - from.start * rate;
 
+/** The video time `inPoint` goes to when the beatmap time at video time 0 becomes `move` later. */
+export const startOf = (
+  from: Readonly<Stretch>,
+  inPoint: number,
+  move: number,
+  rates: Rates,
+): number => (inPoint - originOf(from, rates.from) - move) / rates.to;
+
 export const oneOrigin = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_ORIGIN;
 
 export const inStep = (a: Reader, b: Reader, rate: number): boolean =>
