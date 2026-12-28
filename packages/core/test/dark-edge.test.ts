@@ -225,7 +225,11 @@ describe('the edges under the thin lines of the horizontal styles', () => {
   it('come with a width in the HUD of Hairline and Visor wherever lines have no plate', () => {
     const gaining = MANIFESTS.filter(
       ({ id, orientation, type }) =>
-        orientation === undefined && /\.(hairline|visor)\b/u.test(id) && type !== 'thumbnail',
+        orientation === undefined &&
+        /\.(hairline|visor)\b/u.test(id) &&
+        // A style for two plays draws its own edges, at every width.
+        !/-pair$|^builtin:comparison\./u.test(id) &&
+        type !== 'thumbnail',
     )
       .filter((manifest) => {
         const name = manifest.id.replace('builtin:', '');

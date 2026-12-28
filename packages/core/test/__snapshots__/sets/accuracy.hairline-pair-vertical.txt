@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 178.4,9.1 323.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "412×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 214.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "1" numbers 29 w300 left/baseline #f2efe8
+
+## low-health
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 178.4,9.1 323.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "412×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 214.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "1" numbers 29 w300 left/baseline #f2efe8
+
+## after-break
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 192.9,9.1 294.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "0×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 185.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "2" numbers 29 w300 left/baseline #f2efe8
+
+## kiai-beat
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 178.4,9.1 323.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "412×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 214.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "1" numbers 29 w300 left/baseline #f2efe8
+
+## no-api
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 178.4,9.1 323.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "412×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 214.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "1" numbers 29 w300 left/baseline #f2efe8
+
+## no-performance
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 178.4,9.1 323.2x29
+      group#accurate 0,0 110.5x29
+        group#percent 0,0 87x29
+          text#accuracy 0,23.2 0x0 "98.42" numbers 29 w300 left/baseline #f2efe8
+          text#percent-mark 72.5,23.2 0x0 "%" numbers 29 w300 left/baseline #ff4f1f
+        text#grade 96,23.2 0x0 "S" numbers 29 w600 left/baseline #f2efe8
+      text#combo 133.5,23.2 0x0 "412×" numbers 29 w300 left/baseline #f2efe8
+      group#missed 214.5,0 108.7x29
+        text#miss-label 0,23.2 0x0 "MISS" numbers 29 w500 left/baseline #f2efe8@0.75
+        text#misses 94.2,23.2 0x0 "1" numbers 29 w300 left/baseline #f2efe8

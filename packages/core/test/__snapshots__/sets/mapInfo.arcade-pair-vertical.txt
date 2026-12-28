@@ -1,0 +1,175 @@
+## normal
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## low-health
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## after-break
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## kiai-beat
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## no-api
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## no-performance
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 274.5,11.27 387x23.8
+      group#titled-shadow 0,0 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#versioned-shadow 247,2.07 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 274.5,11.27 387x23.8
+      group#titled 0,0 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#versioned 247,2.07 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## bar-mods
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111
+
+## bar-mod-icons
+group#known 0,0 936x52
+  group#strip-shadow 6,6 936x46
+    group#strip-fit-shadow 224.5,0 487x46
+      group#titled-shadow 0,11.27 247x23.8
+        text#title-shadow 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #000000@0 cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #000000
+      group#rating-shadow 247,0 100x46
+        polygon#rating-slab-shadow -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #000000
+        polygon#star-shadow 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars-shadow 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000@0 cap 19.6 shift 0,0
+      group#versioned-shadow 347,13.34 140x19.6
+        text#difficulty-shadow 28,19.6 0x0 "Insane" body 28 w800 left/baseline #000000@0 cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #000000
+  group#strip 0,0 936x46
+    group#strip-fit 224.5,0 487x46
+      group#titled 0,11.27 247x23.8
+        text#title 30,23.8 0x0 "Sample Song" display 34 w900 left/baseline #ffffff cap 23.8 shift 0,0 plate -30,-33.2 247x46 slant 14 fill #111111
+      group#rating 247,0 100x46
+        polygon#rating-slab -14,0 0x0 4 points 14,0..0,46 #e1aabaaa22 closed fill #c6f432
+        polygon#star 17,23 0x0 10 points 0,-11..-2.91,-4 #5bfd524d69 closed fill #000000
+        text#stars 63,32.94 0x0 "9.61" numbers 28 w900 center/baseline #000000 cap 19.6 shift 0,0
+      group#versioned 347,13.34 140x19.6
+        text#difficulty 28,19.6 0x0 "Insane" body 28 w800 left/baseline #cfcfcf cap 19.6 shift 0,0 plate -28,-31.4 140x46 slant 14 fill #111111

@@ -210,6 +210,10 @@ export const BLOCK_TOKENS: SetTokens = {
       },
     },
     vertical: { shape: { kind: 'blocks', ink: PLATE_INK } },
+    pair: {
+      shape: { kind: 'blocks', ink: PLATE_INK },
+      edge: { colour: '#000000', scale: 1, shape: 1.5, platedRects: true },
+    },
     histogram: {
       shape: {
         kind: 'blocks',

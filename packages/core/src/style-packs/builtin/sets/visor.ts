@@ -6,6 +6,19 @@ const EDGE = { colour: VISOR_INKS.edge, shape: 3 } as const;
 /** An element no vertical layout takes from this look: its edge is as wide as the lines' own. */
 const THIN = { colour: VISOR_INKS.edge, shape: 1, scale: 1 } as const;
 
+/** The colour of the mods of each kind, of no mod and of one that has no kind. */
+const MOD_KINDS = {
+  kinds: [
+    { mods: ['HD', 'FL', 'FI', 'BL'], colour: '#ffd36e' },
+    { mods: ['HR', 'SD', 'PF'], colour: '#ff7a6e' },
+    { mods: ['DT', 'NC', 'DA'], colour: '#c79cff' },
+    { mods: ['EZ', 'NF', 'HT', 'DC'], colour: '#8fe3a5' },
+    { mods: ['RX', 'AP', 'AT', 'SO', 'CN'], colour: '#7cc4ff' },
+  ],
+  neutral: '#8d93a0',
+  other: '#b4bccb',
+} as const;
+
 /**
  * Visor: an instrument panel. No plates: corner brackets round each module, tick scales, a
  * monospaced face for everything, a teal phosphor accent, and a thin dark edge round every text
@@ -108,15 +121,7 @@ export const VISOR_TOKENS: SetTokens = {
       gap: 12,
       iconGap: 14,
       badgeArm: 8,
-      kinds: [
-        { mods: ['HD', 'FL', 'FI', 'BL'], colour: '#ffd36e' },
-        { mods: ['HR', 'SD', 'PF'], colour: '#ff7a6e' },
-        { mods: ['DT', 'NC', 'DA'], colour: '#c79cff' },
-        { mods: ['EZ', 'NF', 'HT', 'DC'], colour: '#8fe3a5' },
-        { mods: ['RX', 'AP', 'AT', 'SO', 'CN'], colour: '#7cc4ff' },
-      ],
-      neutral: '#8d93a0',
-      other: '#b4bccb',
+      ...MOD_KINDS,
     },
     speed: { kind: 'accent', weight: 600, lead: 12, padding: 0 },
     icons: { height: 40, badge: { fill: 'alpha(theme.text, 0)', ink: 'theme.text', weight: 600 } },
@@ -260,6 +265,16 @@ export const VISOR_TOKENS: SetTokens = {
   },
   scoreSeparator: 'space',
   variants: {
+    pair: {
+      shape: {
+        kind: 'brackets',
+        edgeColour: VISOR_INKS.edge,
+        dim: 0.42,
+        bed: 0.82,
+        classes: MOD_KINDS,
+      },
+      edge: { colour: VISOR_INKS.edge, scale: 1, shape: 1.5, text: 3 },
+    },
     comboTrack: {
       shape: {
         kind: 'bracket',

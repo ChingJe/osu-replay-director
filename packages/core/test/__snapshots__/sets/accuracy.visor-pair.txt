@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 312.88x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 64.72x28
+        text#left-combo 0,22.4 0x0 "412" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 49.04,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 224.48,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "1" numbers 28 w600 left/baseline #e6fff8
+
+## low-health
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 312.88x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 64.72x28
+        text#left-combo 0,22.4 0x0 "412" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 49.04,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 224.48,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "1" numbers 28 w600 left/baseline #e6fff8
+
+## after-break
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 281.52x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 33.36x28
+        text#left-combo 0,22.4 0x0 "0" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 17.68,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 193.12,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "2" numbers 28 w600 left/baseline #e6fff8
+
+## kiai-beat
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 312.88x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 64.72x28
+        text#left-combo 0,22.4 0x0 "412" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 49.04,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 224.48,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "1" numbers 28 w600 left/baseline #e6fff8
+
+## no-api
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 312.88x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 64.72x28
+        text#left-combo 0,22.4 0x0 "412" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 49.04,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 224.48,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "1" numbers 28 w600 left/baseline #e6fff8
+
+## no-performance
+group#known 0,0 600x40
+  group#left-line 0,0 600x40
+    group#left-line-fit 0,7.54 312.88x28
+      group#left-accurate 0,0 119.76x28
+        text#left-accuracy 0,22.4 0x0 "98.42%" numbers 28 w600 left/baseline #e6fff8
+        text#left-grade 104.08,22.4 0x0 "S" numbers 28 w600 left/baseline #3ee8c4
+      group#left-comboed 139.76,0 64.72x28
+        text#left-combo 0,22.4 0x0 "412" numbers 28 w600 left/baseline #e6fff8
+        text#left-combo-mark 49.04,22.4 0x0 "x" numbers 28 w600 left/baseline #8fb9b0
+      group#left-missed 224.48,0 88.4x28
+        text#left-miss-label 0,22.4 0x0 "MISS" numbers 28 w600 left/baseline #ff6b6b
+        text#left-misses 72.72,22.4 0x0 "1" numbers 28 w600 left/baseline #e6fff8

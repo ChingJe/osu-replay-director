@@ -70,7 +70,7 @@ export function withinRange(manifest: StylePackManifest, state: PackState): Pack
 }
 
 /** What a pack's parameters are, from their defaults and the state's settings. */
-function paramsOf(
+export function paramsOf(
   manifest: StylePackManifest,
   theme: Readonly<ComponentTheme>,
   state: PackState,

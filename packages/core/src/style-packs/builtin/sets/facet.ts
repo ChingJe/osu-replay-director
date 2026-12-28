@@ -187,6 +187,14 @@ export const FACET_TOKENS: SetTokens = {
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },
   variants: {
+    pair: {
+      shape: {
+        kind: 'gems',
+        outline: CUT_COLOURS.outline,
+        light: CUT_COLOURS.light,
+        raised: CUT_COLOURS.raised,
+      },
+    },
     comboTrack: {
       shape: {
         kind: 'cut',

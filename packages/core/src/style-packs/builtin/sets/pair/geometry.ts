@@ -1,33 +1,19 @@
 import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import type { SetBox } from '../geometry.ts';
 import type { SetVariant } from '../tokens.ts';
-import type { PairTokens } from '../variant-token-types.ts';
+import type { LineEdge } from '../../line-edges.ts';
 
 export type PairShape = 'horizontal' | 'vertical';
 
-/** Where the styles stand in a video of two plays, px of its frame: those of the left or top play. */
-export const PAIR_BOXES = {
-  horizontal: {
-    comparison: { x: 38, y: 154, width: 1844, height: 892 },
-    playerInfo: { x: 28, y: 18, width: 602, height: 116 },
-    accuracy: { x: 36, y: 968, width: 476, height: 44 },
-    mapInfo: { x: 680, y: 26, width: 560, height: 92 },
-  },
-  vertical: {
-    comparison: { x: 198, y: 889.7, width: 684, height: 150 },
-    playerInfo: { x: 200, y: 197, width: 680, height: 56 },
-    accuracy: { x: 200, y: 249, width: 680, height: 44 },
-    mapInfo: { x: 72, y: 131, width: 936, height: 44 },
-  },
-} as const satisfies Record<PairShape, Record<string, SetBox>>;
+export type PairType = 'comparison' | 'playerInfo' | 'accuracy' | 'mapInfo';
 
-export type PairType = keyof (typeof PAIR_BOXES)['horizontal'];
+/** Where the styles of a look stand in a video of two plays, px of its frame: those of the left or top play. */
+export type PairBoxes = Readonly<Record<PairShape, Readonly<Record<PairType, SetBox>>>>;
 
 export function pairPlace(
-  type: PairType,
+  { x, y, width, height }: SetBox,
   shape: PairShape,
 ): Pick<StylePackManifest, 'orientation' | 'box' | 'place'> {
-  const { x, y, width, height } = PAIR_BOXES[shape][type];
   return {
     ...(shape === 'vertical' ? { orientation: 'vertical' } : {}),
     box: { width, height },
@@ -35,7 +21,7 @@ export function pairPlace(
   };
 }
 
-export function pairVariant(shape: PairShape, { edge }: PairTokens): SetVariant {
+export function pairVariant(shape: PairShape, edge: LineEdge | undefined): SetVariant {
   return shape === 'vertical'
     ? { id: 'pair-vertical', name: 'Two plays, vertical', edge }
     : { id: 'pair', name: 'Two plays', edge };

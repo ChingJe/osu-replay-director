@@ -1,6 +1,7 @@
 // Which styles come with a theme: the hundred and nineteen styles of the seven sets and their
 // optional styles, and no other.
 import { describe, expect, it } from 'vitest';
+import { TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/theme/style-themes.ts';
 import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -99,9 +100,21 @@ describe('themeOfStyle', () => {
       ['builtin:accuracy.arc-pair', 'arc'],
       ['builtin:accuracy.arc-pair-vertical', 'arc'],
       ['builtin:accuracy.arc-vertical', 'arc'],
+      ['builtin:accuracy.arcade-pair', 'arcade'],
+      ['builtin:accuracy.arcade-pair-vertical', 'arcade'],
       ['builtin:accuracy.arcade-vertical', 'arcade'],
+      ['builtin:accuracy.block-pair', 'block'],
+      ['builtin:accuracy.block-pair-vertical', 'block'],
+      ['builtin:accuracy.facet-pair', 'facet'],
+      ['builtin:accuracy.facet-pair-vertical', 'facet'],
+      ['builtin:accuracy.hairline-pair', 'hairline'],
+      ['builtin:accuracy.hairline-pair-vertical', 'hairline'],
       ['builtin:accuracy.hairline-vertical', 'hairline'],
+      ['builtin:accuracy.riso-pair', 'riso'],
+      ['builtin:accuracy.riso-pair-vertical', 'riso'],
       ['builtin:accuracy.riso-vertical', 'riso'],
+      ['builtin:accuracy.visor-pair', 'visor'],
+      ['builtin:accuracy.visor-pair-vertical', 'visor'],
       ['builtin:accuracy.visor-vertical', 'visor'],
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:combo.arc-vertical', 'arc'],
@@ -119,6 +132,18 @@ describe('themeOfStyle', () => {
       ['builtin:combo.visor-vertical', 'visor'],
       ['builtin:comparison.arc', 'arc'],
       ['builtin:comparison.arc-vertical', 'arc'],
+      ['builtin:comparison.arcade', 'arcade'],
+      ['builtin:comparison.arcade-vertical', 'arcade'],
+      ['builtin:comparison.block', 'block'],
+      ['builtin:comparison.block-vertical', 'block'],
+      ['builtin:comparison.facet', 'facet'],
+      ['builtin:comparison.facet-vertical', 'facet'],
+      ['builtin:comparison.hairline', 'hairline'],
+      ['builtin:comparison.hairline-vertical', 'hairline'],
+      ['builtin:comparison.riso', 'riso'],
+      ['builtin:comparison.riso-vertical', 'riso'],
+      ['builtin:comparison.visor', 'visor'],
+      ['builtin:comparison.visor-vertical', 'visor'],
       ['builtin:health.hairline-vertical', 'hairline'],
       ['builtin:health.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
@@ -166,20 +191,44 @@ describe('themeOfStyle', () => {
       ['builtin:mapInfo.arc-pair', 'arc'],
       ['builtin:mapInfo.arc-pair-vertical', 'arc'],
       ['builtin:mapInfo.arc-vertical', 'arc'],
+      ['builtin:mapInfo.arcade-pair', 'arcade'],
+      ['builtin:mapInfo.arcade-pair-vertical', 'arcade'],
       ['builtin:mapInfo.arcade-vertical', 'arcade'],
+      ['builtin:mapInfo.block-pair', 'block'],
+      ['builtin:mapInfo.block-pair-vertical', 'block'],
       ['builtin:mapInfo.block-vertical', 'block'],
+      ['builtin:mapInfo.facet-pair', 'facet'],
+      ['builtin:mapInfo.facet-pair-vertical', 'facet'],
       ['builtin:mapInfo.facet-vertical', 'facet'],
+      ['builtin:mapInfo.hairline-pair', 'hairline'],
+      ['builtin:mapInfo.hairline-pair-vertical', 'hairline'],
       ['builtin:mapInfo.hairline-vertical', 'hairline'],
+      ['builtin:mapInfo.riso-pair', 'riso'],
+      ['builtin:mapInfo.riso-pair-vertical', 'riso'],
       ['builtin:mapInfo.riso-vertical', 'riso'],
+      ['builtin:mapInfo.visor-pair', 'visor'],
+      ['builtin:mapInfo.visor-pair-vertical', 'visor'],
       ['builtin:mapInfo.visor-vertical', 'visor'],
       ['builtin:playerInfo.arc-pair', 'arc'],
       ['builtin:playerInfo.arc-pair-vertical', 'arc'],
       ['builtin:playerInfo.arc-vertical', 'arc'],
+      ['builtin:playerInfo.arcade-pair', 'arcade'],
+      ['builtin:playerInfo.arcade-pair-vertical', 'arcade'],
       ['builtin:playerInfo.arcade-vertical', 'arcade'],
+      ['builtin:playerInfo.block-pair', 'block'],
+      ['builtin:playerInfo.block-pair-vertical', 'block'],
       ['builtin:playerInfo.block-vertical', 'block'],
+      ['builtin:playerInfo.facet-pair', 'facet'],
+      ['builtin:playerInfo.facet-pair-vertical', 'facet'],
       ['builtin:playerInfo.facet-vertical', 'facet'],
+      ['builtin:playerInfo.hairline-pair', 'hairline'],
+      ['builtin:playerInfo.hairline-pair-vertical', 'hairline'],
       ['builtin:playerInfo.hairline-vertical', 'hairline'],
+      ['builtin:playerInfo.riso-pair', 'riso'],
+      ['builtin:playerInfo.riso-pair-vertical', 'riso'],
       ['builtin:playerInfo.riso-vertical', 'riso'],
+      ['builtin:playerInfo.visor-pair', 'visor'],
+      ['builtin:playerInfo.visor-pair-vertical', 'visor'],
       ['builtin:playerInfo.visor-vertical', 'visor'],
       ['builtin:pp.arc-vertical', 'arc'],
       ['builtin:pp.arcade-vertical', 'arcade'],
@@ -211,7 +260,8 @@ describe('themeOfStyle', () => {
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
     // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
     // again too (five of them), and two of them the health and the strain graph. Eight are for videos of two plays.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + 8);
+    const forTwoPlays = 8 * new Set(TWO_PLAY_LOOKS.map(({ look }) => look)).size;
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + forTwoPlays);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

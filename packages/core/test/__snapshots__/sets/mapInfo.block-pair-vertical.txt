@@ -1,0 +1,131 @@
+## normal
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## low-health
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## after-break
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## kiai-beat
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## no-api
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## no-performance
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 288.42,0 359.16x44
+      group#titled-cell 0,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 223,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## bar-mods
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0
+
+## bar-mod-icons
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 234.42,0 467.16x44
+      group#rating-cell 0,0 108x44
+        rect#rating-strut 22,0 0x44 fill none
+        rect#rating-block 0,0 108x44 fill #ffd200
+        text#stars 22,34.36 0x0 "9.61" numbers 32 w800 left/baseline #000000 cap 22.4 shift 0,0
+      group#titled-cell 108,0 223x44
+        rect#titled-strut 18,0 0x44 fill none
+        rect#titled-block 0,0 223x44 fill #0b0b0c
+        text#title 18,35.07 0x0 "SAMPLE SONG" display 34 w800 left/baseline #f4f4f0 cap 23.8 shift 0,0
+      group#versioned-cell 331,0 136.16x44
+        rect#versioned-strut 16,0 0x44 fill none
+        rect#versioned-block 0,0 136.16x44 fill #26262a
+        text#difficulty 16,32.94 0x0 "INSANE" body 28 w800 left/baseline #8d8d93 cap 19.6 shift 0,0

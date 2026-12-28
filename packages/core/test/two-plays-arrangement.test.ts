@@ -7,6 +7,7 @@ import { arrangedJob } from '../../../test-support/arranged-plays.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { sampleTwoPlayJob } from '../../../test-support/two-play-job.ts';
+import { TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import { playOf } from '../src/edit/plays.ts';
 import { arrangeTwoPlays } from '../src/edit/two-plays-arrangement.ts';
 import type { TwoPlaysArrangement } from '../src/edit/two-plays-arrangement.ts';
@@ -17,15 +18,36 @@ import type { Value } from '../src/style-packs/run/values.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { paramValues } from '../src/style-packs/run/param-values.ts';
 import { frameIn } from './set-pack-states.ts';
 
 const SHAPES = ['horizontal', 'vertical'] as const;
 type Shape = (typeof SHAPES)[number];
 type Arranged = TwoPlaysArrangement['elements'][number];
 
-const THEME = BUILTIN_THEMES[themeIdOfLook('arc')];
-const measurer = fontMeasurer(THEME.fonts);
+const themeOf = (look: LookId) => BUILTIN_THEMES[themeIdOfLook(look)];
+const measurers = new Map<LookId, ReturnType<typeof fontMeasurer>>();
+
+function measurerOf(look: LookId) {
+  const measurer = measurers.get(look) ?? fontMeasurer(themeOf(look).fonts);
+  measurers.set(look, measurer);
+  return measurer;
+}
+
+/** The plates and lines of a look that go across the whole of a vertical picture. */
+const ACROSS: Partial<Record<LookId, RegExp>> = {
+  block: / (?:band|(?:left|right)-fill|rule-(?:top|bottom)(?:-edge)?)$/u,
+  hairline: /^comparison {2}line(?:-edge)?$/u,
+  arcade: /^comparison {2}line(?:-edge|-shadow)?$/u,
+  facet: /^comparison {2}line-(?:before|after)(?:-core)?$/u,
+  visor: /^comparison {2}line-(?:before|after)(?:-tick-\d+)?(?:-edge)?$/u,
+  riso: /^comparison {2}(?:strip|line-(?:above|below)|(?:left|right)-run|core-(?:under|over))$/u,
+};
+/** The scale of Visor, which stands between what a platform cuts off and the playfields. */
+const SCALE = /^comparison {2}scale-/u;
+const LOOKS = [...new Set(TWO_PLAY_LOOKS.map(({ look }) => look))];
 
 interface Box {
   readonly what: string;
@@ -73,10 +95,13 @@ const STATES: Readonly<Record<string, Readonly<Record<string, Value>>>> = {
   'nothing yet': { ...PLAIN, combo: 0, grade: null, 'left.pp': 0, 'right.pp': 0 },
 };
 
-function boxesOf(element: Arranged, values: Readonly<Record<string, Value>>) {
+function boxesOf(element: Arranged, values: Readonly<Record<string, Value>>, look: LookId) {
+  const measurer = measurerOf(look);
   const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === element.styleId)!;
-  const params = element.options as Record<string, Value>;
-  const frame = frameIn(manifest, { name: 'arranged', values, params, measurer }, THEME);
+  // As the program reads the element's options: a colour is given by a role's name.
+  const params = Object.fromEntries(paramValues(manifest, element.options, themeOf(look)));
+  const state = { name: 'arranged', values, params, measurer };
+  const frame = frameIn(manifest, state, themeOf(look));
   const { texts, violations } = checkTextBoxes(frame, manifest.box, measurer);
   const scale = element.rect.width / manifest.box.width;
   const at = (what: string, box: Omit<Box, 'what'>): Box => ({
@@ -104,8 +129,11 @@ const over = (a: Box, b: Box): boolean =>
   Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 &&
   Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
 
-const CASES = SHAPES.flatMap((shape) =>
-  Object.keys(STATES).map((state) => [shape, state] as const),
+const CASES = LOOKS.flatMap((look) =>
+  SHAPES.flatMap((shape) => Object.keys(STATES).map((state) => [look, shape, state] as const)),
+);
+const VERTICAL_CASES = CASES.flatMap(([look, shape, state]) =>
+  shape === 'vertical' ? [[look, state] as const] : [],
 );
 
 describe('the arrangement of two plays', () => {
@@ -173,7 +201,9 @@ describe('the arrangement of two plays', () => {
   });
 
   it.each(SHAPES)('has styles of a %s video with every option they have', (shape) => {
-    for (const { styleId, options, rect } of arrangeTwoPlays(shape).elements) {
+    for (const { styleId, options, rect } of LOOKS.flatMap(
+      (look) => arrangeTwoPlays(shape, 1, look).elements,
+    )) {
       const style = BUILTIN_STYLES.get(styleId)!;
       expect(style.orientation ?? 'horizontal').toBe(shape);
       expect(Object.keys(options)).toEqual(Object.keys(defaultOptions(style.options)));
@@ -182,27 +212,28 @@ describe('the arrangement of two plays', () => {
     }
   });
 
-  it('mirrors the right play in a horizontal picture', () => {
-    const { elements } = arrangeTwoPlays('horizontal');
+  it.each(LOOKS)('mirrors the right play of %s in a horizontal picture', (look) => {
+    const { elements } = arrangeTwoPlays('horizontal', 1, look);
     for (const type of ['playerInfo', 'accuracy'] as const) {
       const [left, right] = elements
         .filter((element) => element.type === type)
         .map((element) => {
-          const { texts, shapes } = boxesOf(element, PLAIN);
+          const { texts, shapes } = boxesOf(element, PLAIN, look);
           return [...texts, ...shapes];
         });
       expect(left!.length).toBeGreaterThan(2);
-      expect(Math.min(...left!.map(({ x0 }) => x0))).toBeCloseTo(36, 0);
-      expect(Math.max(...right!.map(({ x1 }) => x1))).toBeCloseTo(1920 - 36, 0);
+      const margin = Math.min(...left!.map(({ x0 }) => x0));
+      expect(margin).toBeGreaterThanOrEqual(24);
+      expect(Math.max(...right!.map(({ x1 }) => x1))).toBeCloseTo(1920 - margin, 0);
       const widest = (boxes: readonly Box[]) =>
         Math.max(...boxes.map(({ x1 }) => x1)) - Math.min(...boxes.map(({ x0 }) => x0));
       expect(widest(right!)).toBeCloseTo(widest(left!), 6);
     }
   });
 
-  it.each(CASES)('%s: nothing is cut or over anything else, %s', (shape, state) => {
-    const drawn = arrangeTwoPlays(shape).elements.map((element) =>
-      boxesOf(element, STATES[state]!),
+  it.each(CASES)('%s %s: nothing is cut or over anything else, %s', (look, shape, state) => {
+    const drawn = arrangeTwoPlays(shape, 1, look).elements.map((element) =>
+      boxesOf(element, STATES[state]!, look),
     );
     expect(drawn.flatMap(({ violations }) => violations)).toEqual([]);
     const pairs = drawn.flatMap((one, index) =>
@@ -219,19 +250,22 @@ describe('the arrangement of two plays', () => {
     expect(pairs).toEqual([]);
   });
 
-  it.each(Object.keys(STATES))(
-    'vertical: within y 131 to 1738, the sides kept free, and large enough, %s',
-    (state) => {
-      const drawn = arrangeTwoPlays('vertical').elements.map((element) =>
-        boxesOf(element, STATES[state]!),
+  it.each(VERTICAL_CASES)(
+    '%s vertical: within y 131 to 1738, the sides kept free, and large enough, %s',
+    (look, state) => {
+      const drawn = arrangeTwoPlays('vertical', 1, look).elements.map((element) =>
+        boxesOf(element, STATES[state]!, look),
       );
       for (const { sizes, texts, shapes } of drawn) {
-        for (const size of sizes) expect(size).toBeGreaterThanOrEqual(27.99);
+        for (const [i, size] of sizes.entries())
+          expect(size, texts[i]!.what).toBeGreaterThanOrEqual(27.99);
         for (const { what, x0, y0, x1, y1 } of [...texts, ...shapes]) {
           const edge = /-(?:bar|bed)/u.test(what) ? 2 : 0.5;
-          const [from, to] = y1 <= 790 ? [72, 1008] : [200, 880];
-          expect(x0, what).toBeGreaterThanOrEqual(from - edge);
-          expect(x1, what).toBeLessThanOrEqual(to + edge);
+          const [from, to] = SCALE.test(what) ? [60, 135] : y1 <= 790 ? [72, 1008] : [200, 880];
+          if (ACROSS[look]?.test(what) !== true) {
+            expect(x0, what).toBeGreaterThanOrEqual(from - edge);
+            expect(x1, what).toBeLessThanOrEqual(to + edge);
+          }
           expect(y0, what).toBeGreaterThanOrEqual(131);
           expect(y1, what).toBeLessThanOrEqual(1738);
         }
@@ -246,7 +280,7 @@ describe('the arrangement of two plays', () => {
         sample.timeline.shape = 'vertical';
         sample.video = { ...sample.video, width: 1080, height: 1920 };
       }
-      const job = arrangedJob(sample, arrangeTwoPlays(shape), THEME);
+      const job = arrangedJob(sample, arrangeTwoPlays(shape), themeOf('arc'));
       const elements = job.timeline.video.flatMap(({ clips }) =>
         clips.filter((clip) => clip.kind === 'element'),
       );

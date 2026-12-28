@@ -38,7 +38,7 @@ export function themeProperties(owners: readonly PropertyOwner[]): ClipProperty[
       row: `theme:${item.id}`,
       owners,
       applies: themed,
-      // One sample is enough: the independence check runs every property for every style.
+      // One sample is enough: every item is written the same way.
       samples: (clip) =>
         themeItemSamples(item, themeItemValue((clip as ElementClip).theme, item)).slice(0, 1),
       edit: (target, value) => ({
