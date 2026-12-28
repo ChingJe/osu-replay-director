@@ -40,6 +40,8 @@ vi.mock('../src/play/player-sounds.ts', () => ({
     }
   },
 }));
+const loadOthers = vi.hoisted(() => vi.fn());
+vi.mock('../src/play/other-plays.ts', () => ({ loadOtherPlays: loadOthers }));
 vi.mock('../src/play/player-panel.ts', () => ({ PlayerPanel: class {} }));
 vi.mock('../src/play/timeline-data.ts', () => ({ breakSpans: () => [], objectDensity: () => [] }));
 vi.mock('../src/settings/settings-screen.ts', () => ({ openSettings: () => {} }));
@@ -67,9 +69,15 @@ const optionsWith = (skinId: string): PlaybackOptions =>
     onStudioLayoutChange: () => {},
   }) as unknown as PlaybackOptions;
 
+/** What of the first play was let go of. */
+const released: string[] = [];
+
 beforeEach(() => {
   steps.length = 0;
+  released.length = 0;
   showToast.mockClear();
+  loadOthers.mockReset();
+  loadOthers.mockResolvedValue([]);
   setUp.mockReset();
   setUp.mockImplementation((options: { target: { skinId: string } }) => {
     steps.push(`set up with ${options.target.skinId}`);
@@ -79,15 +87,15 @@ beforeEach(() => {
       playedAt: 1,
       rules: { mods: [] },
       notices: [],
-      bank: { dispose: () => {} },
+      bank: { dispose: () => released.push('sounds') },
       hitSounds: {},
       routeHitSounds: () => {},
       range: { start: 0, end: 1000 },
       audioMissing: false,
       songLength: 60_000,
-      session: { events: [], stop: () => {} },
+      session: { events: [], stop: () => released.push('session') },
       parts: () => ({ frames: [] }),
-      renderer: { destroy: () => {} },
+      renderer: { destroy: () => released.push('renderer') },
     });
   });
 });
@@ -200,5 +208,33 @@ describe('what the set-up tells of a very long song', () => {
         ['It is long.', 'warning', { inPage: true, durationMs: 8000 }],
       ]);
     }
+  });
+});
+
+describe('the first play, set up before the others are loaded', () => {
+  it.each<[string, (ctx: { disposed: boolean }) => Promise<unknown[]>, string]>([
+    ['another cannot be loaded', () => Promise.reject(new Error('No such replay.')), 'No such'],
+    [
+      'the playback is left while another loads',
+      async (ctx) => {
+        ctx.disposed = true;
+        return [];
+      },
+      'The playback was replaced while it loaded.',
+    ],
+  ])('is let go of when %s', async (_name, loadsOthers, message) => {
+    const { ctx, start } = contextOfProjectNotStarted();
+    start();
+    loadOthers.mockImplementation(() => loadsOthers(ctx));
+    await expect(loadPlayback(ctx, false)).rejects.toThrow(message);
+    expect(released.sort()).toEqual(['renderer', 'session', 'sounds']);
+    expect(steps).not.toContain('attach the time line');
+  });
+
+  it('is kept once they are', async () => {
+    const { ctx, start } = contextOfProjectNotStarted();
+    start();
+    await loadPlayback(ctx, false);
+    expect(released).toEqual([]);
   });
 });
