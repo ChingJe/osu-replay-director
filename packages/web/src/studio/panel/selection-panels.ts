@@ -34,6 +34,7 @@ import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { themeSectionOf } from './look-edits.ts';
 import { sourceRows } from './clip-replay.ts';
+import { playerRow } from './play-rows.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
@@ -54,12 +55,8 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       found.map((place) => place.clip),
     ),
   ];
-  rows.push(
-    ...sourceRows(
-      ctx,
-      found.map((place) => place.clip),
-    ),
-  );
+  const selected = found.map((place) => place.clip);
+  rows.push(...playerRow(ctx, selected), ...sourceRows(ctx, selected));
   // A selection of background and storyboard clips shares their rows. A storyboard's sounds, which
   // its pictures bring into a selection through their link, do not count against it.
   const dimmable = found.flatMap((place) =>

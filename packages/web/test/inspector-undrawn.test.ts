@@ -53,6 +53,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
     styleFolds: {},
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     boardRows: () => null,
     boardOrder: () => null,
     playEndPlace: () => null,

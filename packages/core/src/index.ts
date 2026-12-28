@@ -524,6 +524,7 @@ export {
   themeShadow,
 } from './theme/theme.ts';
 export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
+export { LEFT_PLAY_KEY } from './styles/comparison-option.ts';
 export type { LookId } from './theme/looks.ts';
 export { themeAfterStyleChange } from './theme/style-themes.ts';
 export {

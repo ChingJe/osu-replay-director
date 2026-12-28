@@ -6,7 +6,7 @@
  */
 
 import { isBoardDataKey } from '@ord/core';
-import { clipHasSkin, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { clipHasSkin, comparesPlays, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -17,12 +17,20 @@ import { clipBoardDataRows } from './board-data.ts';
 import type { PanelContext } from './context.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { elementSkinRows } from './skin-rows.ts';
+import { namedSide } from './play-rows.ts';
 import { shownUnderCountry } from './player-data.ts';
 import { styleSection } from './style-section.ts';
 
 type StyleRowsContext = Pick<
   PanelContext,
-  'state' | 'files' | 'styleFolds' | 'replayMods' | 'modsDraft' | 'unsetScoresFrom' | 'undrawnLine'
+  | 'state'
+  | 'files'
+  | 'styleFolds'
+  | 'replayMods'
+  | 'modsDraft'
+  | 'unsetScoresFrom'
+  | 'undrawnLine'
+  | 'playNames'
 >;
 
 /**
@@ -74,6 +82,7 @@ export function styleRows(
       shownUnderCountry(spec, first) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
+    named: (spec) => (comparesPlays(first) ? namedSide(ctx, spec) : spec),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
     before: () =>
       clipBoardDataRows(state, elements, ctx.replayMods, ctx.modsDraft, null, ctx.unsetScoresFrom),

@@ -54,6 +54,7 @@ function lists() {
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     newRow: () => null,
     boardsVersion: () => 0,
     rowSelection,

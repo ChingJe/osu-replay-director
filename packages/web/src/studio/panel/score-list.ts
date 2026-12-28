@@ -9,6 +9,7 @@
 
 import type { RowId } from '@ord/core';
 import type { TimelineEdit } from '@ord/core/edit';
+import type { EditInput } from '../../project/studio-state.ts';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
 import { rowKey } from '../../ui/list-keys.ts';
@@ -141,10 +142,10 @@ export interface ScoreListKind<R, V extends ListView<R>> {
       }[],
     ): TimelineEdit;
     /**
-     * How a score of the user's own is added to the clips of `views`: the edit that adds the
-     * score named `id` with the values the play ends on. Null while those are not known.
+     * How a score of the user's own is added to the clips of `views`: the edits that add the
+     * score named `id` with the values the play of each ends on. Null while those are not known.
      */
-    add(ctx: PanelContext, views: readonly V[]): ((id: string) => TimelineEdit) | null;
+    add(ctx: PanelContext, views: readonly V[]): ((id: string) => EditInput) | null;
     remove(clips: readonly string[], rows: readonly RowId[]): TimelineEdit;
     reset(clips: readonly string[]): TimelineEdit;
   };

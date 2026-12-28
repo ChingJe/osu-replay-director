@@ -165,6 +165,8 @@ interface Found {
   appliedThumbnail: Set<string>;
 }
 
+const OF_A_PLAY: readonly PropertyOwner[] = ['playfield', 'gameplayAudio'];
+
 /**
  * The clips A and B for `owner`; a results card twice, as it has properties of its own showing
  * the replay (as made new) and showing the result.
@@ -172,6 +174,11 @@ interface Found {
 function pairsOf(owner: PropertyOwner, styleId: string | null): Pair[] {
   const base = owner === 'element:comparison' ? withSecondPlay(newTimeline()) : newTimeline();
   const pair = pairOf(base, CONTEXT, owner, styleId);
+  if (OF_A_PLAY.includes(owner) && styleId === null) {
+    const timeline = toSecondPlay(withSecondPlay(pair.timeline), pair.a.id);
+    const a = clipsOf(timeline).find((clip) => clip.id === pair.a.id)!;
+    return [pair, { timeline, a, b: pair.b }];
+  }
   if (owner !== 'scene:results') return [pair];
   const clips = [pair.a.id, pair.b.id];
   const timeline = run(
@@ -372,7 +379,7 @@ describe('clip independence', () => {
     expect([...observed].sort()).toEqual([...tagged].sort());
   });
 
-  it.each<PropertyOwner>(['playfield', 'fail', 'element:pp', 'element:text', 'gameplayAudio'])(
+  it.each<PropertyOwner>([...OF_A_PLAY, 'fail', 'element:pp', 'element:text'])(
     'gives a clip a play of its own: %s',
     (owner) => {
       const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, null);

@@ -9,6 +9,7 @@
 
 import { isRowOfPlayer } from '@ord/core';
 import type { BoardQuery, BoardRowEntry, LeaderboardRow, RowId } from '@ord/core';
+import { playOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { assetPictureUrl } from '../../thumbnail/pictures.ts';
@@ -73,8 +74,8 @@ function viewsOf(ctx: PanelContext, clips: readonly ElementClip[]): BoardView[] 
       return {
         clip,
         query,
-        order: ctx.boardOrder(query) ?? query.order,
-        entries: ctx.boardRows(query) ?? [],
+        order: ctx.boardOrder(query, playOf(clip)) ?? query.order,
+        entries: ctx.boardRows(query, playOf(clip)) ?? [],
       };
     });
 }

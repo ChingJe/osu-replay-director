@@ -17,7 +17,8 @@ import {
   boardRowFieldsOf,
 } from '@ord/core';
 import type { AddedRow, BoardQuery, FramedPicture, LeaderboardRow, RowEdit } from '@ord/core';
-import type { ElementClip } from '@ord/core/edit';
+import { playOf } from '@ord/core/edit';
+import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
@@ -184,7 +185,7 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
   typable: (view) => boardRowFieldsOf(currentStyles(), view.clip.styleId, view.order),
   playPlace: (ctx, id) => {
     const clip = elementClipOf(ctx.state.timeline, id);
-    return clip === undefined ? null : ctx.playEndPlace(boardQueryOfClip(clip));
+    return clip === undefined ? null : ctx.playEndPlace(boardQueryOfClip(clip), playOf(clip));
   },
   added: {
     place: 'The player’s place at the end',
@@ -202,10 +203,17 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
       })),
     }),
     add: (ctx, views) => {
-      const { newRow } = ctx;
-      if (newRow === null) return null;
-      const clips = views.map((view) => view.clip.id);
-      return (id) => ({ op: 'addRows', clips, row: newRow(id) satisfies AddedRow });
+      const plays = [...new Set(views.map((view) => playOf(view.clip)))].map((play) => ({
+        clips: views.filter((view) => playOf(view.clip) === play).map((view) => view.clip.id),
+        newRow: ctx.newRow(play),
+      }));
+      if (plays.some(({ newRow }) => newRow === null)) return null;
+      return (id) =>
+        plays.map(({ clips, newRow }): TimelineEdit => ({
+          op: 'addRows',
+          clips,
+          row: newRow!(id) satisfies AddedRow,
+        }));
     },
     remove: (clips, rows) => ({ op: 'removeRows', clips: [...clips], rows: [...rows] }),
     reset: (clips) => ({ op: 'resetRows', clips: [...clips] }),

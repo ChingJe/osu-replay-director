@@ -84,6 +84,8 @@ export interface StyleSectionInput {
   readonly onReset: () => void;
   /** Options the caller shows elsewhere; they are left out of the form. */
   readonly hidden?: (spec: OptionSpec) => boolean;
+  /** An option as the form shows it, for the caller to name what the style cannot. */
+  readonly named?: (spec: OptionSpec) => OptionSpec;
   /** The line about a clip the preview could not draw (`notDrawnAt`); absent or null: none. */
   readonly undrawn?: string | null;
   /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
@@ -376,7 +378,9 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
   if (style === undefined) return parts;
   parts.push(...(input.before?.(style) ?? []));
-  const schema = style.options.filter((spec) => input.hidden?.(spec) !== true);
+  const schema = style.options
+    .filter((spec) => input.hidden?.(spec) !== true)
+    .map((spec) => input.named?.(spec) ?? spec);
   if (schema.length > 0) {
     parts.push(
       ...optionSections(

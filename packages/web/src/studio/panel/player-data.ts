@@ -30,7 +30,7 @@ import type {
   PlayerField,
   PlayerOverrides,
 } from '@ord/core';
-import { clipsShowingPlayer, styledLookKey } from '@ord/core/edit';
+import { clipsShowingPlayer, playOf, styledLookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
@@ -362,7 +362,7 @@ function placeOf(sources: PlaceSources, clip: StyledClip): number | null {
     rows: clip.kind === 'element' ? clip.rows : undefined,
   });
   return clip.kind === 'element'
-    ? sources.playEndPlace(query)
+    ? sources.playEndPlace(query, playOf(clip))
     : (sources.sceneDataFor(query)?.online?.leaderboardRank ?? null);
 }
 

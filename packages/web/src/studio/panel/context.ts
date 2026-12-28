@@ -14,7 +14,7 @@ import type {
   SceneData,
   UnsetScoresFrom,
 } from '@ord/core';
-import type { ElementClip, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
+import type { ElementClip, PlayNumber, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
@@ -28,6 +28,12 @@ import type { WebsiteKeep } from '../control/website-keep.ts';
 import type { WebsiteNeeds } from '../../project/website-needs.ts';
 import type { ScenesLoad } from '../preview/scene-asks.ts';
 import type { WebsiteLineOf } from '../../ui/website-line.ts';
+
+/** A play as the panels name it: `Player · HDHR`. */
+export interface PlayName {
+  readonly play: PlayNumber;
+  readonly name: string;
+}
 
 export interface PanelContext {
   /** What the settings give a new video's playfield clips (the Skin & gameplay reset goes back to it). */
@@ -61,23 +67,23 @@ export interface PanelContext {
   scenesLoad(): ScenesLoad;
   /** The Style section's line when the preview could not draw one of `clips`; null when it did. */
   undrawnLine(clips: readonly (ElementClip | SceneClip)[]): string | null;
-  /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
-  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** Every row of the board of `play` that `query` names (listed or left off), best first; null while it is not known. */
+  boardRows(query: Readonly<BoardQuery>, play: PlayNumber): readonly BoardRowEntry[] | null;
   /**
    * The order the board `query` names is in fact ranked by (not always the one asked for: scores
    * without pp are ranked by score); null while the board is not known.
    */
-  boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  boardOrder(query: Readonly<BoardQuery>, play: PlayNumber): LeaderboardOrder | null;
   /**
    * The place the play has where it ends on the board `query` names, 1 for the first (what the
    * plus button says of a row it added); null while it is not known.
    */
-  playEndPlace(query: Readonly<BoardQuery>): number | null;
+  playEndPlace(query: Readonly<BoardQuery>, play: PlayNumber): number | null;
   /**
-   * Makes the row the plus button of a leaderboard adds, named `id` inside the leaderboard: one
-   * that starts with the values the play ends on. Null while the play's values are not known.
+   * Makes the row the plus button of a leaderboard of `play` adds, named `id` inside the
+   * leaderboard: one that starts with the values the play ends on. Null while they are not known.
    */
-  readonly newRow: ((id: string) => AddedRow) | null;
+  newRow(play: PlayNumber): ((id: string) => AddedRow) | null;
   /** Changes whenever scores of a leaderboard arrive (what `boardRows` lists is another). */
   readonly boardsVersion: number;
   /** The rows selected in the Rows list. */
@@ -96,6 +102,8 @@ export interface PanelContext {
   readonly replayMods: readonly string[];
   /** The acronyms of the mods the play's Mods element draws (Classic is left out of a stable play). */
   readonly drawnMods: readonly string[];
+  /** The plays of the video in the order of their numbers, by player and mods; one in a video of one. */
+  readonly playNames: readonly PlayName[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */

@@ -25,7 +25,10 @@ import type { AnyClip, ClipProperty, PropertyOwner } from './clip-properties.ts'
 import type { ElementClip, SceneClip } from './edit-timeline.ts';
 import type { ReplayPatch, TimelineEdit } from './ops/timeline-edit.ts';
 import { REPLAY_ELEMENT_TYPES } from './clips.ts';
+import { playOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
 import { readsReplay, replayInPoint } from './replay.ts';
+import { isOfOnePlay } from './two-plays-sides.ts';
 import { beatmapFieldsOf, playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
@@ -334,6 +337,15 @@ export const SOURCE_OWNERS: readonly PropertyOwner[] = [
   'scene:results',
 ];
 
+const PLAY_OWNERS: readonly PropertyOwner[] = [
+  'playfield',
+  'fail',
+  'gameplayAudio',
+  ...REPLAY_ELEMENT_TYPES.flatMap((type): PropertyOwner[] =>
+    type === 'playfield' || type === 'comparison' ? [] : [`element:${type}`],
+  ),
+];
+
 function replayProperties(): ClipProperty[] {
   const edit = (clip: string, patch: ReplayPatch): TimelineEdit => ({
     op: 'setReplay',
@@ -341,6 +353,19 @@ function replayProperties(): ClipProperty[] {
     patch,
   });
   return [
+    {
+      id: 'play',
+      row: 'play',
+      owners: PLAY_OWNERS,
+      // Only a video of two plays has the choice, which a clip of the second is sure to be in.
+      applies: (clip) => isOfOnePlay(clip) && playOf(clip) !== 1,
+      samples: () => [1],
+      edit: (target, value) => ({
+        op: 'setPlay',
+        clips: [target.clip.id],
+        play: value as PlayNumber,
+      }),
+    },
     {
       id: 'replayIn',
       row: 'replayIn',

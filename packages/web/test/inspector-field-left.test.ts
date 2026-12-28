@@ -56,6 +56,7 @@ function shownInspector(website: object, playhead: () => number) {
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     newRow: () => null,
     boardsVersion: () => 0,
     rowSelection: { subscribe: () => () => undefined, rowsFor: () => none },

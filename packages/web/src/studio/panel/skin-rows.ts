@@ -96,7 +96,7 @@ function heading(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
 }
 
 /** Marks `row` as showing a value that differs between the clips selected. */
-function markMixed(row: HTMLElement): HTMLElement {
+export function markMixed(row: HTMLElement): HTMLElement {
   row.dataset.mixed = 'true';
   row.dataset.tip = MIXED_TIP;
   return row;
@@ -113,7 +113,7 @@ function optionsOf(skins: readonly SkinInfo[], shared: string | null) {
  * A `Skin` row that shows `shared` (null: `Mixed`) and calls `onChange` with the skin chosen; the
  * list of skins is the library's, the same for every clip that has a skin.
  */
-function skinPicker(
+export function skinPicker(
   shared: string | null,
   prop: string,
   tip: string,

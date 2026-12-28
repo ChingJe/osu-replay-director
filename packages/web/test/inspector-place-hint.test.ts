@@ -57,6 +57,7 @@ function inspector(
     styleFolds: {},
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     boardRows: () => null,
     boardOrder: () => null,
     playEndPlace,
