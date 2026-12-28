@@ -1,8 +1,8 @@
 /**
  * The beatmap background's view: the picture covers the frame, centred, with nothing off its
  * edges; with blur it is enlarged by twice the strength on every side and carries the blur
- * filter, which a blur of nothing takes off; the dimming layer's opacity and visibility; and a
- * background without a picture is only black under its dimming.
+ * filter, which a blur of nothing takes off; the dimming layer covers what the picture covers, its
+ * opacity and visibility; and a background without a picture is only black under its dimming.
  */
 import { Texture, TextureSource } from 'pixi.js';
 import type { BlurFilter, Container, Graphics, Sprite } from 'pixi.js';
@@ -94,12 +94,61 @@ describe('BackgroundView', () => {
     view.destroy();
   });
 
+  /** The edges of a box in the frame's units. */
+  const edges = ({ minX, minY, maxX, maxY }: Graphics['bounds']): number[] =>
+    [minX, minY, maxX, maxY].map((edge) => Math.round(edge * 1000) / 1000);
+  /** What the dimming layer, or the graphics that cut the picture, covers. */
+  const covered = (part: Graphics): number[] => edges(part.bounds);
+  /** What a picture that is not cut covers. */
+  const drawn = (sprite: Sprite): number[] => edges(sprite.getBounds());
+
+  const SHAPES = [
+    { shape: 'a 16:9 frame', frame: FRAME },
+    { shape: 'a 9:16 frame', frame: { width: 900, height: 1600 } },
+  ];
+
+  for (const { shape, frame } of SHAPES) {
+    for (const [width, height] of [
+      [1600, 900],
+      [1200, 900],
+      [900, 1600],
+    ] as const) {
+      it(`darkens all of a ${width}×${height} picture in ${shape}, what overflows the frame too`, () => {
+        const view = new BackgroundView(picture(width, height));
+        view.update(frame, { blur: 0, dim: 0.9 });
+        const { sprite, dimming } = partsOf(view);
+        expect(covered(dimming)).toEqual(drawn(sprite!));
+        const [left, top, right, bottom] = covered(dimming);
+        expect(left).toBeLessThanOrEqual(0);
+        expect(top).toBeLessThanOrEqual(0);
+        expect(right).toBeGreaterThanOrEqual(frame.width);
+        expect(bottom).toBeGreaterThanOrEqual(frame.height);
+        view.destroy();
+      });
+    }
+
+    it(`cuts a blurred picture to what it darkens, in ${shape}`, () => {
+      const view = new BackgroundView(picture(1600, 900));
+      view.update(frame, { blur: 20, dim: 0.9 });
+      const { sprite, dimming } = partsOf(view);
+      expect(covered(sprite!.mask as Graphics)).toEqual(covered(dimming));
+      const scale = Math.max((frame.width + 80) / 1600, (frame.height + 80) / 900);
+      const [left, , right] = covered(dimming);
+      expect(right! - left!).toBeCloseTo(1600 * scale);
+      // A picture that is sharp again is drawn whole.
+      view.update(frame, { blur: 0, dim: 0.9 });
+      expect(sprite!.mask).toBeFalsy();
+      expect(covered(dimming)).toEqual(drawn(sprite!));
+      view.destroy();
+    });
+  }
+
   for (const blur of [0, 20]) {
     it(`following is enlarged and shifted within its own outline, with blur ${blur}`, () => {
       const view = new BackgroundView(picture(1600, 900));
       const { sprite } = partsOf(view);
       view.update(FRAME, { blur, dim: 0 });
-      const still = sprite!.getLocalBounds().rectangle.clone();
+      const still = sprite!.texture;
       const scale = sprite!.scale.x;
       const centre = { x: 800, y: 450 };
       for (const side of [-1, 1]) {
@@ -113,6 +162,7 @@ describe('BackgroundView', () => {
         const height = still.height * scale;
         expect(outline.minX).toBeCloseTo(centre.x - width / 2);
         expect(outline.maxY).toBeCloseTo(centre.y + height / 2);
+        expect(covered(partsOf(view).dimming)).toEqual(covered(sprite!.mask as Graphics));
         // The picture covers its outline, and with it the frame, however far it goes.
         const halfWidth = (still.width * sprite!.scale.x) / 2;
         const halfHeight = (still.height * sprite!.scale.y) / 2;
@@ -122,9 +172,10 @@ describe('BackgroundView', () => {
         expect(sprite!.position.y + halfHeight).toBeGreaterThanOrEqual(outline.maxY - 1e-6);
       }
       view.update(FRAME, { blur, dim: 0 });
-      expect(sprite!.mask).toBeFalsy();
+      // Only a blurred picture stays cut to its own box when it no longer follows.
+      expect(Boolean(sprite!.mask)).toBe(blur > 0);
       expect(sprite!.scale.x).toBeCloseTo(scale);
-      expect(view.display.children).toHaveLength(2);
+      expect(view.display.children).toHaveLength(blur > 0 ? 3 : 2);
       view.destroy();
     });
   }
