@@ -607,6 +607,41 @@ describe('the difference on the rule of Hairline', () => {
   });
 
   it.each([
+    [400, 399],
+    [500, 450],
+    [500, 400],
+    [9999, 1],
+    [21_500, 9],
+  ])('keeps 6 px under the figures and their units, %i to %i', (ahead, behind) => {
+    for (const [left, right] of [
+      [ahead, behind],
+      [behind, ahead],
+    ] as const) {
+      const all = placed(framesOf(packOf(look), [input(look, left, right)])[0]!);
+      const figures = all.filter(({ node }) => /-(?:pp|unit)$/u.test(node.id ?? ''));
+      expect(figures).toHaveLength(4);
+      const bottom = Math.max(
+        ...figures.map(({ node, y }) => {
+          const { text, size } = node as TextFrame;
+          // Digits and capitals stand on the baseline; the comma of the numbers hangs under it.
+          return y + (text.includes(',') ? 0.1 * size : 0);
+        }),
+      );
+      const marks = all.filter(({ node }) => /^bar(?:-end)?$/u.test(node.id ?? ''));
+      expect(marks).toHaveLength(2);
+      for (const { node, y } of marks) expect(y - bottom, node.id!).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it('has the line between the plays go down through the rule in one piece', () => {
+    const all = placed(framesOf(packOf(look), [input(look, 500, 400)])[0]!);
+    const of = (id: string) => all.find(({ node }) => node.id === id)!;
+    const [line, rule] = [of('divider'), of('rule')];
+    expect(line.y + (line.node as RectFrame).height).toBeGreaterThan(rule.y + 1);
+    expect(all.filter(({ node, x }) => node.type === 'rect' && x === line.x)).toHaveLength(1);
+  });
+
+  it.each([
     ['level', 400, 400],
     ['the left pp unknown', null, 400],
     ['the right pp unknown', 400, null],
@@ -660,7 +695,7 @@ describe('the figures of Hairline', () => {
     const [ahead, behind] = [node('left-pp'), node('right-pp')];
     // A text set on a baseline is placed by it.
     expect(behind.y).toBeCloseTo(ahead.y, 6);
-    expect(node('rule').y - ahead.y).toBeCloseTo(20, 6);
+    expect(node('rule').y - ahead.y).toBeCloseTo(24, 6);
   });
 
   it('stand on the line and hang under it where the plays are one over the other', () => {

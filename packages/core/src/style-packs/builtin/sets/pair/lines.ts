@@ -109,15 +109,15 @@ const gapWords = (tokens: SetTokens, spec: Omit<Words, 'text' | 'weight' | 'colo
 const WIDE = {
   /** The size of a pp with no lead, and what the leader gains and the other loses at a whole one. */
   size: { level: 116, gains: 30, gives: 16 },
-  /** The line between the plays, and the foot that takes it down to the rule. */
-  divider: { x: 900.5, y: 2, width: 3, height: 704 },
-  foot: { x: 900.5, y: 720, width: 3, height: 140 },
+  /** The line between the plays, which goes down through the figures and the rule. */
+  divider: { x: 900.5, y: 2, width: 3, height: 858 },
   rule: { x: 2, y: 848, width: 1800, height: 1 },
   /** Where each figure ends or starts, and the room it has. */
-  figure: { left: 866, right: 938, room: 600, height: 200, baseline: 828, gap: 12, unit: 26 },
+  figure: { left: 866, right: 938, room: 600, height: 200, baseline: 824, gap: 12, unit: 26 },
   /** The stretch of the rule that is the difference: from the middle, `longest` at a whole lead. */
   reach: { middle: 902, longest: 370, y: 845, height: 6 },
-  end: { y: 830, width: 3, height: 36 },
+  /** The stroke hangs from the reach: over the rule it would touch the figures. */
+  end: { y: 845, width: 3, height: 21 },
   gap: { y: 916, size: 56 },
 } as const;
 
@@ -162,7 +162,7 @@ function differenceBar(): { readonly tip: string; readonly marks: readonly Mark[
 }
 
 function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
-  const { divider, foot, rule, figure, gap } = WIDE;
+  const { divider, rule, figure, gap } = WIDE;
   const top = figure.baseline - 0.8 * figure.height;
   const figureOf = (side: Side): StyleNode =>
     fittedRow({
@@ -185,7 +185,6 @@ function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
   const marks: readonly Mark[] = [
     { id: 'divider', ...divider, fill: INK },
     { id: 'rule', ...rule, fill: RULE },
-    { id: 'foot', ...foot, fill: INK },
     ...difference.marks,
   ];
   return [
