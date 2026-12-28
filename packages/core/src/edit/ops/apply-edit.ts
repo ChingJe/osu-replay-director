@@ -24,7 +24,9 @@ import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setBehind } from './set-behind.ts';
 import { setClip, setClips } from './set-clip.ts';
+import { setPlay } from './set-play.ts';
 import { setReplay } from './set-replay.ts';
+import { swapSides } from './swap-sides.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
 import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
@@ -183,6 +185,10 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return monitorDrag(draft, edit);
     case 'moveToEdges':
       return moveToEdges(draft, edit);
+    case 'setPlay':
+      return setPlay(draft, edit);
+    case 'swapSides':
+      return swapSides(draft);
   }
 }
 
