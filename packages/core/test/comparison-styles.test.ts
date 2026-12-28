@@ -601,7 +601,8 @@ describe('the difference on the rule of Hairline', () => {
       expect(width).toBeCloseTo(long, 6);
       expect(bar!.x).toBeCloseTo(Math.min(MIDDLE, tip), 6);
       expect(end!.x + (end!.node as RectFrame).width / 2).toBeCloseTo(tip, 6);
-      expect(gap!.x).toBeCloseTo(tip, 6);
+      // The words stop short of the accuracy at the sides.
+      expect(gap!.x).toBeCloseTo(Math.max(MIDDLE - 310, Math.min(MIDDLE + 310, tip)), 6);
       expect((gap!.node as TextFrame).text).toBe(`+${(ahead - behind).toLocaleString('en-US')}`);
     }
   });

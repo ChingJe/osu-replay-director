@@ -118,7 +118,8 @@ const WIDE = {
   reach: { middle: 902, longest: 370, y: 845, height: 6 },
   /** The stroke hangs from the reach: over the rule it would touch the figures. */
   end: { y: 845, width: 3, height: 21 },
-  gap: { y: 916, size: 56 },
+  /** The middle of the gap's words stays within these, clear of the accuracy at either side. */
+  gap: { y: 916, size: 56, between: [592, 1212] },
 } as const;
 
 const AHEAD = "var(--leader) != 'none'";
@@ -182,6 +183,7 @@ function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
       }),
     });
   const difference = differenceBar();
+  const [from, to] = gap.between;
   const marks: readonly Mark[] = [
     { id: 'divider', ...divider, fill: INK },
     { id: 'rule', ...rule, fill: RULE },
@@ -196,7 +198,12 @@ function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
     ...marks.map((mark): StyleNode => ({ type: 'rect', ...mark })),
     ...SIDES.map(figureOf),
     {
-      ...gapWords(tokens, { id: 'gap', x: difference.tip, y: gap.y, size: gap.size }),
+      ...gapWords(tokens, {
+        id: 'gap',
+        x: `max(${from}, min(${to}, ${difference.tip}))`,
+        y: gap.y,
+        size: gap.size,
+      }),
       align: 'center',
       visible: AHEAD,
     },

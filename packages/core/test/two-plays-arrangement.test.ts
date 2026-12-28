@@ -20,6 +20,7 @@ import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { paramValues } from '../src/style-packs/run/param-values.ts';
 import { frameIn } from './set-pack-states.ts';
 
 const SHAPES = ['horizontal', 'vertical'] as const;
@@ -97,7 +98,8 @@ const STATES: Readonly<Record<string, Readonly<Record<string, Value>>>> = {
 function boxesOf(element: Arranged, values: Readonly<Record<string, Value>>, look: LookId) {
   const measurer = measurerOf(look);
   const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === element.styleId)!;
-  const params = element.options as Record<string, Value>;
+  // As the program reads the element's options: a colour is given by a role's name.
+  const params = Object.fromEntries(paramValues(manifest, element.options, themeOf(look)));
   const state = { name: 'arranged', values, params, measurer };
   const frame = frameIn(manifest, state, themeOf(look));
   const { texts, violations } = checkTextBoxes(frame, manifest.box, measurer);
