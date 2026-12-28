@@ -1,12 +1,12 @@
 import { addedRowAtPlayEnd, playEndPlace, replayGradeOf } from '@ord/core';
 import { clipPlaces, playOf } from '@ord/core/edit';
 import type { PlayNumber } from '@ord/core/edit';
-import { playerLabel, shownMods } from '../../library/replay-model.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { avatarOf, pictureUrl } from '../../render/media/pictures.ts';
 import { playerOfPlay } from '../../render/pack/leaderboard-items.ts';
 import { drawnMods } from '../../render/pack/mod-items.ts';
+import { replayNames } from '../../ui/replay-names.ts';
 import type { StudioConfig } from '../control/config.ts';
 import type { InspectorConfig } from './inspector.ts';
 
@@ -15,15 +15,9 @@ interface ShownPlay {
   readonly session: Pick<PlaybackSession, 'widgetFeed' | 'record' | 'result'> | null;
 }
 
-/** Who played, and the mods the play shows; Auto has no replay. */
-function nameOf({ replay, rules }: PlayParts): string {
-  const player = replay === null ? 'Auto' : playerLabel(replay);
-  return `${player} · ${shownMods(rules.mods).join('')}`;
-}
-
 /** What the inspector shows of a play: of the selected clip's, or the first with no clip. */
 export function playDataOfSelection(
-  config: Pick<StudioConfig, 'state' | 'controller' | 'others' | 'parts'>,
+  config: Pick<StudioConfig, 'state' | 'controller' | 'others' | 'parts' | 'replay'>,
 ): Pick<
   InspectorConfig,
   | 'rowPictures'
@@ -83,11 +77,15 @@ export function playDataOfSelection(
         0,
       ),
     replayMods: () => shown().parts.rules.mods.map((mod) => mod.acronym),
-    playNames: () =>
-      [{ play: 1 as const, parts: config.parts() }, ...config.others].map(({ play, parts }) => ({
-        play,
-        name: nameOf(parts),
-      })),
+    playNames: () => {
+      const { replay, others } = config;
+      if (replay === null) return [];
+      const plays: PlayNumber[] = [1, ...others.map(({ play }) => play)];
+      return replayNames([replay, ...others.map(({ info }) => info)]).map((name, index) => ({
+        play: plays[index]!,
+        name,
+      }));
+    },
     drawnMods: () => {
       const { mods, client } = shown().parts.rules;
       return drawnMods(mods, client);

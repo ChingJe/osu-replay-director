@@ -293,6 +293,7 @@ export async function loadPlayback(
       project: attached.state,
       setup,
       facts,
+      replay: options.replay,
       others,
       target,
       markers,

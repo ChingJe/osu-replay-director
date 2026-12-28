@@ -244,7 +244,7 @@ it(
     await page.fill('#library-search', PLAYERS[1]);
     const row = page.locator(`#project-list [data-project="${id}"]`);
     await row.waitFor();
-    expect(await row.innerText()).toContain('Fake Stable and Fake Rock');
+    expect(await row.innerText()).toContain('Fake Stable · NM and Fake Rock · HR');
     await saveShot(page.locator('#project-list'), 'two-plays-row');
     await page.fill('#library-search', 'Fake Faller');
     await row.waitFor({ state: 'detached' });

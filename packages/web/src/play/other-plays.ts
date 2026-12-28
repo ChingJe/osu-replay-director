@@ -80,6 +80,7 @@ async function loadOther(
   return {
     play,
     replay,
+    info,
     player: playerLabel(info),
     facts: exportPlayFacts(loaded),
     parts: loaded.play,

@@ -3,7 +3,7 @@
  * playback controller (`StudioController`).
  */
 
-import type { LayoutRect } from '@ord/core';
+import type { LayoutRect, ReplayInfo } from '@ord/core';
 import type { PlaysFacts } from '@ord/core/edit';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import type { StartSeedSource } from '../../layout-presets/start-seed-source.ts';
@@ -74,6 +74,8 @@ export interface StudioConfig {
   readonly range: TimelineRange;
   /** The facts of the plays: their extents, the rate and the song. */
   readonly facts: PlaysFacts;
+  /** The first play's replay; null for Auto. */
+  readonly replay: ReplayInfo | null;
   /** The project's other plays, each loaded whole. */
   readonly others: readonly OtherPlayLoaded[];
   /** What the playback's sessions are made from now (the preview draws the same play). */

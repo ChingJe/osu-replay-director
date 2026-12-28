@@ -1,9 +1,10 @@
 import { shapeOfVersion } from '@ord/core';
-import type { ProjectMeta, ProjectSummary } from '@ord/core';
+import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import { plural } from '../../text-format.ts';
 import { ago } from '../../time-ago.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -63,20 +64,16 @@ function rowOf(
 export interface VersionRow {
   readonly state: 'ready' | 'damaged' | 'missing';
   readonly tag: ReturnType<typeof versionTag>;
+  /** The replays of a project of several; none for a project of one. */
+  readonly replays: readonly string[];
   readonly art: HTMLElement;
   readonly menu: readonly DropdownItem[];
   onOpen(): void;
 }
 
-/** Whose plays a project of several shows, as one text; none for a project of one. */
-function playersOf({ players = [] }: ProjectMeta): string[] {
-  const named = players.filter((player) => player !== '');
-  return named.length === 0 ? [] : [named.join(' and ')];
-}
-
 export function versionRow(project: ProjectSummary, options: VersionRow): HTMLElement {
   const meta = project.meta!;
-  const { tag } = options;
+  const { tag, replays } = options;
   const media = plural(meta.mediaCount, 'media item');
   const open = el(
     'button',
@@ -85,6 +82,11 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
   );
   open.addEventListener('click', () => options.onOpen());
   open.disabled = options.state !== 'ready';
+  const line = el('span', {
+    class: 'faint',
+    text: [...(replays.length === 0 ? [] : [replays.join(' and ')]), media].join(' · '),
+  });
+  tipWhenClipped(line);
   return rowOf(project, 'project-row', options.state, [
     pickBox('data-project-check', `Select ${meta.name}`, false),
     options.art,
@@ -96,7 +98,7 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
           ? null
           : el('span', { class: 'tag', text: tag.text, attrs: { 'data-tag': tag.name } }),
       ]),
-      el('span', { class: 'faint', text: [...playersOf(meta), media].join(' · ') }),
+      line,
     ]),
     el('span', {
       class: 'project-row__date',

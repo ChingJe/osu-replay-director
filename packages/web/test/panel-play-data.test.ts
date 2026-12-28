@@ -29,8 +29,8 @@ const QUERY = boardQueryOf(currentStyles(), {
 
 /** A play with `mods` whose board has `count` scores. */
 const playWith = (mods: readonly string[], count: number, playerName?: string) => ({
+  info: { playerName, mods: mods.map((acronym) => ({ acronym })) },
   parts: {
-    replay: { playerName },
     rules: { mods: mods.map((acronym) => ({ acronym })), client: 'stable' },
   },
   session: {
@@ -53,6 +53,7 @@ it('is of the play of the selected clip, and of the first with no clip', () => {
     state,
     controller: { current: first },
     parts: () => first.parts,
+    replay: first.info,
     others: [{ play: 2, ...playWith(['HR', 'DT'], 2) }],
   } as never);
   const read = () => [data.replayMods(), data.drawnMods().length];

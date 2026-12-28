@@ -19,6 +19,7 @@ import type {
   LibraryIndex,
 } from '../../library/library-index.ts';
 import { missingReplayOf } from '../../project/missing-replay.ts';
+import { replayNames } from '../../ui/replay-names.ts';
 
 /** The projects whose name, title, subtitle or players hold every word of `search` (case aside, as the library's search). */
 export function matchingProjects(
@@ -128,6 +129,23 @@ function indexedReplay(
     ({ id, info: { alsoIn } }) =>
       findByHash([{ id, ...(alsoIn && { alsoIn }) }], hash) !== undefined,
   );
+}
+
+/**
+ * What the list calls the replays of a project of several, none for a project of one: whose each
+ * is where the library does not list them all.
+ */
+export function replaysOfProject(
+  { meta }: Pick<ProjectSummary, 'meta'>,
+  index: Pick<LibraryIndex, 'replays'>,
+): string[] {
+  if (meta?.players === undefined) return [];
+  const listed = meta.plays.flatMap((play) =>
+    play.kind === 'auto' ? [] : (indexedReplay(index, play.hash)?.info ?? []),
+  );
+  return listed.length === meta.plays.length
+    ? replayNames(listed)
+    : meta.players.filter((player) => player !== '');
 }
 
 /** Why {@link playOfProject} says `missing`, for the user. */

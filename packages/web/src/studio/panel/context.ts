@@ -29,7 +29,7 @@ import type { SectionNeeds } from '../../project/website-hint.ts';
 import type { ScenesLoad } from '../preview/scene-asks.ts';
 import type { WebsiteLineOf } from '../../ui/website-line.ts';
 
-/** A play as the panels name it: `Player · HDHR`. */
+/** A play as the panels name it (`replayNames`). */
 export interface PlayName {
   readonly play: PlayNumber;
   readonly name: string;
@@ -102,7 +102,7 @@ export interface PanelContext {
   readonly replayMods: readonly string[];
   /** The acronyms of the mods the play's Mods element draws (Classic is left out of a stable play). */
   readonly drawnMods: readonly string[];
-  /** The plays of the video in the order of their numbers, by player and mods; one in a video of one. */
+  /** The replays of the video in the order of their numbers; none for Auto. */
   readonly playNames: readonly PlayName[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;

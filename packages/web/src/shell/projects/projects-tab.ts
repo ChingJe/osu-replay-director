@@ -17,7 +17,7 @@ import type { PressResult } from '../../ui/list-selection.ts';
 import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
 import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
-import { groupProjects, playOfProject, versionTag } from './projects-model.ts';
+import { groupProjects, playOfProject, replaysOfProject, versionTag } from './projects-model.ts';
 import type { PlayGroup } from './projects-model.ts';
 
 export interface ProjectsTabOptions {
@@ -642,6 +642,7 @@ export class ProjectsTab {
     const row = versionRow(project, {
       state: typeof play === 'string' ? play : 'ready',
       tag,
+      replays: replaysOfProject(project, this.options.index()),
       art: this.art(project, 'project-art'),
       menu: this.options.menu(project),
       onOpen: open,
