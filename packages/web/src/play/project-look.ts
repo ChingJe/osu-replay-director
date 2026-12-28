@@ -36,9 +36,6 @@ export function withProjectLook(options: PlaybackOptions, look: ProjectLook): Pl
   };
 }
 
-/**
- * The options with the project's other plays, `others`.
- */
 export function withProjectPlays(
   options: PlaybackOptions,
   { others }: { readonly others: readonly OtherPlayWanted[] },

@@ -134,14 +134,6 @@ async function loudestHeard(): Promise<number> {
   await page.evaluate(() => window.__ordTestPreview!.pause());
   await previewDrained(page);
   const { peak } = await page.evaluate(() => window.__ordTestPreview!.tap.stop());
-  console.log(
-    'PEAK',
-    peak.length,
-    peak
-      .map((v, i) => [i, v])
-      .filter(([, v]) => v! > 0.005)
-      .slice(0, 12),
-  );
   return Math.max(...peak);
 }
 

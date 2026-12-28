@@ -93,7 +93,6 @@ function setWith(sets: readonly BeatmapSetInfo[], md5: string): BeatmapSetInfo |
   return sets.find((set) => set.difficulties.some((difficulty) => difficulty.md5 === md5));
 }
 
-/** The replay listed under the file hash `hash`, in any source. */
 export class ProjectTransfer {
   readonly #options: ProjectTransferOptions;
 
