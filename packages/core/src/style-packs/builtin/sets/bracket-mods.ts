@@ -14,7 +14,10 @@ import type { SetTokens } from './token-types.ts';
 const HEIGHT = SET_BOXES.mods.height;
 
 /** The colour of a mod's kind, as an expression of the mod's acronym `acronym`. */
-function modColour(shape: ModsBracket, acronym: string): string {
+export function modColour(
+  shape: Pick<ModsBracket, 'kinds' | 'neutral' | 'other'>,
+  acronym: string,
+): string {
   const listed = shape.kinds.flatMap(({ mods, colour }) =>
     mods.map((mod) => `'${mod}', ${colour}`),
   );

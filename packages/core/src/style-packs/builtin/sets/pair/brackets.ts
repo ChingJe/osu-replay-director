@@ -2,6 +2,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { cornerMarks } from '../../shared.ts';
+import { modColour } from '../bracket-mods.ts';
 import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairBrackets } from '../variant-token-types.ts';
@@ -403,14 +404,6 @@ function framedPicture(tokens: SetTokens, at: { y: number }, spec: Picture): Sty
   };
 }
 
-/** The colour of a mod's mark and letters, by what the mod does to the play. */
-function modColour({ classes }: PairBrackets): string {
-  const cases = classes.groups.flatMap(({ mods, colour }) =>
-    mods.flatMap((mod) => [`'${mod}'`, colour]),
-  );
-  return `match(item.acronym, ${cases.join(', ')}, ${classes.other})`;
-}
-
 type ModSizes = Pick<ModPlates, 'width' | 'height' | 'size' | 'gap'> & {
   /** Of the plate of a speed; it stands `gap` px after its mod. */
   readonly speed: number;
@@ -418,7 +411,7 @@ type ModSizes = Pick<ModPlates, 'width' | 'height' | 'size' | 'gap'> & {
 
 /** The mods on dim plates, four marks round each. */
 function mods(tokens: SetTokens, shape: PairBrackets, sizes: ModSizes): StyleNode {
-  const colour = modColour(shape);
+  const colour = modColour(shape.classes, 'item.acronym');
   const plate = (id: string, mark: string, width: number): StyleNode => ({
     type: 'group',
     id,

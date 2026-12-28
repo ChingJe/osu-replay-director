@@ -15,6 +15,7 @@ import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 import type { ComboTrackTokens } from './track-token-types.ts';
 import type { LineEdge } from '../line-edges.ts';
+import type { ModsBracket } from './mods-tokens.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
 export interface SetVariants {
@@ -68,10 +69,7 @@ export interface PairBrackets {
   /** The share of the surface, 0 to 1, under a mod. */
   readonly bed: number;
   /** The colour of a mod by what it does to the play, and of any other mod. */
-  readonly classes: {
-    readonly groups: readonly { readonly mods: readonly string[]; readonly colour: string }[];
-    readonly other: string;
-  };
+  readonly classes: Pick<ModsBracket, 'kinds' | 'neutral' | 'other'>;
 }
 
 /** Sheets of paper with an ink slipped behind, the left play's in the accent. */

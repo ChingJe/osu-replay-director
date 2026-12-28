@@ -294,12 +294,19 @@ describe('the scales of Visor', () => {
   it.each(['horizontal', 'vertical'] as const)(
     'colour each mod and its marks by what it does to the play, %s',
     (shape) => {
-      const acronyms = ['HD', 'HR', 'DT', 'EZ', 'TD'];
+      const kinds = [
+        ['HD', 'FL', 'FI', 'BL'],
+        ['HR', 'SD', 'PF'],
+        ['DT', 'NC', 'DA'],
+        ['EZ', 'NF', 'HT', 'DC'],
+        ['RX', 'AP', 'AT', 'SO', 'CN'],
+        ['TD'],
+      ];
       const { theme } = playerNodes('visor', shape, 'left');
       const manifest = BUILTIN_PACKS.find(
         (pack) => pack.manifest.id === packIdOf('playerInfo', 'visor', shape),
       )!.manifest;
-      const coloured = acronyms.map((acronym) => {
+      const colourOf = (acronym: string): string => {
         const nodes = placed(
           framesOf(manifest, [
             {
@@ -319,8 +326,10 @@ describe('the scales of Visor', () => {
         const letters = (node(/mod-acronym$/u) as TextFrame).colour;
         expect((node(/tag-top-left-h$/u) as RectFrame).fill, acronym).toEqual(letters);
         return JSON.stringify(letters);
-      });
-      expect(new Set(coloured).size).toBe(acronyms.length);
+      };
+      const coloured = kinds.map((acronyms) => new Set(acronyms.map(colourOf)));
+      for (const colours of coloured) expect(colours.size).toBe(1);
+      expect(new Set(coloured.flatMap((colours) => [...colours])).size).toBe(kinds.length);
     },
   );
 
