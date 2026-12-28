@@ -26,7 +26,10 @@ interface Game {
 interface Drawn {
   readonly games: PlayGames;
   readonly widgets: unknown;
-  readonly makeShot: (index: number, games: PlayGames) => { readonly of: unknown };
+  readonly makeShot: (
+    index: number,
+    games: PlayGames,
+  ) => { readonly of: unknown; readonly widgets: unknown };
 }
 
 const fakes = vi.hoisted(() => ({
@@ -100,7 +103,11 @@ vi.mock('../src/export/plan-renderer.ts', () => {
       gameOf({ ...input, loaded: input.play.data }, {}),
     createEnvironmentGame: (host: { context: object }, input: Parameters<typeof gameOf>[0]) =>
       gameOf(input, host.context),
-    createShot: (play: unknown) => ({ of: play, session: { stop: () => {} } }),
+    createShot: (play: unknown, widgets: unknown) => ({
+      of: play,
+      widgets,
+      session: { stop: () => {} },
+    }),
     PlanRenderer: class {
       resolvedRects = new Map();
       constructor({ plays }: { plays: unknown }) {
@@ -201,6 +208,10 @@ it('draws each play from its own session and skin, in one context', async () => 
   const shots = [first!.makeShot(0, first!.games), second!.makeShot(0, second!.games)];
   expect(shots[0]!.of).toMatchObject({ data: { skin: { name: 'a' } } });
   expect(shots[1]!.of).toMatchObject({ data: { skin: { name: 'b' } } });
+  expect(shots.map(({ widgets }) => widgets)).toEqual([
+    { sources: { of: 1 } },
+    { sources: { of: 2 } },
+  ]);
   // The playbacks outlive the parts: asked for again, each is the one it was.
   expect(second!.makeShot(0, second!.games)).toBe(shots[1]);
   renderer.dispose();
