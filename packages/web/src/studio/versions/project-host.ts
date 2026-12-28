@@ -34,20 +34,16 @@ import {
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
-import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
-import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
 import { everyBoard, projectBoards } from '../../playback/project-boards.ts';
 import type { ProjectBoards } from '../../playback/project-boards.ts';
-import type { ReplayInfo } from '@ord/core';
-import { playerLabel } from '../../library/replay-model.ts';
 import { projectLookOf, sameLook } from '../../project/load-look.ts';
 import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
 import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
 import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
-import { marksThrough, openProject, projectOf, projectPlay } from '../../project/project.ts';
+import { marksThrough, openProject, projectOf } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
@@ -65,6 +61,8 @@ import type {
   TimelineOrigin,
 } from '../../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
+import { projectMetaOf } from './project-meta.ts';
+import type { PlayDescription } from './project-meta.ts';
 import { WrittenParts } from './written-parts.ts';
 import { FileFollow } from './file-follow.ts';
 import type { MadeInstead } from './made-instead.ts';
@@ -81,35 +79,6 @@ const KEEP_ROUNDS = 2;
 function hasWaitingWrite(id: string | null): boolean {
   const status = writeStatusOf(id);
   return status.unwritten && !status.failed;
-}
-
-/** What the project list shows of the play a project is made for. */
-export interface PlayDescription {
-  /** The play's title (`Artist - Title [Difficulty]`). */
-  readonly title: string;
-  /** Whose play: `Replay by <player>`, or `Auto`. */
-  readonly subtitle: string;
-  readonly beatmapMd5: string | null;
-}
-
-/**
- * The play on the player screen as a project is made for it: the play itself, and what the
- * project list shows of it (read at every save).
- */
-export function projectOfPlay(play: {
-  readonly replay: ReplayInfo | null;
-  readonly beatmapMd5: string;
-  readonly title: string;
-}): { play: ProjectPlay; describe: () => PlayDescription } {
-  return {
-    play:
-      play.replay === null ? projectPlay.auto(play.beatmapMd5) : projectPlay.replay(play.replay.id),
-    describe: () => ({
-      title: play.title,
-      subtitle: play.replay === null ? 'Auto' : `Replay by ${playerLabel(play.replay)}`,
-      beatmapMd5: play.beatmapMd5,
-    }),
-  };
 }
 
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
@@ -727,19 +696,13 @@ export class ProjectHost {
     return this.current?.edit(edit) ?? null;
   }
 
-  /** What the list shows of the project `project`: the version's name (that it would get, for a draft), the play and the project's size. */
   private metaOf(project: StudioProject): ProjectMeta {
-    const play = this.describe();
-    return {
-      name: this.ident.name ?? freeVersionName(play.title, this.follow.taken),
-      plays: [this.play],
-      title: play.title,
-      subtitle: play.subtitle,
-      beatmapMd5: play.beatmapMd5,
-      durationMs: Math.round(timelineEnd(project.timeline)),
-      mediaCount: mediaRows(project, knownAssets(), assetName).length,
-      createdAt: this.ident.createdAt ?? Date.now(),
-    };
+    const { ident } = this;
+    const described = this.describe();
+    return projectMetaOf(project, [this.play], described, {
+      name: ident.name ?? freeVersionName(described.title, this.follow.taken),
+      createdAt: ident.createdAt ?? Date.now(),
+    });
   }
 
   /** Writes the project, a moment from now, unless a Save as is under way (what is unwritten is written after it). */
