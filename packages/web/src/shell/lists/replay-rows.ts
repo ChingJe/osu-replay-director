@@ -10,7 +10,7 @@ import { attachDropdown, openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from '../../ui/score-parts.ts';
-import { failedTag } from './library-parts.ts';
+import { failedNote } from './library-parts.ts';
 import { formatReplayDate, playerLabel } from '../../library/replay-model.ts';
 import { replayBadges } from './source-badges.ts';
 import { formatCount } from '../../text-format.ts';
@@ -87,7 +87,7 @@ export function replayTable(
         el('span', {}, [gradeBadge(replay.grade)]),
         el('span', { class: 'replay-row__player' }, [
           el('span', { class: 'pl', text: playerLabel(info) }),
-          failedTag(replay),
+          failedNote(replay),
         ]),
         modBadges(info.mods),
         el('span', { class: 'r', text: formatAccuracyPercent(replay.accuracy, info.client) }),

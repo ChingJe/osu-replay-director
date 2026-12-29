@@ -124,16 +124,11 @@
   border-radius: 3px;
 }
 
-.failed-tag {
+.failed-note {
   flex: none;
-  padding: 0 5px;
-  border-radius: var(--radius-xs);
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-  font-size: 10.5px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  line-height: 16px;
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 /* ---- Detail panel ---- */

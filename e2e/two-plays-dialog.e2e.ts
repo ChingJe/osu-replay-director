@@ -3,16 +3,17 @@
 // second player in the studio, which undo and redo take back and on.
 import { readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
+import type { ReplayInfo } from '@ord/core';
 import { playOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { overflowOf } from './inspector.ts';
 import { answerImportDialog, importFiles, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { importPlays, writeMorePlays } from './two-plays-library.ts';
 import type { MorePlays, ReplayName } from './two-plays-library.ts';
 import { hashOf } from './two-plays-project.ts';
@@ -58,6 +59,11 @@ const listed = (): Promise<string[]> =>
     }),
   );
 
+async function replayOf(player: string): Promise<ReplayInfo> {
+  const replays = await invoke(page, 'library.listReplays', {});
+  return replays.find(({ playerName }) => playerName === player)!;
+}
+
 async function openFor(play: PairedPlay): Promise<void> {
   await page.evaluate((id) => window.__ordTestCompare!(id), play.replayId);
   await page.waitForSelector(`${DIALOG} .replay-row[data-replay]`);
@@ -78,6 +84,18 @@ async function shots(name: string): Promise<void> {
     await saveShot(page.locator(DIALOG), `compare-${name}-${size.width}`);
   }
   await page.setViewportSize(SIZES[0]);
+}
+
+/** `what` in each theme and colour mode. */
+async function inThemes(name: string, what: Locator): Promise<void> {
+  for (const theme of ['a', 'b', 'c'])
+    for (const mode of ['dark', 'light']) {
+      await page.evaluate((to) => Object.assign(document.documentElement.dataset, to), {
+        theme,
+        mode,
+      });
+      await saveShot(what, `${name}-${theme}-${mode}`);
+    }
 }
 
 async function atStudio(): Promise<void> {
@@ -159,10 +177,8 @@ describe('the list', () => {
   it(
     'says so when nothing can be compared',
     async () => {
-      const [fast] = (await invoke(page, 'library.listReplays', {})).filter(
-        ({ playerName }) => playerName === 'Fake Fast',
-      );
-      await openFor({ ...plays.stable, replayId: fast!.id });
+      const fast = await replayOf('Fake Fast');
+      await openFor({ ...plays.stable, replayId: fast.id });
       const body = await page.locator(`${DIALOG} .dialog__body`).innerText();
       expect(body).toContain('No replay to compare with');
       expect(body).toContain('Import another replay of this difficulty, at 1.5×.');
@@ -174,6 +190,27 @@ describe('the list', () => {
     TIMEOUT,
   );
 });
+
+it.runIf(SAVES_SHOTS)(
+  'shows a failed play in the lists of the library and where it cannot be picked',
+  async () => {
+    const root = () => page.evaluate(() => ({ ...document.documentElement.dataset }));
+    const before = await root();
+    await page.locator('#detail .failed-note').first().waitFor();
+    await inThemes('failed-detail', page.locator('#detail'));
+    await page.click('.tabs [data-tab="replays"]');
+    await page.locator('#replay-table [role="row"]', { hasText: 'Fake Faller' }).click();
+    await page.locator('.replay-panel__who .failed-note').first().waitFor();
+    await inThemes('failed-replays', page.locator('.replays-view'));
+    await page.click('.tabs [data-tab="beatmaps"]');
+    const fast = await replayOf('Fake Fast');
+    await openFor({ ...plays.stable, replayId: fast.id });
+    await inThemes('failed-greyed', page.locator(DIALOG));
+    await page.keyboard.press('Escape');
+    await page.evaluate((to) => Object.assign(document.documentElement.dataset, to), before);
+  },
+  TIMEOUT,
+);
 
 describe('Create', () => {
   it(
@@ -241,8 +278,7 @@ describe('Create', () => {
   it(
     'leaves nothing behind when the second replay cannot be read, and says which it is',
     async () => {
-      const replays = await invoke(page, 'library.listReplays', {});
-      const gone = replays.find(({ playerName }) => playerName === 'Fake Extra')!;
+      const gone = await replayOf('Fake Extra');
       const files = await readdir(launched.dataDir, { recursive: true });
       for (const file of files.filter(
         (name) => name.endsWith('.osr') && name.includes(hashOf({ replayId: gone.id })),

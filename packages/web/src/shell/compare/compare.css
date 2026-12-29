@@ -24,7 +24,8 @@
 }
 
 .compare .replay-row[aria-disabled='true'],
-.compare .replay-row[aria-disabled='true'] > :not(.mods) {
+.compare .replay-row[aria-disabled='true'] > :not(.mods),
+.compare .replay-row[aria-disabled='true'] .failed-note {
   color: var(--color-text-disabled);
 }
 

@@ -25,7 +25,7 @@ import {
   gradeBadge,
   modBadges,
 } from '../../ui/score-parts.ts';
-import { failedTag, starBadge } from './library-parts.ts';
+import { failedNote, starBadge } from './library-parts.ts';
 import { formatLength } from '../screen/library-model.ts';
 import { formatReplayDate, playerLabel } from '../../library/replay-model.ts';
 import { openReplayMenuOn, replayMenuButton } from './replay-rows.ts';
@@ -361,7 +361,7 @@ export class ReplaysTab {
             el('b', { text: playerLabel(info) }),
             el('span', { class: 'faint', text: `${formatReplayDate(info.timestamp)} · ` }),
             ...replayBadges(info),
-            failedTag(replay),
+            failedNote(replay),
           ]),
           el('span', { class: 'toolbar__spacer' }),
           starBadge(replay.starRating),
@@ -430,7 +430,7 @@ export class ReplaysTab {
           el('div', {}, [
             el('b', { text: playerLabel(info) }),
             ...replayBadges(info),
-            failedTag(replay),
+            failedNote(replay),
           ]),
         ]),
         el('div', { class: 'btnrow' }, [replayMenuButton(replay, this.options)]),
