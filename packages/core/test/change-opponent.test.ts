@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
 import { withOpponent } from '../src/edit/change-opponent.ts';
 import type { OpponentChange } from '../src/edit/change-opponent.ts';
+import type { BuildTwoPlaysInput } from '../src/edit/build-two-plays.ts';
 import { clipEnd, clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -11,25 +12,27 @@ import { CTX, ok, problemOf, refused, scenario } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 import { problemWithPlays, randomRound } from './two-plays-random.ts';
 
-const FIRST = facts({});
-const PLAYS = {
-  same: facts({}),
-  shorter: facts({ end: 50_000 }),
-  longer: facts({ end: 70_000 }),
-  later: facts({ start: 4000 }),
-  earlier: facts({ start: 0 }),
-  fails: facts({ end: 40_000, failTime: 40_000 }),
-  failsSoon: facts({ end: 9000, failTime: 9000 }),
-  failsLast: facts({ end: 70_000, failTime: 70_000 }),
-};
+const playsAt = (clockRate: number) => ({
+  same: facts({ clockRate }),
+  shorter: facts({ end: 50_000, clockRate }),
+  longer: facts({ end: 70_000, clockRate }),
+  later: facts({ start: 4000, clockRate }),
+  earlier: facts({ start: 0, clockRate }),
+  fails: facts({ end: 40_000, failTime: 40_000, clockRate }),
+  failsSoon: facts({ end: 9000, failTime: 9000, clockRate }),
+  failsLast: facts({ end: 70_000, failTime: 70_000, clockRate }),
+});
+const PLAYS = playsAt(1);
+const FIRST = PLAYS.same;
 type Kind = keyof typeof PLAYS;
 const KINDS = Object.keys(PLAYS) as Kind[];
 const OTHER = { kind: 'replay', hash: 'c'.repeat(32) } as const;
+const NAMES = { was: ['Made Up', 'Invented'], now: ['Made Up', 'Nobody'] } as const;
 
 const change = (was: Kind, now: Kind, more: Partial<OpponentChange> = {}): OpponentChange => ({
   replay: OTHER,
   facts: { was: twoPlays(FIRST, PLAYS[was]), now: twoPlays(FIRST, PLAYS[now]) },
-  names: { was: ['Made Up', 'Invented'], now: ['Made Up', 'Nobody'] },
+  names: NAMES,
   ...more,
 });
 const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
@@ -40,17 +43,39 @@ const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
 const clipOf = (timeline: EditTimeline, id: string) => clipPlaces(timeline).get(id)!.clip;
 
 describe('another opponent', () => {
-  it.each(KINDS.flatMap((was) => KINDS.map((now) => ({ was, now }))))(
-    'gives a video nobody edited what a new one has: $was to $now',
-    ({ was, now }) => {
-      const video = newVideo(FIRST, PLAYS[was]);
-      const before = structuredClone(video);
-      const changed = withOpponent(video, change(was, now));
-      expect(problemOf(changed)).toBeNull();
-      expect(changed).toEqual(
-        newVideo(FIRST, PLAYS[now], { players: ['Made Up', 'Nobody'], second: OTHER }),
-      );
-      expect(video).toEqual(before);
+  it.each(
+    (['same', 'fails', 'failsLast'] as const).flatMap((first) =>
+      [
+        { layout: {}, clockRate: 1 },
+        { layout: { shape: 'vertical' }, clockRate: 1 },
+        { layout: { left: 2 }, clockRate: 1 },
+        { layout: {}, clockRate: 1.5 },
+      ].map((video) => ({ first, ...video }) as const),
+    ),
+  )(
+    'gives a video nobody edited what a new one has: the first $first, $layout, $clockRate×',
+    ({ first, layout, clockRate }) => {
+      const plays = playsAt(clockRate);
+      const input = layout as Partial<BuildTwoPlaysInput>;
+      for (const was of KINDS) {
+        const video = newVideo(plays[first], plays[was], input);
+        const before = structuredClone(video);
+        for (const now of KINDS) {
+          const changed = withOpponent(
+            video,
+            change(was, now, {
+              facts: {
+                was: twoPlays(plays[first], plays[was]),
+                now: twoPlays(plays[first], plays[now]),
+              },
+            }),
+          );
+          const fresh = { ...input, players: NAMES.now, second: OTHER };
+          expect(problemOf(changed), `${was} to ${now}`).toBeNull();
+          expect(changed, `${was} to ${now}`).toEqual(newVideo(plays[first], plays[now], fresh));
+        }
+        expect(video).toEqual(before);
+      }
     },
   );
 

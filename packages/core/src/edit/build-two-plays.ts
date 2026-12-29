@@ -19,6 +19,7 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { audioTrack, CLIP_DEFAULTS, restingTransform, videoTrack } from './element-tracks.ts';
+import { joinFailSounds } from './fail-sound-track.ts';
 import { backgroundClip } from './media-clips.ts';
 import { linkOfNew, playPictures, soundOfPlay, sortLinksById } from './play-clips.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
@@ -162,11 +163,6 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     const track = trackOf('gameplayAudio', play, player);
     const own = audioTrack(track.id, track.name, [sounds.play], volumeDb);
     if (sounds.fail === null) return [own];
-    if (clipEnd(sounds.play, rate) <= sounds.fail.start) {
-      own.clips.push(sounds.fail);
-      return [own];
-    }
-    // The song of the first goes on under its failure, to the end of the other play.
     const { id, name } = trackOf('failSound', play, player);
     return [own, audioTrack(id, name, [sounds.fail], volumeDb)];
   });
@@ -202,6 +198,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     links,
     master: { ...rules.mix.master },
   };
+  joinFailSounds(built, players);
   setRuleTransitions(built, {
     intro: rules.transitions.intro,
     results: rules.transitions.results,

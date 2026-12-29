@@ -12,6 +12,7 @@ import type {
   PlayfieldClip,
   VideoClip,
 } from './edit-timeline.ts';
+import { joinFailSounds, partFailSounds } from './fail-sound-track.ts';
 import { fitTimelineToPlay } from './fit-play.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { linkOf } from './links.ts';
@@ -50,7 +51,9 @@ export function withOpponent(
   renamePlays(before, names.was, names.now);
   const failed = (plays: PlaysFacts): boolean => factsOf(plays, SECOND).play.failTime !== null;
   if (!failed(facts.now)) removeFailure(before);
+  partFailSounds(before, names.now);
   const after = fitTimelineToPlay(before, facts.now);
+  joinFailSounds(after, names.now);
   if (failed(facts.now) && !failed(facts.was)) addFailure(after);
   coverBoth(timeline, after);
   return after;
