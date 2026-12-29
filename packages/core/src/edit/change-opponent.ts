@@ -1,0 +1,186 @@
+import { copyData } from '../field-checks.ts';
+import type { ReplayPlay } from '../library/project-play.ts';
+import { timelineRulesOf } from './apply-rules.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
+import type {
+  Animated,
+  AudioClip,
+  ClipTransform,
+  EditTimeline,
+  FailClip,
+  GameplayAudioClip,
+  PlayfieldClip,
+  VideoClip,
+} from './edit-timeline.ts';
+import { fitTimelineToPlay } from './fit-play.ts';
+import { takenIds, uniqueId } from './ids.ts';
+import { linkOf } from './links.ts';
+import { MIN_CLIP_MS } from './limits.ts';
+import { failClip, gameplayAudioClip } from './media-clips.ts';
+import { linkOfNew, sortLinksById } from './play-clips.ts';
+import { extentOf, factsOf, playField, playOf } from './plays.ts';
+import type { PlaysFacts } from './plays.ts';
+import { removeClipsAndEmptyTracks } from './remove-clips.ts';
+import { DEFAULT_TIMELINE_RULES } from './rules.ts';
+import { transitionWriter } from './transition-writer.ts';
+import { renamePlays } from './two-plays-names.ts';
+import type { PlayNames } from './two-plays-names.ts';
+
+type AnyClip = VideoClip | AudioClip;
+type PlaySound = Extract<GameplayAudioClip, { part: 'play' }>;
+
+const SECOND = 2;
+
+export interface OpponentChange {
+  readonly replay: ReplayPlay;
+  readonly facts: { readonly was: PlaysFacts; readonly now: PlaysFacts };
+  readonly names: { readonly was: PlayNames; readonly now: PlayNames };
+}
+
+/**
+ * `timeline`, of two plays, with another replay as the second. Everything keeps its place and look
+ * and is fitted to the new play as when the range of a replay changes.
+ */
+export function withOpponent(
+  timeline: Readonly<EditTimeline>,
+  { replay, facts, names }: OpponentChange,
+): EditTimeline {
+  const before = copyData(timeline) as EditTimeline;
+  for (const other of before.others ?? []) other.replay = { ...replay };
+  renamePlays(before, names.was, names.now);
+  const failed = (plays: PlaysFacts): boolean => factsOf(plays, SECOND).play.failTime !== null;
+  if (!failed(facts.now)) removeFailure(before);
+  const after = fitTimelineToPlay(before, facts.now);
+  if (failed(facts.now) && !failed(facts.was)) addFailure(after);
+  coverBoth(timeline, after);
+  return after;
+}
+
+/** When the pictures of the plays are in the video: `end` of the last, `playsEnd` without a failure effect. */
+function shownIn(timeline: Readonly<EditTimeline>) {
+  const clips = timeline.video.flatMap((track) => track.clips).filter(({ disabled }) => !disabled);
+  const ends = (kinds: readonly string[]): number =>
+    Math.max(
+      ...clips
+        .filter(({ kind }) => kinds.includes(kind))
+        .map((clip) => clipEnd(clip, timeline.clockRate)),
+    );
+  const fields = clips.filter((clip) => clip.kind === 'playfield');
+  return {
+    first: fields.toSorted((a, b) => a.start - b.start)[0],
+    playsEnd: ends(['playfield']),
+    end: ends(['playfield', 'fail']),
+  };
+}
+
+/**
+ * The background and the name of the song are of both plays. Where they lasted as long as the
+ * plays in `before`, they do in `after`; the fit has only moved them with the play they read.
+ */
+function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline): void {
+  const [was, now] = [shownIn(before), shownIn(after)];
+  if (was.first === undefined || now.first === undefined) return;
+  const rate = after.clockRate;
+  const at = (time: number, moment: number): boolean => Math.abs(time - moment) <= TIME_EPSILON;
+  const olds = new Map(before.video.flatMap(({ clips }) => clips.map((clip) => [clip.id, clip])));
+  const upToNext = (clip: Readonly<VideoClip>, end: number): number => {
+    const { clips } = after.video.find((track) => track.clips.includes(clip as VideoClip))!;
+    const later = clips.filter(({ start }) => start > clip.start).map(({ start }) => start);
+    return Math.max(MIN_CLIP_MS, Math.min(end, ...later) - clip.start);
+  };
+  for (const clip of after.video.flatMap((track) => track.clips)) {
+    const old = olds.get(clip.id);
+    if (old === undefined) continue;
+    if (clip.kind === 'background' && at(clipEnd(old, rate), was.end)) {
+      clip.duration = upToNext(clip, now.end);
+    } else if (
+      clip.kind === 'element' &&
+      clip.type === 'mapInfo' &&
+      at(old.start, was.first.start) &&
+      at(clipEnd(old, rate), was.playsEnd)
+    ) {
+      delete clip.play;
+      Object.assign(clip, playField(playOf(now.first)));
+      clip.start = now.first.start;
+      clip.duration = upToNext(clip, now.playsEnd);
+      clip.replay = { inPoint: now.first.inPoint };
+    }
+  }
+}
+
+function removeFailure(timeline: EditTimeline): void {
+  const gone = [...timeline.video, ...timeline.audio]
+    .flatMap((track) => track.clips as AnyClip[])
+    .filter(
+      (clip) => clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail'),
+    )
+    .filter((clip) => playOf(clip) === SECOND);
+  removeClipsAndEmptyTracks(timeline, new Set(gone.map(({ id }) => id)));
+}
+
+const settled = <T>({ value, keys }: Readonly<Animated<T>>): Animated<T> => ({
+  value: copyData(keys.at(-1)?.value ?? value) as T,
+  keys: [],
+});
+
+const atItsEnd = (transform: Readonly<ClipTransform>): ClipTransform => ({
+  rect: copyData(transform.rect),
+  position: settled(transform.position),
+  scale: settled(transform.scale),
+  rotation: settled(transform.rotation),
+  opacity: settled(transform.opacity),
+  crop: settled(transform.crop),
+});
+
+/** Puts the failure effect and its sound after the picture that lasts to the end of the second play. */
+function addFailure(timeline: EditTimeline): void {
+  const { effectMs, out } = timelineRulesOf(timeline, DEFAULT_TIMELINE_RULES, true).failure;
+  const rate = timeline.clockRate;
+  const { end } = extentOf(timeline, SECOND);
+  const isLast = (clip: Readonly<AnyClip>): clip is PlayfieldClip | PlaySound =>
+    (clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')) &&
+    playOf(clip) === SECOND &&
+    !clip.disabled &&
+    clip.outPoint >= end - TIME_EPSILON;
+  const hasRoom = (clips: readonly AnyClip[], start: number): boolean =>
+    clips.every(
+      (clip) =>
+        clip.start >= start + effectMs - TIME_EPSILON ||
+        clipEnd(clip, rate) <= start + TIME_EPSILON,
+    );
+  const track = timeline.video.find(({ clips }) => clips.some(isLast));
+  const field = track?.clips.find((clip) => clip.kind === 'playfield' && isLast(clip)) as
+    PlayfieldClip | undefined;
+  if (track === undefined || field === undefined) return;
+  const start = clipEnd(field, rate);
+  if (!hasRoom(track.clips, start)) return;
+  const taken = takenIds(timeline);
+  const fail: FailClip = {
+    id: uniqueId(taken, 'fail-2'),
+    ...failClip(start, effectMs, field.look),
+    ...playField(SECOND),
+    transform: atItsEnd(field.transform),
+  };
+  track.clips.splice(track.clips.indexOf(field) + 1, 0, fail);
+  transitionWriter(timeline).edge({ track, clip: fail }, 'end', out, 'failure-out');
+
+  const link = linkOf(timeline, field.id);
+  const heard = timeline.audio.flatMap(({ clips }) => clips).filter(isLast) as PlaySound[];
+  const sound = heard.find(({ id }) => link?.clips.includes(id)) ?? heard[0];
+  const soundTrack = timeline.audio.find(({ clips }) => clips.some((clip) => clip === sound));
+  if (sound === undefined || soundTrack === undefined || !hasRoom(soundTrack.clips, start)) return;
+  const failSound = {
+    id: uniqueId(taken, 'fail-audio-2'),
+    ...gameplayAudioClip(
+      start,
+      { part: 'fail', duration: effectMs },
+      sound.stems,
+      sound.ignoreBeatmapHitsounds,
+      sound.skinId ?? field.look.skinId,
+    ),
+    ...playField(SECOND),
+  } as GameplayAudioClip;
+  soundTrack.clips.splice(soundTrack.clips.indexOf(sound) + 1, 0, failSound);
+  timeline.links.push(linkOfNew(fail, failSound));
+  sortLinksById(timeline.links);
+}

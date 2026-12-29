@@ -32,7 +32,10 @@ import type {
   StoryboardFrameChoice,
 } from '../edit-timeline.ts';
 import type { CoveredArea } from '../covered-sides.ts';
+import type { ReplayPlay } from '../../library/project-play.ts';
+import type { PlayFacts } from '../play-facts.ts';
 import type { PlayNumber, PlaysFacts } from '../plays.ts';
+import type { PlayNames } from '../two-plays-names.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
@@ -430,7 +433,17 @@ export type TimelineEdit =
   /** Which play clips read, each clip's own; what else a clip has stays. */
   | { op: 'setPlay'; clips: string[]; play: PlayNumber }
   /** Puts each play of a video of two where the other is. */
-  | { op: 'swapSides' };
+  | { op: 'swapSides' }
+  /**
+   * Another replay as the second play, `facts` the ones of it; `names` are what both plays were
+   * called and what they are called now, for the folders and tracks named after them.
+   */
+  | {
+      op: 'setOpponent';
+      replay: ReplayPlay;
+      facts: PlayFacts;
+      names: { was: PlayNames; now: PlayNames };
+    };
 
 /** What an edit needs besides the time line. */
 export interface EditContext {

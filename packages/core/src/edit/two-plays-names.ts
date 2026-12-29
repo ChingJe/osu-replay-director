@@ -1,4 +1,7 @@
+import type { EditTimeline } from './edit-timeline.ts';
 import { NAME_LIMITS } from './limits.ts';
+import type { PlayNumber } from './plays.ts';
+import { STRUCTURE_IDS } from './structure-tracks.ts';
 
 const SEPARATOR = ' · ';
 
@@ -14,12 +17,47 @@ function named(what: string, player: string, limit: number): string {
   return `${name.slice(0, Math.max(0, limit - end.length - 1))}…${end}`.slice(-limit);
 }
 
-/** The name of the folder of what is of `player`. */
-export function groupNameOf(player: string): string {
-  return named('', player, NAME_LIMITS.group);
+/** What the first play and the second are called in the names of folders and tracks. */
+export type PlayNames = readonly [string, string];
+
+type TrackOfPlay = 'playfield' | 'gameplayAudio' | 'failSound';
+
+const TRACKS: Readonly<Record<TrackOfPlay, { readonly id: string; readonly name: string }>> = {
+  playfield: { id: STRUCTURE_IDS.playfield, name: 'Playfield' },
+  gameplayAudio: { id: STRUCTURE_IDS.gameplayAudio, name: 'Gameplay audio' },
+  failSound: { id: `${STRUCTURE_IDS.gameplayAudio}-fail`, name: 'Fail sound' },
+};
+
+interface Named {
+  readonly id: string;
+  name: string;
 }
 
-/** The name of the track with `what` of `player`. */
-export function trackNameOf(what: string, player: string): string {
-  return named(`${what}${SEPARATOR}`, player, NAME_LIMITS.track);
+/** The folder of what is of `play` in a new video of two, played by `player`. */
+export function folderOf(play: PlayNumber, player: string): Named {
+  return { id: `player-${play}`, name: named('', player, NAME_LIMITS.group) };
+}
+
+/** The track of `play` in a new video of two, played by `player`. The first play's has the id every time line has. */
+export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Named {
+  const { id, name } = TRACKS[what];
+  return {
+    id: play === 1 ? id : `${id}-of-${play}`,
+    name: named(`${name}${SEPARATOR}`, player, NAME_LIMITS.track),
+  };
+}
+
+/** Gives the folders and tracks that are named as they were made for `was` the names for `now`. */
+export function renamePlays(timeline: EditTimeline, was: PlayNames, now: PlayNames): void {
+  const rename = (all: readonly Named[], from: Named, to: Named): void => {
+    for (const one of all) if (one.id === from.id && one.name === from.name) one.name = to.name;
+  };
+  for (const [index, play] of ([1, 2] as const).entries()) {
+    const [from, to] = [was[index]!, now[index]!];
+    rename(timeline.groups, folderOf(play, from), folderOf(play, to));
+    for (const what of Object.keys(TRACKS) as TrackOfPlay[]) {
+      const tracks = [...timeline.video, ...timeline.audio];
+      rename(tracks, trackOf(what, play, from), trackOf(what, play, to));
+    }
+  }
 }

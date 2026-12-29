@@ -24,6 +24,7 @@ import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setBehind } from './set-behind.ts';
 import { setClip, setClips } from './set-clip.ts';
+import { setOpponent } from './set-opponent.ts';
 import { setPlay } from './set-play.ts';
 import { setReplay } from './set-replay.ts';
 import { swapSides } from './swap-sides.ts';
@@ -189,6 +190,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setPlay(draft, edit);
     case 'swapSides':
       return swapSides(draft);
+    case 'setOpponent':
+      return setOpponent(draft, edit);
   }
 }
 

@@ -30,7 +30,8 @@ import { setRuleTransitions } from './rule-transitions.ts';
 import type { TimelineRules } from './rules.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
-import { groupNameOf, trackNameOf } from './two-plays-names.ts';
+import { folderOf, trackOf } from './two-plays-names.ts';
+import type { PlayNames } from './two-plays-names.ts';
 
 const PLAYS = [1, 2] as const;
 
@@ -44,8 +45,7 @@ export interface BuildTwoPlaysInput {
   facts: PlaysFacts;
   /** The replay of the second play. */
   second: OtherPlayEntry['replay'];
-  /** What the first play and the second are called in the names of folders and tracks. */
-  players: readonly [string, string];
+  players: PlayNames;
   look: LookId;
   /** The play on the left side, above in a vertical video. */
   left?: PlayNumber;
@@ -59,9 +59,6 @@ interface LaidPlay {
   readonly fail: FailClip | null;
   readonly sounds: { readonly play: GameplayAudioClip; readonly fail: GameplayAudioClip | null };
 }
-
-/** The id of the track of `play` beside those every time line has; the first play's is that one. */
-const trackIdOf = (id: string, play: PlayNumber): string => (play === 1 ? id : `${id}-of-${play}`);
 
 /**
  * The time line of a new video of two plays side by side in the styles of `look`: each play in its
@@ -152,24 +149,26 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     };
     return { ...videoTrack(id, ELEMENT_TYPE_INFO[type].name, [clip]), group };
   };
-  const groupOf = (play: PlayNumber): string => `player-${play}`;
+  const folders = PLAYS.map((play) => folderOf(play, players[play - 1]!));
   const ofPlayer = (play: PlayNumber): VideoTrack[] =>
-    (['accuracy', 'playerInfo'] as const).map((type) => elementTrack(type, play, groupOf(play)));
+    (['accuracy', 'playerInfo'] as const).map((type) =>
+      elementTrack(type, play, folders[play - 1]!.id),
+    );
 
   const soundTracks = PLAYS.flatMap((play) => {
     const { sounds } = laid[play - 1]!;
-    const id = trackIdOf(STRUCTURE_IDS.gameplayAudio, play);
     const { volumeDb } = rules.mix.gameplay;
     const player = players[play - 1]!;
-    const own = audioTrack(id, trackNameOf('Gameplay audio', player), [sounds.play], volumeDb);
+    const track = trackOf('gameplayAudio', play, player);
+    const own = audioTrack(track.id, track.name, [sounds.play], volumeDb);
     if (sounds.fail === null) return [own];
     if (clipEnd(sounds.play, rate) <= sounds.fail.start) {
       own.clips.push(sounds.fail);
       return [own];
     }
     // The song of the first goes on under its failure, to the end of the other play.
-    const failId = trackIdOf(`${STRUCTURE_IDS.gameplayAudio}-fail`, play);
-    return [own, audioTrack(failId, trackNameOf('Fail sound', player), [sounds.fail], volumeDb)];
+    const { id, name } = trackOf('failSound', play, player);
+    return [own, audioTrack(id, name, [sounds.fail], volumeDb)];
   });
 
   sortLinksById(links);
@@ -186,11 +185,8 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
       ]),
       ...PLAYS.map((play) => {
         const { field, fail } = laid[play - 1]!;
-        return videoTrack(
-          trackIdOf(STRUCTURE_IDS.playfield, play),
-          trackNameOf('Playfield', players[play - 1]!),
-          fail === null ? [field] : [field, fail],
-        );
+        const { id, name } = trackOf('playfield', play, players[play - 1]!);
+        return videoTrack(id, name, fail === null ? [field] : [field, fail]);
       }),
       ...ofPlayer(2),
       ...ofPlayer(1),
@@ -202,12 +198,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
       ...soundTracks,
       audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', [], rules.mix.cardMusic.volumeDb),
     ],
-    groups: [...PLAYS].map((play) => ({
-      id: groupOf(play),
-      kind: 'video',
-      name: groupNameOf(players[play - 1]!),
-      collapsed: false,
-    })),
+    groups: folders.map((folder) => ({ ...folder, kind: 'video', collapsed: false })),
     links,
     master: { ...rules.mix.master },
   };
