@@ -220,5 +220,6 @@ export type { VerticalContext } from './vertical-transform.ts';
 export { verticalTimeline } from './vertical-timeline.ts';
 export { verticalTwoPlays } from './vertical-two-plays.ts';
 export { buildTwoPlaysTimeline } from './build-two-plays.ts';
+export { hasOptionsToReset } from './ops/set-look.ts';
 export { isOfOnePlay, leftPlayOf, lookOfTwoPlays } from './two-plays-sides.ts';
 export { withoutUncarried } from './vertical-carried.ts';

@@ -81,6 +81,29 @@ describe('the vertical version of two plays', () => {
     expect(halves[1]!.transform.rect).toEqual(halves[0]!.transform.rect);
   });
 
+  it('keeps the options of the user, but which play stands where', () => {
+    const changed = {
+      'comparison-clip': { ink: 'accent' },
+      'accuracy-1-clip': { ink: 'muted' },
+      'player-info-2-clip': { avatar: false, showMods: false },
+      'map-info-clip': { stars: false },
+    };
+    let video = newVideo(PASSED, FAILED, { look: 'hairline', left: 2 });
+    for (const [clip, options] of Object.entries(changed)) {
+      for (const [key, value] of Object.entries(options)) {
+        video = ok(video, { op: 'setLook', clips: [clip], option: { key, value } }, ctx).timeline;
+      }
+    }
+    const made = vertical(video);
+    const plain = newVideo(PASSED, FAILED, { look: 'hairline', left: 2, shape: 'vertical' });
+    for (const [clip, options] of Object.entries(changed)) {
+      expect(elementOf(made, clip).options).toEqual({
+        ...elementOf(plain, clip).options,
+        ...options,
+      });
+    }
+  });
+
   it('fills in what the options of another style lack, and cuts the playfields for good', () => {
     const video = structuredClone(newVideo(PASSED, FAILED));
     Object.assign(elementOf(video, 'player-info-2-clip'), {

@@ -19,7 +19,7 @@ import { keptBoxOf, withKeptBox } from '../kept-box.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
-import type { ElementClip, SceneClip } from '../edit-timeline.ts';
+import type { EditTimeline, ElementClip, SceneClip } from '../edit-timeline.ts';
 import { playOf } from '../plays.ts';
 import { leftPlayOf } from '../two-plays-sides.ts';
 import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts';
@@ -52,11 +52,23 @@ function subject(clips: readonly LookClip[]): string {
   return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
 }
 
+/** Whether the option `key` says which play stands where in a video of two, which a new style and a reset leave. */
+const isOfSides = ({ others }: Readonly<Pick<EditTimeline, 'others'>>, key: string): boolean =>
+  others !== undefined && SIDE_KEYS.includes(key);
+
+/** Whether "Reset options" has an option to put back in clips of `timeline` drawn with `options`. */
+export function hasOptionsToReset(
+  timeline: Readonly<Pick<EditTimeline, 'others'>>,
+  options: readonly OptionSpec[],
+): boolean {
+  return options.some(({ key }) => !isOfSides(timeline, key));
+}
+
 /** What `clip` keeps for the option `key` whatever its style: see {@link freshOptions}. */
 function keptValue({ tl }: Draft, clip: Readonly<LookClip>, key: string): OptionValue | undefined {
   const own = clip.options[key];
   if (isBoardDataKey(key)) return own;
-  if (tl.others === undefined || !SIDE_KEYS.includes(key)) return undefined;
+  if (!isOfSides(tl, key)) return undefined;
   // The style before may have had no side.
   return own ?? (key !== SIDE_KEY || playOf(clip) === leftPlayOf(tl) ? undefined : 'right');
 }
