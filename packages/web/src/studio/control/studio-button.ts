@@ -13,10 +13,10 @@ const FACES = {
     tip: 'Playback view: watch the replay',
     icon: 'monitor-play',
   },
-  library: { label: 'Library', tip: 'Back to the library', icon: 'chevron-left' },
+  held: { label: 'Playback view', tip: 'Not for two replays yet', icon: 'monitor-play' },
 } as const satisfies Record<string, { label: string; tip: string; icon: IconName }>;
 
-/** Where the button goes: into the studio, or from it to the player or the library. */
+/** Where the button goes: into the studio, from it to the player, or nowhere from a studio of two plays. */
 export type StudioButtonFace = keyof typeof FACES;
 
 /** The button, in the player's bottom-right transport row, that opens and closes the studio. */
@@ -45,6 +45,13 @@ export function faceStudioButton(button: HTMLButtonElement, face: StudioButtonFa
   button.setAttribute('aria-pressed', String(face !== 'edit'));
   button.setAttribute('aria-label', label);
   button.dataset.tip = tip;
+  if (face === 'held') {
+    button.setAttribute('aria-disabled', 'true');
+    delete button.dataset.tipShortcut;
+  } else {
+    button.removeAttribute('aria-disabled');
+    button.dataset.tipShortcut = 'player.studio';
+  }
   const text = button.querySelector('span')!;
   if (text.textContent === label) return;
   text.textContent = label;

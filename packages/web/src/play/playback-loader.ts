@@ -315,7 +315,6 @@ export async function loadPlayback(
       layoutPresets: options.layoutPresets,
       startSeed: ctx.startSeed,
       file: project.file,
-      leave: () => ctx.exit(),
       showInProjects: () => ctx.exit(project.play),
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),

@@ -248,10 +248,7 @@ export class Studio {
 
   /** `goingOn`: {@link resumeAt} puts the playhead back, unless it is moved before that. */
   toggle({ goingOn = false } = {}): void {
-    if (this.open && this.comparesPlays) {
-      this.config.leave();
-      return;
-    }
+    if (this.open && this.comparesPlays) return;
     this.open = !this.open;
     const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
@@ -289,8 +286,8 @@ export class Studio {
   }
 
   private updateButton(): void {
-    const outside = this.comparesPlays ? 'library' : 'player';
-    faceStudioButton(this.button, this.open ? outside : 'edit');
+    const inside = this.comparesPlays ? 'held' : 'player';
+    faceStudioButton(this.button, this.open ? inside : 'edit');
   }
 
   toggleMixer(): void {

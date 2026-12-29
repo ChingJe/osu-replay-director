@@ -129,6 +129,9 @@
 .studio-toggle[aria-pressed='true'] {
   border-color: var(--color-accent-border);
 }
+.studio-toggle[aria-disabled='true'] {
+  opacity: 0.4;
+}
 
 /* ---- Panels ----------------------------------------------------------------- */
 

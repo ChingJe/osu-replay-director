@@ -71,8 +71,6 @@ export interface StudioHost {
   readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
-  /** Leaves the player for where the library was. */
-  leave(): void;
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
   /** Leaves the player for the library, which imports the files `tokens` name. */
@@ -205,7 +203,6 @@ export function mountStudio(host: StudioHost): Studio {
     layoutPresets: host.layoutPresets,
     startSeed: host.startSeed,
     file: host.file,
-    leave: () => host.leave(),
     showInProjects: () => host.showInProjects(),
     showInLibrary: (tokens) => host.showInLibrary(tokens),
     layout: host.layout,

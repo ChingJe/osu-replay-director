@@ -110,8 +110,6 @@ export interface StudioConfig {
   readonly thumbnail: ThumbnailHost;
   /** How the user sized the panels, and the place to keep a new size. */
   readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
-  /** Leaves the player for where the library was. */
-  leave(): void;
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
   /** Leaves the player for the library, which imports the files `tokens` name (a replay dropped on the studio). */
