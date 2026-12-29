@@ -6,6 +6,9 @@
 
 import type { LibraryAction } from '../../keys/shortcuts.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../../library/library-index.ts';
+import { playerLabel } from '../../library/replay-model.ts';
+import { openCompareDialog } from '../compare/compare-dialog.ts';
+import { createTwoPlays } from '../compare/create-two-plays.ts';
 import type { LibraryScreen } from './library-screen.ts';
 import {
   selectedDifficulty,
@@ -16,6 +19,13 @@ import {
   withoutFilters,
 } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
+
+const placeOf = ({ setId, info }: IndexedDifficulty) => ({
+  setId,
+  filename: info.filename,
+  title: `${info.artist} - ${info.title} [${info.version}]`,
+  beatmapMd5: info.md5,
+});
 
 export class LibrarySelection {
   readonly #lib: LibraryScreen;
@@ -103,12 +113,8 @@ export class LibrarySelection {
     const { data, state, options } = this.#lib;
     const target = difficulty ?? selectedDifficulty(data.beatmaps, state.selection);
     if (target === null || data.moving) return;
-    const { info } = target;
     options.onPlay({
-      setId: target.setId,
-      filename: info.filename,
-      title: `${info.artist} - ${info.title} [${info.version}]`,
-      beatmapMd5: info.md5,
+      ...placeOf(target),
       projectId,
       openStudio,
       newVertical,
@@ -131,6 +137,27 @@ export class LibrarySelection {
   openVerticalVersion(replay: IndexedReplay, id: string | null): void {
     if (replay.difficulty === null) return;
     this.play(replay.difficulty, replay, id ?? undefined, true, id === null);
+  }
+
+  /** Asks for a replay to compare `replay` with, and opens the project made of the two. */
+  compare(replay: IndexedReplay): void {
+    const { difficulty, info } = replay;
+    const { data, importSettings } = this.#lib;
+    if (difficulty === null || data.moving) return;
+    openCompareDialog({
+      title: `Compare ${playerLabel(info)} with…`,
+      action: 'Create',
+      first: info,
+      lists: {
+        sets: data.index.sets.map((set) => set.info),
+        replays: data.index.replays.map((one) => one.info),
+      },
+      importSettings,
+      take: async (second, closed) => {
+        const id = await createTwoPlays({ ...placeOf(difficulty), replay: info }, second, closed);
+        return id === null ? null : () => this.play(difficulty, replay, id, true);
+      },
+    });
   }
 
   clearFilters(): void {

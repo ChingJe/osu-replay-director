@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { playerNames, replayNames } from '../src/ui/replay-names.ts';
+import { playerNames, replayInWords, replayNames } from '../src/ui/replay-names.ts';
 import type { NamedReplay } from '../src/ui/replay-names.ts';
 
 const PLAYED = new Date(2026, 10, 8, 21, 4).getTime();
@@ -49,4 +49,12 @@ it('calls the players by name, and one player as the replays are told apart', ()
   ]);
   const both = [replay(), replay({ mods: [{ acronym: 'HR' }] })];
   expect(playerNames(both)).toEqual(replayNames(both));
+});
+
+it('says which replay a message is about by its player, mods and date', () => {
+  const timestamp = new Date(2026, 10, 2, 12).getTime();
+  const mods = [{ acronym: 'HD' }, { acronym: 'HR' }, { acronym: 'CL' }];
+  expect(replayInWords(replay({ playerName: 'Marlowick', mods, timestamp }))).toBe(
+    'The replay of Marlowick (HDHR, 2026-11-02)',
+  );
 });

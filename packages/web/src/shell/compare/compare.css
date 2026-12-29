@@ -1,0 +1,49 @@
+/* The dialog that picks the replay another one is compared with; its rows are local replay rows. */
+
+.compare {
+  padding-inline: var(--space-3);
+  container-type: inline-size;
+}
+
+.compare .compare__none {
+  margin: var(--space-1-5) var(--space-2) var(--space-2);
+}
+
+.compare__none > b {
+  display: block;
+  color: var(--color-text);
+}
+
+.compare .replay-row[aria-selected] {
+  cursor: pointer;
+}
+
+.compare .replay-row[aria-selected='true'] {
+  background: var(--color-selection);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.compare .replay-row[aria-disabled='true'],
+.compare .replay-row[aria-disabled='true'] > :not(.mods) {
+  color: var(--color-text-disabled);
+}
+
+.compare .replay-row[aria-disabled='true']:hover {
+  background: none;
+}
+
+.compare .replay-row[aria-disabled='true'] > .mods,
+.compare .replay-row[aria-disabled='true'] .grade {
+  opacity: 0.4;
+}
+
+.compare .replay-row[aria-disabled='true'] > .compare__why {
+  grid-column: 2 / -1;
+  margin-top: -6px;
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
+
+.compare__foot > [data-action='compare-link'] {
+  margin-right: auto;
+}

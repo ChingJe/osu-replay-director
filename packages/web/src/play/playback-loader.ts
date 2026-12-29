@@ -23,6 +23,7 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import { lookOfOptions } from './project-look.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
+import { openedFirst } from '../project/project-files.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
 import { showLongNotice } from '../ui/long-notice.ts';
@@ -37,6 +38,7 @@ import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { addStoryboardToNewProject } from './new-project-storyboard.ts';
 import { tellMadeInstead } from '../studio/versions/made-instead.ts';
+import { comparePlay } from './compare-plays.ts';
 import { loadOtherPlays } from './other-plays.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
@@ -333,7 +335,8 @@ export async function loadPlayback(
     songLength: setup.songLength,
   };
   // A project made in place of an unusable one gets nothing by itself: its file must stay until an edit.
-  if (attached.origin === 'new' && attached.instead === null) {
+  const first = openedFirst(project.id);
+  if ((first || attached.origin === 'new') && attached.instead === null) {
     addStoryboardToNewProject({
       state: attached.state,
       prefs: loadPrefs,
@@ -404,6 +407,7 @@ export function showLoadedPlayback(
     const result = project.editOpen(edit);
     return result === null ? 'No project is open' : result.ok ? null : result.reason;
   });
+  if (__ORD_TEST_HOOKS__) window.__ordTestCompare = () => comparePlay(ctx);
   exposeScheduleHook(
     () => project.state,
     () => project.frameMs(),

@@ -1,6 +1,6 @@
 import { localDateToken, replayAccuracy } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
-import { playerLabel, shownMods } from '../library/replay-model.ts';
+import { formatReplayDate, playerLabel, shownMods } from '../library/replay-model.ts';
 import { formatAccuracyPercent } from './score-parts.ts';
 
 export type NamedReplay = Pick<
@@ -37,4 +37,12 @@ export function replayNames(replays: readonly NamedReplay[]): string[] {
 export function playerNames(replays: readonly NamedReplay[]): string[] {
   const names = replays.map(playerLabel);
   return same(names) ? replayNames(replays) : names;
+}
+
+/** `The replay of Player (HDHR, 2026-11-08)`, as a message begins that is about one replay. */
+export function replayInWords(
+  replay: Pick<NamedReplay, 'playerName' | 'mods' | 'timestamp'>,
+): string {
+  const mods = shownMods(replay.mods).join('');
+  return `The replay of ${playerLabel(replay)} (${mods}, ${formatReplayDate(replay.timestamp)})`;
 }

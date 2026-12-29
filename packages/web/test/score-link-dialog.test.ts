@@ -7,6 +7,8 @@ import { el } from '../src/dom.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { describeError } from '../src/messages.ts';
 import { LibraryOnline, PendingReveal } from '../src/shell/online/library-online.ts';
+import type { ApiAccess } from '../src/shell/online/api-access.ts';
+import { openScoreLinkDialog } from '../src/shell/online/score-link-dialog.ts';
 import type { IndexedReplay } from '../src/library/library-index.ts';
 import { quietFor, until } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
@@ -24,6 +26,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   showToast: (text: string, kind: string) => notices.push({ text, kind }),
 }));
 
+let libraryBeatmap: object | null = null;
 const preview = (scoreId: number) => ({
   link: { scoreId },
   score: {
@@ -39,7 +42,7 @@ const preview = (scoreId: number) => ({
     pp: null,
   },
   beatmap: { artist: 'a', title: 't', version: 'v', creator: 'c', status: 'ranked' },
-  libraryBeatmap: null,
+  libraryBeatmap,
 });
 
 const UNREACHABLE = new IpcCallError('API_UNREACHABLE', 'The osu! website cannot be reached.');
@@ -52,6 +55,7 @@ let finishDownload: ((error?: IpcCallError) => void) | null;
 let change: 'added' | 'unchanged';
 
 beforeEach(() => {
+  libraryBeatmap = null;
   lookUps = [];
   notices.length = 0;
   finishDownload = null;
@@ -238,5 +242,49 @@ describe('a download that ends while the dialog is open', () => {
     await quietFor(50);
     expect(notices).toEqual([]);
     expect(dialog.shown).toEqual([]);
+  });
+});
+
+describe('opened for what takes the replay', () => {
+  function openTaking() {
+    const taken: string[] = [];
+    const api = { usable: true, state: 'connected' } as unknown as ApiAccess;
+    libraryBeatmap = {};
+    openScoreLinkDialog({ api, take: (id) => taken.push(id) });
+    const body = parts.body as FakeElement;
+    const footer = parts.footer as FakeElement;
+    const input = body.querySelector('#score-link-input') as FakeElement & { value: string };
+    const result = body.querySelector('#score-link-result')!;
+    return {
+      taken,
+      result,
+      close: () => (footer.querySelector('.btn:not([data-action])') as FakeElement).click(),
+      download: async (): Promise<void> => {
+        input.value = 'https://osu.ppy.sh/scores/1';
+        input.dispatch('keydown', { key: 'Enter' });
+        await until(() => result.dataset.state === 'preview');
+        footer.querySelector('[data-action="score-download"]')!.click();
+        await until(() => finishDownload !== null);
+      },
+    };
+  }
+
+  it('hands it over and tells of the download, without offering to play it', async () => {
+    const { taken, download, result } = openTaking();
+    await download();
+    expect(result.textContent).toContain('The beatmap is in the library.');
+    finishDownload!();
+    await until(() => taken.length > 0);
+    expect(taken).toEqual(['r1']);
+    expect(notices).toEqual([{ text: 'Downloaded the replay of someone.', kind: 'success' }]);
+  });
+
+  it('only tells of it once the dialog was closed', async () => {
+    const { taken, download, close } = openTaking();
+    await download();
+    close();
+    finishDownload!();
+    await until(() => notices.length > 0);
+    expect(taken).toEqual([]);
   });
 });

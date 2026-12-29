@@ -11,6 +11,7 @@ import {
   nextVersionName,
   versionNameProblem,
   versionNames,
+  comparisonVersionName,
   verticalVersionName,
   versionsOf,
 } from '../src/project/versions.ts';
@@ -477,5 +478,26 @@ describe('a play a newer version saved', () => {
         REPLAY,
       ),
     ).toBe(false);
+  });
+});
+
+describe('the name of a version that compares two plays', () => {
+  it('is the name with who is compared after it, and a number when it is taken', () => {
+    expect(comparisonVersionName('Copper Tide', 'Marlowick', ['Copper Tide'])).toBe(
+      'Copper Tide (vs Marlowick)',
+    );
+    expect(comparisonVersionName('Copper Tide', 'Marlowick', ['copper tide (vs marlowick)'])).toBe(
+      'Copper Tide (vs Marlowick) 2',
+    );
+  });
+
+  it('cuts the name, not who is compared, to a name a version may have', () => {
+    const name = comparisonVersionName('N'.repeat(80), 'Marlowick · HDHR', []);
+    expect(name).toMatch(/^N+ \(vs Marlowick · HDHR\)$/);
+    expect(projectNameProblem(name)).toBeNull();
+    const both = comparisonVersionName('N'.repeat(80), 'P'.repeat(200), []);
+    expect(both).toMatch(/^N{5,} \(vs P{20,}\)$/);
+    expect(projectNameProblem(both)).toBeNull();
+    expect(comparisonVersionName('N'.repeat(80), 'P'.repeat(200), [both])).toBe(`${both} 2`);
   });
 });

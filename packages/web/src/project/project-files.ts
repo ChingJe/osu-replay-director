@@ -343,6 +343,25 @@ export async function createProjectNow(
   statusChanged();
 }
 
+/** The projects made by {@link createNewProject} that no player has opened yet. */
+const unopened = new Set<string>();
+
+/**
+ * {@link createProjectNow} of a project made without a player, which gives it what the settings
+ * give new projects when it opens it first (`openedFirst`).
+ */
+export async function createNewProject(
+  id: string,
+  meta: ProjectMeta,
+  project: unknown,
+): Promise<void> {
+  await createProjectNow(id, meta, project);
+  unopened.add(id);
+}
+
+/** Whether the project `id` was made by {@link createNewProject} and is opened for the first time. */
+export const openedFirst = (id: string | null): boolean => id !== null && unopened.delete(id);
+
 /** The projects waiting to be written (a failed write's included), as plain data. */
 export function pendingProjects(): unknown[] {
   return [...pending.values()].flat().map((entry) => entry.project);

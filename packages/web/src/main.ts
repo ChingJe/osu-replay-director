@@ -22,6 +22,7 @@ import './shell/detail/library-detail.css';
 import './shell/detail/detail-tabs.css';
 import './shell/detail/library-detail-themes.css';
 import './shell/lists/replays-tab.css';
+import './shell/compare/compare.css';
 import './shell/projects/projects-tab.css';
 import './shell/projects/save-indicator.css';
 import './shell/screen/filter-panel.css';
