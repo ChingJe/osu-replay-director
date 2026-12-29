@@ -157,7 +157,7 @@ describe('the play a project opens', () => {
     const { replays } = index;
     const found = { ...index, replays: [...replays, { ...replays[0]!, id: `lazer:${other}` }] };
     const told = (player: string) =>
-      `This project uses a replay by ${player} that is not in the library. Import it, then open the project again.`;
+      `The replay of ${player} is not in the library. Import it, then open the project again.`;
     expect(playOfProject(both, index)).toBe('missing');
     expect(whyMissing(both, index)).toBe(told('Second Player'));
     expect(playOfProject(both, found)).toMatchObject({ difficulty, replay: replays[0] });

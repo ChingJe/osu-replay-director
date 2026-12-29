@@ -198,6 +198,7 @@ export async function loadPlayback(
     skipIntro: ctx.look.skipIntro,
     timeline: () => project.state?.timeline ?? null,
     kept: () => project.website,
+    known: (hash) => project.replayOf(hash),
     gone: () => ctx.disposed,
   }).catch((error: unknown) => {
     release();

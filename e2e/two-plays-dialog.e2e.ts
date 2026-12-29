@@ -347,3 +347,30 @@ it(
   },
   TIMEOUT,
 );
+
+it(
+  'says whose replay is gone when undo asks for an opponent that was deleted',
+  async () => {
+    await openFor(plays.stable);
+    await row('Fake Rock').click();
+    await take().click();
+    await atStudio();
+    await page.click('[data-studio="change-opponent"]');
+    await row('Fake Faller').click();
+    await take().click();
+    await savedProjectWhen(
+      page,
+      ({ project }) => secondOf(project.timeline) === hashOf(plays.fails),
+    );
+    await atStudio();
+    const items = [{ kind: 'replays' as const, id: plays.hardRock.replayId }];
+    expect(await invoke(page, 'library.delete', { items })).toMatchObject([{ ok: true }]);
+    await page.click('[data-studio="undo"]');
+    await page.waitForSelector('.playback[data-state="error"]', { timeout: 60_000 });
+    expect(await page.locator('.playback[data-state="error"]').innerText()).toContain(
+      'The replay of Fake Rock (HR, 2026-01-01) is not in the library. Import it, then open the project again.',
+    );
+    await saveShot(page, 'compare-gone');
+  },
+  TIMEOUT,
+);

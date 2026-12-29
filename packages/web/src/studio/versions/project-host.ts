@@ -319,6 +319,10 @@ export class ProjectHost {
     this.replays.set(hash, replay);
   }
 
+  replayOf(hash: string): NamedReplay | undefined {
+    return this.replays.get(hash);
+  }
+
   private beginNew(beside: Beside | undefined): Promise<OpenedProject> {
     return this.begin({ ...openProject(this.scenes), ...(beside && { beside }) });
   }
