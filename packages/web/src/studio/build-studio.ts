@@ -444,6 +444,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     seed: () => startSeed.seed(),
     rowSelection,
     ...playDataOfSelection(config),
+    opponent: config.opponent,
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files,

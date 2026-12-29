@@ -18,7 +18,7 @@ import type { StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
 import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 import type { PlayScenesCache } from '../preview/play-scenes.ts';
 import type { ProjectFile } from '../versions/file-host.ts';
-import type { OtherPlayLoaded } from './other-play.ts';
+import type { ChangeableOpponent, OtherPlayLoaded } from './other-play.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { ThumbnailHost } from '../workspace/workspaces.ts';
 
@@ -78,6 +78,8 @@ export interface StudioConfig {
   readonly replay: ReplayInfo | null;
   /** The project's other plays, each loaded whole. */
   readonly others: readonly OtherPlayLoaded[];
+  /** Null in a project of one play. */
+  readonly opponent: ChangeableOpponent | null;
   /** What the playback's sessions are made from now (the preview draws the same play). */
   parts(): PlayParts;
   /** The project's frame length, ms. */

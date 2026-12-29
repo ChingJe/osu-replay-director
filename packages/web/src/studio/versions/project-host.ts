@@ -314,6 +314,11 @@ export class ProjectHost {
     return () => this.startedOver.delete(listener);
   }
 
+  /** Names the replay `hash`, which the project is about to have as another play. */
+  knowReplay(hash: string, replay: NamedReplay): void {
+    this.replays.set(hash, replay);
+  }
+
   private beginNew(beside: Beside | undefined): Promise<OpenedProject> {
     return this.begin({ ...openProject(this.scenes), ...(beside && { beside }) });
   }

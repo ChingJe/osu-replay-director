@@ -51,6 +51,7 @@ export interface StudioHost {
   /** The first play's replay; null for Auto. */
   readonly replay: ReplayInfo | null;
   readonly others: readonly OtherPlayLoaded[];
+  readonly opponent: StudioConfig['opponent'];
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
@@ -189,6 +190,7 @@ export function mountStudio(host: StudioHost): Studio {
     facts: { first: facts, others: host.others },
     replay: host.replay,
     others: host.others,
+    opponent: host.opponent,
     parts: () => setup.parts(),
     frameMs: () => host.frameMs(),
     songUrl: data.audioUrl,

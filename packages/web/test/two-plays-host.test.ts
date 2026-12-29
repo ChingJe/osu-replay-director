@@ -330,3 +330,20 @@ it('names the folders of two replays of one player so that they are told apart',
   expect(groups.map(({ name }) => name)).toEqual(['Second Player · HD', 'Second Player · HR']);
   expect(video.map(({ name }) => name)).toContain('Playfield · Second Player · HR');
 });
+
+it('names a new second player in the file before their play has loaded', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  const replay = { kind: 'replay', hash: 'c'.repeat(32) } as const;
+  const names = {
+    was: ['First Player', 'Second Player'],
+    now: ['First Player', 'Third Player'],
+  } as const;
+  host.knowReplay(replay.hash, replayBy('Third Player'));
+  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names }).ok).toBe(true);
+  await flushProjects();
+  const { meta } = await stored(ID_B);
+  expect(meta.plays).toEqual([PLAY, replay]);
+  expect(meta.players).toEqual(['First Player', 'Third Player']);
+});

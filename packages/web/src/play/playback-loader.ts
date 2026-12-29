@@ -38,7 +38,7 @@ import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { addStoryboardToNewProject } from './new-project-storyboard.ts';
 import { tellMadeInstead } from '../studio/versions/made-instead.ts';
-import { comparePlay } from './compare-plays.ts';
+import { comparePlay, opponentOf } from './compare-plays.ts';
 import { loadOtherPlays } from './other-plays.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
@@ -297,6 +297,7 @@ export async function loadPlayback(
       facts,
       replay: options.replay,
       others,
+      opponent: opponentOf(ctx, { target, data, others }),
       target,
       markers,
       frameMs: () => project.frameMs(),

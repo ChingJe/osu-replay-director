@@ -274,7 +274,7 @@ const WEBSITE_LOST =
   'The website data kept in this project could not be read. The project follows the website again.';
 
 /** What `website` has for a time line of the first play alone. */
-function withoutOthers(website: KeptWebsite): KeptWebsite {
+export function withoutOthers(website: KeptWebsite): KeptWebsite {
   const { others: _others, ...rest } = website;
   return rest;
 }

@@ -24,6 +24,7 @@ import type { ModsDraft } from './mods-draft.ts';
 import type { RowsListCache } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
+import type { ChangeableOpponent } from '../control/other-play.ts';
 import type { WebsiteKeep } from '../control/website-keep.ts';
 import type { SectionNeeds } from '../../project/website-hint.ts';
 import type { ScenesLoad } from '../preview/scene-asks.ts';
@@ -104,6 +105,7 @@ export interface PanelContext {
   readonly drawnMods: readonly string[];
   /** The replays of the video in the order of their numbers; none for Auto. */
   readonly playNames: readonly PlayName[];
+  readonly opponent: ChangeableOpponent | null;
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */

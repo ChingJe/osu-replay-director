@@ -21,3 +21,9 @@ export interface OtherPlayLoaded {
   readonly session: PlayRun;
   readonly source: ExportJobSource;
 }
+
+/** The second play, by the name its folder and tracks have, and what asks for another in its place. */
+export interface ChangeableOpponent {
+  readonly name: string;
+  change(): void;
+}

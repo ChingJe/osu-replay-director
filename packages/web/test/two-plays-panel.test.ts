@@ -19,6 +19,7 @@ interface Picker {
   readonly element: FakeElement;
   onChange(value: string): void;
 }
+let asked = 0;
 const pickers = vi.hoisted(() => [] as unknown[]) as Picker[];
 vi.mock('../src/ui/select.ts', () => ({
   Select: class {
@@ -100,6 +101,7 @@ function contextOf(state: StudioState): PanelContext {
     rowSelection: new RowSelection(),
     rowsList: new RowsListCache(),
     playNames: state.timeline.others === undefined ? NAMES.slice(0, 1) : NAMES,
+    opponent: { name: 'Marlowick', change: () => void asked++ },
     websiteLine: () => null,
     videoSections: () => [],
     undrawnLine: () => null,
@@ -246,6 +248,17 @@ describe('Reset options', () => {
   it('is there in a video of one play, where a side is an option like the others', () => {
     expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
     expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
+  });
+
+  it('asks for another opponent by the name of the one there is, and changes nothing itself', () => {
+    const state = studio();
+    const before = state.committed;
+    const { button } = panel(state);
+    asked = 0;
+    expect(button('change-opponent').textContent).toBe('Change Marlowick…');
+    button('change-opponent').click();
+    expect(asked).toBe(1);
+    expect(state.committed).toBe(before);
   });
 
   it('leaves the side and puts back the rest', () => {
