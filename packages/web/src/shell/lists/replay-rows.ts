@@ -45,10 +45,14 @@ export function openReplayMenuOn(
   });
 }
 
-export function replayRows(
+/**
+ * `replays` in the columns of every list of replays: `endOf` is what stands at the end of a row,
+ * `finish` what is done with a row once it is made.
+ */
+export function replayTable(
   replays: readonly IndexedReplay[],
-  actions: ReplayActions,
-  onPlay: (replay: IndexedReplay) => void,
+  endOf: (replay: IndexedReplay) => HTMLElement[],
+  finish: (row: HTMLElement, replay: IndexedReplay) => void,
 ): HTMLElement {
   const withPp = replays.some((replay) => replay.pp !== null);
   const head = el(
@@ -68,18 +72,6 @@ export function replayRows(
   );
   const rows = replays.map((replay) => {
     const { info } = replay;
-    const play = el(
-      'button',
-      {
-        class: 'btn btn--sm',
-        attrs: { type: 'button', 'data-action': 'play-replay', 'data-tip': 'Play this replay' },
-      },
-      [icon('play', 'solid'), 'Play'],
-    );
-    play.addEventListener('click', (event) => {
-      event.stopPropagation();
-      onPlay(replay);
-    });
     const { n300, n100, n50, miss } = info.counts;
     const row = el(
       'div',
@@ -103,16 +95,37 @@ export function replayRows(
         el('span', { class: `r miss${miss > 0 ? ' bad' : ''}`, text: String(miss) }),
         withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,
         el('span', { class: 'date', text: formatReplayDate(info.timestamp) }),
-        el('span', { class: 'replay-row__end' }, [
-          ...replayBadges(info),
-          play,
-          replayMenuButton(replay, actions),
-        ]),
+        el('span', { class: 'replay-row__end' }, endOf(replay)),
       ],
     );
-    row.addEventListener('dblclick', () => onPlay(replay));
-    openReplayMenuOn(row, actions, () => replay);
+    finish(row, replay);
     return row;
   });
   return el('div', { class: withPp ? 'replay-rows has-pp' : 'replay-rows' }, [head, ...rows]);
+}
+
+export function replayRows(
+  replays: readonly IndexedReplay[],
+  actions: ReplayActions,
+  onPlay: (replay: IndexedReplay) => void,
+): HTMLElement {
+  const endOf = (replay: IndexedReplay): HTMLElement[] => {
+    const play = el(
+      'button',
+      {
+        class: 'btn btn--sm',
+        attrs: { type: 'button', 'data-action': 'play-replay', 'data-tip': 'Play this replay' },
+      },
+      [icon('play', 'solid'), 'Play'],
+    );
+    play.addEventListener('click', (event) => {
+      event.stopPropagation();
+      onPlay(replay);
+    });
+    return [...replayBadges(replay.info), play, replayMenuButton(replay, actions)];
+  };
+  return replayTable(replays, endOf, (row, replay) => {
+    row.addEventListener('dblclick', () => onPlay(replay));
+    openReplayMenuOn(row, actions, () => replay);
+  });
 }
