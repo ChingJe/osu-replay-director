@@ -103,7 +103,11 @@ export function openCompareDialog(options: CompareDialogOptions): void {
     try {
       const goOn = await options.take(replay.info, closed.signal);
       close();
-      goOn?.();
+      try {
+        goOn?.();
+      } catch (error) {
+        report(error);
+      }
     } catch (error) {
       if (!closed.signal.aborted) report(error);
     } finally {
