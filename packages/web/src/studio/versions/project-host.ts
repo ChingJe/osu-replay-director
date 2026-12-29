@@ -53,6 +53,7 @@ import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.t
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
 import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts';
+import type { NamedReplay } from '../../ui/replay-names.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
   Beside,
@@ -111,7 +112,7 @@ export interface Attached {
 /** A play besides the first, as a load of the playback has it. */
 export type AttachedPlay = PlaysFacts['others'][number] & {
   readonly replay: ReplayPlay;
-  readonly player: string;
+  readonly info: NamedReplay;
 };
 
 /** What a load of the playback began from, which `attach` needs to put its play to the right step. */
@@ -149,8 +150,8 @@ export class ProjectHost {
   private context: (() => PageEditContext) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: PlaysFacts | null = null;
-  /** Who played the other plays loaded so far, by the hash of the replay. */
-  private readonly players = new Map<string, string>();
+  /** The replays of the other plays loaded so far, by their hash. */
+  private readonly replays = new Map<string, NamedReplay>();
   /**
    * The last time line of the project that was cut for the play loaded (its rate is the play's):
    * what the In and Out marks were set on, so that an undo or a redo to another rate can take
@@ -249,6 +250,11 @@ export class ProjectHost {
       facts: () => this.facts,
       shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
+      replaysOf: ({ others = [] }) =>
+        [
+          this.describe().replay,
+          ...others.map(({ replay }) => this.replays.get(replay.hash)),
+        ].filter((replay) => replay !== undefined),
       writeUnwritten: (state) => this.writes.writeUnwritten(state),
       created: (project) => {
         this.follow.created(this.ident.name!);
@@ -514,7 +520,7 @@ export class ProjectHost {
       first,
       others: others.map(({ play, facts }) => ({ play, facts })),
     };
-    for (const { replay, player } of others) this.players.set(replay.hash, player);
+    for (const { replay, info } of others) this.replays.set(replay.hash, info);
     const edit = (): EditContext => ({
       ...this.context!(),
       styles: currentStyles(),
@@ -688,6 +694,6 @@ export class ProjectHost {
       name: ident.name ?? freeVersionName(described.title, this.follow.taken),
       createdAt: ident.createdAt ?? Date.now(),
     };
-    return projectMetaOf(project, this.play, described, version, this.players);
+    return projectMetaOf(project, this.play, described, version, this.replays);
   }
 }

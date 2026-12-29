@@ -19,7 +19,6 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { audioTrack, CLIP_DEFAULTS, restingTransform, videoTrack } from './element-tracks.ts';
-import { NAME_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { linkOfNew, playPictures, soundOfPlay, sortLinksById } from './play-clips.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
@@ -31,6 +30,7 @@ import { setRuleTransitions } from './rule-transitions.ts';
 import type { TimelineRules } from './rules.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
+import { groupNameOf, trackNameOf } from './two-plays-names.ts';
 
 const PLAYS = [1, 2] as const;
 
@@ -44,7 +44,7 @@ export interface BuildTwoPlaysInput {
   facts: PlaysFacts;
   /** The replay of the second play. */
   second: OtherPlayEntry['replay'];
-  /** The names shown of the first player and of the second. */
+  /** What the first play and the second are called in the names of folders and tracks. */
   players: readonly [string, string];
   look: LookId;
   /** The play on the left side, above in a vertical video. */
@@ -59,8 +59,6 @@ interface LaidPlay {
   readonly fail: FailClip | null;
   readonly sounds: { readonly play: GameplayAudioClip; readonly fail: GameplayAudioClip | null };
 }
-
-const named = (what: string, player: string): string => `${what} · ${player}`;
 
 /** The id of the track of `play` beside those every time line has; the first play's is that one. */
 const trackIdOf = (id: string, play: PlayNumber): string => (play === 1 ? id : `${id}-of-${play}`);
@@ -163,7 +161,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     const id = trackIdOf(STRUCTURE_IDS.gameplayAudio, play);
     const { volumeDb } = rules.mix.gameplay;
     const player = players[play - 1]!;
-    const own = audioTrack(id, named('Gameplay audio', player), [sounds.play], volumeDb);
+    const own = audioTrack(id, trackNameOf('Gameplay audio', player), [sounds.play], volumeDb);
     if (sounds.fail === null) return [own];
     if (clipEnd(sounds.play, rate) <= sounds.fail.start) {
       own.clips.push(sounds.fail);
@@ -171,7 +169,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     }
     // The song of the first goes on under its failure, to the end of the other play.
     const failId = trackIdOf(`${STRUCTURE_IDS.gameplayAudio}-fail`, play);
-    return [own, audioTrack(failId, named('Fail sound', player), [sounds.fail], volumeDb)];
+    return [own, audioTrack(failId, trackNameOf('Fail sound', player), [sounds.fail], volumeDb)];
   });
 
   sortLinksById(links);
@@ -190,7 +188,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
         const { field, fail } = laid[play - 1]!;
         return videoTrack(
           trackIdOf(STRUCTURE_IDS.playfield, play),
-          named('Playfield', players[play - 1]!),
+          trackNameOf('Playfield', players[play - 1]!),
           fail === null ? [field] : [field, fail],
         );
       }),
@@ -207,7 +205,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     groups: [...PLAYS].map((play) => ({
       id: groupOf(play),
       kind: 'video',
-      name: players[play - 1]!.slice(0, NAME_LIMITS.group),
+      name: groupNameOf(players[play - 1]!),
       collapsed: false,
     })),
     links,

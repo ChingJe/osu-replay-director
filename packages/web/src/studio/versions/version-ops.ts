@@ -15,7 +15,7 @@ import {
 } from '@ord/core';
 import type { FrameShape, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { leftPlayOf, lookOfTwoPlays } from '@ord/core/edit';
-import type { PlaysFacts, TimelineRules } from '@ord/core/edit';
+import type { EditTimeline, PlaysFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
 import {
   beginFileOperation,
@@ -34,6 +34,8 @@ import { openProject, projectOf } from '../../project/project.ts';
 import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { describeError } from '../../messages.ts';
+import { playerNames } from '../../ui/replay-names.ts';
+import type { NamedReplay } from '../../ui/replay-names.ts';
 import type { Asked, VerticalStart, VerticalVersion } from './file-host.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
@@ -90,6 +92,8 @@ export interface VersionOpsHost {
   shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
+  /** The replays of the plays of `timeline`, the first's first; none of Auto's. */
+  replaysOf(timeline: EditTimeline): NamedReplay[];
   /** Has what no write has taken yet written, unless a Save as is under way. */
   writeUnwritten(state: StudioState): void;
   created(project: StudioProject): void;
@@ -319,7 +323,7 @@ export class VersionOps {
     const { timeline } = project;
     const second = timeline.others?.[0];
     if (second === undefined) return undefined;
-    const [first = '', other = ''] = this.h.metaOf(project).players ?? [];
+    const [first = '', other = ''] = playerNames(this.h.replaysOf(timeline));
     return {
       replay: second.replay,
       players: [first, other],

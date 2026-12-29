@@ -244,10 +244,8 @@ describe('Reset options', () => {
   });
 
   it('is there in a video of one play, where a side is an option like the others', () => {
-    const state = studio();
-    const { others: _, ...one } = state.timeline;
-    expect(hasOptionsToReset(state.timeline, [LEFT_PLAY])).toBe(false);
-    expect(hasOptionsToReset(one, [LEFT_PLAY])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
+    expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
   });
 
   it('leaves the side and puts back the rest', () => {

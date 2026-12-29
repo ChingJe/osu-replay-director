@@ -342,7 +342,7 @@ export interface Start {
 /** The second play of a new project, and how the two are laid out. */
 export interface Beside {
   readonly replay: ReplayPlay;
-  /** The names shown of the first player and of this one. */
+  /** What the first play and this one are called in the time line (`playerNames`). */
   readonly players: readonly [string, string];
   readonly look: LookId;
   /** The play on the left side. */

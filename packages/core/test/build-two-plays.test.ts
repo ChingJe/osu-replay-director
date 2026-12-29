@@ -107,6 +107,18 @@ describe('the time line of two plays', () => {
     }
   });
 
+  it('cuts long names before what tells two plays of one player apart', () => {
+    const marks = [' · 2026-11-08 21:04', ' · 2026-11-09 21:04'] as const;
+    const players = marks.map((mark) => `Somebody Fake · HDHRFL${mark}`) as [string, string];
+    const { groups, video, audio } = newVideo(PASSED, PASSED, { players });
+    const names = [...groups, ...video, ...audio].map(({ name }) => name);
+    for (const mark of marks) {
+      expect(names).toContain(`Somebody Fake · HDHR…${mark}`);
+      expect(names).toContain(`Gameplay audio · Som…${mark}`);
+    }
+    expect(names.every((name) => name.length <= 40)).toBe(true);
+  });
+
   it('has the whole sound of the first play, and of the second what it alone does', () => {
     const mix = { ...DEFAULT_TIMELINE_RULES.mix };
     mix.gameplay = { volumeDb: -3, stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1 } };

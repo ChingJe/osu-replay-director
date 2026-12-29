@@ -6,6 +6,7 @@ import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { playerLabel } from '../../library/replay-model.ts';
 import { projectPlay } from '../../project/project.ts';
 import type { StudioProject } from '../../project/project.ts';
+import type { NamedReplay } from '../../ui/replay-names.ts';
 import { mediaRows } from '../media/media-rows.ts';
 
 /** What the project list shows of the play a project is made for. */
@@ -14,8 +15,8 @@ export interface PlayDescription {
   readonly title: string;
   /** Whose play: `Replay by <player>`, or `Auto`. */
   readonly subtitle: string;
-  /** Who played it; absent for Auto. */
-  readonly player?: string;
+  /** Absent for Auto. */
+  readonly replay?: NamedReplay;
   readonly beatmapMd5: string | null;
 }
 
@@ -37,22 +38,22 @@ export function projectOfPlay(play: {
         ? { subtitle: 'Auto' }
         : {
             subtitle: `Replay by ${playerLabel(play.replay)}`,
-            player: playerLabel(play.replay),
+            replay: play.replay,
           }),
       beatmapMd5: play.beatmapMd5,
     }),
   };
 }
 
-/** `players`: who played the other plays, by the hash of the replay. */
+/** `replays`: those of the other plays, by their hash. */
 export function projectMetaOf(
   project: StudioProject,
   play: ProjectPlay,
-  { title, subtitle, player, beatmapMd5 }: PlayDescription,
+  { title, subtitle, replay, beatmapMd5 }: PlayDescription,
   version: Pick<ProjectMeta, 'name' | 'createdAt'>,
-  players: ReadonlyMap<string, string>,
+  replays: ReadonlyMap<string, NamedReplay>,
 ): ProjectMeta {
-  const others = (project.timeline.others ?? []).map(({ replay }) => replay);
+  const others = (project.timeline.others ?? []).map((other) => other.replay);
   return {
     name: version.name,
     plays: [play, ...others],
@@ -60,7 +61,11 @@ export function projectMetaOf(
     subtitle,
     ...(others.length === 0
       ? {}
-      : { players: [player ?? '', ...others.map(({ hash }) => players.get(hash) ?? '')] }),
+      : {
+          players: [replay, ...others.map(({ hash }) => replays.get(hash))].map((one) =>
+            one === undefined ? '' : playerLabel(one),
+          ),
+        }),
     beatmapMd5,
     durationMs: Math.round(timelineEnd(project.timeline)),
     mediaCount: mediaRows(project, knownAssets(), assetName).length,

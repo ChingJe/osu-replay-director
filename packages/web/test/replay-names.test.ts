@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { replayNames } from '../src/ui/replay-names.ts';
+import { playerNames, replayNames } from '../src/ui/replay-names.ts';
 import type { NamedReplay } from '../src/ui/replay-names.ts';
 
 const PLAYED = new Date(2026, 10, 8, 21, 4).getTime();
@@ -40,4 +40,13 @@ it('adds the time instead where the accuracy as written is the same too', () => 
     'Ostrelle · NM · 2026-11-08 21:04',
     'Ostrelle · NM · 2026-11-09 21:04',
   ]);
+});
+
+it('calls the players by name, and one player as the replays are told apart', () => {
+  expect(playerNames([replay({ playerName: ' ' }), replay()])).toEqual([
+    'Unknown player',
+    'Ostrelle',
+  ]);
+  const both = [replay(), replay({ mods: [{ acronym: 'HR' }] })];
+  expect(playerNames(both)).toEqual(replayNames(both));
 });
