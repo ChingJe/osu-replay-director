@@ -35,6 +35,7 @@ import type { CoveredArea } from '../covered-sides.ts';
 import type { ReplayPlay } from '../../library/project-play.ts';
 import type { PlayFacts } from '../play-facts.ts';
 import type { PlayNumber, PlaysFacts } from '../plays.ts';
+import type { TimelineRules } from '../rules.ts';
 import type { PlayNames } from '../two-plays-names.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
@@ -436,13 +437,15 @@ export type TimelineEdit =
   | { op: 'swapSides' }
   /**
    * Another replay as the second play, `facts` the ones of it; `names` are what both plays were
-   * called and what they are called now, for the folders and tracks named after them.
+   * called and what they are called now, for the folders and tracks named after them; `failure` is
+   * how it fails if it does.
    */
   | {
       op: 'setOpponent';
       replay: ReplayPlay;
       facts: PlayFacts;
       names: { was: PlayNames; now: PlayNames };
+      failure: TimelineRules['failure'];
     };
 
 /** What an edit needs besides the time line. */

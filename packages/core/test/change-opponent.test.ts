@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
+import { beatmapVideoSpan } from '../src/edit/beatmap-video.ts';
+import { DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { withOpponent } from '../src/edit/change-opponent.ts';
 import type { OpponentChange } from '../src/edit/change-opponent.ts';
 import type { BuildTwoPlaysInput } from '../src/edit/build-two-plays.ts';
 import { clipEnd, clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { extentOf } from '../src/edit/plays.ts';
-import { facts } from './edit-fixtures.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import type { TimelineRules } from '../src/edit/rules.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
+import { CLIP_FILE, element, facts, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf, refused, scenario } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 import { problemWithPlays, randomRound } from './two-plays-random.ts';
@@ -29,10 +35,55 @@ const KINDS = Object.keys(PLAYS) as Kind[];
 const OTHER = { kind: 'replay', hash: 'c'.repeat(32) } as const;
 const NAMES = { was: ['Made Up', 'Invented'], now: ['Made Up', 'Nobody'] } as const;
 
+const STORYBOARD = {
+  back: true,
+  front: true,
+  samples: [{ time: 5000, path: 'a.wav', volume: 100, layer: 'background' }],
+};
+const VIDEO_MS = 62_000;
+const LENGTHS = new Map([[CLIP_FILE.sha256, VIDEO_MS]]);
+
+/** A new video with the beatmap's storyboard and its video, as the settings put them in. */
+function withBeatmapMedia(
+  first: PlayFacts,
+  other: PlayFacts,
+  offsetMs: number,
+  input = {},
+): EditTimeline {
+  const plays = twoPlays({ ...first, storyboard: STORYBOARD }, other);
+  const placed = ok(
+    newVideo(first, other, input),
+    {
+      op: 'placeMedia',
+      item: { kind: 'project', item: 'storyboard' },
+      at: 0,
+      track: null,
+      params: {
+        rules: DEFAULT_TIMELINE_RULES,
+        cards: builtinSceneChoices(),
+        gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+      },
+    },
+    { ...CTX, facts: plays },
+  ).timeline;
+  const { start, inPoint, speed, duration } = beatmapVideoSpan(placed, {
+    offsetMs,
+    lengthMs: VIDEO_MS,
+  })!;
+  const clip = element('beatmap-video-clip', 'video', start, duration, {
+    media: { inPoint, speed },
+  });
+  const track = { ...videoTrack('beatmap-video', [clip]), beatmapVideo: true as const };
+  placed.video.splice(1, 0, track);
+  return placed;
+}
+
 const change = (was: Kind, now: Kind, more: Partial<OpponentChange> = {}): OpponentChange => ({
   replay: OTHER,
   facts: { was: twoPlays(FIRST, PLAYS[was]), now: twoPlays(FIRST, PLAYS[now]) },
   names: NAMES,
+  failure: DEFAULT_TIMELINE_RULES.failure,
+  mediaLengths: LENGTHS,
   ...more,
 });
 const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
@@ -75,6 +126,60 @@ describe('another opponent', () => {
           expect(changed, `${was} to ${now}`).toEqual(newVideo(plays[first], plays[now], fresh));
         }
         expect(video).toEqual(before);
+      }
+    },
+  );
+
+  it.each(['same', 'fails'] as const)(
+    'lasts as long as a new one with the storyboard and the video of the beatmap: the first %s',
+    (first) => {
+      for (const [clockRate, offsetMs] of [
+        [1, 0],
+        [1.5, 0],
+        [1, -500],
+        [1, 2500],
+        [1, 500],
+      ] as const) {
+        const plays = playsAt(clockRate);
+        for (const was of KINDS) {
+          const video = withBeatmapMedia(plays[first], plays[was], offsetMs);
+          expect(problemOf(video)).toBeNull();
+          for (const now of KINDS) {
+            const facts = {
+              was: twoPlays(plays[first], plays[was]),
+              now: twoPlays(plays[first], plays[now]),
+            };
+            const fresh = { players: NAMES.now, second: OTHER };
+            expect(
+              withOpponent(video, change(was, now, { facts })),
+              `${was} to ${now}, ${clockRate}×, video from ${offsetMs}`,
+            ).toEqual(withBeatmapMedia(plays[first], plays[now], offsetMs, fresh));
+          }
+        }
+      }
+    },
+  );
+
+  it.each([
+    { effectMs: 3000, out: { kind: 'dipToBlack', durationMs: 900 } },
+    { effectMs: 1000, out: null },
+  ] satisfies TimelineRules['failure'][])(
+    'fails as the settings say: $effectMs ms, out $out',
+    (failure) => {
+      const rules = { ...DEFAULT_TIMELINE_RULES, failure };
+      for (const first of ['same', 'fails'] as const) {
+        const facts = {
+          was: twoPlays(PLAYS[first], PLAYS.same),
+          now: twoPlays(PLAYS[first], PLAYS.failsLast),
+        };
+        expect(
+          withOpponent(
+            newVideo(PLAYS[first], PLAYS.same, { rules }),
+            change('same', 'failsLast', { facts, failure }),
+          ),
+        ).toEqual(
+          newVideo(PLAYS[first], PLAYS.failsLast, { rules, players: NAMES.now, second: OTHER }),
+        );
       }
     },
   );
@@ -151,8 +256,8 @@ describe('another opponent', () => {
   });
 
   it('is one edit, refused in a video of one play', () => {
-    const { replay, names } = change('same', 'fails');
-    const edit = { op: 'setOpponent', replay, names, facts: PLAYS.fails } as const;
+    const { replay, names, failure } = change('same', 'fails');
+    const edit = { op: 'setOpponent', replay, names, failure, facts: PLAYS.fails } as const;
     const video = newVideo(FIRST, PLAYS.same);
     const done = ok(video, edit, { ...CTX, facts: twoPlays(FIRST, PLAYS.same) });
     expect(done.timeline).toEqual(withOpponent(video, change('same', 'fails')));

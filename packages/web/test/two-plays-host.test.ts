@@ -345,8 +345,11 @@ it('names a new second player in the file before their play has loaded', async (
     was: ['First Player', 'Second Player'],
     now: ['First Player', 'Third Player'],
   } as const;
+  const { failure } = DEFAULT_TIMELINE_RULES;
   host.knowReplay(replay.hash, replayBy('Third Player'));
-  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names }).ok).toBe(true);
+  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names, failure }).ok).toBe(
+    true,
+  );
   await flushProjects();
   const { meta } = await stored(ID_B);
   expect(meta.plays).toEqual([PLAY, replay]);

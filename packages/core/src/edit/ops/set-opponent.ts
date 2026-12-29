@@ -6,11 +6,18 @@ import type { TimelineEdit } from './timeline-edit.ts';
 
 export function setOpponent(
   draft: Draft,
-  { replay, facts, names }: Extract<TimelineEdit, { op: 'setOpponent' }>,
+  { replay, facts, names, failure }: Extract<TimelineEdit, { op: 'setOpponent' }>,
 ): Outcome {
   if (draft.tl.others === undefined) refuse('Only a video of two plays has a second one to change');
   const was = draft.ctx.facts;
   const now = { ...was, others: [{ play: 2 as const, facts }] };
-  draft.tl = withOpponent(draft.tl, { replay, facts: { was, now }, names });
+  const { mediaLengths } = draft.ctx;
+  draft.tl = withOpponent(draft.tl, {
+    replay,
+    facts: { was, now },
+    names,
+    failure,
+    mediaLengths,
+  });
   return { label: `Change ${names.was[1]}` };
 }

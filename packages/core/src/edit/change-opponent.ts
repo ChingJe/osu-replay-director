@@ -1,16 +1,19 @@
 import { copyData } from '../field-checks.ts';
 import type { ReplayPlay } from '../library/project-play.ts';
-import { timelineRulesOf } from './apply-rules.ts';
+import { isBeatmapVideoTrack } from './beatmap-video.ts';
+import { elementClipFile } from './element-look.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type {
   Animated,
   AudioClip,
+  AudioTrack,
   ClipTransform,
   EditTimeline,
   FailClip,
   GameplayAudioClip,
   PlayfieldClip,
   VideoClip,
+  VideoTrack,
 } from './edit-timeline.ts';
 import { joinFailSounds, partFailSounds } from './fail-sound-track.ts';
 import { fitTimelineToPlay } from './fit-play.ts';
@@ -21,8 +24,9 @@ import { failClip, gameplayAudioClip } from './media-clips.ts';
 import { linkOfNew, sortLinksById } from './play-clips.ts';
 import { extentOf, factsOf, playField, playOf } from './plays.ts';
 import type { PlaysFacts } from './plays.ts';
+import { playfieldTimeAt } from './replay.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
-import { DEFAULT_TIMELINE_RULES } from './rules.ts';
+import type { TimelineRules } from './rules.ts';
 import { transitionWriter } from './transition-writer.ts';
 import { renamePlays } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
@@ -36,6 +40,10 @@ export interface OpponentChange {
   readonly replay: ReplayPlay;
   readonly facts: { readonly was: PlaysFacts; readonly now: PlaysFacts };
   readonly names: { readonly was: PlayNames; readonly now: PlayNames };
+  /** How the new play fails, if it does. */
+  readonly failure: Readonly<TimelineRules['failure']>;
+  /** The files' lengths, ms, by hash. */
+  readonly mediaLengths: ReadonlyMap<string, number>;
 }
 
 /**
@@ -44,7 +52,7 @@ export interface OpponentChange {
  */
 export function withOpponent(
   timeline: Readonly<EditTimeline>,
-  { replay, facts, names }: OpponentChange,
+  { replay, facts, names, failure, mediaLengths }: OpponentChange,
 ): EditTimeline {
   const before = copyData(timeline) as EditTimeline;
   for (const other of before.others ?? []) other.replay = { ...replay };
@@ -54,8 +62,9 @@ export function withOpponent(
   partFailSounds(before, names.now);
   const after = fitTimelineToPlay(before, facts.now);
   joinFailSounds(after, names.now);
-  if (failed(facts.now) && !failed(facts.was)) addFailure(after);
-  coverBoth(timeline, after);
+  if (failed(facts.now) && !failed(facts.was)) addFailure(after, failure);
+  keepVideoInStep(timeline, after);
+  coverBoth(timeline, after, mediaLengths);
   return after;
 }
 
@@ -76,37 +85,80 @@ function shownIn(timeline: Readonly<EditTimeline>) {
   };
 }
 
+/** The beatmap's video shows the frames it showed at each beatmap time, wherever the plays start now. */
+function keepVideoInStep(before: Readonly<EditTimeline>, after: EditTimeline): void {
+  const momentAt = (timeline: Readonly<EditTimeline>, t: number): number | null =>
+    playfieldTimeAt(timeline, t, 1) ?? playfieldTimeAt(timeline, t, SECOND);
+  const rate = after.clockRate;
+  const olds = new Map(before.video.flatMap(({ clips }) => clips.map((clip) => [clip.id, clip])));
+  for (const clip of after.video.filter(isBeatmapVideoTrack).flatMap(({ clips }) => clips)) {
+    const old = olds.get(clip.id);
+    if (clip.kind !== 'element' || clip.type !== 'video' || clip.media.speed !== rate) continue;
+    if (old?.kind !== 'element') continue;
+    const [was, now] = [momentAt(before, old.start), momentAt(after, clip.start)];
+    if (was === null || now === null) continue;
+    const inPoint = old.media.inPoint + now - was;
+    clip.media.inPoint = Math.max(0, inPoint);
+    const late = Math.max(0, -inPoint) / rate;
+    clip.start += late;
+    clip.duration = Math.max(MIN_CLIP_MS, clip.duration - late);
+  }
+}
+
+/** What a new video has under the plays from the first start to the last end. */
+const isUnderPlays = (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | AudioTrack>): boolean =>
+  clip.kind === 'background' ||
+  clip.kind === 'storyboard' ||
+  clip.kind === 'storyboardAudio' ||
+  (clip.kind === 'element' && clip.type === 'video' && isBeatmapVideoTrack(track));
+
 /**
- * The background and the name of the song are of both plays. Where they lasted as long as the
- * plays in `before`, they do in `after`; the fit has only moved them with the play they read.
+ * What is under the plays and the name of the song are of both plays. Where they lasted as long as
+ * the plays in `before` (or as their file), they do in `after`; the fit has only moved them with
+ * the play they read.
  */
-function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline): void {
+function coverBoth(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  mediaLengths: OpponentChange['mediaLengths'],
+): void {
   const [was, now] = [shownIn(before), shownIn(after)];
   if (was.first === undefined || now.first === undefined) return;
   const rate = after.clockRate;
   const at = (time: number, moment: number): boolean => Math.abs(time - moment) <= TIME_EPSILON;
-  const olds = new Map(before.video.flatMap(({ clips }) => clips.map((clip) => [clip.id, clip])));
-  const upToNext = (clip: Readonly<VideoClip>, end: number): number => {
-    const { clips } = after.video.find((track) => track.clips.includes(clip as VideoClip))!;
-    const later = clips.filter(({ start }) => start > clip.start).map(({ start }) => start);
-    return Math.max(MIN_CLIP_MS, Math.min(end, ...later) - clip.start);
+  const olds = new Map(
+    [...before.video, ...before.audio].flatMap(({ clips }) =>
+      (clips as readonly AnyClip[]).map((clip) => [clip.id, clip]),
+    ),
+  );
+  const fileEnd = (clip: Readonly<AnyClip>): number => {
+    if (clip.kind !== 'element') return Infinity;
+    const length = mediaLengths.get(elementClipFile(clip) ?? '') ?? Infinity;
+    return clip.start + (length - clip.media.inPoint) / clip.media.speed;
   };
-  for (const clip of after.video.flatMap((track) => track.clips)) {
-    const old = olds.get(clip.id);
-    if (old === undefined) continue;
-    if (clip.kind === 'background' && at(clipEnd(old, rate), was.end)) {
-      clip.duration = upToNext(clip, now.end);
-    } else if (
-      clip.kind === 'element' &&
-      clip.type === 'mapInfo' &&
-      at(old.start, was.first.start) &&
-      at(clipEnd(old, rate), was.playsEnd)
-    ) {
-      delete clip.play;
-      Object.assign(clip, playField(playOf(now.first)));
-      clip.start = now.first.start;
-      clip.duration = upToNext(clip, now.playsEnd);
-      clip.replay = { inPoint: now.first.inPoint };
+  for (const track of [...after.video, ...after.audio]) {
+    const clips = track.clips as AnyClip[];
+    const upToNext = (clip: Readonly<AnyClip>, end: number): number => {
+      const later = clips.filter(({ start }) => start > clip.start).map(({ start }) => start);
+      return Math.max(MIN_CLIP_MS, Math.min(end, fileEnd(clip), ...later) - clip.start);
+    };
+    for (const clip of clips) {
+      const old = olds.get(clip.id);
+      if (old === undefined) continue;
+      if (isUnderPlays(clip, track) && at(clipEnd(old, rate), Math.min(was.end, fileEnd(old)))) {
+        (clip as Extract<AnyClip, { duration: number }>).duration = upToNext(clip, now.end);
+      } else if (
+        clip.kind === 'element' &&
+        clip.type === 'mapInfo' &&
+        at(old.start, was.first.start) &&
+        at(clipEnd(old, rate), was.playsEnd)
+      ) {
+        delete clip.play;
+        Object.assign(clip, playField(playOf(now.first)));
+        clip.start = now.first.start;
+        clip.duration = upToNext(clip, now.playsEnd);
+        clip.replay = { inPoint: now.first.inPoint };
+      }
     }
   }
 }
@@ -136,8 +188,10 @@ const atItsEnd = (transform: Readonly<ClipTransform>): ClipTransform => ({
 });
 
 /** Puts the failure effect and its sound after the picture that lasts to the end of the second play. */
-function addFailure(timeline: EditTimeline): void {
-  const { effectMs, out } = timelineRulesOf(timeline, DEFAULT_TIMELINE_RULES, true).failure;
+function addFailure(
+  timeline: EditTimeline,
+  { effectMs, out }: Readonly<TimelineRules['failure']>,
+): void {
   const rate = timeline.clockRate;
   const { end } = extentOf(timeline, SECOND);
   const isLast = (clip: Readonly<AnyClip>): clip is PlayfieldClip | PlaySound =>
