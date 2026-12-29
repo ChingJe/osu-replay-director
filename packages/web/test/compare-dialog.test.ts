@@ -39,6 +39,7 @@ beforeEach(() => {
   openCompareDialog({
     title: 'Compare Ostrelle with…',
     action: 'Create',
+    working: 'Creating…',
     first: FIRST,
     lists: {
       sets: [beatmapSet({ id: 'imported:1' }, [{ md5: MAP, version: 'Insane' }])],
@@ -74,4 +75,28 @@ it('does not go on when it was closed while the replay was taken', async () => {
   finish();
   await quietFor(20);
   expect([went, notices]).toEqual([0, []]);
+});
+
+it('takes a replay by a press of Enter, not by one held down since before it opened', () => {
+  const row = (parts.body as FakeElement).querySelector('[aria-selected="true"]')!;
+  row.dispatch('keydown', { key: 'Enter', repeat: true });
+  expect(asked).toEqual([]);
+  row.dispatch('keydown', { key: 'Enter', repeat: false });
+  expect(asked).toEqual(['Marlowick']);
+});
+
+it('offers nothing but Cancel until the replay is taken, and all of it again after a failure', async () => {
+  const names = ['compare-files', 'compare-link', 'compare-take', 'compare-cancel'];
+  const off = () => names.filter((name) => button(name).disabled);
+  expect(off()).toEqual([]);
+  button('compare-take').click();
+  expect(off()).toEqual(names.slice(0, 3));
+  expect(button('compare-take').textContent).toBe('Creating…');
+  button('compare-take').click();
+  finish(new Error('No.'));
+  await until(() => notices.length > 0);
+  expect(notices).toEqual(['No.']);
+  expect(off()).toEqual([]);
+  expect(button('compare-take').textContent).toBe('Create');
+  expect(asked).toHaveLength(1);
 });

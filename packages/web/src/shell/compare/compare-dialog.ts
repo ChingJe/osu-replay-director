@@ -17,8 +17,9 @@ import type { LibraryLists, Opponent } from './opponents.ts';
 
 export interface CompareDialogOptions {
   readonly title: string;
-  /** What the button that takes the chosen replay says. */
+  /** What the button that takes the chosen replay says, and what it says while that goes on. */
   readonly action: string;
+  readonly working: string;
   /** The play the other is compared with. */
   readonly first: ReplayInfo;
   /** The replay it is compared with now; absent: with none yet. */
@@ -90,6 +91,14 @@ export function openCompareDialog(options: CompareDialogOptions): void {
     }
     take.disabled = busy || id === undefined || chosen === current;
   };
+  const setBusy = (on: boolean): void => {
+    busy = on;
+    files.disabled = link.disabled = on;
+    take.replaceChildren(
+      ...(on ? [el('span', { class: 'spinner' }), options.working] : [options.action]),
+    );
+    showChosen();
+  };
   const choose = (replay: IndexedReplay): void => {
     if (busy) return;
     chosen = hashOf(replay.id);
@@ -98,8 +107,7 @@ export function openCompareDialog(options: CompareDialogOptions): void {
   const confirm = async (): Promise<void> => {
     const replay = picked();
     if (replay === undefined || take.disabled) return;
-    busy = true;
-    showChosen();
+    setBusy(true);
     try {
       const goOn = await options.take(replay.info, closed.signal);
       if (closed.signal.aborted) return;
@@ -112,8 +120,7 @@ export function openCompareDialog(options: CompareDialogOptions): void {
     } catch (error) {
       if (!closed.signal.aborted) report(error);
     } finally {
-      busy = false;
-      showChosen();
+      setBusy(false);
     }
   };
 
@@ -129,9 +136,9 @@ export function openCompareDialog(options: CompareDialogOptions): void {
     row.addEventListener('keydown', (event) =>
       rowKey(event, row, {
         rows: () => rows().filter((one) => one.getAttribute('aria-disabled') !== 'true'),
-        choose: ({ key }) => {
+        choose: ({ key, repeat }) => {
           choose(replay);
-          if (key === 'Enter') void confirm();
+          if (key === 'Enter' && !repeat) void confirm();
         },
         arrive: (next) => {
           const to = opponents.find((one) => one.replay.id === next.dataset.replay);

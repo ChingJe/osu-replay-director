@@ -147,6 +147,7 @@ export class LibrarySelection {
     openCompareDialog({
       title: `Compare ${playerLabel(info)} with…`,
       action: 'Create',
+      working: 'Creating…',
       first: info,
       lists: {
         sets: data.index.sets.map((set) => set.info),

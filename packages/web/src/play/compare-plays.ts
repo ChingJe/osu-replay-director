@@ -31,6 +31,7 @@ export function comparePlay(ctx: PlayContext): void {
   openCompareDialog({
     title: `Compare ${playerLabel(replay)} with…`,
     action: 'Create',
+    working: 'Creating…',
     first: replay,
     importSettings: importSettingsOf(ctx),
     take: async (second, closed) => {
@@ -94,6 +95,7 @@ export function opponentOf(
       openCompareDialog({
         title: `Change ${was[1]}…`,
         action: 'Change',
+        working: 'Changing…',
         first,
         current: other.info,
         importSettings: importSettingsOf(ctx),
