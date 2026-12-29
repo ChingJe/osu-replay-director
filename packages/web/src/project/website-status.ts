@@ -9,6 +9,7 @@ import type {
   CardPlaceJudge,
   OsuApiState,
   OsuApiStatus,
+  ReplayPlay,
   UnsetScoresFrom,
 } from '@ord/core';
 import { PerPlay, clipsOfPlay, playField } from '@ord/core/edit';
@@ -32,9 +33,19 @@ type Clips = Readonly<Pick<EditTimeline, 'video' | 'audio' | 'others'>>;
 
 export interface OtherPlayFeed {
   readonly play: OtherPlay;
+  readonly replay: ReplayPlay;
   readonly feed: Readonly<WidgetFeed>;
   readonly playerName: string;
 }
+
+/** Those of `loaded` that `timeline` has still: an edit or an undo may ask for another replay, which loads later. */
+export const playsInProject = <T extends Pick<OtherPlayFeed, 'play' | 'replay'>>(
+  loaded: readonly T[],
+  { others = [] }: Readonly<Pick<EditTimeline, 'others'>>,
+): T[] =>
+  loaded.filter(({ play, replay }) =>
+    others.some((other) => other.play === play && other.replay.hash === replay.hash),
+  );
 
 export interface WebsiteStatusConfig {
   /** The playback's now; null without one. */

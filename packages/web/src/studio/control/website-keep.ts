@@ -5,12 +5,13 @@
 
 import { MAX_PICTURES_PER_REQUEST, readKeptWebsite } from '@ord/core';
 import type { KeptWebsite } from '@ord/core';
-import type { PlayNumber } from '@ord/core/edit';
+import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
 import {
+  addedWithoutOthers,
   collectKept,
   mergeKept,
   newSince,
@@ -390,11 +391,16 @@ export class WebsiteKeep {
   }
 
   private addToSteps(added: KeptWebsite): void {
+    const { state } = this.config;
+    const secondOf = ({ others }: Readonly<EditTimeline>) => others?.[0]?.replay.hash;
+    const second = secondOf(state.committed.timeline);
     const made = new Map<KeptWebsite, KeptWebsite>();
-    this.config.state.rewrite((project) => {
+    state.rewrite((project) => {
       const { website } = project;
       if (website === undefined) return project;
-      const next = made.get(website) ?? mergeKept(website, added);
+      const own =
+        secondOf(project.timeline) === second ? added : addedWithoutOthers(website, added);
+      const next = made.get(website) ?? mergeKept(website, own);
       made.set(website, next);
       return next === website ? project : { ...project, website: next };
     });
