@@ -56,6 +56,7 @@ import { clipRowRows } from './board-rows.ts';
 import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note } from './parts.ts';
+import { playerRow } from './play-rows.ts';
 import { pictureRows } from './picture-rows.ts';
 import { transformRows } from './transform-rows.ts';
 
@@ -318,6 +319,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
       `${formatTenths(clip.start)} – ${formatTenths(clip.start + length)} · ${formatLength(length)} · on ${trackName(place)}`,
     ),
     ...groupRow(ctx, clipId),
+    ...playerRow(ctx, [clip]),
   ];
   if (place.kind === 'video')
     rows.push(...videoRows(ctx, place, media), ...pictureFadeRows(ctx, place));

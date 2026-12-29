@@ -87,7 +87,8 @@ export async function websitePlan(
 ): Promise<NonNullable<ProjectExportPlan['website']>> {
   const { found, pixels } = await keptPictureFiles(kept, pictures);
   const pictureBytes = picturesSize(found);
-  const had = [kept.beatmap, kept.player, kept.topPlays, ...kept.boards].flatMap((part) =>
+  const players = [kept, ...(kept.others ?? [])].flatMap((of) => [of.player, of.topPlays]);
+  const had = [kept.beatmap, ...players, ...kept.boards].flatMap((part) =>
     part === undefined ? [] : [part.fetchedAt],
   );
   return {

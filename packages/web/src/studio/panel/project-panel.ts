@@ -9,6 +9,7 @@ import { formatLength } from '../../ui/time-format.ts';
 import { websiteTime } from '../../project/website-hint.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import type { PanelContext } from './context.ts';
+import { replaysRows } from './play-rows.ts';
 import { actions, button, head, infoRow, section, withFocusTip, withTip } from './parts.ts';
 
 /**
@@ -99,7 +100,7 @@ function websiteRows(ctx: PanelContext): HTMLElement[] {
 export function projectPanel(ctx: PanelContext): HTMLElement[] {
   const { timeline } = ctx.state;
   const end = timelineEnd(timeline);
-  const line = ctx.websiteLine('project', () => [{ section: 'project', needs: ctx.videoNeeds() }]);
+  const line = ctx.websiteLine('project', () => ctx.videoSections());
   return [
     withFocusTip(
       head('Project', end <= 0 ? 'No video' : `Video ${formatLength(end)}`),
@@ -108,6 +109,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     ),
     ...(line === null ? [] : [line]),
     skipIntroRow(ctx),
+    ...replaysRows(ctx),
     ...websiteRows(ctx),
     section('Master'),
     withTip(

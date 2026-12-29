@@ -6,6 +6,8 @@
 /** Where a person makes an edit that is not made on a clip. */
 export type ProjectSurface =
   | 'project panel'
+  /** The project panel's `Replays`, which only a video of two plays has. */
+  | 'replays'
   | 'track panel'
   | 'transition panel'
   | 'mixer'
@@ -17,11 +19,10 @@ export type ProjectSurface =
   | 'layout presets';
 
 /**
- * Why an edit may stay on the project: the replay's source, the website's data of the play (clips
- * share where it comes from, not what they show of it), the output's canvas, the master bus, a
- * switch of a track (it holds clips, it draws nothing), the project's text and lists, the
- * transition on its own cut, the thumbnail's own layers, or a setting that only gives a new clip
- * its first value (the clip keeps a copy and follows the setting no more).
+ * Why an edit may stay on the project: clips share what it changes (the replay's source, the
+ * website's data, the output, the master bus), it holds clips and draws nothing (a track), it is of
+ * one thing that is no clip (a transition, the thumbnail, the project's text), or it is written to
+ * clips once, each of which keeps its own copy (a start value, a preset, the skin of a play).
  */
 export type ProjectEditCategory =
   | 'replay source'
@@ -34,7 +35,8 @@ export type ProjectEditCategory =
   | 'thumbnail layers'
   | 'youtube text'
   | 'seed of new clips'
-  | 'layout preset';
+  | 'layout preset'
+  | 'clips of a play';
 
 /** An edit that is not made on a clip. */
 export interface ProjectEdit {
@@ -167,5 +169,17 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     surface: 'layout presets',
     category: 'layout preset',
     what: 'copies a layout preset over the clips it names',
+  },
+  ...([1, 2] as const).map((play) => ({
+    id: `replays:skin-${play}`,
+    surface: 'replays' as const,
+    category: 'clips of a play' as const,
+    what: `the skin of every clip of play ${play}`,
+  })),
+  {
+    id: 'replays:swap',
+    surface: 'replays',
+    category: 'clips of a play',
+    what: 'the places of the clips of both plays',
   },
 ];

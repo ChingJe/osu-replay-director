@@ -1,5 +1,6 @@
 /** The header's 16:9 | 9:16: what each side opens, makes and says. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { samePlays } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import type { Asked, VerticalStart, VerticalVersion } from '../src/studio/versions/file-host.ts';
 import { ShapeSwitch } from '../src/studio/versions/shape-switch.ts';
@@ -17,9 +18,10 @@ const start = (name: string): VerticalStart => ({
     throw new Error('no version is made here');
   },
 });
-const version = (id: string, shape?: 'vertical'): ProjectSummary => ({
+const OTHER_PLAY = { kind: 'replay', hash: 'b'.repeat(32) } as const;
+const version = (id: string, shape?: 'vertical', both = false): ProjectSummary => ({
   id,
-  meta: { ...META, name: id },
+  meta: { ...META, name: id, plays: both ? [...META.plays, OTHER_PLAY] : META.plays },
   modifiedAt: 1,
   bytes: 1,
   damaged: false,
@@ -62,6 +64,8 @@ function mounted(
     id: () => now.id,
     name: () => 'Song',
     shape: () => versions.find(({ id }) => id === now.id)?.shape ?? ('horizontal' as const),
+    hasPlaysOf: ({ meta }: ProjectSummary) =>
+      samePlays(meta!.plays, (versions.find(({ id }) => id === now.id)?.meta ?? META).plays),
     versions: vi.fn(async () => {
       await listing;
       return versions;
@@ -132,6 +136,19 @@ describe('the switch between the shapes', () => {
     expect(file.switchTo).toHaveBeenCalledWith(ID_C, expect.any(Function));
     expect([pressed(horizontal), pressed(vertical)]).toEqual(['false', 'true']);
     expect(toasts).toEqual(['Opened ‘Song’']);
+  });
+
+  it('opens a version of the same two plays, not one of the first play alone', async () => {
+    const alone = version(ID_C, 'vertical');
+    const { file, vertical } = mounted([alone, version(ID_A, undefined, true)]);
+    vertical.click();
+    await settle();
+    expect(file.switchTo).not.toHaveBeenCalled();
+    expect(file.createVertical).toHaveBeenCalledOnce();
+    const both = mounted([alone, version(ID_B, 'vertical', true), version(ID_A, undefined, true)]);
+    both.vertical.click();
+    await settle();
+    expect(both.file.switchTo).toHaveBeenCalledWith(ID_B, expect.any(Function));
   });
 
   it('makes the vertical version without asking, and says what from', async () => {

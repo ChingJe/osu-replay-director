@@ -19,6 +19,7 @@ import type {
   PlayerField,
 } from '@ord/core';
 import { applyEdit, elementClipsOf } from '@ord/core/edit';
+import type { PlayNumber } from '@ord/core/edit';
 import { rememberAsset } from '../assets/asset-catalogue.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
@@ -39,6 +40,8 @@ export type FillTarget =
 
 export interface PlayerFill {
   readonly state: StudioState;
+  /** Whose kept data the pictures may come from. */
+  readonly play: PlayNumber;
   readonly userId: number;
   readonly target: FillTarget;
   toast(message: string, kind?: ToastKind): void;
@@ -126,10 +129,10 @@ function sayLeftOut(unread: readonly string[], full: number, toast: PlayerFill['
   }
 }
 
-async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promise<void> {
+async function copyAndWrite({ state, play, userId, target, toast }: PlayerFill): Promise<void> {
   const work = new LaterEdit(state);
   const pictures = picturesFor(target);
-  const kept = keptPlayerOf(state.committed.website);
+  const kept = keptPlayerOf(state.committed.website, play);
   const request = { userId, pictures, ...(kept === undefined ? {} : { kept }) };
   const copy = await call('osuApi.copyPlayer', request);
   for (const asset of [copy.avatar, copy.cover, ...copy.badges.map((badge) => badge.picture)]) {

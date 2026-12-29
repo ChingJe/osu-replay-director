@@ -59,19 +59,15 @@ type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
 type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBehindOf>;
 type Tracks = VerticalLook['parts']['tracks'];
 
-/** The time line of a horizontal project, turned for a vertical one. */
-function turnedVertical(
-  timeline: Readonly<EditTimeline>,
-  styles: VerticalContext['styles'],
-): EditTimeline {
-  const context: VerticalContext = {
+/** What turning a time line for a vertical video reads of the styles' boxes. */
+export function verticalContext(styles: VerticalContext['styles']): VerticalContext {
+  return {
     styles,
     placeOf: stylePlaceOf,
     boxOf: (clip) => styleDefaultBox(clip, 'horizontal'),
     verticalBoxOf: (clip) => styleDefaultBox(clip, 'vertical'),
     playfield: HORIZONTAL_PLAYFIELD,
   };
-  return verticalTimeline(timeline, context);
 }
 
 /** `timeline` with the elements of the horizontal video that `tracks` does not take left out. */
@@ -268,7 +264,7 @@ export function verticalStart(
     },
     make: (project) => {
       const context = source.context();
-      const turned = turnedVertical(project.timeline, context.styles);
+      const turned = verticalTimeline(project.timeline, verticalContext(context.styles));
       const timeline = carriedInto(turned, look.parts.tracks, context);
       const carried = new Set(elementClipsOf(timeline).map(({ id }) => id));
       const on = { skins, prefs: source.prefs(), context };

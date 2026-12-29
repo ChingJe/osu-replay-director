@@ -28,8 +28,11 @@ const QUERY = boardQueryOf(currentStyles(), {
 });
 
 /** A play with `mods` whose board has `count` scores. */
-const playWith = (mods: readonly string[], count: number) => ({
-  parts: { rules: { mods: mods.map((acronym) => ({ acronym })), client: 'stable' } },
+const playWith = (mods: readonly string[], count: number, playerName?: string) => ({
+  info: { playerName, mods: mods.map((acronym) => ({ acronym })) },
+  parts: {
+    rules: { mods: mods.map((acronym) => ({ acronym })), client: 'stable' },
+  },
   session: {
     widgetFeed: {
       sources: null,
@@ -45,25 +48,33 @@ it('is of the play of the selected clip, and of the first with no clip', () => {
   const [one, two] = elementClipsOf(made);
   const timeline = toSecondPlay(withSecondPlay(made), two!.id);
   const state = newState({ timeline, thumbnail: null, ...SKIN_LOOK } as unknown as StudioProject);
-  const first = playWith(['HD'], 1);
+  const first = playWith(['HD'], 1, 'Ann');
   const data = playDataOfSelection({
     state,
     controller: { current: first },
     parts: () => first.parts,
+    replay: first.info,
     others: [{ play: 2, ...playWith(['HR', 'DT'], 2) }],
   } as never);
-  const read = () => [
-    data.replayMods(),
-    data.boardRows(QUERY)?.length,
-    data.boardOrder(QUERY),
-    data.boardsVersion(),
+  const read = () => [data.replayMods(), data.drawnMods().length];
+  const boardsOf = (play: 1 | 2) => [
+    data.boardRows(QUERY, play)?.length,
+    data.boardOrder(QUERY, play),
   ];
-  expect(read()).toEqual([['HD'], 1, 'score', 1]);
+  expect(read()).toEqual([['HD'], 1]);
   state.selectClip(two!.id);
-  expect(read()).toEqual([['HR', 'DT'], 2, 'pp', 2]);
-  expect(data.drawnMods()).toHaveLength(2);
+  expect(read()).toEqual([['HR', 'DT'], 2]);
+  expect([boardsOf(1), boardsOf(2)]).toEqual([
+    [1, 'score'],
+    [2, 'pp'],
+  ]);
+  expect(data.boardsVersion()).toBe(3);
+  expect(data.playNames()).toEqual([
+    { play: 1, name: 'Ann · HD' },
+    { play: 2, name: 'Unknown player · DTHR' },
+  ]);
   state.selectClip(one!.id);
-  expect(read()).toEqual([['HD'], 1, 'score', 1]);
+  expect(read()).toEqual([['HD'], 1]);
 });
 
 it('has the place, the added row and the pictures of the play of the selected clip', () => {
@@ -87,11 +98,14 @@ it('has the place, the added row and the pictures of the play of the selected cl
     parts: () => first.parts,
     others: [{ play: 2, ...finished('Bo') }],
   } as never);
-  const read = () => [
-    data.playEndPlace(QUERY),
-    data.newRow()!('7'),
-    data.rowPictures().avatarUrl(7),
-  ];
+  const read = () => {
+    const play = state.clip === null ? 1 : 2;
+    return [
+      data.playEndPlace(QUERY, play),
+      data.newRow(play)!('7'),
+      data.rowPictures().avatarUrl(7),
+    ];
+  };
   const of = (name: string) => [
     [{ name }, `${name}'s`],
     [{ name }, `${name}'s`, `${name} S`],

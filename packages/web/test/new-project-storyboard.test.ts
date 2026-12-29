@@ -15,6 +15,7 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { builtinSceneChoices } from '../../core/src/style-packs/scene-styles.ts';
 import { CTX } from '../../core/test/edit-ops-fixtures.ts';
 import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
 import { timelineWithStoryboard } from '../src/project/new-project-media.ts';
 import { clipName } from '../src/studio/timeline/labels.ts';
 import type { StoryboardStart } from '../src/project/new-project-media.ts';
@@ -120,6 +121,22 @@ describe('the storyboard of a new project', () => {
     const added = value.links.filter((link) => !base.links.some((was) => was.id === link.id));
     expect(added.map((link) => link.clips)).toEqual([[back!.id, front!.id].sort()]);
     expect([clipName(back!), clipName(front!)]).toEqual(['Storyboard', 'Storyboard (front)']);
+  });
+
+  it('starts with the first of two plays', () => {
+    const late = { ...FACTS, play: { ...FACTS.play, start: FACTS.play.start + 2000 } };
+    const both = twoPlays(late, FACTS);
+    const timeline = newVideo(late, FACTS);
+    const placed = timelineWithStoryboard(
+      start({
+        project: { timeline, scenes: builtinSceneLooks() },
+        context: { ...CTX, facts: both },
+      }),
+    );
+    expect(storyboardsOf(placed!.timeline)[0]).toMatchObject({
+      start: 0,
+      inPoint: FACTS.play.start,
+    });
   });
 
   it('leaves the project as before for a storyboard without a front part', () => {

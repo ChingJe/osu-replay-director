@@ -16,7 +16,7 @@ import type {
   SceneData,
 } from '@ord/core';
 import { clipPlaces, lookKey, isWholeLink } from '@ord/core/edit';
-import type { ElementClip, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
+import type { ElementClip, PlayNumber, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
@@ -39,7 +39,7 @@ import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import { clipsShowingPlace, placeHints } from './player-data.ts';
-import type { PanelContext, RowPictures } from './context.ts';
+import type { PanelContext, PlayName, RowPictures } from './context.ts';
 import type { ScenesLoad } from '../preview/scene-asks.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
@@ -66,14 +66,15 @@ export interface InspectorConfig {
   replayMods(): readonly string[];
   /** The mods the play's Mods element draws (see `drawnMods`). */
   drawnMods(): readonly string[];
+  playNames(): readonly PlayName[];
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
-  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  boardRows(query: Readonly<BoardQuery>, play: PlayNumber): readonly BoardRowEntry[] | null;
   /** The order the board `query` names is in fact ranked by; null while it is not known. */
-  boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  boardOrder(query: Readonly<BoardQuery>, play: PlayNumber): LeaderboardOrder | null;
   /** The place the play has where it ends on the board `query` names (see `PanelContext.playEndPlace`). */
-  playEndPlace(query: Readonly<BoardQuery>): number | null;
+  playEndPlace(query: Readonly<BoardQuery>, play: PlayNumber): number | null;
   /** Makes the row a leaderboard's plus button adds (see `PanelContext.newRow`); null while the play is not known. */
-  newRow(): ((id: string) => AddedRow) | null;
+  newRow(play: PlayNumber): ((id: string) => AddedRow) | null;
   /** Changes whenever what the boards are made of changes (an answer arrived). */
   boardsVersion(): number;
   /** The rows selected in the Rows list, shared with the monitor. */
@@ -361,10 +362,11 @@ export class Inspector {
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
       drawnMods: this.config.drawnMods(),
-      boardRows: (query) => this.config.boardRows(query),
-      boardOrder: (query) => this.config.boardOrder(query),
-      playEndPlace: (query) => this.config.playEndPlace(query),
-      newRow: this.config.newRow(),
+      playNames: this.config.playNames(),
+      boardRows: (query, play) => this.config.boardRows(query, play),
+      boardOrder: (query, play) => this.config.boardOrder(query, play),
+      playEndPlace: (query, play) => this.config.playEndPlace(query, play),
+      newRow: (play) => this.config.newRow(play),
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
       rowsList: this.rowsList,
@@ -387,7 +389,7 @@ export class Inspector {
         const hint = this.lines.take(slot, () => website.hint(needs()), typing);
         return hint === null ? null : websiteLine(place, hint, website);
       },
-      videoNeeds: () => this.config.website.videoNeeds(state.timeline),
+      videoSections: () => this.config.website.videoSections(state.timeline),
       unsetScoresFrom: this.config.website.unsetScoresFrom,
       keeper: this.config.keeper,
     };

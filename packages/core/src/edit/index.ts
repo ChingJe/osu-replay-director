@@ -142,7 +142,10 @@ export {
   onePlay,
   playField,
   playOf,
+  canNameAPlay,
+  comparesPlays,
   playsOf,
+  soundExtentOf,
 } from './plays.ts';
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';
 /** @internal Not used by another package yet. */
@@ -173,6 +176,7 @@ export type { AssetClipUse, AssetUses } from './remove-asset.ts';
 export {
   PROJECT_MEDIA,
   PROJECT_MEDIA_NAMES,
+  playsLength,
   projectMediaAvailable,
   projectMediaLane,
   projectMediaUses,
@@ -214,4 +218,7 @@ export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.t
 export { HORIZONTAL_PLAYFIELD } from './vertical-frame.ts';
 export type { VerticalContext } from './vertical-transform.ts';
 export { verticalTimeline } from './vertical-timeline.ts';
+export { verticalTwoPlays } from './vertical-two-plays.ts';
+export { buildTwoPlaysTimeline } from './build-two-plays.ts';
+export { isOfOnePlay, leftPlayOf, lookOfTwoPlays } from './two-plays-sides.ts';
 export { withoutUncarried } from './vertical-carried.ts';

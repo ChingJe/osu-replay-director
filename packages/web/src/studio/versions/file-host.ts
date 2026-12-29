@@ -67,6 +67,8 @@ export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
    */
   switchTo(id: string, asked?: Asked): Promise<boolean>;
   shape(): FrameShape;
+  /** Whether `version` is of the very plays the open one is of. */
+  hasPlaysOf(version: ProjectSummary): boolean;
   /**
    * Makes a vertical version of the play from the open one and opens it, or opens the one the play
    * has by now; the open one's file is not changed. Null when it was given up before a file was made.

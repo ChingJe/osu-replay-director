@@ -97,6 +97,7 @@ function shownInspector() {
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     newRow: () => null,
     boardsVersion: () => boardsVersion,
     rowSelection: {

@@ -176,7 +176,14 @@ export {
   keptBoardKey,
   readKeptWebsite,
 } from './export/kept-website.ts';
-export type { KeptBoard, KeptPart, KeptPlayer, KeptWebsite } from './export/kept-website.ts';
+export type {
+  KeptBoard,
+  KeptOfPlay,
+  KeptOfPlayer,
+  KeptPart,
+  KeptPlayer,
+  KeptWebsite,
+} from './export/kept-website.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,
@@ -524,6 +531,8 @@ export {
   themeShadow,
 } from './theme/theme.ts';
 export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
+export { LEFT_PLAY_KEY } from './styles/comparison-option.ts';
+export type { LookId } from './theme/looks.ts';
 export { themeAfterStyleChange } from './theme/style-themes.ts';
 export {
   AUTO_ITEM,

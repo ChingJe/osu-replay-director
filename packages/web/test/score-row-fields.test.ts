@@ -33,9 +33,11 @@ import type {
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
+import { toSecondPlay, withSecondPlay } from './clip-independence-world.ts';
 import { drawnRowsKey } from '../src/render/pack/board-row-sites.ts';
 import type { DrawnRow } from '../src/render/pack/board-row-sites.ts';
 import { drawRows, listedBoardKey } from '../src/studio/panel/board-rows.ts';
+import { ROWS_KIND } from '../src/studio/panel/board-row-fields.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
 import { RowsListCache } from '../src/studio/panel/rows-list-cache.ts';
@@ -197,7 +199,7 @@ function context(state: StudioState, ids: readonly string[], rows: readonly RowI
       ),
     boardOrder: (query: BoardQuery) => query.order,
     playEndPlace: () => END_PLACE,
-    newRow: (id: string) => ({ id, ...AT_PLAY_END }),
+    newRow: (play: number) => (id: string) => ({ id, ...AT_PLAY_END, pp: 119 + play }),
   } as unknown as PanelContext;
 }
 
@@ -515,6 +517,19 @@ describe('the fields of a row of a leaderboard', () => {
     expect(boardOf(state, boards[0]).rows).toEqual({ edits: {}, added: [added()] });
   });
 
+  it('gives the leaderboards of each play the row that play ends on, in one step', () => {
+    const { state, boards } = studio();
+    const timeline = toSecondPlay(withSecondPlay(state.timeline), boards[1]);
+    state.commit({ timeline }, 'Test');
+    const { lines } = rowsSection(state, boards, []);
+    one(lines, '[data-studio="rows-add"]').click();
+    const [first, second] = boards.map((id) => boardOf(state, id).rows!.added[0]!);
+    expect(first).toEqual({ id: first!.id, ...AT_PLAY_END });
+    expect(second).toEqual({ ...first, pp: 121 });
+    state.undo();
+    expect(state.timeline).toEqual(timeline);
+  });
+
   it('adds the row the play ends on with the plus button, under one id in every leaderboard selected', () => {
     const { state, boards } = studio();
     const { ctx, lines } = rowsSection(state, boards, []);
@@ -551,7 +566,7 @@ describe('the fields of a row of a leaderboard', () => {
     shown.length = 0;
     const refused = {
       ...context(state, [boards[0]], []),
-      newRow: (id: string) => ({ id, ...AT_PLAY_END, pp: -1 }),
+      newRow: () => (id: string) => ({ id, ...AT_PLAY_END, pp: -1 }),
     } as PanelContext;
     one(
       drawRows(refused, [boardOf(state, boards[0])]) as unknown as FakeElement[],
@@ -731,12 +746,29 @@ describe('the fields of a row of a leaderboard', () => {
 
   it('adds nothing while the values the play ends on are not known', () => {
     const { state, boards } = studio();
-    const ctx = { ...context(state, [boards[0]], []), newRow: null } as PanelContext;
+    const ctx = { ...context(state, [boards[0]], []), newRow: () => null } as PanelContext;
     const lines = drawRows(ctx, [boardOf(state, boards[0])]) as unknown as FakeElement[];
     const add = one(lines, '[data-studio="rows-add"]');
     expect(add.disabled).toBe(true);
     add.click();
     expect(boardOf(state, boards[0]).rows).toBeUndefined();
+  });
+
+  it('adds nothing to the leaderboards of two plays while one of them is not known', () => {
+    const { state, boards } = studio();
+    const views = boards.map((id, at) => {
+      const clip = structuredClone(boardOf(state, id));
+      return { clip: at === 0 ? clip : { ...clip, play: 2 } };
+    });
+    const { newRow } = context(state, boards, []);
+    const add = (known: readonly number[]) =>
+      ROWS_KIND.edit.add(
+        { newRow: (play: number) => (known.includes(play) ? newRow(play as 1) : null) } as never,
+        views as never,
+      );
+    expect(add([1, 2])!('mine')).toHaveLength(2);
+    expect(add([1])).toBeNull();
+    expect(add([2])).toBeNull();
   });
 });
 

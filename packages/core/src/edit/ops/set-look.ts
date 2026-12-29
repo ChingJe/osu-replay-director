@@ -9,6 +9,7 @@
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
+import { SIDE_KEY, SIDE_KEYS } from '../../styles/comparison-option.ts';
 import { withOption, withoutOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../../styles/option-schema.ts';
@@ -20,6 +21,7 @@ import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { playOf } from '../plays.ts';
+import { leftPlayOf } from '../two-plays-sides.ts';
 import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
@@ -50,11 +52,20 @@ function subject(clips: readonly LookClip[]): string {
   return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
 }
 
+/** What `clip` keeps for the option `key` whatever its style: see {@link freshOptions}. */
+function keptValue({ tl }: Draft, clip: Readonly<LookClip>, key: string): OptionValue | undefined {
+  const own = clip.options[key];
+  if (isBoardDataKey(key)) return own;
+  if (tl.others === undefined || !SIDE_KEYS.includes(key)) return undefined;
+  // The style before may have had no side.
+  return own ?? (key !== SIDE_KEY || playOf(clip) === leftPlayOf(tl) ? undefined : 'right');
+}
+
 /**
  * The options of a clip drawn in `styleId` with defaults for all of them. The order, size and
  * mods filter the clip ranks the play by are data, not look: they stay whatever the style does (a
- * new style, and "Reset options" too). The box kept beside the options is the place's, not an
- * option: it stays while the style does.
+ * new style, and "Reset options" too), and so does what says which play stands where in a video of
+ * two. The box kept beside the options is the place's, not an option: it stays while the style does.
  */
 function freshOptions(
   draft: Draft,
@@ -65,8 +76,7 @@ function freshOptions(
   if (style === undefined) refuse(`There is no style ${styleId}`);
   const options: Record<string, OptionValue> = defaultOptions(style.options);
   for (const spec of style.options) {
-    if (!isBoardDataKey(spec.key)) continue;
-    const kept = clip.options[spec.key];
+    const kept = keptValue(draft, clip, spec.key);
     if (kept !== undefined && acceptsValue(spec, kept)) options[spec.key] = kept;
   }
   return clip.styleId === styleId ? withKeptBox(options, keptBoxOf(clip.options) ?? null) : options;

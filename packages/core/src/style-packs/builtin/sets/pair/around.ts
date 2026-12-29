@@ -1,6 +1,7 @@
 /** What stands round the comparison: the manifests every look has alike, and the layouts they share. */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
+import { SIDE_KEY } from '../../../../styles/comparison-option.ts';
 import { SHOW_MODS_PARAM } from '../../shared.ts';
 import { setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -15,7 +16,7 @@ import type { PairShape } from './geometry.ts';
 
 /** The side of the frame a style of one play stands on: it is drawn out from there. */
 const SIDE_PARAM: StyleParam = {
-  key: 'side',
+  key: SIDE_KEY,
   kind: 'enum',
   label: 'Side',
   default: 'left',

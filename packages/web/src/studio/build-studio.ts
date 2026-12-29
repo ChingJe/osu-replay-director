@@ -28,6 +28,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
+import { twoPlaysStart } from './versions/two-plays-start.ts';
 import { studioStart } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { WebsiteStatus } from '../project/website-status.ts';
@@ -348,7 +349,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const website = new WebsiteStatus({
     feed: () => config.controller.current?.session.widgetFeed ?? null,
-    others: () => config.others.flatMap(({ session }) => session.widgetFeed ?? []),
+    others: () =>
+      config.others.flatMap(({ play, session: { widgetFeed: feed }, parts }) =>
+        feed === null ? [] : [{ play, feed, playerName: parts.replay?.playerName ?? '' }],
+      ),
     playerName: () => {
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
@@ -361,7 +365,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   lifetime.signal.addEventListener('abort', () => website.dispose());
   const keeper = new WebsiteKeep({
     state,
-    feed: () => config.controller.current?.session.widgetFeed ?? null,
     status: website,
     toast: (message, kind) => config.toast(message, kind),
   });
@@ -384,14 +387,12 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
   const shape = new ShapeSwitch({
     file: config.file,
-    start: () =>
-      studioStart(
-        {
-          prefs: () => config.prefs(),
-          context: () => state.editContext(),
-        },
-        state.project.layoutPresetId,
-      ),
+    start: async () => {
+      const source = { prefs: () => config.prefs(), context: () => state.editContext() };
+      const { timeline, layoutPresetId } = state.project;
+      if (timeline.others === undefined) return studioStart(source, layoutPresetId);
+      return { start: twoPlaysStart(source, timeline), notice: null };
+    },
     toast: (message, kind) => config.toast(message, kind),
   });
   saved.element.append(shape.element);

@@ -1,13 +1,14 @@
 /** A library with one short difficulty and replays of it made here, for tests of two plays. */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { failTime, parseOsr } from '@ord/core';
+import { beatmapEndTime, createRules, failTime, parseOsr, replayRulesOptions } from '@ord/core';
 import {
   framesFromInputs,
   generateAutoInputs,
   parseBeatmap,
   processBeatmap,
 } from '../packages/core/src/index.ts';
+import { playExtent } from '../packages/web/src/playback/start-time.ts';
 import { makeZip } from '../test-support/archives.ts';
 import { LAZER_VERSION, osrFile } from '../test-support/osr.ts';
 import { playReplay } from '../test-support/replay-verification.ts';
@@ -119,13 +120,17 @@ export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayN
       (replay) => replay.playerName === header.playerName && replay.timestamp === header.timestamp,
     );
     if (found === undefined) throw new Error(`The replay ${name} was not imported`);
-    const { events } = playReplay(header, OSU);
+    const { beatmap: played, events } = playReplay(header, OSU);
+    const facts = syntheticFacts({ failTime: failTime(events) });
+    // The mods of a play change how long after its last object a hit still counts.
+    const last = beatmapEndTime(played, createRules(replayRulesOptions(header)));
+    const { start, failTime: failed, clockRate } = facts.play;
     return [
       name,
       {
         replayId: found.id,
         beatmap,
-        facts: syntheticFacts({ failTime: failTime(events) }),
+        facts: { ...facts, play: playExtent(start, last, failed, clockRate) },
         rivals: [`Rival of ${name}`, 'Fake Rival'],
       },
     ];

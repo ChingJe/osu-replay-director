@@ -23,7 +23,7 @@ const SET_STYLE = new RegExp(
   `^builtin:[A-Za-z][A-Za-z0-9]*\\.(${LOOK_IDS.join('|')})(?:-(?:${LOOK_STYLE_VARIANTS.join('|')}))?$`,
 );
 
-const lookOfStyle = (styleId: string): LookId | null =>
+export const lookOfStyle = (styleId: string): LookId | null =>
   (SET_STYLE.exec(styleId)?.[1] as LookId | undefined) ?? null;
 
 /**

@@ -91,12 +91,34 @@ export interface PanelSkin {
 }
 
 /**
- * What the `Skin` and `Ignore beatmap skin` rows in the panel of the clips `own` show and write.
- * Clicking a linked clip selects the whole link (Alt-click only the clip), and the panel shows the
- * clip that was clicked: the rows then stand for every clip of the link that has a skin (the game
- * sound clip with the gameplay clip; a locked clip is left out, as the menu leaves it out), so the
- * skin shown is `Mixed` (null) when they differ and a change is written to each. In any other
- * selection they stand for `own`.
+ * The clips a row in the panel of the clips `own` stands for, `has` saying which have what it
+ * writes. Clicking a linked clip selects the whole link (Alt-click only the clip), and the panel
+ * shows the clip that was clicked: the row then stands for every clip of the link that has it (the
+ * game sound clip with the gameplay clip; a locked clip is left out, as the menu leaves it out). In
+ * any other selection it stands for `own`.
+ */
+export function panelTargetsOf(
+  timeline: Readonly<EditTimeline>,
+  selected: readonly string[],
+  own: readonly string[],
+  has: (clip: Readonly<VideoClip | AudioClip>) => boolean,
+): string[] {
+  const whole =
+    selected.length > own.length &&
+    own.every((id) => selected.includes(id)) &&
+    isWholeLink(timeline, selected);
+  if (!whole) return [...own];
+  const places = clipPlaces(timeline);
+  const linked = selected.filter((id) => {
+    const place = places.get(id);
+    return place !== undefined && has(place.clip) && (own.includes(id) || !place.track.locked);
+  });
+  return linked.length === 0 ? [...own] : linked;
+}
+
+/**
+ * What the `Skin` and `Ignore beatmap skin` rows in the panel of the clips `own` show and write
+ * (see {@link panelTargetsOf}): the skin shown is `Mixed` (null) when the clips differ.
  */
 export function panelSkinOf(
   timeline: Readonly<EditTimeline>,
@@ -106,21 +128,7 @@ export function panelSkinOf(
   fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
 ): PanelSkin {
   const places = clipPlaces(timeline);
-  const whole =
-    selected.length > own.length &&
-    own.every((id) => selected.includes(id)) &&
-    isWholeLink(timeline, selected);
-  const linked = whole
-    ? selected.filter((id) => {
-        const place = places.get(id);
-        return (
-          place !== undefined &&
-          clipHasSkin(place.clip, styles) &&
-          (own.includes(id) || !place.track.locked)
-        );
-      })
-    : [];
-  const targets = linked.length === 0 ? [...own] : linked;
+  const targets = panelTargetsOf(timeline, selected, own, (clip) => clipHasSkin(clip, styles));
   const view = selectionSkinOf(
     targets.flatMap((id) => {
       const place = places.get(id);

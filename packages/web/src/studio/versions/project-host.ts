@@ -13,7 +13,6 @@ import {
   freeVersionName,
   defaultVersion,
   savedByNewer,
-  newProjectId,
   versionNames,
 } from '@ord/core';
 import type {
@@ -53,14 +52,10 @@ import { marksThrough, openProject, projectOf } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
-import {
-  flushProjects,
-  loadStoredProject,
-  saveProject,
-  writeStatusOf,
-} from '../../project/project-files.ts';
+import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
+  Beside,
   OpenedProject,
   SceneDefaults,
   StudioProject,
@@ -69,7 +64,7 @@ import type {
 import type { ProjectFile } from './file-host.ts';
 import { projectMetaOf } from './project-meta.ts';
 import type { PlayDescription } from './project-meta.ts';
-import { WrittenParts } from './written-parts.ts';
+import { ProjectWrites } from './project-writes.ts';
 import { FileFollow } from './file-follow.ts';
 import type { MadeInstead } from './made-instead.ts';
 import { VersionOps, becomeDraft } from './version-ops.ts';
@@ -77,15 +72,6 @@ import type { FileIdentity } from './version-ops.ts';
 import { StyleLinks } from '../../project/style-links.ts';
 import { StudioState } from '../../project/studio-state.ts';
 import type { EditOutcome } from '../../project/studio-state.ts';
-
-/** How many more flushes a save asked for makes for what came while it wrote (see `keep`). */
-const KEEP_ROUNDS = 2;
-
-/** Whether the file `id` has a change waiting that a write has not failed on. */
-function hasWaitingWrite(id: string | null): boolean {
-  const status = writeStatusOf(id);
-  return status.unwritten && !status.failed;
-}
 
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
 export type PageEditContext = Omit<
@@ -158,16 +144,6 @@ export class ProjectHost {
   private starting: Promise<void> | null = null;
   private current: StudioState | null = null;
   private stopState: (() => void) | null = null;
-  /** Whether the state is being fitted to the play again: that is not a change to keep. */
-  private fitting = false;
-  private written: WrittenParts | null = null;
-  /**
-   * An edit a Save as held back when the time line was made again: what the version had then, with
-   * the file to set aside before it (`before`), written once the Save as is over. `after` is what
-   * the time line made again was to set aside, which the version still has when the Save as failed.
-   */
-  private held: { project: StudioProject; before: object | null; after: object | null } | null =
-    null;
   /** The skin and gameplay look the play was last attached with. */
   private attachedLook: LoadLook | null = null;
   private context: (() => PageEditContext) | null = null;
@@ -213,6 +189,7 @@ export class ProjectHost {
     ask: () => this.ops.ask(),
     switchTo: (id, asked) => this.ops.switchTo(id, asked),
     shape: () => this.shape,
+    hasPlaysOf: (version) => this.ops.hasPlaysOf(version),
     createVertical: (start, asked) => this.ops.createVertical(start, asked),
     startHorizontal: (asked) => this.ops.startHorizontal(asked),
     stay: () => this.ops.stay(),
@@ -223,6 +200,7 @@ export class ProjectHost {
   };
   /** Saving as, renaming and switching versions. */
   private readonly ops: VersionOps;
+  private readonly writes: ProjectWrites;
   /** The version's file as the library has it: renamed or deleted elsewhere. */
   private readonly follow: FileFollow;
 
@@ -253,6 +231,15 @@ export class ProjectHost {
     this.play = target.play;
     this.requested = target.id;
     this.opened = openProject(scenes);
+    this.writes = new ProjectWrites({
+      ident: this.ident,
+      busy: () => this.ops.busy,
+      metaOf: (project) => this.metaOf(project),
+      queued: () => {
+        this.follow.orphaned = false;
+        this.links.sync(true);
+      },
+    });
     this.ops = new VersionOps({
       play: this.play,
       ident: this.ident,
@@ -262,14 +249,14 @@ export class ProjectHost {
       facts: () => this.facts,
       shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
-      writeUnwritten: (state) => this.writeUnwritten(state),
+      writeUnwritten: (state) => this.writes.writeUnwritten(state),
       created: (project) => {
         this.follow.created(this.ident.name!);
-        this.written!.wrote(project);
+        this.writes.created(project);
       },
-      beginNew: () => this.begin(openProject(this.scenes)),
+      beginNew: (beside) => this.beginNew(beside),
       startOver: (opened, file) => this.startOver(opened, file),
-      asFitting: (run) => this.asFitting(run),
+      asFitting: (run) => this.writes.asFitting(this.current!, run),
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
@@ -281,8 +268,8 @@ export class ProjectHost {
       ident: this.ident,
       busy: () => this.ops.busy,
       state: () => this.current,
-      writeUnwritten: (state) => this.writeUnwritten(state),
-      queueWrite: (state) => this.queueWrite(state),
+      writeUnwritten: (state) => this.writes.writeUnwritten(state),
+      queueWrite: (state) => this.writes.queueWrite(state),
       changed: () => this.changed(),
       draftName: () => freeVersionName(this.describe().title, this.follow.taken),
     });
@@ -321,13 +308,17 @@ export class ProjectHost {
     return () => this.startedOver.delete(listener);
   }
 
+  private beginNew(beside: Beside | undefined): Promise<OpenedProject> {
+    return this.begin({ ...openProject(this.scenes), ...(beside && { beside }) });
+  }
+
   private startOver(opened: OpenedProject, file?: FileIdentity): void {
     this.stopState?.();
     this.current?.replaced();
     this.current = null;
     this.facts = null;
     this.shown = null;
-    this.written = null;
+    this.writes.clear();
     this.attachedLook = null;
     this.opened = opened;
     if (file === undefined) becomeDraft(this.ident);
@@ -399,6 +390,10 @@ export class ProjectHost {
 
   /** The plays besides the first that the playback is loaded with, known when {@link look} is. */
   get others(): OtherPlayWanted[] {
+    const { beside, seed } = this.opened;
+    if (this.current === null && beside !== undefined) {
+      return [{ play: 2, replay: beside.replay, look: seed.look }];
+    }
     return otherPlaysOf(this.play, this.timeline);
   }
 
@@ -544,10 +539,10 @@ export class ProjectHost {
         others,
       );
       const state = new StudioState(project, edit);
-      this.written = new WrittenParts(state.committed);
+      this.writes.begin(state);
       this.stopState = state.subscribe(() => {
         this.noteShown(state);
-        this.writeUnwritten(state);
+        this.writes.writeUnwritten(state);
       });
       this.current = state;
       this.links.attach(state);
@@ -615,19 +610,13 @@ export class ProjectHost {
         // What no file holds any more is written as the version it was to become, before the
         // history that has it is emptied.
         if (!byLook && !this.ops.busy) this.follow.keepOrphan();
-        const missed = this.ops.busy && this.written!.unwritten(state.committed) === 'edited';
-        const before = this.ident.unusable;
-        const has = this.ident.id !== null;
-        // What the file has, or gets by the writes that wait, is kept beside the time line made in
-        // its place.
-        if (has) this.ident.unusable = {};
-        if (missed) this.held = { project: state.committed, before, after: this.ident.unusable };
+        const has = this.writes.madeAgain(state);
         if (byLook) instead = 'step';
         else instead = has ? 'timeline' : 'draft';
       }
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
-      else this.asFitting(() => state.reset(project, true));
+      else this.writes.asFitting(state, () => state.reset(project, true));
     }
     this.attachedLook = loadedWith;
     this.noteShown(state);
@@ -665,47 +654,13 @@ export class ProjectHost {
     }
   }
 
-  /** Runs `run`, a change of the project that is no edit of the user's, so nothing is written for it. */
-  private asFitting(run: () => void): void {
-    const state = this.current!;
-    const { committed, lineage } = state;
-    this.fitting = true;
-    try {
-      run();
-    } finally {
-      this.fitting = false;
-    }
-    if (state.lineage === lineage) this.written!.fitted(committed, state.committed);
-    else this.written!.wrote(state.committed);
-    this.writeUnwritten(state);
-  }
-
-  private writeUnwritten(state: StudioState): void {
-    if (state.dragging || this.fitting) return;
-    if (this.held !== null && !this.ops.busy) this.writeHeld();
-    const part = this.written!.unwritten(state.committed);
-    if (part === 'edited') this.write(state, false);
-    // A measure must not make a file, nor replace one that could not be used: the next edit takes it.
-    else if (part === 'measured' && this.ident.hasFile && this.ident.unusable === null) {
-      this.write(state, true);
-    }
-  }
-
   /**
    * Writes the project as it is now, though it was not changed (it is exported as a file), and
    * resolves when the write has been tried. Nothing before the playback has loaded.
    */
   async keep(): Promise<void> {
     if (this.current === null) return;
-    this.write(this.current);
-    const id = this.ident.id;
-    await flushProjects();
-    // A measure of the loudness that came while the file was being made is written once the file
-    // exists, and a save is not done before it is: the header would say "Saved" for a project
-    // that still has a write waiting.
-    for (let round = 0; round < KEEP_ROUNDS && hasWaitingWrite(id); round++) {
-      await flushProjects();
-    }
+    await this.writes.keep(this.current);
   }
 
   /**
@@ -734,43 +689,5 @@ export class ProjectHost {
       createdAt: ident.createdAt ?? Date.now(),
     };
     return projectMetaOf(project, this.play, described, version, this.players);
-  }
-
-  /** Writes the project, a moment from now, unless a Save as is under way (what is unwritten is written after it). */
-  private write(state: StudioState, keepTime = false): void {
-    if (!this.ops.busy) this.queueWrite(state, keepTime);
-  }
-
-  /** The time line made again sets the held edit aside, as when nothing was held back. */
-  private writeHeld(): void {
-    const { project, before, after } = this.held!;
-    this.held = null;
-    // A draft whose Save as failed: no file is to keep what it had, as at any draft's.
-    if (this.ident.id === null) return;
-    this.queueProject(project, this.ident.unusable === after ? before : null);
-    this.ident.unusable = {};
-  }
-
-  private queueWrite(state: StudioState, keepTime = false): void {
-    this.queueProject(state.committed, this.ident.unusable, keepTime);
-  }
-
-  private queueProject(project: StudioProject, setAside: object | null, keepTime = false): void {
-    this.follow.orphaned = false;
-    // The first write makes the version: its id, name and time are fixed from here on.
-    this.ident.id ??= newProjectId();
-    this.links.sync(true);
-    const meta = this.metaOf(project);
-    this.ident.name = meta.name;
-    this.ident.createdAt = meta.createdAt;
-    this.written!.wrote(project);
-    saveProject(
-      this.ident.id,
-      meta,
-      project,
-      !this.ident.hasFile || setAside !== null,
-      keepTime,
-      setAside,
-    );
   }
 }

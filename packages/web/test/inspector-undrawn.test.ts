@@ -53,6 +53,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
     styleFolds: {},
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     boardRows: () => null,
     boardOrder: () => null,
     playEndPlace: () => null,
@@ -72,7 +73,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
     reveal: () => undefined,
     refreshFiles: () => undefined,
     openMixer: () => undefined,
-    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    website: { version: 0, hint: () => null, videoSections: () => [] },
     keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   } as never);
 }

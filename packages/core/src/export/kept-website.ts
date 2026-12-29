@@ -7,6 +7,8 @@
 import { SHA256_HEX } from '../asset-refs.ts';
 import type { AvatarRef, PictureRef } from '../asset-refs.ts';
 import type { OsuBeatmap, OsuScore, OsuUser } from '../api-osu.ts';
+import { OTHER_PLAYS } from '../edit/edit-timeline.ts';
+import type { OtherPlay } from '../edit/edit-timeline.ts';
 import {
   fail,
   firstProblem,
@@ -14,6 +16,7 @@ import {
   list,
   number,
   object,
+  oneOf,
   pattern,
   text,
 } from '../field-checks.ts';
@@ -34,11 +37,22 @@ export interface KeptBoard {
   fetchedAt: number;
 }
 
-export interface KeptWebsite {
-  /** Absent, as `player` and `topPlays`: the website has not answered. */
-  beatmap?: KeptPart<OsuBeatmap>;
+/** What is of one play's player alone; a part is absent where the website has not answered. */
+export interface KeptOfPlayer {
   player?: KeptPart<OsuUser>;
   topPlays?: KeptPart<OsuScore[]>;
+}
+
+export interface KeptOfPlay extends KeptOfPlayer {
+  play: OtherPlay;
+}
+
+/** `player` and `topPlays` are the first play's. */
+export interface KeptWebsite extends KeptOfPlayer {
+  /** Absent: the website has not answered. */
+  beatmap?: KeptPart<OsuBeatmap>;
+  /** Of the plays besides the first; absent where nothing is kept of them. */
+  others?: KeptOfPlay[];
   boards: KeptBoard[];
   avatars: AvatarRef[];
   pictures: PictureRef[];
@@ -120,16 +134,30 @@ function checkPictures(value: unknown, path: string): void {
   }
 }
 
+function checkOfPlayer({ player, topPlays }: Record<string, unknown>, path: string): void {
+  if (player !== undefined) checkPart(player, `${path}.player`, checkUser);
+  if (topPlays !== undefined) checkPart(topPlays, `${path}.topPlays`, checkScores);
+}
+
+function checkOthers(value: unknown, path: string): void {
+  for (const [index, entry] of list(value, path, OTHER_PLAYS.length).entries()) {
+    const at = `${path}[${index}]`;
+    const fields = object(entry, at, ['play'], ['player', 'topPlays']);
+    oneOf<OtherPlay>(fields.play, `${at}.play`, OTHER_PLAYS);
+    checkOfPlayer(fields, at);
+  }
+}
+
 function checkKeptWebsite(value: unknown, path: string): void {
   const fields = object(
     value,
     path,
     ['boards', 'avatars', 'pictures'],
-    ['beatmap', 'player', 'topPlays'],
+    ['beatmap', 'player', 'topPlays', 'others'],
   );
   if (fields.beatmap !== undefined) checkPart(fields.beatmap, `${path}.beatmap`, checkBeatmap);
-  if (fields.player !== undefined) checkPart(fields.player, `${path}.player`, checkUser);
-  if (fields.topPlays !== undefined) checkPart(fields.topPlays, `${path}.topPlays`, checkScores);
+  checkOfPlayer(fields, path);
+  if (fields.others !== undefined) checkOthers(fields.others, `${path}.others`);
   checkBoards(fields.boards, `${path}.boards`);
   checkAvatars(fields.avatars, `${path}.avatars`);
   checkPictures(fields.pictures, `${path}.pictures`);

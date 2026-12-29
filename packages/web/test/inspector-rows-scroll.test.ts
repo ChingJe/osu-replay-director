@@ -54,6 +54,7 @@ function lists() {
     frameMs: () => 10,
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     newRow: () => null,
     boardsVersion: () => 0,
     rowSelection,
@@ -64,7 +65,7 @@ function lists() {
     undrawnOf: () => undefined,
     playhead: () => 0,
     keys: () => ({ selection: null }),
-    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    website: { version: 0, hint: () => null, videoSections: () => [] },
     keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   } as unknown as InspectorConfig);
   const root = inspector.element as unknown as FakeElement;

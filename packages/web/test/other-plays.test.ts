@@ -1,7 +1,7 @@
 /** Loading the plays a project has besides its first, with a stand-in for the load of an export. */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { DEFAULT_SKIN_ID } from '@ord/core';
-import type { BoardQuery } from '@ord/core';
+import type { BoardQuery, KeptWebsite } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { PlaySpec } from '../src/export/export-play.ts';
@@ -44,7 +44,7 @@ beforeEach(() => {
   }));
 });
 
-const loadThem = (over: { timeline?: EditTimeline; gone?: boolean } = {}) =>
+const loadThem = (over: { timeline?: EditTimeline; gone?: boolean; website?: KeptWebsite } = {}) =>
   loadOtherPlays({
     wanted: [{ play: 2, replay: { kind: 'replay', hash: HASH }, look: LOOK as never }],
     target: { setId: 'imported:1', filename: 'f.osu', skinId: 'stable:First' },
@@ -52,6 +52,7 @@ const loadThem = (over: { timeline?: EditTimeline; gone?: boolean } = {}) =>
     beatmapMd5: LISTED.beatmapMd5,
     skipIntro: true,
     timeline: () => over.timeline ?? null,
+    kept: () => over.website,
     gone: () => over.gone ?? false,
   });
 
@@ -111,4 +112,25 @@ it('asks the website for the boards of the clips of its own play alone', async (
   expect(asked).toContain('HR');
   expect(asked).not.toContain('DT');
   expect(await askedWith()).toEqual([]);
+});
+
+it('answers from what the project keeps of the second player, not of the first', async () => {
+  const part = (username: string) => ({ value: { username } as never, fetchedAt: 1 });
+  const website: KeptWebsite = {
+    player: part('Fake First'),
+    topPlays: { value: [], fetchedAt: 1 },
+    others: [{ play: 2, player: part('Fake Second') }],
+    boards: [],
+    avatars: [],
+    pictures: [],
+  };
+  const keptOf = async (data?: KeptWebsite) => {
+    await loadThem(data === undefined ? {} : { website: data });
+    return (feed.mock.lastCall![2] as WidgetPlay).kept!();
+  };
+  const kept = await keptOf(website);
+  expect(kept!.player).toBe(website.others![0]!.player);
+  expect(kept).not.toHaveProperty('topPlays');
+  expect(kept!.boards).toBe(website.boards);
+  expect(await keptOf()).toBeUndefined();
 });

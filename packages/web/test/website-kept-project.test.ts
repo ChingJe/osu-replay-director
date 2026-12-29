@@ -57,6 +57,18 @@ describe('a stored project with website data', () => {
     expect(rebuilt.project.website).toEqual(sample());
   });
 
+  it('keeps nothing of a second play when the time line is made again for the first alone', () => {
+    const { player } = sample();
+    const store = stored({ ...sample(), others: [{ play: 2, player }] });
+    const file = store.get('replay:1') as { timeline: unknown };
+    file.timeline = { clips: 'not a time line' };
+    const { project, notes } = opened(store);
+    expect(notes).toEqual([]);
+    expect(project.website).toEqual(sample());
+    saveProject('replay:1', project, store);
+    expect(JSON.stringify(store.get('replay:1'))).not.toContain('"others"');
+  });
+
   it('loses only the data that cannot be read, and says so', () => {
     const before = opened(stored(undefined)).project;
     for (const bad of [null, 'x', { boards: [] }, { ...sample(), boards: 'none' }]) {

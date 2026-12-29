@@ -54,6 +54,17 @@ describe('readKeptWebsite', () => {
     refused((kept) => kept.pictures.push({ ...kept.pictures[0]! }));
   });
 
+  it('takes the players of the other plays, each play once', () => {
+    const { player, topPlays } = stored();
+    const others = [{ play: 2 as const, player: player!, topPlays: topPlays! }];
+    const kept = { ...stored(), others };
+    expect(readKeptWebsite(kept)).toBe(kept);
+    refused((data) => (data.others = [...others, ...others]));
+    refused((data) => Object.assign(data, { others: [{ ...others[0], play: 1 }] }));
+    refused((data) => Object.assign(data, { others: [{ ...others[0], boards: [] }] }));
+    refused((data) => Object.assign(data, { others: [{ play: 2, player: { value: 'x' } }] }));
+  });
+
   it('holds as many boards and pictures as a project may, and no more', () => {
     const board = (i: number) => ({ mods: [`M${i}`], scores: null, fetchedAt: 1 });
     const avatar = (i: number) => ({ userId: i + 1, sha256: 'a'.repeat(64) });

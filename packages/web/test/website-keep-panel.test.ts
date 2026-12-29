@@ -37,7 +37,7 @@ function panel(shown: Partial<Shown> = {}) {
     state: newState(loadProject('k', builtinSceneLooks())),
     keeper,
     websiteLine: () => null,
-    videoNeeds: () => ({ boards: [] }),
+    videoSections: () => [],
     openMixer: () => {},
   } as unknown as PanelContext;
   const root = new FakeElement('div');

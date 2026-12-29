@@ -14,6 +14,7 @@ import {
   versionsOf,
 } from '@ord/core';
 import type { FrameShape, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
+import { leftPlayOf, lookOfTwoPlays } from '@ord/core/edit';
 import type { PlaysFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
 import {
@@ -30,7 +31,7 @@ import { missingReplay } from '../../project/missing-replay.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
-import type { OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
+import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { describeError } from '../../messages.ts';
 import type { Asked, VerticalStart, VerticalVersion } from './file-host.ts';
@@ -92,8 +93,8 @@ export interface VersionOpsHost {
   /** Has what no write has taken yet written, unless a Save as is under way. */
   writeUnwritten(state: StudioState): void;
   created(project: StudioProject): void;
-  /** What a new project of the play starts with. */
-  beginNew(): Promise<OpenedProject>;
+  /** What a new project of the play starts with, `beside` another when there is one. */
+  beginNew(beside: Beside | undefined): Promise<OpenedProject>;
   /**
    * Puts the project `opened` in place of the open one, with the file `file` (absent: none); the play
    * is loaded for it.
@@ -272,6 +273,13 @@ export class VersionOps {
     return state;
   }
 
+  /** Whether `version` is of the very plays the open one is of. */
+  hasPlaysOf({ meta }: Pick<ProjectSummary, 'meta'>): boolean {
+    const state = this.h.state();
+    if (state === null || meta === null) return false;
+    return samePlays(meta.plays, this.h.metaOf(state.committed).plays);
+  }
+
   /** `opened` as the studio has it for the play loaded. */
   private fitted(opened: OpenedProject): ReturnType<typeof projectOf> {
     const { first, others } = this.h.facts()!;
@@ -306,10 +314,24 @@ export class VersionOps {
     return true;
   }
 
+  /** What a new project of the same plays is made of, in the look and on the sides of `project`. */
+  private besideOf(project: StudioProject): Beside | undefined {
+    const { timeline } = project;
+    const second = timeline.others?.[0];
+    if (second === undefined) return undefined;
+    const [first = '', other = ''] = this.h.metaOf(project).players ?? [];
+    return {
+      replay: second.replay,
+      players: [first, other],
+      look: lookOfTwoPlays(timeline),
+      left: leftPlayOf(timeline),
+    };
+  }
+
   async startHorizontal(asked?: Asked): Promise<boolean> {
     const state = this.ready();
     const goesOn = asked ?? this.ask();
-    const opened = await this.h.beginNew();
+    const opened = await this.h.beginNew(this.besideOf(state.committed));
     if (!goesOn() || !(await this.writtenBefore(state, goesOn))) return false;
     this.h.startOver(opened);
     return true;
@@ -349,9 +371,8 @@ export class VersionOps {
       }
       const listed = await this.versions();
       if (!goesOn()) return null;
-      const { plays } = this.h.metaOf(state.committed);
       const there = listed.find(
-        ({ shape, meta }) => shape === 'vertical' && samePlays(meta!.plays, plays),
+        (version) => version.shape === 'vertical' && this.hasPlaysOf(version),
       );
       if (there !== undefined) {
         return { id: there.id, name: there.meta!.name, created: false, notes: [] };
@@ -410,7 +431,7 @@ export class VersionOps {
       unusable: null,
       storedAt: stored.modifiedAt,
     };
-    if (!samePlays(meta.plays, this.h.metaOf(state.committed).plays)) {
+    if (!this.hasPlaysOf(stored)) {
       const missing = await missingReplay(meta);
       if (missing !== null) throw new Error(missing);
       if (!goesOn() || !(await this.writtenBefore(state, goesOn))) return false;

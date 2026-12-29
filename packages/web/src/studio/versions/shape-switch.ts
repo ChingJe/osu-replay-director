@@ -1,6 +1,6 @@
 /**
  * The header's `16:9 | 9:16`: which of the play's versions is open, by its shape. The other side
- * opens the version of that shape edited last; without one it is made.
+ * opens the version of that shape and of the same plays edited last; without one it is made.
  */
 
 import { shapeOfVersion } from '@ord/core';
@@ -72,7 +72,8 @@ export class ShapeSwitch {
       });
       if (!goesOn()) return;
       const there = versions.find(
-        (version) => version.id !== file.id() && shapeOfVersion(version) === shape,
+        (version) =>
+          version.id !== file.id() && shapeOfVersion(version) === shape && file.hasPlaysOf(version),
       );
       if (there !== undefined) {
         if (await file.switchTo(there.id, goesOn)) this.o.toast(`Opened ‘${file.name()}’`);

@@ -66,10 +66,11 @@ export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
     toast: (message) => parts.toast(message, 'error'),
     websiteLine: () => parts.websiteLine('thumbnail', () => websiteNeeds(state.project.thumbnail)),
     boardRows: () => parts.styleRows.board(thumbnailBoardInput(parts.styleHost())),
-    keptPlayer: () => keptPlayerOf(state.committed.website),
+    keptPlayer: () => keptPlayerOf(state.committed.website, 1),
     fillPlayer: (player) =>
       void fillPlayerIn({
         state,
+        play: 1,
         userId: player.userId,
         target: { kind: 'thumbnail' },
         toast: parts.toast,

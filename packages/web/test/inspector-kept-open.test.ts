@@ -73,6 +73,7 @@ function inspector() {
     styleFolds: {},
     replayMods: () => [],
     drawnMods: () => [],
+    playNames: () => [],
     boardRows: () => null,
     boardOrder: () => null,
     playEndPlace: () => null,
@@ -91,7 +92,7 @@ function inspector() {
     reveal: () => undefined,
     refreshFiles: () => undefined,
     openMixer: () => undefined,
-    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    website: { version: 0, hint: () => null, videoSections: () => [] },
     keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   };
   const made = new Inspector(config as never) as InspectorType;

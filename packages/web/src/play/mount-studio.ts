@@ -5,7 +5,7 @@
  */
 
 import { beatmapFacts, beatmapTempo, lastObjectEnd, sceneFacts } from '@ord/core';
-import type { LayoutRect } from '@ord/core';
+import type { LayoutRect, ReplayInfo } from '@ord/core';
 import type { PlayFacts, SkinEnvironment } from '@ord/core/edit';
 import type { SkinSource } from '../render/types.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
@@ -48,6 +48,8 @@ export interface StudioHost {
   readonly setup: PlaybackSetup;
   /** The facts of the play the time line is cut from. */
   readonly facts: Readonly<PlayFacts>;
+  /** The first play's replay; null for Auto. */
+  readonly replay: ReplayInfo | null;
   readonly others: readonly OtherPlayLoaded[];
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
@@ -187,6 +189,7 @@ export function mountStudio(host: StudioHost): Studio {
       controller.current?.renderer.elementBoxes() ?? new Map(),
     range,
     facts: { first: facts, others: host.others },
+    replay: host.replay,
     others: host.others,
     parts: () => setup.parts(),
     frameMs: () => host.frameMs(),

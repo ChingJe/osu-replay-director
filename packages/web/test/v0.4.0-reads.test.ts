@@ -206,7 +206,7 @@ describe('what the application reads from the 0.4.0 horizontal sample', () => {
     // `Data of` is the oldest of these.
     const dates = answers.map((answer) => (answer as { fetchedAt: number }).fetchedAt);
     expect(Math.min(...dates)).toBe(Date.UTC(2026, 11, 23, 8, 30));
-    expect(keptPlayerOf(kept)!.user.username).toBe('Invented Player');
+    expect(keptPlayerOf(kept, 1)!.user.username).toBe('Invented Player');
     expect([...keptPictures(kept).keys()]).toEqual([
       'https://assets.ppy.sh/user-profile-covers/4200000001/made-up.png',
       'https://a.ppy.sh/4200000001?1700000000.png',

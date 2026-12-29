@@ -2,10 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardQuery, OsuApiState } from '@ord/core';
 import { DEFAULT_BOARD_QUERY, madeByNewer } from '@ord/core';
+import { PerPlay } from '@ord/core/edit';
 import type { OnlineReads } from '../src/playback/online-play.ts';
 import type { MissingReason, WebsiteRead } from '../src/playback/play-website.ts';
-import { websiteBadge, websiteHint } from '../src/project/website-hint.ts';
-import type { WebsitePlay, WebsiteSection } from '../src/project/website-hint.ts';
+import {
+  websiteBadge as badgeOfPlays,
+  websiteHint as hintOfPlays,
+} from '../src/project/website-hint.ts';
+import type { SectionNeeds, WebsitePlay, WebsiteSection } from '../src/project/website-hint.ts';
 import { NO_NEEDS } from '../src/project/website-needs.ts';
 import type { WebsiteNeeds } from '../src/project/website-needs.ts';
 
@@ -14,6 +18,11 @@ const day = (year: number, month: number, date: number) =>
   new Date(year, month - 1, date, 12).getTime();
 const EARLIER = day(2026, 12, 20);
 const NOW = day(2026, 12, 24);
+
+const websiteHint = (sections: readonly SectionNeeds[], play: WebsitePlay, hideUnset?: boolean) =>
+  hintOfPlays(sections, new PerPlay(play), hideUnset);
+const websiteBadge = (needs: WebsiteNeeds, play: WebsitePlay, now: number) =>
+  badgeOfPlays(new PerPlay(needs), new PerPlay(play), now);
 
 const fresh: WebsiteRead<unknown> = { state: 'fresh', value: {}, fetchedAt: NOW };
 const none: WebsiteRead<unknown> = { state: 'none', fetchedAt: NOW };
@@ -129,6 +138,15 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
       expect(websiteBadge(NEEDS[section], play, NOW)).toBeNull();
     },
   );
+});
+
+it('marks a video by the play that has nothing before one that has old data', () => {
+  const old = playOf('unreachable', expired('unreachable'));
+  const nothing = playOf('unreachable', missing('unreachable'));
+  const needs = new PerPlay(NEEDS.player, [[2, NEEDS.player]]);
+  for (const plays of [new PerPlay(old, [[2, nothing]]), new PerPlay(nothing, [[2, old]])]) {
+    expect(badgeOfPlays(needs, plays, NOW)?.kind).toBe('missing');
+  }
 });
 
 describe('the one line of a place with several sections', () => {

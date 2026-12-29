@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { waitForInspector } from './inspector.ts';
+import { overflowOf, waitForInspector } from './inspector.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeLongVideo } from './test-videos.ts';
 import { addFileThroughPanel, putRowOnTimeline, untilFileRead } from './media-panel.ts';
@@ -104,30 +104,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.launched.close();
 });
-
-/**
- * What of `panel` is wider than it: the panel's own sideways scroll, and the elements whose right
- * edge is past the panel's (the colour input of a swatch is larger than the swatch, which clips it).
- */
-async function overflowOf(panel: string): Promise<{ scroll: number; over: string[] }> {
-  return page.$eval(panel, (node) => {
-    // The right edge of the part the content lives in: a vertical scrollbar takes the rest.
-    const edge = node.getBoundingClientRect().left + node.clientLeft + node.clientWidth;
-    return {
-      scroll: node.scrollWidth - node.clientWidth,
-      over: [...node.querySelectorAll('*')]
-        .filter((child) => child.parentElement?.closest('.studio-swatch') == null)
-        .filter((child) => child.getBoundingClientRect().width > 0)
-        .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
-        .slice(0, 6)
-        .map((child) => {
-          const row = child.closest('[data-prop]')?.getAttribute('data-prop');
-          const name = child.getAttribute('data-field') ?? child.getAttribute('data-act');
-          return `${child.tagName}.${child.className}|${row}|${name}|${child.textContent?.slice(0, 20)}|${Math.round(child.getBoundingClientRect().right - edge)}`;
-        }),
-    };
-  });
-}
 
 /** Selects the clips `ids` together (Alt picks one clip; Control adds). */
 async function selectTogether(ids: readonly string[]): Promise<void> {
@@ -291,7 +267,7 @@ describe('the inspector at its narrowest width', () => {
           await page.waitForSelector(`[data-studio="player-none-${field}"]`);
         }
       }
-      const found = await overflowOf('[data-studio="inspector"]');
+      const found = await overflowOf(page, '[data-studio="inspector"]');
       if (found.scroll > 0 || found.over.length > 0) wide[id] = found;
     }
     expect(wide).toEqual({});
@@ -315,7 +291,7 @@ describe('the inspector at its narrowest width', () => {
         expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), change)).toBeNull();
         await waitForInspector(page, [board.id]);
         const found = {
-          ...(await overflowOf('[data-studio="inspector"]')),
+          ...(await overflowOf(page, '[data-studio="inspector"]')),
           cut: await cutOptions(),
         };
         if (found.scroll > 0 || found.over.length > 0 || found.cut.length > 0) {
@@ -369,7 +345,7 @@ describe('the inspector at its narrowest width', () => {
   it('has none for several clips selected together', async () => {
     await narrowest();
     await selectTogether(['player-card', 'beatmap-card']);
-    expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+    expect(await overflowOf(page, '[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
     // A track's name is the user's text: its row stays one line, and the tip has it whole.
     const track = (await savedTimeline(page)).video.find((one) =>
       one.clips.some((clip) => clip.id === 'player-card'),
@@ -391,14 +367,14 @@ describe('the inspector at its narrowest width', () => {
     await waitForInspector(page);
     // The project panel is what is shown now: its Master summary is on screen.
     await page.waitForSelector('[data-studio="master-summary"]');
-    expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+    expect(await overflowOf(page, '[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
   });
 
   it('has none for the thumbnail’s Properties (its panel has a fixed width)', async () => {
     await setInspectorWidth(page, NARROWEST);
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] .thumb-props');
-    expect(await overflowOf('.thumb-insp')).toEqual({ scroll: 0, over: [] });
+    expect(await overflowOf(page, '.thumb-insp')).toEqual({ scroll: 0, over: [] });
     await page.click('.thumb-insp [data-tab="data"]');
     for (const row of ['.studio-row', '.studio-row--player']) {
       await showsTwoLines({ panel: '.thumb-insp', row }, 'Dim the part not played');
@@ -426,7 +402,7 @@ describeWithFfmpeg('the inspector at its narrowest width, in the states of a sel
       await page.click(`[data-asset-pick="${field}"]`);
       await page.waitForSelector(`[data-studio="player-frame-${field}"]`);
     }
-    expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+    expect(await overflowOf(page, '[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
   });
 
   it('has none for a track, several tracks, a stretch of empty time, a transition and a lost file', async () => {
@@ -434,7 +410,7 @@ describeWithFfmpeg('the inspector at its narrowest width, in the states of a sel
     const found: Record<string, unknown> = {};
     const check = async (state: string, ready: string): Promise<void> => {
       await page.waitForSelector(ready);
-      const now = await overflowOf('[data-studio="inspector"]');
+      const now = await overflowOf(page, '[data-studio="inspector"]');
       if (now.scroll > 0 || now.over.length > 0) found[state] = now;
     };
     // A track (its name, flags and, on a sound track, the volume), then two tracks together.

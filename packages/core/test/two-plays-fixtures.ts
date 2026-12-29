@@ -8,6 +8,9 @@ import type {
   PlayfieldClip,
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
+import { buildTwoPlaysTimeline } from '../src/edit/build-two-plays.ts';
+import type { BuildTwoPlaysInput } from '../src/edit/build-two-plays.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { canNameAPlay, extentOf, onePlay, playOf } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
@@ -185,3 +188,19 @@ export const said = (value: EditTimeline): string[] =>
       return `${clip.id} ${Math.round(clip.start)}: ${range}${clip.disabled ? ' off' : ''}`;
     }),
   );
+
+/** The time line of a new video of two plays. */
+export function newVideo(
+  first: PlayFacts,
+  other: PlayFacts,
+  input: Partial<BuildTwoPlaysInput> = {},
+): EditTimeline {
+  return buildTwoPlaysTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    facts: twoPlays(first, other),
+    second: SECOND_REPLAY,
+    players: ['Made Up', 'Invented'],
+    look: 'arc',
+    ...input,
+  });
+}

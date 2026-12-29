@@ -469,6 +469,13 @@ describe('what an export tells of the website data a project keeps', () => {
     });
   });
 
+  it('counts what it keeps of the player of the second play', async () => {
+    const topPlays = { value: null, fetchedAt: 1_500_000_000_000 };
+    const { computer, id } = await keeping({ ...ROWS, others: [{ play: 2, topPlays }] });
+    const { website } = await computer.projects.exportPlan(id);
+    expect(website?.fetchedAt).toBe(topPlays.fetchedAt);
+  });
+
   it('is nothing for a project that keeps none, or one that cannot be read', async () => {
     const { computer, id } = await keeping({ boards: 'gone' });
     expect((await computer.projects.exportPlan(id)).website).toBeNull();

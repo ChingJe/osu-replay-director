@@ -5,8 +5,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, buildTwoPlaysTimeline, clipPlaces } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { collectGarbage } from '../../../test-support/garbage.ts';
 import { projectFolder } from '../../../test-support/project-folder.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
@@ -16,6 +16,8 @@ import { createProjectNow, flushProjects } from '../src/project/project-files.ts
 import type { StudioProject } from '../src/project/project.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import { twoPlaysStart } from '../src/studio/versions/two-plays-start.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { ID_A, ID_B, META } from './project-files-fake.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 
@@ -243,4 +245,64 @@ it('stays where it is when a replay of the other version is not in the library',
   );
   expect(host.id).toBe(ID_A);
   expect(host.state!.committed.layoutPresetId).toBe('a');
+});
+
+it('is made vertical and horizontal again in the look and on the sides it has', async () => {
+  const styleOf = (id: string) =>
+    (clipPlaces(host.state!.timeline).get(id)!.clip as ElementClip).styleId;
+  const timeline = buildTwoPlaysTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    facts: { first: FACTS, others: [{ play: 2, facts: factsUntil(8000) }] },
+    second: REPLAY,
+    players: ['First Player', 'Second Player'],
+    look: 'riso',
+    left: 2,
+  });
+  await createProjectNow(ID_C, { ...TWO, name: 'Match' }, { ...both, timeline });
+  host = newHost(ID_C);
+  await host.ready();
+  attach(8000);
+  const source = { prefs: () => DEFAULT_PREFS, context: () => host.state!.editContext() };
+  const start = twoPlaysStart(source, host.state!.timeline);
+  expect(start.name).toBe('Riso Vertical');
+  const shorter = { first: FACTS, others: [{ play: 2 as const, facts: factsUntil(7000) }] };
+  const cut = twoPlaysStart(
+    { ...source, context: () => ({ ...source.context(), facts: shorter }) },
+    host.state!.timeline,
+  ).make(host.state!.committed);
+  expect(cut.project.timeline.others![0]!.playExtent.end).toBe(7000);
+  expect(await host.file.createVertical(start)).toMatchObject({ created: true, notes: [] });
+  const upright = host.state!.committed;
+  expect(host.shape).toBe('vertical');
+  expect(upright.layoutPresetId).toBeNull();
+  expect(upright.scenes.results[0]!.styleId).toContain('riso');
+  expect(styleOf('comparison-clip')).toContain('riso');
+  const fields = ['playfield-2', 'playfield-1'].map(
+    (id) => (clipPlaces(upright.timeline).get(id)!.clip as ElementClip).transform.rect!.y,
+  );
+  expect(fields[0]).toBeLessThan(fields[1]!);
+
+  expect(await host.file.startHorizontal()).toBe(true);
+  expect(host.others).toMatchObject([{ play: 2, replay: REPLAY }]);
+  attach(8000);
+  expect(host.id).toBeNull();
+  expect(host.state!.timeline).toEqual({
+    ...timeline,
+    video: host.state!.timeline.video,
+    audio: host.state!.timeline.audio,
+  });
+  const outline = (of: EditTimeline) => of.video.map(({ id, name }) => [id, name]);
+  expect(outline(host.state!.timeline)).toEqual(outline(timeline));
+  const placed = [...clipPlaces(host.state!.timeline)].flatMap(([id, { clip }]) =>
+    'transform' in clip ? [[id, clip.transform.rect]] : [],
+  );
+  const was = [...clipPlaces(timeline)].flatMap(([id, { clip }]) =>
+    'transform' in clip ? [[id, clip.transform.rect]] : [],
+  );
+  expect(placed).toEqual(was);
+  host.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+  await flushProjects();
+  expect(await stored(host.id!)).toMatchObject({
+    meta: { plays: [PLAY, REPLAY], players: ['First Player', 'Second Player'] },
+  });
 });

@@ -26,3 +26,16 @@ it('keeps the time line of a stored project with another play, and makes one wit
   expect(originWith({ nobody: 1 })).toBe('rebuilt');
   expect(originWith({ others: second(-1000, 9000) })).toBe('kept');
 });
+
+it('starts a new project of two plays from no layout preset, whatever the settings start one from', () => {
+  const opened = openProject('new', builtinSceneLooks(), projectMemory());
+  const [other] = second(-1000, 9000);
+  const beside = { replay: other!.replay, players: ['A', 'B'], look: 'arc', left: 1 } as const;
+  const look = { ...opened.look, layoutPresetId: 'builtin:arc' };
+  const { others } = twoPlays(FACTS, FACTS);
+  const of = (start: object) =>
+    projectOf({ ...opened, look, ...start }, LONG_INTRO_RULES, FACTS, PLAYER_DIM, others).project;
+  expect(of({ beside }).layoutPresetId).toBeNull();
+  expect(of({ beside }).timeline.others).toHaveLength(1);
+  expect(of({}).layoutPresetId).toBe('builtin:arc');
+});

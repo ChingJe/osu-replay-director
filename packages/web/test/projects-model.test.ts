@@ -11,6 +11,7 @@ import {
   groupProjects,
   matchingProjects,
   playOfProject,
+  replaysOfProject,
   versionTag,
   whyMissing,
   whyUnreadable,
@@ -82,6 +83,16 @@ describe('the search of the projects tab', () => {
     expect(matchingProjects(projects, 'auto cafe').map((p) => p.id)).toEqual(['2'.repeat(12)]);
     expect(matchingProjects(projects, 'ghoul cafe')).toEqual([]);
     expect(matchingProjects(projects, 'INSANE')).toHaveLength(1);
+  });
+
+  it('finds a project of two plays by either player', () => {
+    const other = { kind: 'replay', hash: 'cd'.repeat(16) } as const;
+    const both = summary(
+      { id: '4'.repeat(12) },
+      { plays: [{ kind: 'replay', hash: HASH }, other], players: ['Someone', 'Marlowick'] },
+    );
+    expect(matchingProjects([...projects, both], 'marlowick')).toEqual([both]);
+    expect(matchingProjects([...projects, both], 'someone marlowick')).toEqual([both]);
   });
 });
 
@@ -283,5 +294,34 @@ describe('the version a play opens with in the list', () => {
 
   it('is not told for a play with one version', () => {
     expect(tagsOf(at('a', 1))).toEqual({ opens: 'a', tags: [['a', null]] });
+  });
+});
+
+describe('the replays of a project in the list', () => {
+  const OTHER = 'ef'.repeat(16);
+  const listed = (hash: string, mods: string[]) =>
+    ({
+      id: `imported:${hash}`,
+      info: { playerName: 'Ostrelle', mods: mods.map((acronym) => ({ acronym })) },
+    }) as unknown as IndexedReplay;
+  const two = summary(
+    {},
+    {
+      plays: [HASH, OTHER].map((hash) => ({ kind: 'replay', hash }) as const),
+      players: ['Ostrelle', 'Ostrelle'],
+    },
+  );
+
+  it('are named as the studio names them', () => {
+    const index = { replays: [listed(OTHER, ['HR']), listed(HASH, [])] };
+    expect(replaysOfProject(two, index)).toEqual(['Ostrelle · NM', 'Ostrelle · HR']);
+    expect(replaysOfProject(summary(), index)).toEqual([]);
+  });
+
+  it('are told by their players when one is not in the library', () => {
+    expect(replaysOfProject(two, { replays: [listed(HASH, [])] })).toEqual([
+      'Ostrelle',
+      'Ostrelle',
+    ]);
   });
 });

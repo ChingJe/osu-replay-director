@@ -1,6 +1,7 @@
 /** What a panel says of its clips under their name: what they lack, that a play has no mods. */
 
 import { boardQueryOf, sourcedQuery } from '@ord/core';
+import { playField, playOf } from '@ord/core/edit';
 import type { VideoClip } from '@ord/core/edit';
 import type { SectionNeeds } from '../../project/website-hint.ts';
 import {
@@ -22,32 +23,39 @@ type HintsContext = Pick<
   'sceneData' | 'unsetScoresFrom' | 'websiteLine' | 'drawnMods'
 >;
 
-/** What `clips` draw of the osu! website, by the section of the panel its values are in. */
+/** What `clips` draw of the osu! website, by the section of the panel its values are in and the play. */
 export function clipWebsiteNeeds(
   clips: readonly StyledClip[],
   { sceneData, unsetScoresFrom }: Pick<HintsContext, 'sceneData' | 'unsetScoresFrom'>,
 ): SectionNeeds[] {
   const styles = currentStyles();
-  const queries = clips
-    .filter((clip) => drawsBoard(styles, clip) && dataOffTip([clip], sceneData) === null)
-    .map((clip) => boardQueryOf(styles, ownerOf(clip)));
+  const queriesOf = (own: readonly StyledClip[]) =>
+    own
+      .filter((clip) => drawsBoard(styles, clip) && dataOffTip([clip], sceneData) === null)
+      .map((clip) => boardQueryOf(styles, ownerOf(clip)));
   // Local replays the user chose stay once the API is set up: there is nothing to say of them.
   const local =
-    unsetScoresFrom === 'local' && queries.some(({ scoresFrom }) => scoresFrom === 'unset');
-  const needs: SectionNeeds[] = [
-    {
-      section: 'board',
-      needs: boardNeeds(queries.map((query) => sourcedQuery(query, unsetScoresFrom))),
-    },
-    { section: 'player', needs: playerNeeds(styles, clips) },
-    {
-      section: 'beatmap',
-      needs: beatmapNeeds(
-        styles,
-        clips.filter((clip) => clip.kind === 'scene'),
-      ),
-    },
-  ];
+    unsetScoresFrom === 'local' &&
+    queriesOf(clips).some(({ scoresFrom }) => scoresFrom === 'unset');
+  const needs = [...new Set(clips.map(playOf))].flatMap((play): SectionNeeds[] => {
+    const own = clips.filter((clip) => playOf(clip) === play);
+    return [
+      {
+        section: 'board',
+        ...playField(play),
+        needs: boardNeeds(queriesOf(own).map((query) => sourcedQuery(query, unsetScoresFrom))),
+      },
+      { section: 'player', ...playField(play), needs: playerNeeds(styles, own) },
+      {
+        section: 'beatmap',
+        ...playField(play),
+        needs: beatmapNeeds(
+          styles,
+          own.filter((clip) => clip.kind === 'scene'),
+        ),
+      },
+    ];
+  });
   return local ? [{ section: 'localBoard', needs: NO_NEEDS }, ...needs] : needs;
 }
 

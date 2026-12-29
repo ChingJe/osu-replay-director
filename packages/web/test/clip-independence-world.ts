@@ -192,4 +192,7 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
     'A new video’s playfield and game sound clips each take a copy of the skin and gameplay settings when they are made, once; no clip follows the settings afterwards.',
   'layoutPreset:apply':
     'Applying a layout preset replaces the clips it names with copies, once: nothing stays shared with the preset.',
+  'replays:skin-1': 'The skin is written to each clip of the first play, once: nothing is shared.',
+  'replays:skin-2': 'The skin is written to each clip of the second play, once: nothing is shared.',
+  'replays:swap': 'Each clip of either play is given its place on the other side, once.',
 };

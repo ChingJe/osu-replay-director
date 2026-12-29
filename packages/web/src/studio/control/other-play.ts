@@ -1,4 +1,4 @@
-import type { ReplayPlay } from '@ord/core';
+import type { ReplayInfo, ReplayPlay } from '@ord/core';
 import type { OtherPlay, PlayFacts } from '@ord/core/edit';
 import type { ExportJobSource } from '../../export/build-job.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -14,6 +14,7 @@ export type PlayRun = Pick<
 export interface OtherPlayLoaded {
   readonly play: OtherPlay;
   readonly replay: ReplayPlay;
+  readonly info: ReplayInfo;
   readonly player: string;
   readonly facts: PlayFacts;
   readonly parts: PlayParts;

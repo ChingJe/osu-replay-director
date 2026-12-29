@@ -1,5 +1,5 @@
 import { findByHash } from '@ord/core';
-import type { ReplayInfo } from '@ord/core';
+import type { KeptWebsite, ReplayInfo } from '@ord/core';
 import { clipsOfPlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { exportPlayFacts, loadExportPlay } from '../export/export-play.ts';
@@ -7,6 +7,7 @@ import { exportSourceOf } from '../export/export-source.ts';
 import { call } from '../ipc.ts';
 import { playerLabel } from '../library/replay-model.ts';
 import { feedWidgets } from '../playback/feed-widgets.ts';
+import { keptFor } from '../playback/kept-website.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectBoards } from '../playback/project-boards.ts';
@@ -24,6 +25,8 @@ export interface OtherPlaysInput {
   readonly beatmapMd5: string;
   readonly skipIntro: boolean;
   timeline(): Readonly<EditTimeline> | null;
+  /** The website's data the project keeps. */
+  kept(): KeptWebsite | undefined;
   gone(): boolean;
 }
 
@@ -46,7 +49,7 @@ export async function loadOtherPlays(input: OtherPlaysInput): Promise<OtherPlayL
 }
 
 async function loadOther(
-  { target, beside, skipIntro, timeline, gone }: OtherPlaysInput,
+  { target, beside, skipIntro, timeline, kept, gone }: OtherPlaysInput,
   { play, replay, look }: OtherPlayWanted,
   info: ReplayInfo,
 ): Promise<OtherPlayLoaded> {
@@ -68,6 +71,7 @@ async function loadOther(
     startTime,
     playedAt: info.timestamp,
     replayId: info.id,
+    kept: () => keptFor(kept(), play),
     boards: () => {
       const shown = timeline();
       return projectBoards(shown === null ? { video: [] } : clipsOfPlay(shown, play));
@@ -76,6 +80,7 @@ async function loadOther(
   return {
     play,
     replay,
+    info,
     player: playerLabel(info),
     facts: exportPlayFacts(loaded),
     parts: loaded.play,

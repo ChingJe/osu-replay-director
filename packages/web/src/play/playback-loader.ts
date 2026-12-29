@@ -195,6 +195,7 @@ export async function loadPlayback(
     beatmapMd5: options.beatmapMd5,
     skipIntro: ctx.look.skipIntro,
     timeline: () => project.state?.timeline ?? null,
+    kept: () => project.website,
     gone: () => ctx.disposed,
   }).catch((error: unknown) => {
     release();
@@ -292,6 +293,7 @@ export async function loadPlayback(
       project: attached.state,
       setup,
       facts,
+      replay: options.replay,
       others,
       target,
       markers,

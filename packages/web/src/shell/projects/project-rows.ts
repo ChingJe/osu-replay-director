@@ -4,6 +4,7 @@ import { el } from '../../dom.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import { plural } from '../../text-format.ts';
 import { ago } from '../../time-ago.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -63,6 +64,8 @@ function rowOf(
 export interface VersionRow {
   readonly state: 'ready' | 'damaged' | 'missing';
   readonly tag: ReturnType<typeof versionTag>;
+  /** The replays of a project of several; none for a project of one. */
+  readonly replays: readonly string[];
   readonly art: HTMLElement;
   readonly menu: readonly DropdownItem[];
   onOpen(): void;
@@ -70,7 +73,8 @@ export interface VersionRow {
 
 export function versionRow(project: ProjectSummary, options: VersionRow): HTMLElement {
   const meta = project.meta!;
-  const { tag } = options;
+  const { tag, replays } = options;
+  const media = plural(meta.mediaCount, 'media item');
   const open = el(
     'button',
     { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'open-project' } },
@@ -78,6 +82,11 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
   );
   open.addEventListener('click', () => options.onOpen());
   open.disabled = options.state !== 'ready';
+  const line = el('span', {
+    class: 'faint',
+    text: [...(replays.length === 0 ? [] : [replays.join(' and ')]), media].join(' · '),
+  });
+  tipWhenClipped(line);
   return rowOf(project, 'project-row', options.state, [
     pickBox('data-project-check', `Select ${meta.name}`, false),
     options.art,
@@ -89,7 +98,7 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
           ? null
           : el('span', { class: 'tag', text: tag.text, attrs: { 'data-tag': tag.name } }),
       ]),
-      el('span', { class: 'faint', text: plural(meta.mediaCount, 'media item') }),
+      line,
     ]),
     el('span', {
       class: 'project-row__date',

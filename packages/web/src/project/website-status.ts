@@ -11,7 +11,8 @@ import type {
   OsuApiStatus,
   UnsetScoresFrom,
 } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import { PerPlay, clipsOfPlay, playField } from '@ord/core/edit';
+import type { EditTimeline, OtherPlay, PlayNumber } from '@ord/core/edit';
 import { call, onEvent } from '../ipc.ts';
 import { isApiUsable } from '../playback/api-usable.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
@@ -27,11 +28,19 @@ import type {
 import { videoNeeds } from './website-needs.ts';
 import type { WebsiteNeeds } from './website-needs.ts';
 
+type Clips = Readonly<Pick<EditTimeline, 'video' | 'audio' | 'others'>>;
+
+export interface OtherPlayFeed {
+  readonly play: OtherPlay;
+  readonly feed: Readonly<WidgetFeed>;
+  readonly playerName: string;
+}
+
 export interface WebsiteStatusConfig {
   /** The playback's now; null without one. */
   feed(): Readonly<WidgetFeed> | null;
   /** Those of the project's plays besides the first. */
-  others(): readonly Readonly<WidgetFeed>[];
+  others(): readonly OtherPlayFeed[];
   /** The replay's player name; null for Auto. */
   playerName(): string | null;
   /** Whether the project keeps its website data. */
@@ -81,9 +90,18 @@ export class WebsiteStatus implements WebsiteLineActions {
     this.changed();
   }
 
-  private feeds(): Readonly<WidgetFeed>[] {
+  /** Of every play of the project, by its number; none without a playback. */
+  feedsOfPlays(): [PlayNumber, Readonly<WidgetFeed>][] {
     const feed = this.config.feed();
-    return feed === null ? [] : [feed, ...this.config.others()];
+    if (feed === null) return [];
+    return new PerPlay(
+      feed,
+      this.config.others().map((other) => [other.play, other.feed] as const),
+    ).entries();
+  }
+
+  private feeds(): Readonly<WidgetFeed>[] {
+    return this.feedsOfPlays().map(([, feed]) => feed);
   }
 
   /** Tells every feed that the API is at `state`; whether one can be asked that could not before. */
@@ -163,9 +181,21 @@ export class WebsiteStatus implements WebsiteLineActions {
       });
   }
 
-  play(): WebsitePlay {
-    const feed = this.config.feed();
-    const name = this.config.playerName();
+  /** The state of the osu! API; null until the application has said it. */
+  get apiState(): OsuApiState | null {
+    return this.state;
+  }
+
+  plays(): PerPlay<WebsitePlay> {
+    return new PerPlay(
+      this.playOf(this.config.feed(), this.config.playerName()),
+      this.config
+        .others()
+        .map(({ play, feed, playerName }) => [play, this.playOf(feed, playerName)] as const),
+    );
+  }
+
+  private playOf(feed: Readonly<WidgetFeed> | null, name: string | null): WebsitePlay {
     return {
       state: this.state,
       player: name === null || name === 'Auto' ? 'auto' : name.trim() === '' ? 'nobody' : 'named',
@@ -175,21 +205,35 @@ export class WebsiteStatus implements WebsiteLineActions {
   }
 
   hint(sections: readonly SectionNeeds[]): WebsiteHint | null {
-    return websiteHint(sections, this.play(), this.config.hidesUnset());
+    return websiteHint(sections, this.plays(), this.config.hidesUnset());
   }
 
-  videoNeeds(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteNeeds {
-    return videoNeeds(currentStyles(), timeline, {
+  /** What the clips of `play` in the video draw. */
+  videoNeeds(timeline: Clips, play: PlayNumber): WebsiteNeeds {
+    return videoNeeds(currentStyles(), clipsOfPlay(timeline, play), {
       page: this.config.feed()?.sources?.playText?.beatmap_url ?? null,
       drawsPlace: this.config.drawsPlace(),
       unsetScoresFrom: this.unsetScoresFrom,
     });
   }
 
+  /** What the video draws, by the play it is of. */
+  videoSections(timeline: Clips): SectionNeeds[] {
+    return this.plays()
+      .entries()
+      .map(([play]) => ({
+        section: 'project',
+        ...playField(play),
+        needs: this.videoNeeds(timeline, play),
+      }));
+  }
+
   /** A project that keeps its data has no mark. */
-  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteBadge | null {
+  badge(timeline: Clips): WebsiteBadge | null {
     if (this.config.feed()?.website?.kept !== undefined) return null;
-    const badge = websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
+    const plays = this.plays();
+    const needs = plays.map((_, play) => this.videoNeeds(timeline, play));
+    const badge = websiteBadge(needs, plays, Date.now());
     return this.config.hidesUnset() && badge?.kind === 'setup' ? null : badge;
   }
 

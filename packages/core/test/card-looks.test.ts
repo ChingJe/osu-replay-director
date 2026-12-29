@@ -16,6 +16,7 @@ import {
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
+import { onePlay } from '../src/edit/plays.ts';
 import { projectMediaClips } from '../src/edit/project-media.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -425,7 +426,7 @@ describe('a new time line and cards put in later', () => {
     const placed = projectMediaClips(
       'results',
       base,
-      FACTS,
+      onePlay(FACTS),
       {
         rules: DEFAULT_TIMELINE_RULES,
         cards: cardsLook,
