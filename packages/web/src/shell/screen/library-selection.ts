@@ -155,8 +155,8 @@ export class LibrarySelection {
       },
       importSettings,
       take: async (second, closed) => {
-        const id = await createTwoPlays({ ...placeOf(difficulty), replay: info }, second, closed);
-        return id === null ? null : () => this.play(difficulty, replay, id, true);
+        const made = await createTwoPlays({ ...placeOf(difficulty), replay: info }, second, closed);
+        return made && (() => this.play(difficulty, replay, made.id, true));
       },
     });
   }

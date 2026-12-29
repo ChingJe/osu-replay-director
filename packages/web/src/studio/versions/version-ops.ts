@@ -33,7 +33,7 @@ import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { describeError } from '../../messages.ts';
+import { createdNotOpened } from '../../messages.ts';
 import { playerNames } from '../../ui/replay-names.ts';
 import type { NamedReplay } from '../../ui/replay-names.ts';
 import type { Asked, VerticalStart, VerticalVersion } from './file-host.ts';
@@ -354,10 +354,7 @@ export class VersionOps {
       return { ...made, opened: await this.switchTo(made.id, goesOn) };
     } catch (error) {
       if (!made.created) throw error;
-      throw new Error(
-        `Created “${made.name}”, but it could not be opened: ${describeError(error)}`,
-        { cause: error },
-      );
+      throw createdNotOpened(made.name, error);
     }
   }
 

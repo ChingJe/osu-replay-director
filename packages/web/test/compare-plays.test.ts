@@ -4,19 +4,24 @@ import type { KeptWebsite, ReplayInfo } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { CompareDialogOptions } from '../src/shell/compare/compare-dialog.ts';
-import { opponentOf } from '../src/play/compare-plays.ts';
+import { comparePlay, opponentOf } from '../src/play/compare-plays.ts';
 import { md5, replay } from './library-fixtures.ts';
 import { FACTS } from './project-fixtures.ts';
 
 const stage = vi.hoisted(() => ({
   dialog: null as CompareDialogOptions | null,
   read: async (): Promise<void> => {},
+  told: [] as string[],
 }));
 vi.mock('../src/shell/compare/compare-dialog.ts', () => ({
   openCompareDialog: (options: CompareDialogOptions) => {
     stage.dialog = options;
   },
 }));
+vi.mock('../src/shell/compare/create-two-plays.ts', () => ({
+  createTwoPlays: async () => ({ id: 'made', name: 'Song (vs Nerisse)' }),
+}));
+vi.mock('../src/ui/toast.ts', () => ({ showToast: (text: string) => stage.told.push(text) }));
 vi.mock('../src/shell/compare/read-beside.ts', () => ({
   readPlay: async () => {
     await stage.read();
@@ -40,6 +45,7 @@ beforeEach(() => {
   edits.length = 0;
   known = [];
   stage.dialog = null;
+  stage.told = [];
   stage.read = async () => {};
 });
 
@@ -89,4 +95,24 @@ it('changes nothing when the dialog is closed while the replay is read', async (
   stage.read = async () => closed.abort();
   expect(await stage.dialog!.take(of('Nerisse'), closed.signal)).toBeNull();
   expect([edits, known]).toEqual([[], []]);
+});
+
+it('says that a project was made when it cannot be opened', async () => {
+  const switched: string[] = [];
+  const file = {
+    name: () => 'Song',
+    switchTo: async (id: string) => {
+      switched.push(id);
+      throw new Error('That version was made by a newer version of the program.');
+    },
+  };
+  const options = { replay: of('Ostrelle'), target: {}, title: 'Song', beatmapMd5: md5('map') };
+  comparePlay({ options, project: { file } } as never);
+  const goOn = await stage.dialog!.take(of('Nerisse'), new AbortController().signal);
+  goOn!();
+  await vi.waitFor(() => expect(stage.told).toHaveLength(1));
+  expect(switched).toEqual(['made']);
+  expect(stage.told).toEqual([
+    'Created “Song (vs Nerisse)”, but it could not be opened: That version was made by a newer version of the program.',
+  ]);
 });

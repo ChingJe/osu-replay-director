@@ -16,7 +16,7 @@ import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { projectMetaOf, projectOfPlay } from '../../studio/versions/project-meta.ts';
 import { playerNames } from '../../ui/replay-names.ts';
 import { showLongNotice } from '../../ui/long-notice.ts';
-import { aboutReplay, readPlay } from './read-beside.ts';
+import { readPlay } from './read-beside.ts';
 
 /** The first play of a comparison, and where it is in the library. */
 export interface ComparedPlay {
@@ -30,14 +30,14 @@ export interface ComparedPlay {
 }
 
 /**
- * Makes the project that compares `first` with `second` and gives its id; null when `closed`
+ * Makes the project that compares `first` with `second`; null when `closed`
  * aborted before anything was written.
  */
 export async function createTwoPlays(
   first: ComparedPlay,
   second: ReplayInfo,
   closed: AbortSignal,
-): Promise<string | null> {
+): Promise<{ id: string; name: string } | null> {
   const prefs = loadPrefs();
   const scenes = builtinSceneLooks();
   const other = projectPlay.replay(second.id);
@@ -81,12 +81,12 @@ export async function createTwoPlays(
     );
     const ended = beginFileOperation();
     try {
-      await aboutReplay(second, () => createNewProject(id, meta, project));
+      await createNewProject(id, meta, project);
     } finally {
       ended();
     }
     if (notes.length > 0) showLongNotice(notes.join(' · '));
-    return id;
+    return { id, name };
   } finally {
     own.played.play.data.storyboard?.textures.destroy();
   }

@@ -56,8 +56,9 @@ afterEach(async () => {
 const files = async () => (await readdir(folder)).filter((name) => name.endsWith('.json'));
 const make = (projectName: string | null = null) =>
   createTwoPlays({ ...FIRST, projectName }, SECOND, closed.signal);
-const metaOf = async (id: string | null) =>
-  (JSON.parse(await readFile(path.join(folder, `${id}.json`), 'utf8')) as { meta: object }).meta;
+const metaOf = async (made: { id: string } | null) =>
+  (JSON.parse(await readFile(path.join(folder, `${made!.id}.json`), 'utf8')) as { meta: object })
+    .meta;
 
 it('writes both replays and players, under the name of the project it is made beside', async () => {
   const plays = [md5('first'), md5('second')].map((hash) => ({ kind: 'replay', hash }));
@@ -87,14 +88,12 @@ it('writes nothing when the dialog is closed while a replay is read', async () =
   expect(await files()).toEqual([]);
 });
 
-it('leaves nothing when the second replay cannot be read or the disk refuses, and names it', async () => {
+it('leaves nothing when the second replay cannot be read or the disk refuses', async () => {
   read.mockResolvedValueOnce({ played: { play: { data: {} } }, facts: FACTS });
   read.mockRejectedValueOnce(new Error('No.'));
   await expect(make()).rejects.toThrow('No.');
   refuse = true;
-  await expect(make()).rejects.toThrow(
-    'The replay of Marlowick (HR, 2026-11-02): Refused by the test.',
-  );
+  await expect(make()).rejects.toThrow(/^Refused by the test\.$/);
   refuse = false;
   await flushProjects();
   expect(await files()).toEqual([]);

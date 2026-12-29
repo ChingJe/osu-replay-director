@@ -10,7 +10,7 @@ import type { PlayTarget } from '../../playback/load.ts';
 import { replayInWords } from '../../ui/replay-names.ts';
 
 /** Runs `run`, whose failure is told as one of `replay`. */
-export async function aboutReplay<T>(replay: ReplayInfo, run: () => Promise<T>): Promise<T> {
+async function aboutReplay<T>(replay: ReplayInfo, run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {

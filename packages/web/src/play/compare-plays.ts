@@ -9,7 +9,7 @@ import { createTwoPlays } from '../shell/compare/create-two-plays.ts';
 import { readPlay } from '../shell/compare/read-beside.ts';
 import type { ImportSettings } from '../shell/import/import-files.ts';
 import type { ChangeableOpponent, OtherPlayLoaded } from '../studio/control/other-play.ts';
-import { describeError } from '../messages.ts';
+import { createdNotOpened } from '../messages.ts';
 import { playerNames } from '../ui/replay-names.ts';
 import { showToast } from '../ui/toast.ts';
 import { playerLabel } from '../library/replay-model.ts';
@@ -44,13 +44,14 @@ export function comparePlay(ctx: PlayContext): void {
         beatmapMd5,
         projectName: project.file.name(),
       };
-      const id = await createTwoPlays(first, second, closed);
-      return id === null
-        ? null
-        : () =>
-            void project.file
-              .switchTo(id)
-              .catch((error: unknown) => showToast(describeError(error), 'error'));
+      const made = await createTwoPlays(first, second, closed);
+      if (made === null) return null;
+      return () =>
+        void project.file
+          .switchTo(made.id)
+          .catch((error: unknown) =>
+            showToast(createdNotOpened(made.name, error).message, 'error'),
+          );
     },
   });
 }
