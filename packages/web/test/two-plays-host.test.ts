@@ -12,7 +12,12 @@ import { projectFolder } from '../../../test-support/project-folder.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import type { LoadLook } from '../src/project/load-look.ts';
-import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
+import {
+  createNewProject,
+  createProjectNow,
+  flushProjects,
+  openedFirst,
+} from '../src/project/project-files.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -346,4 +351,9 @@ it('names a new second player in the file before their play has loaded', async (
   const { meta } = await stored(ID_B);
   expect(meta.plays).toEqual([PLAY, replay]);
   expect(meta.players).toEqual(['First Player', 'Third Player']);
+});
+
+it('takes a project made without a player for a new one the first time only', async () => {
+  await createNewProject(ID_C, { ...TWO, name: 'Made' }, both);
+  expect([null, ID_B, ID_C, ID_C].map(openedFirst)).toEqual([false, false, true, false]);
 });
