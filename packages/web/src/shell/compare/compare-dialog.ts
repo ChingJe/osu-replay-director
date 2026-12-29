@@ -27,9 +27,9 @@ export interface CompareDialogOptions {
   readonly lists?: LibraryLists | undefined;
   readonly importSettings: ImportSettings;
   /**
-   * Does what the dialog is for with the chosen replay and gives what to go on with once the
-   * dialog is closed; null when `closed` aborted before anything was done. What it throws is told,
-   * and the dialog stays.
+   * Does what the dialog is for with the chosen replay and gives what to go on with once that
+   * closes the dialog, which is left out when the user closed it meanwhile; null when `closed`
+   * aborted before anything was done. What it throws is told, and the dialog stays.
    */
   take(replay: ReplayInfo, closed: AbortSignal): Promise<(() => void) | null>;
 }
@@ -102,6 +102,7 @@ export function openCompareDialog(options: CompareDialogOptions): void {
     showChosen();
     try {
       const goOn = await options.take(replay.info, closed.signal);
+      if (closed.signal.aborted) return;
       close();
       try {
         goOn?.();
