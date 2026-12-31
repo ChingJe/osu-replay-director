@@ -1,13 +1,14 @@
 /**
  * The failure effect over the gameplay at the fail, at `progress` 0–1 of the effect, as the game
  * does it: the play (objects, spinners, the cursor) sinks (down by 0–20 % of the frame's height,
- * ease-in) and fades, while the background stays where it is and only darkens, with a red tint
- * rising to 40 %. The caller draws the play at `slowedTime`, so that it slows to a stop.
+ * ease-in) and fades, while the background stays where it is under the `failureShade`. The caller
+ * draws the play at `slowedTime`, so that it slows to a stop.
  */
 
 import { Container, Graphics } from 'pixi.js';
 import { clampUnit } from '@ord/core';
 import type { LookTarget } from '../render/types.ts';
+import { failureShade } from './failure-shade.ts';
 
 interface FrameSize {
   readonly width: number;
@@ -19,17 +20,20 @@ export interface FailureEffect {
   /**
    * Applies the effect at `progress` to `play` (the renderer's play alone) and draws its overlay,
    * both at `opacity` (1 when absent, as for a composed frame, which fades the drawn layer).
+   * `rests`: the effect stays on the picture after its end, as with two plays.
    */
-  update(play: LookTarget, progress: number, frame: FrameSize, opacity?: number): void;
+  update(
+    play: LookTarget,
+    progress: number,
+    frame: FrameSize,
+    rests: boolean,
+    opacity?: number,
+  ): void;
   destroy(): void;
 }
 
-/** How far the effect sinks the playfield (of the frame's height) and its red at most. */
+/** How far the effect sinks the playfield, of the frame's height. */
 const SINK = 0.2;
-const TINT_ALPHA = 0.4;
-const TINT_COLOUR = 0x8a0a16;
-/** How dark the background gets under the effect, at most (black over it). */
-const DARKEN_ALPHA = 0.3;
 
 class Sinking implements FailureEffect {
   readonly display = new Container({ label: 'failure' });
@@ -42,7 +46,7 @@ class Sinking implements FailureEffect {
     this.display.addChild(this.dark, this.tint);
   }
 
-  update(play: LookTarget, progress: number, frame: FrameSize, opacity = 1): void {
+  update(play: LookTarget, progress: number, frame: FrameSize, rests: boolean, opacity = 1): void {
     const before = this.before(play);
     const p = clampUnit(progress);
     const sink = p * p;
@@ -50,14 +54,15 @@ class Sinking implements FailureEffect {
     play.y = before.y + SINK * frame.height * sink;
     play.alpha = before.alpha * (1 - sink) * opacity;
     this.display.alpha = opacity;
+    const shade = failureShade(p, rests);
     this.dark
       .clear()
       .rect(0, 0, frame.width, frame.height)
-      .fill({ color: 0x000000, alpha: DARKEN_ALPHA * p });
+      .fill({ color: 0x000000, alpha: shade.dark });
     this.tint
       .clear()
       .rect(0, 0, frame.width, frame.height)
-      .fill({ color: TINT_COLOUR, alpha: TINT_ALPHA * p });
+      .fill({ color: shade.redColour, alpha: shade.red });
   }
 
   /** How `play` was before the effect first touched it; another play changed before is put back. */

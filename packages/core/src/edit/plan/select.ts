@@ -11,6 +11,7 @@ import type { PlanInput } from '../frame-plan.ts';
 import { readsReplay } from '../replay.ts';
 import { trackTransitions } from '../transition-windows.ts';
 import type { TransitionWindow } from '../transition-windows.ts';
+import { shownTracks } from './held-failures.ts';
 import { clipAt } from './presence.ts';
 import { fraction } from './window-math.ts';
 
@@ -92,7 +93,7 @@ export function selectFrame(
   windowsOf: (index: number) => readonly TransitionWindow[],
   frameTime: number,
 ): FrameSelection {
-  return input.timeline.video.map((track, index) =>
+  return shownTracks(input.timeline).map((track, index) =>
     pickOf(input, index, track, () => windowsOf(index), frameTime),
   );
 }
@@ -102,11 +103,12 @@ export function windowsCache(
   input: Readonly<PlanInput>,
 ): (index: number) => readonly TransitionWindow[] {
   const { timeline, frameMs } = input;
+  const tracks = shownTracks(timeline);
   const kept = new Map<number, readonly TransitionWindow[]>();
   return (index) => {
     let windows = kept.get(index);
     if (windows === undefined) {
-      windows = trackTransitions(timeline.video[index]!, timeline.clockRate, frameMs, timeline);
+      windows = trackTransitions(tracks[index]!, timeline.clockRate, frameMs, timeline);
       kept.set(index, windows);
     }
     return windows;
@@ -125,7 +127,7 @@ export function boundaries(
 ): number[] {
   const { timeline } = input;
   const times = new Set<number>();
-  timeline.video.forEach((track, index) => {
+  shownTracks(timeline).forEach((track, index) => {
     for (const clip of track.clips) {
       times.add(clip.start);
       times.add(clipEnd(clip, timeline.clockRate));

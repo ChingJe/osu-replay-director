@@ -625,7 +625,7 @@ export class Compositor {
     const play = game.playPicture;
     const before = { y: play.y, alpha: play.alpha };
     // The effect changes the gameplay picture: the play sinks and fades.
-    effect.update(play, layer.progress, size);
+    effect.update(play, layer.progress, size, this.input.timeline.others !== undefined);
     try {
       this.ensureBase(target, canvas);
       if (placement.opacity === 1 && isRest(placement)) {

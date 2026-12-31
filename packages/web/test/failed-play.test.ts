@@ -56,9 +56,9 @@ vi.mock('../src/scenes/failure-effect.ts', async (original) => {
       effects.push(seen);
       const update = effect.update.bind(effect);
       const destroy = effect.destroy.bind(effect);
-      effect.update = (look, progress, frame, opacity = 1) => {
+      effect.update = (look, progress, frame, rests, opacity = 1) => {
         Object.assign(seen, { progress, opacity });
-        update(look, progress, frame, opacity);
+        update(look, progress, frame, rests, opacity);
       };
       const set = display.position.set.bind(display.position);
       display.position.set = (x, y) => {

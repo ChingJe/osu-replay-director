@@ -23,7 +23,7 @@ interface Call {
 const hoisted = vi.hoisted(() => ({
   calls: [] as { op: string; [key: string]: unknown }[],
   /** How far the fake failure effect was when last updated. */
-  effect: { lastProgress: -1 },
+  effect: { lastProgress: -1, lastRests: null as boolean | null },
 }));
 
 vi.mock('../src/export/compose/draw-kit.ts', () => ({
@@ -127,8 +127,9 @@ vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
 vi.mock('../src/scenes/failure-effect.ts', () => ({
   createFailureEffect: () => ({
     display: { name: 'effect' },
-    update(play: { y: number; alpha: number }, progress: number) {
+    update(play: { y: number; alpha: number }, progress: number, _frame: unknown, rests: boolean) {
       hoisted.effect.lastProgress = progress;
+      hoisted.effect.lastRests = rests;
       play.y = 500;
       play.alpha = 0.2;
     },
@@ -907,6 +908,7 @@ describe('the failure effect', () => {
     const rigged = rig();
     frame(rigged, planOf(fail()));
     expect(hoisted.effect.lastProgress).toBe(0.3);
+    expect(hoisted.effect.lastRests).toBe(false);
     expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: null });
     expect(rigged.play).toEqual({ y: 5, alpha: 0.8 });
   });

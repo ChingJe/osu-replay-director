@@ -220,6 +220,10 @@ describe('the time line of two plays', () => {
     const timeline = newVideo(FAILED, PASSED);
     expect(spanOf(timeline, 'playfield-1')).toEqual([0, 39_000]);
     expect(spanOf(timeline, 'gameplay-audio-1')).toEqual([0, 60_000]);
+    // What the failed play scored stays written for as long as the other one plays.
+    for (const id of ['player-info-1-clip', 'accuracy-1-clip']) {
+      expect(spanOf(timeline, id), id).toEqual([0, 60_000]);
+    }
     expect(byId(timeline, 'fail-audio').start).toBe(39_000);
     expect(timeline.audio.map(({ name }) => name)).toContain('Fail sound · Made Up');
     const other = newVideo(PASSED, FAILED);

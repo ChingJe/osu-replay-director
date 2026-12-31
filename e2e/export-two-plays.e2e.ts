@@ -139,10 +139,10 @@ describe('a failure under two plays as the application arranges them', () => {
     async (shape) => {
       const { width, height } = REFERENCE_FRAMES[shape];
       const { playfields, elements } = arrangeTwoPlays(shape);
-      // The comparison is of both plays, and stands on both halves.
+      // The comparison and the card of the song stand on both halves.
       const arrangement = {
         playfields,
-        elements: elements.filter((element) => element.type !== 'comparison'),
+        elements: elements.filter(({ type }) => type !== 'comparison' && type !== 'mapInfo'),
       };
       const { start, failTime } = plays.failsDark.facts.play;
       const made = async (second: PairedPlay, name: string, frames: number[]) => {
@@ -179,6 +179,15 @@ describe('a failure under two plays as the application arranges them', () => {
       const other = { x: left, y: top, width: 1 - left - far, height: 1 - top - low };
       const found = await pixelDifferences(page, failed, passed, other, frames);
       expect(found.every(({ where }) => where !== null)).toBe(true);
+      // Long after its effect the half of the failed play is still tinted where the other is black.
+      const blank = {
+        x: other.x + other.width * 0.05,
+        y: other.y + other.height * 0.5,
+        width: other.width * 0.02,
+        height: other.height * 0.02,
+      };
+      const [held] = await pixelDifferences(page, failed, passed, blank, frames.slice(-1));
+      expect(held!.most).toBeGreaterThan(10);
       expect(render.errors).toEqual([]);
     },
     TIMEOUT,

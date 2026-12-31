@@ -1,5 +1,6 @@
 // The job of two plays (`withSecondPlay`) laid out as the application arranges them: its element
-// clips are taken out and those of the arrangement put in, each as long as the play it reads.
+// clips are taken out and those of the arrangement put in, each from where the play it reads begins
+// to where the plays have both ended.
 import { checkExportJob } from '../packages/core/src/index.ts';
 import type { ComponentTheme, ExportJob } from '../packages/core/src/index.ts';
 import { clipEnd } from '../packages/core/src/edit/clips.ts';
@@ -34,6 +35,7 @@ export function arrangedJob(
     clip.transform.crop.value = [...place.crop];
   }
   const shown = clips.filter((clip) => clip.kind === 'playfield');
+  const playsEnd = Math.max(...shown.map((one) => clipEnd(one, rate)));
   for (const [index, element] of elements.entries()) {
     const read = shown.filter((clip) => element.play === null || playOf(clip) === element.play);
     const first = read.reduce((a, b) => (b.start < a.start ? b : a));
@@ -48,7 +50,7 @@ export function arrangedJob(
       options: { ...element.options },
       theme: structuredClone(theme) as ComponentTheme,
       anchor: 'auto',
-      duration: Math.max(...read.map((one) => clipEnd(one, rate))) - first.start,
+      duration: playsEnd - first.start,
       replay: { inPoint: first.inPoint },
       media: { inPoint: 0, speed: 1 },
       transform: restingTransform(element.rect),

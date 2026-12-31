@@ -288,10 +288,8 @@ window.__sceneHarness = {
     app.stage.addChild(gameplay, effect.display);
     const play = gameplay.getChildByLabel('play')!;
     // The play alone, as the renderer gives it to the effect.
-    effect.update(new PlayLook(gameplay, () => [play]), shot.progress, {
-      width: shot.width,
-      height: shot.height,
-    });
+    const size = { width: shot.width, height: shot.height };
+    effect.update(new PlayLook(gameplay, () => [play]), shot.progress, size, false);
     const url = await snapshot(app);
     app.stage.removeChild(effect.display);
     effect.destroy();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lookKey } from '../src/edit/clip-look.ts';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import type { Layer } from '../src/edit/frame-plan.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
 import { playOf } from '../src/edit/plays.ts';
@@ -52,7 +52,10 @@ describe('the frame plan of two plays', () => {
     const own = alone(value, play);
     let drawn = 0;
     for (const t of MOMENTS) {
-      const layers = planned(value, BOTH, t).filter((layer) => playOfLayer(layer) === play);
+      // The failure of the second play stays on past its clip, which ends at 43.5 s.
+      const layers = planned(value, BOTH, t).filter(
+        (layer) => playOfLayer(layer) === play && (layer.kind !== 'fail' || t < 43_500),
+      );
       expect(unnamed(layers), `at ${t}`).toEqual(planned(own, factsAlone(BOTH, play), t));
       drawn += layers.length;
     }
@@ -75,6 +78,133 @@ describe('the frame plan of two plays', () => {
       expect(read.get(id), id).toMatchObject({ time: 46_000 });
       expect(read.get(id), id).not.toHaveProperty('glideTime');
     }
+  });
+
+  describe('the half of a failed play once its effect is over', () => {
+    // Play 1 stops at 39 s of the video and its effect lasts 1.5 s; play 2 goes on to 60 s.
+    const played = twoPlays(facts({ end: 40_000, failTime: 40_000 }), facts({}));
+    const video = () => newVideo(played.first, played.others[0]!.facts);
+    const failsAt = (value: EditTimeline, t: number, by: PlaysFacts = played) =>
+      ofKind(planned(value, by, t), 'fail').map((layer) => ({
+        play: playOf(layer),
+        progress: layer.progress,
+        opacity: layer.placement.opacity,
+      }));
+    const held = { play: 1, progress: 1, opacity: 1 };
+
+    it('keeps the last picture of the effect to where the pictures end, and fades there', () => {
+      const value = video();
+      expect(failsAt(value, 39_750)).toEqual([{ play: 1, progress: 0.5, opacity: 1 }]);
+      for (const t of [40_500, 40_501, 45_000, 59_000]) {
+        expect(failsAt(value, t), `at ${t}`).toEqual([held]);
+      }
+      const [fading] = failsAt(value, 59_750);
+      expect(fading!.progress).toBe(1);
+      expect(fading!.opacity).toBeGreaterThan(0);
+      expect(fading!.opacity).toBeLessThan(1);
+      expect(failsAt(value, 60_000)).toEqual([]);
+    });
+
+    it('goes through the failed play to the end of its effect, held there', () => {
+      const value = video();
+      for (const t of [39_750, 45_000]) {
+        const stage = advanceOf(value, played, t).stages.find((one) => one.kind === 'fail');
+        expect(stage).toMatchObject({ progress: t === 39_750 ? 0.5 : 1 });
+      }
+    });
+
+    it('lasts through the effect of a play that fails later, and goes with it', () => {
+      const both = twoPlays(
+        facts({ end: 40_000, failTime: 40_000 }),
+        facts({ end: 50_000, failTime: 50_000 }),
+      );
+      const value = newVideo(both.first, both.others[0]!.facts);
+      expect(failsAt(value, 49_750, both)).toEqual([held, { play: 2, progress: 0.5, opacity: 1 }]);
+      expect(failsAt(value, 50_500, both)).toEqual([]);
+    });
+
+    it('ends with its own clip where the play that goes on ends first', () => {
+      const late = twoPlays(facts({}), facts({ end: 40_000, failTime: 40_000 }));
+      const value = newVideo(late.first, late.others[0]!.facts);
+      for (const track of value.video) {
+        for (const clip of track.clips) {
+          if (clip.kind === 'playfield' && playOf(clip) === 1) clip.outPoint = 30_000;
+        }
+      }
+      expect(failsAt(value, 40_000, late)).toEqual([{ play: 2, progress: 2 / 3, opacity: 1 }]);
+      expect(failsAt(value, 40_600, late)).toEqual([]);
+    });
+
+    it('is not kept where its clip is switched off, and stops at the next clip of its track', () => {
+      const value = video();
+      const track = value.video.find((one) => one.clips.some((clip) => clip.kind === 'fail'))!;
+      const fail = track.clips.find((clip) => clip.kind === 'fail')!;
+      fail.disabled = true;
+      expect(failsAt(value, 45_000)).toEqual([]);
+      fail.disabled = false;
+      const [field] = track.clips;
+      const short = {
+        id: 'again',
+        start: 44_000,
+        outPoint: (field as PlayfieldClip).inPoint + 500,
+      };
+      (track.clips as unknown[]).push({ ...field!, ...short });
+      track.transitions = [];
+      expect(failsAt(value, 43_999)).toEqual([held]);
+      expect(failsAt(value, 45_000)).toEqual([]);
+    });
+
+    it.each([
+      ['both at one moment', 40_000, 40_000],
+      ['one as it starts', 1500, 40_000],
+      ['one at the last object', 60_999, 40_000],
+    ])('rests both halves to one end: %s', (_name, first, other) => {
+      const both = twoPlays(
+        facts({ end: first, failTime: first }),
+        facts({ end: other, failTime: other }),
+      );
+      const value = newVideo(both.first, both.others[0]!.facts);
+      // The video starts at 1 s of the beatmap; each effect lasts 1.5 s.
+      const end = Math.max(first, other) - 1000 + 1500;
+      const progressAt = (failTime: number) => Math.min(1, (end - 501 - failTime + 1000) / 1500);
+      expect(failsAt(value, end - 501, both)).toEqual([
+        { play: 1, progress: progressAt(first), opacity: 1 },
+        { play: 2, progress: progressAt(other), opacity: 1 },
+      ]);
+      for (const { opacity } of failsAt(value, end - 250, both)) expect(opacity).toBeLessThan(1);
+      expect(failsAt(value, end, both)).toEqual([]);
+    });
+
+    it('fades where the pictures end after a frame before it was asked for', () => {
+      const planner = new FramePlanner(input(video(), { facts: played }));
+      const opacityAt = (t: number) =>
+        ofKind(planner.plan(planner.select(t), t).layers, 'fail')[0]!.placement.opacity;
+      expect(opacityAt(45_000)).toBe(1);
+      expect(opacityAt(59_750)).toBeLessThan(1);
+    });
+
+    it('holds nothing in a video of one play', () => {
+      const value = alone(video(), 1);
+      const own = factsAlone(played, 1);
+      // The elements of the two plays go with the second one.
+      value.video = value.video.filter((one) =>
+        one.clips.some((clip) => clip.kind === 'playfield' || clip.kind === 'fail'),
+      );
+      const track = value.video.find((one) => one.clips.some((clip) => clip.kind === 'fail'))!;
+      const [field] = track.clips;
+      value.video.push(
+        videoTrack('later', [{ ...(field as PlayfieldClip), id: 'again', start: 50_000 }]),
+      );
+      expect(failsAt(value, 40_499, own)).toHaveLength(1);
+      expect(failsAt(value, 45_000, own)).toEqual([]);
+    });
+
+    it('changes nothing of the stored time line', () => {
+      const value = video();
+      const before = structuredClone(value);
+      planned(value, played, 45_000);
+      expect(value).toEqual(before);
+    });
   });
 
   it('makes the same element of each play apart', () => {
