@@ -3,13 +3,16 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
-import { flushProjects } from '../src/project/project-files.ts';
+import { createNewProject, flushProjects } from '../src/project/project-files.ts';
 import { createTwoPlays } from '../src/shell/compare/create-two-plays.ts';
 import type * as ReadBeside from '../src/shell/compare/read-beside.ts';
+import { projectMetaOf, projectOfPlay } from '../src/studio/versions/project-meta.ts';
 import { md5, replay } from './library-fixtures.ts';
-import { FACTS } from './project-fixtures.ts';
+import { FACTS, loadProject } from './project-fixtures.ts';
 
 const read = vi.hoisted(() => vi.fn<(replay: ReplayInfo) => Promise<unknown>>());
 vi.mock('../src/shell/compare/read-beside.ts', async (original) => ({
@@ -77,6 +80,32 @@ it('takes the name of the version the replay opens with, else the title', async 
   expect(await metaOf(await make())).toMatchObject({
     name: 'Artist - Song [Normal] (vs Marlowick)',
   });
+  const alone = loadProject('alone', builtinSceneLooks());
+  const { play, describe } = projectOfPlay(FIRST);
+  const version = { name: 'First cut', createdAt: 1 };
+  await createNewProject(
+    newProjectId(),
+    projectMetaOf(alone, play, describe(), version, new Map()),
+    alone,
+  );
+  expect(await metaOf(await make())).toMatchObject({ name: 'First cut (vs Marlowick)' });
+});
+
+it('gives each replay the length and the end of its own play', async () => {
+  const played = { play: { data: {} } };
+  const { play } = FACTS;
+  const fails = { ...FACTS, play: { ...play, end: 5000, failTime: 5000 } };
+  read.mockResolvedValueOnce({ played, facts: FACTS });
+  read.mockResolvedValueOnce({ played, facts: fails });
+  const { id } = (await make())!;
+  const { project } = JSON.parse(await readFile(path.join(folder, `${id}.json`), 'utf8')) as {
+    project: { timeline: EditTimeline };
+  };
+  const { playExtent, others, video } = project.timeline;
+  expect(playExtent).toEqual({ start: play.start, end: play.end });
+  expect(others).toMatchObject([{ play: 2, playExtent: { start: play.start, end: 5000 } }]);
+  const failures = video.flatMap(({ clips }) => clips.filter(({ kind }) => kind === 'fail'));
+  expect(failures).toMatchObject([{ play: 2 }]);
 });
 
 it('writes nothing when the dialog is closed while a replay is read', async () => {
