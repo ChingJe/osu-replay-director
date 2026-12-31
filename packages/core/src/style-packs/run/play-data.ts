@@ -8,7 +8,7 @@
  * ms, which is the beatmap's divided by the clock rate (DT plays 1.5 beatmap ms per real ms).
  */
 
-import { sliderBreaksUntilFail } from '../../game/combo-breaks.ts';
+import { failTime, sliderBreaksUntilFail } from '../../game/combo-breaks.ts';
 import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
@@ -287,10 +287,27 @@ function byTime(a: PackEvent, b: PackEvent): number {
   return a.time - b.time;
 }
 
+/**
+ * The record up to where the play stopped: during a fail animation the engine goes on missing
+ * what falls due (see `failTime`), which the replay does not show.
+ */
+function recordUntil(record: PlayRecord, time: number): PlayRecord {
+  const until = <T extends { readonly time: number }>(entries: readonly T[]): T[] =>
+    entries.filter((entry) => entry.time <= time);
+  return {
+    ...record,
+    hits: until(record.hits),
+    counts: until(record.counts),
+    combos: until(record.combos),
+    scores: until(record.scores),
+    health: until(record.health),
+    accuracy: until(record.accuracy),
+  };
+}
+
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
   const {
-    record,
     keys,
     beatmap,
     events: gameEvents,
@@ -298,6 +315,7 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     tracks: sources = {},
     places = null,
   } = input;
+  const record = recordUntil(input.record, failTime(gameEvents) ?? Number.POSITIVE_INFINITY);
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
