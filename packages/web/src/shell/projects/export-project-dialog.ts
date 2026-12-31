@@ -20,7 +20,7 @@ import { websiteDay } from '../../project/website-hint.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
-import { replayLabels } from './project-names.ts';
+import { replayLabels, replaySubjects, unreadLines } from './project-names.ts';
 import {
   WEBSITE_NOTE,
   beatmapSetBlock,
@@ -105,11 +105,9 @@ function openExportProjectDialog(
   });
 
   const two = plan.replays.length > 1;
-  const labels = replayLabels(plan.replays);
-  const replays = plan.replays.flatMap(({ hash, bytes }, index) =>
-    bytes === null
-      ? []
-      : [{ hash, bytes, name: two ? `The replay of ${labels[index]!}` : 'The replay' }],
+  const subject = replaySubjects(plan.replays);
+  const replays = plan.replays.flatMap(({ hash, bytes }) =>
+    bytes === null ? [] : [{ hash, bytes, name: subject(hash) }],
   );
   const packedReplays = new Set(
     replays.filter(({ bytes }) => replayBlock(bytes) === null).map(({ hash }) => hash),
@@ -213,7 +211,7 @@ function openExportProjectDialog(
     el('p', {}, [
       el('b', { text: project.meta?.title ?? '' }),
       el('br'),
-      two ? labels.join(' vs ') : (project.meta?.subtitle ?? ''),
+      two ? replayLabels(plan.replays).join(' vs ') : (project.meta?.subtitle ?? ''),
     ]),
     el('p', {
       class: 'faint',
@@ -249,7 +247,9 @@ function openExportProjectDialog(
         }
         close();
         showToast(`Exported ${result.fileName}.`, 'success');
-        for (const notice of result.notices) showToast(notice, 'warning');
+        for (const notice of [...unreadLines(plan.replays, result.unread), ...result.notices]) {
+          showToast(notice, 'warning');
+        }
       },
       (error: unknown) => {
         exportButton.disabled = false;

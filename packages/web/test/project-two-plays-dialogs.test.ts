@@ -39,6 +39,8 @@ function replayOf(
   };
 }
 
+const HASH_OF_ONE = PLAN.replays[0]!.hash;
+
 const planOf = (
   first: ProjectReplayNamed,
   second: ProjectReplayNamed,
@@ -60,13 +62,15 @@ async function openOne(plan: ProjectExportPlan) {
   const dialog = () => tab.one('[data-dialog="export-project"]');
   const boxes = () => allOf(dialog(), 'input[data-pack-replay]').map(ticked);
   return {
+    tab,
     dialog,
     boxes,
     rows: () => boxes().map((box) => box.parentElement!.textContent),
     total: () => tab.one('[data-pack-total]').textContent,
     async sent() {
       await tab.press('export-project', 'export');
-      return (tab.calls.at(-1)!.request.pack as { replays: string[] }).replays;
+      const call = tab.calls.find(({ channel }) => channel === 'projects.exportFile')!;
+      return (call.request.pack as { replays: string[] }).replays;
     },
   };
 }
@@ -135,11 +139,44 @@ describe('the export dialog of a project of two plays', () => {
     expect(one.rows()[0]).toContain('The replay of Unknown player');
   });
 
+  it('tells two replays of one player apart when one cannot be read', async () => {
+    const one = await openOne(
+      planOf(replayOf(FIRST, 'Nobody Alpha', [], false), replayOf(SECOND, 'Nobody Alpha', ['HR']), [
+        null,
+        MB,
+      ]),
+    );
+    expect(one.rows()).toEqual([expect.stringContaining('The replay of Nobody Alpha · HR')]);
+    expect(one.dialog().textContent).toContain('Nobody Alpha vs Nobody Alpha · HR');
+  });
+
+  it.each([
+    ['Nobody Alpha', 'Nobody Bravo', 'Nobody Bravo'],
+    ['Nobody Alpha', '', 'Unknown player'],
+    ['Nobody Alpha', 'Nobody Alpha', 'Nobody Alpha · HR'],
+  ])('says whose replay could not be read: %s and %s', async (first, second, named) => {
+    const one = await openOne(
+      planOf(replayOf(FIRST, first), replayOf(SECOND, second, second === first ? ['HR'] : [])),
+    );
+    one.tab.answers.set('projects.exportFile a1', { unread: [SECOND] });
+    await one.sent();
+    expect(one.tab.toasts()).toContainEqual(
+      expect.stringContaining(
+        `The replay of ${named} could not be read, so it is not in the file.`,
+      ),
+    );
+  });
+
   it('leaves the row of a project of one as it was', async () => {
     const one = await openOne(PLAN);
     expect(one.rows()).toEqual([expect.stringContaining('The replay')]);
     expect(one.rows()[0]).not.toContain('The replay of');
     expect(one.dialog().textContent).not.toContain(' vs ');
+    one.tab.answers.set('projects.exportFile a1', { unread: [HASH_OF_ONE] });
+    await one.sent();
+    expect(one.tab.toasts()).toContainEqual(
+      expect.stringContaining('The replay could not be read, so it is not in the file.'),
+    );
   });
 });
 
@@ -159,9 +196,47 @@ describe('the export dialog of several projects, one of two plays', () => {
       [SECOND],
     ]);
   });
+
+  it('neither sends nor counts a replay over the limit', async () => {
+    const large = planOf(replayOf(FIRST, 'Nobody Alpha'), replayOf(SECOND, 'Nobody Bravo'), [
+      33 * MB,
+      MB,
+    ]);
+    const tab = await openProjects(true, null, { a2: large });
+    tab.click(tab.one('input[data-project-all]'));
+    tab.one('[data-action="export-selected"]').click();
+    await tab.settled();
+    expect(tab.one('[data-pack-total]').textContent).toContain(
+      'Total: 1.0 MB (and the projects) in 4 files',
+    );
+    await tab.press('export-projects', 'export');
+    const sent = tab.calls.filter(
+      (call) => call.channel === 'projects.exportInto' && call.request.id === 'a2',
+    );
+    expect((sent[0]!.request.pack as { replays: string[] }).replays).toEqual([SECOND]);
+  });
+
+  it('says in the result whose replay could not be read', async () => {
+    const tab = await openProjects(true, null, { a2: PAIR });
+    tab.answers.set('projects.exportInto a2', {
+      unread: [SECOND],
+      notices: ['The beatmap set is not in the library, so it is not in the file.'],
+    });
+    tab.click(tab.one('input[data-project-all]'));
+    tab.one('[data-action="export-selected"]').click();
+    await tab.settled();
+    await tab.press('export-projects', 'export');
+    expect(tab.one('[data-dialog="projects-exported"]').textContent).toContain(
+      'The replay of Nobody Bravo could not be read, so it is not in the file. ' +
+        'The beatmap set is not in the library, so it is not in the file.',
+    );
+  });
 });
 
-async function importLines(replays: ProjectImportPreview['replays']) {
+async function importLines(
+  replays: ProjectImportPreview['replays'],
+  refused: { hash: string; reason: string }[] = [],
+) {
   installFakeDom();
   const preview: ProjectImportPreview = {
     fileName: 'made-up.ordproject',
@@ -182,16 +257,42 @@ async function importLines(replays: ProjectImportPreview['replays']) {
     replays,
     beatmap: 'in-library',
   };
+  const result = {
+    id: 'made-up',
+    name: 'Both',
+    beatmap: 'in-library',
+    assets: { added: 0, missing: 0 },
+    changed: [],
+    refused,
+    notices: [],
+  };
   vi.stubGlobal('window', {
     addEventListener: () => {},
     setTimeout: () => 0,
     clearTimeout: () => {},
-    ord: { invoke: async () => ({ ok: true, value: preview }), on: () => () => {} },
+    ord: {
+      invoke: async (channel: string) => ({
+        ok: true,
+        value: channel === 'projects.import' ? result : preview,
+      }),
+      on: () => () => {},
+    },
   });
   openImportProjectDialog('token', () => {});
-  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+  const settled = async (): Promise<void> => {
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+  };
+  await settled();
   const dialog = FakeElement.body.querySelector('[data-dialog="import-project"]')!;
-  return { text: dialog.textContent, lines: allOf(dialog, 'li').map((line) => line.textContent) };
+  return {
+    text: dialog.textContent,
+    lines: allOf(dialog, 'li').map((line) => line.textContent),
+    async importIt() {
+      dialog.querySelector('[data-action="import"]')!.click();
+      await settled();
+      return allOf(FakeElement.body, '.toast').map((toast) => toast.textContent);
+    },
+  };
 }
 
 const BEATMAP = 'The beatmap is in the library (found by its MD5).';
@@ -217,6 +318,21 @@ describe('the import dialog of a project of two plays', () => {
     ]);
     expect(lines[1]).toBe(
       'The replay of Nobody Bravo is not in the file or the library. Import it, then open the project.',
+    );
+  });
+
+  it('says whose replay the library did not take, by its hash', async () => {
+    const dialog = await importLines(
+      [
+        { ...replayOf(FIRST, 'Nobody Alpha'), state: 'missing' },
+        { ...replayOf(SECOND, 'Nobody Bravo'), state: 'included' },
+      ],
+      [{ hash: SECOND, reason: 'Full.' }],
+    );
+    expect(await dialog.importIt()).toContainEqual(
+      expect.stringContaining(
+        'The replay of Nobody Bravo in the file could not be imported (Full.).',
+      ),
     );
   });
 

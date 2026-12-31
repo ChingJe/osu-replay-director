@@ -26,6 +26,28 @@ export function replayLabels(replays: readonly ProjectReplayNamed[]): string[] {
   );
 }
 
+/** How a row or a message speaks of each replay of a project: by its player where there are two. */
+export function replaySubjects(replays: readonly ProjectReplayNamed[]): (hash: string) => string {
+  const labels = replayLabels(replays);
+  const two = replays.length > 1;
+  const subjects = new Map(
+    replays.map(({ hash }, index) => [
+      hash,
+      two ? `The replay of ${labels[index]!}` : 'The replay',
+    ]),
+  );
+  return (hash) => subjects.get(hash)!;
+}
+
+/** A message for each replay of `replays` whose hash is in `unread`. */
+export function unreadLines(
+  replays: readonly ProjectReplayNamed[],
+  unread: readonly string[],
+): string[] {
+  const subject = replaySubjects(replays);
+  return unread.map((hash) => `${subject(hash)} could not be read, so it is not in the file.`);
+}
+
 function playText({ meta }: ProjectSummary): string {
   if (meta === null) return 'Cannot be read';
   return meta.subtitle === '' ? meta.title : `${meta.title} · ${meta.subtitle}`;

@@ -18,7 +18,7 @@ import { whyNotSaved } from '../../save-problems.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
-import { nameOfProject, problemList, projectNames } from './project-names.ts';
+import { nameOfProject, problemList, projectNames, unreadLines } from './project-names.ts';
 import type { ProjectProblem } from './project-names.ts';
 
 interface Taken {
@@ -260,13 +260,15 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       if (stopping) break;
       progress.textContent = `Exporting ${at + 1} of ${going.length}: ${nameOfProject(project)}`;
       try {
-        const { notices } = await call('projects.exportInto', {
+        const plan = plans.get(project.id)!;
+        const { unread, notices } = await call('projects.exportInto', {
           id: project.id,
-          pack: packOf(plans.get(project.id)!, taken),
+          pack: packOf(plan, taken),
           folder: folder.token,
         });
         written++;
-        if (notices.length > 0) noticed.push({ project, why: notices.join(' ') });
+        const told = [...unreadLines(plan.replays, unread), ...notices];
+        if (told.length > 0) noticed.push({ project, why: told.join(' ') });
       } catch (error) {
         failed.push({ project, why: describeError(error) });
       }

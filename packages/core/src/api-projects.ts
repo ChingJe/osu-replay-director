@@ -272,9 +272,11 @@ export interface ProjectExportResult {
   assets: { packed: number; named: number };
   /** How many replay files are in the file. */
   replays: number;
+  /** The hashes of the replays chosen that could not be read, so they are not in it. */
+  unread: string[];
   /** Whether the beatmap set is in the file. */
   beatmapSet: boolean;
-  /** What the user is told: a replay or beatmap set that could not be included. */
+  /** What else the user is told: a beatmap set or website data that could not be included. */
   notices: string[];
 }
 
@@ -315,7 +317,9 @@ export interface ProjectImportResult {
   assets: { added: number; missing: number };
   /** The kinds of library lists the import changed (the replay, the beatmap set). */
   changed: LibraryKind[];
-  /** What the user is told: a replay or beatmap set that could not be imported. */
+  /** The replays in the file that the library did not take, and why each. */
+  refused: { hash: string; reason: string }[];
+  /** What else the user is told: a beatmap set that could not be imported. */
   notices: string[];
 }
 

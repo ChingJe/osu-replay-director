@@ -349,14 +349,12 @@ export class ProjectTransfer {
       throw new OrdError('BAD_REQUEST', 'A replay to pack is not one the project uses.');
     }
     const replays: { file: string; bytes: number; sha256: string }[] = [];
-    for (const [index, { hash }] of plays.entries()) {
+    const unread: string[] = [];
+    for (const { hash } of plays) {
       if (!pack.replays.includes(hash)) continue;
       const found = await this.#replayFile(hash);
       if (found !== null) replays.push(found);
-      else {
-        const whose = plays.length > 1 ? ` of ${stored.meta.players![index]!}` : '';
-        notices.push(`The replay${whose} could not be read, so it is not in the file.`);
-      }
+      else unread.push(hash);
     }
     const taken =
       pack.website && website !== null
@@ -415,6 +413,7 @@ export class ProjectTransfer {
         fileName: path.basename(file),
         assets: { packed: plan.packed.size, named: plan.named.size },
         replays: replays.length,
+        unread,
         beatmapSet: beatmapSetFile !== null,
         notices,
       };
@@ -593,28 +592,27 @@ export class ProjectTransfer {
         }
         const notices: string[] = [];
         const changed = new Set<LibraryKind>();
-        const importFile = async (from: string, what: string, kind: LibraryKind): Promise<void> => {
+        /** Why the library did not take the file; null when it did. */
+        const importFile = async (from: string, kind: LibraryKind): Promise<string | null> => {
           // The user did not name the set, so it must not replace one of theirs.
           const [result] = await library.importPaths([from], { videos: true, ownName: true });
-          if (result?.ok === true) {
-            if (result.change !== 'unchanged') changed.add(kind);
-          } else {
-            notices.push(
-              `The ${what} in the file could not be imported (${result?.error.message ?? 'unknown problem'}).`,
-            );
-          }
+          if (result?.ok !== true) return result?.error.message ?? 'unknown problem';
+          if (result.change !== 'unchanged') changed.add(kind);
+          return null;
         };
-        const plays = replayPlays(archive.meta);
+        const refused: ProjectImportResult['refused'] = [];
         for (const { hash, file: from } of replayFiles) {
-          const index = plays.findIndex((play) => play.hash === hash);
-          const whose = plays.length > 1 ? ` of ${archive.meta.players![index]!}` : '';
-          await importFile(from, `replay${whose}`, 'replays');
+          const reason = await importFile(from, 'replays');
+          if (reason !== null) refused.push({ hash, reason });
         }
         const md5 = await this.#md5Of(archive.meta.plays[0]!, archive.meta);
         if (archive.beatmapSet !== null) {
           // Only a beatmap the library lacks is imported: the one it has is the user's.
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
-          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
+          const reason = have ? null : await importFile(beatmapSetFile, 'songs');
+          if (reason !== null) {
+            notices.push(`The beatmap set in the file could not be imported (${reason}).`);
+          }
         }
         // A project of an earlier format is kept as it came: the page upgrades it the first time
         // it opens it, as it does a project of the library (the styles of the packs installed
@@ -629,6 +627,7 @@ export class ProjectTransfer {
           beatmap: await this.#beatmapState(md5, false),
           assets: { added: packed, missing: archive.assets.length - packed },
           changed: [...changed],
+          refused,
           notices,
         };
       });

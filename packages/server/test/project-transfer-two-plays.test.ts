@@ -175,7 +175,8 @@ describe('the export of a project of two plays', () => {
     const { result } = await exported(pair);
     expect(result).toMatchObject({
       replays: 1,
-      notices: [`The replay of ${ALPHA} could not be read, so it is not in the file.`],
+      unread: [pair.hashes[0]],
+      notices: [],
     });
   });
 
@@ -186,7 +187,8 @@ describe('the export of a project of two plays', () => {
     const { result } = await exported(pair);
     expect(result).toMatchObject({
       replays: 1,
-      notices: [`The replay of ${BRAVO} could not be read, so it is not in the file.`],
+      unread: [pair.hashes[1]],
+      notices: [],
     });
   });
 
@@ -282,9 +284,8 @@ describe('the import of a project of two plays', () => {
       ]);
     const result = await b.projects.import(file, preview.sha256);
     spy.mockRestore();
-    expect(result.notices).toEqual([
-      `The replay of ${BRAVO} in the file could not be imported (Full.).`,
-    ]);
+    expect(result.refused).toEqual([{ hash: pair.hashes[1], reason: 'Full.' }]);
+    expect(result.notices).toEqual([]);
     expect(await replayIds(b)).toEqual([pair.hashes[0]]);
   });
 });

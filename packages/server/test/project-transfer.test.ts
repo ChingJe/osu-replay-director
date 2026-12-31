@@ -411,8 +411,8 @@ describe('a project taken to another computer', () => {
     const key = `replay:${'c'.repeat(32)}`;
     await create(a, key, META('d'.repeat(32)), PROJECT);
     const { file, result } = await exportProject(a, key, true);
-    expect(result).toMatchObject({ replays: 0, beatmapSet: false });
-    expect(result.notices).toHaveLength(2);
+    expect(result).toMatchObject({ replays: 0, unread: ['c'.repeat(32)], beatmapSet: false });
+    expect(result.notices).toHaveLength(1);
     const b = await start('b');
     const preview = await b.projects.previewImport(file);
     expect(preview).toMatchObject({ replays: [{ state: 'missing' }], beatmap: 'missing' });
