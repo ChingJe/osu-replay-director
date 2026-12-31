@@ -263,6 +263,12 @@ describe('another opponent', () => {
     expect(done.timeline).toEqual(withOpponent(video, change('same', 'fails')));
     expect(done.label).toBe('Change Invented');
     expect(refused(scenario(), edit)).toContain('two plays');
+    const long = { ...edit, facts: PLAYS.longer };
+    const withVideo = withBeatmapMedia(FIRST, PLAYS.same, 0);
+    const ctx = { ...CTX, facts: twoPlays(FIRST, PLAYS.same), mediaLengths: LENGTHS };
+    expect(ok(withVideo, long, ctx).timeline).toEqual(
+      withOpponent(withVideo, change('same', 'longer')),
+    );
   });
 
   it('names two plays of one player anew, both of them', () => {

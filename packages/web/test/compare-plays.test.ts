@@ -1,10 +1,11 @@
 /** What the studio does with the replay picked in the dialog, with stand-ins for the dialog and the reading. */
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { KeptWebsite, ReplayInfo } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { CompareDialogOptions } from '../src/shell/compare/compare-dialog.ts';
 import { comparePlay, opponentOf } from '../src/play/compare-plays.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { savePrefs } from '../src/prefs/prefs-store.ts';
 import { md5, replay } from './library-fixtures.ts';
 import { FACTS } from './project-fixtures.ts';
 
@@ -38,6 +39,8 @@ const WEBSITE = {
   others: [{ play: 2 }],
 } as unknown as KeptWebsite;
 
+const FAILURE = { effectMs: 3000, out: null };
+
 const edits: { edit: TimelineEdit; also: { website?: KeptWebsite } }[] = [];
 let known: string[];
 
@@ -47,6 +50,7 @@ beforeEach(() => {
   stage.dialog = null;
   stage.told = [];
   stage.read = async () => {};
+  savePrefs(DEFAULT_PREFS);
 });
 
 function opponent(website?: KeptWebsite) {
@@ -66,6 +70,8 @@ function opponent(website?: KeptWebsite) {
 }
 
 it('puts the other replay in, in one edit without the website data of the one before', async () => {
+  const timeline = { ...DEFAULT_PREFS.export.timeline, failure: FAILURE };
+  savePrefs({ ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, timeline } });
   const { name, change } = opponent(WEBSITE);
   expect(name).toBe('Marlowick');
   change();
@@ -82,7 +88,7 @@ it('puts the other replay in, in one edit without the website data of the one be
         replay: { kind: 'replay', hash },
         facts: FACTS,
         names: { was: ['Ostrelle', 'Marlowick'], now: ['Ostrelle', 'Nerisse'] },
-        failure: DEFAULT_TIMELINE_RULES.failure,
+        failure: FAILURE,
       },
       also: { website: { boards: [], avatars: [], pictures: [] } },
     },
