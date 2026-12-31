@@ -58,17 +58,18 @@ describe('the play of a clip', () => {
       outPoint: 61_000,
     });
     expect(clips.get('gameplay-audio-1')).toMatchObject({ start: 2000, inPoint: 3000 });
+    // An element reads the plays as a whole, whichever it shows.
     expect(clips.get('accuracy-1-clip')).toMatchObject({
-      start: 2000,
-      duration: 58_000,
-      replay: { inPoint: 3000 },
+      start: 0,
+      duration: 60_000,
+      replay: { inPoint: 1000 },
     });
     const early = structuredClone(before);
-    const short = clipsOf(early).get('accuracy-1-clip')!;
-    Object.assign(short, { duration: 1500 });
-    expect(setPlay(early, ['accuracy-1-clip'], 2, ctx)).toMatchObject({
+    const short = clipsOf(early).get('playfield-1') as PlayfieldClip;
+    Object.assign(short, { outPoint: short.inPoint + 1500 });
+    expect(setPlay(early, ['playfield-1'], 2, ctx)).toMatchObject({
       ok: false,
-      reason: '‘Accuracy’ would be shorter than 0.10 s',
+      reason: '‘Playfield’ would be shorter than 0.50 s',
     });
   });
 
@@ -88,18 +89,24 @@ describe('the play of a clip', () => {
       }));
     }
     const cut = 2000 / 1.5;
-    Object.assign(figures, { duration: cut + 300, fadeInMs: 200, fadeOutMs: 1000 });
+    Object.assign(playfield, {
+      outPoint: playfield.inPoint + (cut + 400) * 1.5,
+      fadeInMs: 200,
+      fadeOutMs: 1000,
+    });
     const ids = [playfield.id, figures.id];
     const after = clipsOf(ok(before, { op: 'setPlay', clips: ids, play: 2 }, ctx).timeline);
+    // The element is not cut: it reads from the first of the plays' starts.
     for (const id of ids) {
       const { start, transform } = after.get(id) as PlayfieldClip | ElementClip;
-      expect(start).toBeCloseTo(clipsOf(before).get(id)!.start + cut);
+      const moved = id === playfield.id ? cut : 0;
+      expect(start).toBeCloseTo(clipsOf(before).get(id)!.start + moved);
       const [one, two] = transform.position.keys;
       expect(start + one!.at).toBeCloseTo(5000);
       expect(start + two!.at).toBeCloseTo(6000);
     }
-    const { fadeInMs, fadeOutMs } = after.get(figures.id)!;
-    expect([fadeInMs, Math.round(fadeOutMs)]).toEqual([200, 100]);
+    const { fadeInMs, fadeOutMs } = after.get(playfield.id)!;
+    expect([fadeInMs, Math.round(fadeOutMs)]).toEqual([200, 200]);
   });
 
   it('leaves a sound given to the first play its start, where the song has begun', () => {

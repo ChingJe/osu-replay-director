@@ -129,22 +129,20 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     const element = arrangement.elements.find(
       (one) => one.type === type && (of === null || one.play === of),
     )!;
-    const own = of === null ? null : laid[of - 1]!.field;
-    const start = own?.start ?? 0;
     const id = `${type.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}${of === null ? '' : `-${of}`}`;
     const clip: ElementClip = {
       id: `${id}-clip`,
       kind: 'element',
       ...(element.play === null ? {} : playField(of ?? opens)),
-      start,
+      start: 0,
       ...CLIP_DEFAULTS,
       type,
       styleId: element.styleId,
       options: copyData(element.options),
       theme: copyData(BUILTIN_THEMES[themeIdOfLook(look)]),
       anchor: 'auto',
-      duration: (own === null ? playsEnd : endOf(own)) - start,
-      replay: { inPoint: own?.inPoint ?? origin },
+      duration: playsEnd,
+      replay: { inPoint: origin },
       media: { inPoint: 0, speed: 1 },
       transform: restingTransform(element.rect),
     };

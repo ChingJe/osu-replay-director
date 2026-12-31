@@ -194,10 +194,14 @@ describe('the time line of two plays', () => {
         expect(span[0]).toBe(whole[0]);
         expect(span[1]).toBeCloseTo(whole[1]!, 6);
       }
+      // What says who played and how lasts as long as the plays do, whichever it is of.
       for (const play of [1, 2]) {
-        const own = spanOf(timeline, `playfield-${play}`);
-        expect(spanOf(timeline, `player-info-${play}-clip`)).toEqual(own);
-        expect(spanOf(timeline, `accuracy-${play}-clip`)).toEqual(own);
+        for (const id of [`player-info-${play}-clip`, `accuracy-${play}-clip`]) {
+          expect(spanOf(timeline, id)).toEqual(spanOf(timeline, 'comparison-clip'));
+          expect(byId(timeline, id)).toMatchObject({
+            replay: (byId(timeline, 'comparison-clip') as { replay: object }).replay,
+          });
+        }
       }
     }
   });

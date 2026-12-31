@@ -13,6 +13,7 @@ import {
   alone,
   BOTH,
   factsAlone,
+  newVideo,
   ofSecond,
   second,
   sideBySide,
@@ -56,6 +57,24 @@ describe('the frame plan of two plays', () => {
       drawn += layers.length;
     }
     expect(drawn).toBeGreaterThan(500);
+  });
+
+  it('holds what a failed play shows at its end while the other one goes on', () => {
+    const played = twoPlays(facts({ end: 40_000, failTime: 40_000 }), facts({}));
+    const value = newVideo(played.first, played.others[0]!.facts);
+    const readAt = (t: number) =>
+      new Map(
+        ofKind(planned(value, played, t), 'element').map((layer) => [layer.clipId, layer.data]),
+      );
+    // The video starts at 1 s of the beatmap: 45 s into it, the failed play is 6 s past its end.
+    const read = readAt(45_000);
+    for (const id of ['accuracy-1-clip', 'player-info-1-clip']) {
+      expect(read.get(id), id).toMatchObject({ time: 40_000, glideTime: 46_000 });
+    }
+    for (const id of ['accuracy-2-clip', 'player-info-2-clip']) {
+      expect(read.get(id), id).toMatchObject({ time: 46_000 });
+      expect(read.get(id), id).not.toHaveProperty('glideTime');
+    }
   });
 
   it('makes the same element of each play apart', () => {
