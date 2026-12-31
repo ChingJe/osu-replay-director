@@ -472,7 +472,6 @@ export class AssetLibrary {
         await this.#names.add(assets.map(({ sha256, name }) => ({ sha256, name: keptName(name) })));
       },
       drop: () => adding.drop(),
-      takeBack: () => adding.takeBack(),
     };
   }
 

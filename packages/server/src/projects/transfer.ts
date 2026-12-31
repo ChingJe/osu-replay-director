@@ -8,13 +8,13 @@
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
  * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
  * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
- * asset files (in one turn of the asset folder, so that no removal of unused files comes between)
- * and the project, then the replays and the beatmap set (through the importer's own checks). A
- * project that cannot be written takes the asset files added for it with it. The beatmap is
- * otherwise looked for by its MD5 among all the library lists, osu! folders included.
+ * asset files (in one turn of the asset folder, so that no removal of unused files comes between),
+ * the replays and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
-import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtempSync } from 'node:fs';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -548,17 +548,12 @@ export class ProjectTransfer {
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-project-import-'));
     const beatmapSetFile = path.join(scratch, 'beatmapset.osz');
     try {
-      // Both replays of a project of two are imported under the one name a file of one has.
-      const second = path.join(scratch, 'second');
-      await mkdir(second);
-      const places = [scratch, second].map((folder) => path.join(folder, 'replay.osr'));
       const replayFiles: { hash: string; file: string }[] = [];
       // The files are added and the project written in one turn of the asset folder, so that
       // no removal of unused files comes between.
       return await assets.exclusive(async () => {
         const adding = await assets.begin();
         let archive: ProjectArchive;
-        let version: { id: string; name: string } | undefined;
         const pictures: PictureFile[] = [];
         try {
           archive = await readProjectArchive(
@@ -566,7 +561,10 @@ export class ProjectTransfer {
             {
               asset: (asset) => adding.target(asset),
               replay: ({ sha256: held }) => {
-                const place = places[replayFiles.length]!;
+                // Every replay is imported under the one name a file of one has.
+                const folder =
+                  replayFiles.length === 0 ? scratch : mkdtempSync(path.join(scratch, 'second-'));
+                const place = path.join(folder, 'replay.osr');
                 replayFiles.push({ hash: replayHashOf(held), file: place });
                 return place;
               },
@@ -586,17 +584,10 @@ export class ProjectTransfer {
             );
           }
           // The asset folder's turn is held here: nothing may take it while holding the pictures'.
-          await this.#options.websitePictures.add(
-            namedPictures(archive.project, pictures),
-            async () => {
-              await adding.keep();
-              // A project of an earlier format is kept as it came: the page upgrades it when it
-              // first opens it, with the styles, accent and Auto settings only the page knows.
-              version = await this.#addVersion(archive.meta, archive.project, archive.version);
-            },
+          await this.#options.websitePictures.add(namedPictures(archive.project, pictures), () =>
+            adding.keep(),
           );
         } catch (error) {
-          await adding.takeBack();
           await adding.drop();
           throw error;
         }
@@ -625,10 +616,16 @@ export class ProjectTransfer {
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
         }
+        // A project of an earlier format is kept as it came: the page upgrades it the first time
+        // it opens it, as it does a project of the library (the styles of the packs installed
+        // here, the accent chosen in the export settings and the Auto play of the settings are
+        // the page's to know).
+        const { id, name } = await this.#addVersion(archive.meta, archive.project, archive.version);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;
         return {
-          ...version!,
+          id,
+          name,
           beatmap: await this.#beatmapState(md5, false),
           assets: { added: packed, missing: archive.assets.length - packed },
           changed: [...changed],

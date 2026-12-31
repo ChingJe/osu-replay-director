@@ -14,6 +14,7 @@ import { OrdError } from '../src/errors.ts';
 import { readProjectArchive } from '../src/projects/archive.ts';
 import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
+import { osrFile } from '../../../test-support/osr.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { sha256Hex } from '../../../test-support/hashes.ts';
 import {
@@ -684,7 +685,7 @@ describe('a project that cannot be written to this computer', () => {
 });
 
 describe('a project that cannot be saved while it is imported', () => {
-  it('leaves nothing of the import in the library', async () => {
+  it('changes and removes nothing that the computer had before', async () => {
     const a = await start('a');
     const play = await withPlay(a, 'play-a');
     await addPicture(a, 'play-a');
@@ -692,6 +693,30 @@ describe('a project that cannot be saved while it is imported', () => {
     await create(a, key, META(play.md5), PROJECT);
     const { file } = await exportProject(a, key, true);
     const b = await start('b');
+    await importBytes(
+      b.library,
+      root,
+      'set.osz',
+      makeZip([{ name: 'Easy.osu', data: sampleOsuFile() }]),
+    );
+    const own = osrFile({ beatmapMd5: play.md5, playerName: 'Nobody Own' });
+    await importBytes(b.library, root, 'own.osr', own);
+    await addPicture(b, 'play-b');
+    await create(b, `replay:${sha256Hex(own).slice(0, 32)}`, META(play.md5, 'Own'), PROJECT);
+    const assets = path.join(root, 'b', 'library', 'assets');
+    const files = async () =>
+      Promise.all(
+        (await readdir(assets)).map(async (name) => [
+          name,
+          await readFile(path.join(assets, name)),
+        ]),
+      );
+    const before = {
+      files: await files(),
+      replays: await b.library.listReplays(),
+      sets: await b.library.listBeatmapSets(),
+      projects: await b.projects.list(),
+    };
     const preview = await b.projects.previewImport(file);
     const spy = vi
       .spyOn(ProjectStore.prototype, 'save')
@@ -703,32 +728,10 @@ describe('a project that cannot be saved while it is imported', () => {
     } finally {
       spy.mockRestore();
     }
-    expect(await b.projects.list()).toEqual([]);
-    expect(await b.library.listReplays()).toEqual([]);
-    expect(await b.library.listBeatmapSets()).toEqual([]);
-    expect(await b.assets.list()).toEqual([]);
-    const left = await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => []);
-    expect(left.filter((name) => name !== 'names.json')).toEqual([]);
-  });
-
-  it('keeps an asset file the computer had before', async () => {
-    const a = await start('a');
-    await addPicture(a, 'play-a');
-    const key = `auto:${'3'.repeat(32)}`;
-    await create(a, key, META(null), PROJECT);
-    const { file } = await exportProject(a, key, false);
-    const b = await start('b');
-    await addPicture(b, 'play-b');
-    const preview = await b.projects.previewImport(file);
-    const spy = vi
-      .spyOn(ProjectStore.prototype, 'save')
-      .mockRejectedValue(new OrdError('NO_SPACE', 'The drive is full.'));
-    try {
-      await expect(b.projects.import(file, preview.sha256)).rejects.toThrow();
-    } finally {
-      spy.mockRestore();
-    }
-    expect((await b.assets.list()).map((asset) => asset.sha256)).toEqual([TINY_PNG_SHA256]);
+    expect(await files()).toEqual(before.files);
+    expect(await b.library.listReplays()).toEqual(expect.arrayContaining(before.replays));
+    expect(await b.library.listBeatmapSets()).toEqual(before.sets);
+    expect(await b.projects.list()).toEqual(before.projects);
   });
 });
 
