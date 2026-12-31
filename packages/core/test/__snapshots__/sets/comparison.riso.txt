@@ -815,3 +815,167 @@ group#right-line 984,790 320x124
   group#right-fit 123.7,22.5 72.6x51.8
     text#right-pp 0,51.8 0x0 "—" numbers 74 w900 left/baseline #15181d cap 51.8 shift 0,0
     text#right-unit 43,51.8 0x0 "pp" numbers 29.6 w900 left/baseline #4a525c cap 20.72 shift 0,0
+
+## left-failed
+rect#left-frame-edge 10.5,0.5 929x695 fill none stroke 1.5 #000000
+rect#left-slip-side 0,14 12x692 fill #ff3d8b
+rect#left-slip-foot 0,694 926x12 fill #ff3d8b
+rect#left-head 12,2 926x8 fill #e0e4e8
+rect#left-foot 12,686 926x8 fill #e0e4e8
+rect#left-before 12,10 8x676 fill #e0e4e8
+rect#left-after 930,10 8x676 fill #e0e4e8
+rect#left-window-edge 20,10 910x676 fill none stroke 1.5 #000000
+rect#right-frame-edge 956.5,0.5 929x695 fill none stroke 1.5 #000000
+rect#right-slip-side 1884,14 12x692 fill #2a55e6
+rect#right-slip-foot 970,694 926x12 fill #2a55e6
+rect#right-head 958,2 926x8 fill #e0e4e8
+rect#right-foot 958,686 926x8 fill #e0e4e8
+rect#right-before 958,10 8x676 fill #e0e4e8
+rect#right-after 1876,10 8x676 fill #e0e4e8
+rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
+rect#left-run 718.57,712 104.43x52 fill #ff3d8b
+rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
+rect#core-under 823,712 250x58 fill #ff3d8b
+rect#core-over 823,712 250x58 fill #2a55e6
+text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
+rect#left-ticket-ink 584,798 320x124 fill #ff3d8b
+rect#left-ticket-paper 592,790 320x124 fill #e0e4e8
+rect#left-stub 592,884 320x30 fill #ff3d8b
+rect#left-hole-0 597,882 7x4 fill #15181d
+rect#left-hole-1 611,882 7x4 fill #15181d
+rect#left-hole-2 625,882 7x4 fill #15181d
+rect#left-hole-3 639,882 7x4 fill #15181d
+rect#left-hole-4 653,882 7x4 fill #15181d
+rect#left-hole-5 667,882 7x4 fill #15181d
+rect#left-hole-6 681,882 7x4 fill #15181d
+rect#left-hole-7 695,882 7x4 fill #15181d
+rect#left-hole-8 709,882 7x4 fill #15181d
+rect#left-hole-9 723,882 7x4 fill #15181d
+rect#left-hole-10 737,882 7x4 fill #15181d
+rect#left-hole-11 751,882 7x4 fill #15181d
+rect#left-hole-12 765,882 7x4 fill #15181d
+rect#left-hole-13 779,882 7x4 fill #15181d
+rect#left-hole-14 793,882 7x4 fill #15181d
+rect#left-hole-15 807,882 7x4 fill #15181d
+rect#left-hole-16 821,882 7x4 fill #15181d
+rect#left-hole-17 835,882 7x4 fill #15181d
+rect#left-hole-18 849,882 7x4 fill #15181d
+rect#left-hole-19 863,882 7x4 fill #15181d
+rect#left-hole-20 877,882 7x4 fill #15181d
+rect#left-hole-21 891,882 7x4 fill #15181d
+group#left-line 592,790 320x124
+  group#left-fit 86.7,22.5 146.6x51.8
+    text#left-pp 0,51.8 0x0 "515" numbers 74 w900 left/baseline #15181d cap 51.8 shift 0,0 opacity 0.6
+    text#left-unit 117,51.8 0x0 "pp" numbers 29.6 w900 left/baseline #4a525c cap 20.72 shift 0,0 opacity 0.6
+rect#right-ticket-ink 992,798 320x124 fill #2a55e6
+rect#right-ticket-paper 984,790 320x124 fill #e0e4e8
+rect#right-stub 984,884 320x30 fill #2a55e6
+rect#right-hole-0 989,882 7x4 fill #15181d
+rect#right-hole-1 1003,882 7x4 fill #15181d
+rect#right-hole-2 1017,882 7x4 fill #15181d
+rect#right-hole-3 1031,882 7x4 fill #15181d
+rect#right-hole-4 1045,882 7x4 fill #15181d
+rect#right-hole-5 1059,882 7x4 fill #15181d
+rect#right-hole-6 1073,882 7x4 fill #15181d
+rect#right-hole-7 1087,882 7x4 fill #15181d
+rect#right-hole-8 1101,882 7x4 fill #15181d
+rect#right-hole-9 1115,882 7x4 fill #15181d
+rect#right-hole-10 1129,882 7x4 fill #15181d
+rect#right-hole-11 1143,882 7x4 fill #15181d
+rect#right-hole-12 1157,882 7x4 fill #15181d
+rect#right-hole-13 1171,882 7x4 fill #15181d
+rect#right-hole-14 1185,882 7x4 fill #15181d
+rect#right-hole-15 1199,882 7x4 fill #15181d
+rect#right-hole-16 1213,882 7x4 fill #15181d
+rect#right-hole-17 1227,882 7x4 fill #15181d
+rect#right-hole-18 1241,882 7x4 fill #15181d
+rect#right-hole-19 1255,882 7x4 fill #15181d
+rect#right-hole-20 1269,882 7x4 fill #15181d
+rect#right-hole-21 1283,882 7x4 fill #15181d
+group#right-line 984,790 320x124
+  group#right-fit 86.7,22.5 146.6x51.8
+    text#right-pp 0,51.8 0x0 "498" numbers 74 w900 left/baseline #15181d cap 51.8 shift 0,0
+    text#right-unit 117,51.8 0x0 "pp" numbers 29.6 w900 left/baseline #4a525c cap 20.72 shift 0,0
+
+## right-failed
+rect#left-frame-edge 10.5,0.5 929x695 fill none stroke 1.5 #000000
+rect#left-slip-side 0,14 12x692 fill #ff3d8b
+rect#left-slip-foot 0,694 926x12 fill #ff3d8b
+rect#left-head 12,2 926x8 fill #e0e4e8
+rect#left-foot 12,686 926x8 fill #e0e4e8
+rect#left-before 12,10 8x676 fill #e0e4e8
+rect#left-after 930,10 8x676 fill #e0e4e8
+rect#left-window-edge 20,10 910x676 fill none stroke 1.5 #000000
+rect#right-frame-edge 956.5,0.5 929x695 fill none stroke 1.5 #000000
+rect#right-slip-side 1884,14 12x692 fill #2a55e6
+rect#right-slip-foot 970,694 926x12 fill #2a55e6
+rect#right-head 958,2 926x8 fill #e0e4e8
+rect#right-foot 958,686 926x8 fill #e0e4e8
+rect#right-before 958,10 8x676 fill #e0e4e8
+rect#right-after 1876,10 8x676 fill #e0e4e8
+rect#right-window-edge 966,10 910x676 fill none stroke 1.5 #000000
+rect#left-run 718.57,712 104.43x52 fill #ff3d8b
+rect#right-run 1073,718 12x52 fill #2a55e6
+rect#core-paper 823,712 250x58 fill #e0e4e8
+rect#core-under 823,712 250x58 fill #ff3d8b
+rect#core-over 823,712 250x58 fill #2a55e6
+text#gap 948,758 0x0 "+17 pp" numbers 40 w900 center/baseline #e0e4e8 cap 28 shift 0,0
+rect#left-ticket-ink 584,798 320x124 fill #ff3d8b
+rect#left-ticket-paper 592,790 320x124 fill #e0e4e8
+rect#left-stub 592,884 320x30 fill #ff3d8b
+rect#left-hole-0 597,882 7x4 fill #15181d
+rect#left-hole-1 611,882 7x4 fill #15181d
+rect#left-hole-2 625,882 7x4 fill #15181d
+rect#left-hole-3 639,882 7x4 fill #15181d
+rect#left-hole-4 653,882 7x4 fill #15181d
+rect#left-hole-5 667,882 7x4 fill #15181d
+rect#left-hole-6 681,882 7x4 fill #15181d
+rect#left-hole-7 695,882 7x4 fill #15181d
+rect#left-hole-8 709,882 7x4 fill #15181d
+rect#left-hole-9 723,882 7x4 fill #15181d
+rect#left-hole-10 737,882 7x4 fill #15181d
+rect#left-hole-11 751,882 7x4 fill #15181d
+rect#left-hole-12 765,882 7x4 fill #15181d
+rect#left-hole-13 779,882 7x4 fill #15181d
+rect#left-hole-14 793,882 7x4 fill #15181d
+rect#left-hole-15 807,882 7x4 fill #15181d
+rect#left-hole-16 821,882 7x4 fill #15181d
+rect#left-hole-17 835,882 7x4 fill #15181d
+rect#left-hole-18 849,882 7x4 fill #15181d
+rect#left-hole-19 863,882 7x4 fill #15181d
+rect#left-hole-20 877,882 7x4 fill #15181d
+rect#left-hole-21 891,882 7x4 fill #15181d
+group#left-line 592,790 320x124
+  group#left-fit 86.7,22.5 146.6x51.8
+    text#left-pp 0,51.8 0x0 "515" numbers 74 w900 left/baseline #15181d cap 51.8 shift 0,0
+    text#left-unit 117,51.8 0x0 "pp" numbers 29.6 w900 left/baseline #4a525c cap 20.72 shift 0,0
+rect#right-ticket-ink 992,798 320x124 fill #2a55e6
+rect#right-ticket-paper 984,790 320x124 fill #e0e4e8
+rect#right-stub 984,884 320x30 fill #2a55e6
+rect#right-hole-0 989,882 7x4 fill #15181d
+rect#right-hole-1 1003,882 7x4 fill #15181d
+rect#right-hole-2 1017,882 7x4 fill #15181d
+rect#right-hole-3 1031,882 7x4 fill #15181d
+rect#right-hole-4 1045,882 7x4 fill #15181d
+rect#right-hole-5 1059,882 7x4 fill #15181d
+rect#right-hole-6 1073,882 7x4 fill #15181d
+rect#right-hole-7 1087,882 7x4 fill #15181d
+rect#right-hole-8 1101,882 7x4 fill #15181d
+rect#right-hole-9 1115,882 7x4 fill #15181d
+rect#right-hole-10 1129,882 7x4 fill #15181d
+rect#right-hole-11 1143,882 7x4 fill #15181d
+rect#right-hole-12 1157,882 7x4 fill #15181d
+rect#right-hole-13 1171,882 7x4 fill #15181d
+rect#right-hole-14 1185,882 7x4 fill #15181d
+rect#right-hole-15 1199,882 7x4 fill #15181d
+rect#right-hole-16 1213,882 7x4 fill #15181d
+rect#right-hole-17 1227,882 7x4 fill #15181d
+rect#right-hole-18 1241,882 7x4 fill #15181d
+rect#right-hole-19 1255,882 7x4 fill #15181d
+rect#right-hole-20 1269,882 7x4 fill #15181d
+rect#right-hole-21 1283,882 7x4 fill #15181d
+group#right-line 984,790 320x124
+  group#right-fit 86.7,22.5 146.6x51.8
+    text#right-pp 0,51.8 0x0 "498" numbers 74 w900 left/baseline #15181d cap 51.8 shift 0,0 opacity 0.6
+    text#right-unit 117,51.8 0x0 "pp" numbers 29.6 w900 left/baseline #4a525c cap 20.72 shift 0,0 opacity 0.6

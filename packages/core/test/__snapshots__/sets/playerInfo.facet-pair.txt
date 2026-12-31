@@ -243,3 +243,85 @@ group#known 0,0 620x120
               group#left-mod 67,0 62x36
                 polygon#left-mod-plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #7af8a75837 closed fill #2c2342 stroke 1.5 #5a48a0
                 text#left-mod-acronym 31,18 0x0 "DT" numbers 22 w700 center/middle #f3efff cap 15.4 shift 0,1.1
+
+## failed
+group#known 0,0 620x120
+  group#player 6,6 0x0
+    group#corner 0,0 0x0
+      group#framed 0,0 108x108
+        polygon#frame 0,0 0x0 6 points 0.75,18.75..0.75,107.25 #d12ab85ff0 closed fill #15111f stroke 1.5 #5a48a0
+        polygon#frame-mark 0,0 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
+        group#avatar 9,9 90x90
+          rect#stand-in 0,0 90x90 fill #2c2342 opacity 0.55
+          text#initial 45,45 0x0 "P" numbers 48 w700 center/middle #d9cbff opacity 0.55
+          polygon#corner-upper 0,0 0x0 3 points 0,0..0,12 #3036a45cbc closed fill #15111f
+          polygon#corner-lower 0,0 0x0 3 points 90,90..90,78 #12e32eb798 closed fill #15111f
+          rect#hurt 0,0 90x90 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 118,0 0x0
+      group#left-named 0,0 490x64
+        group#left-named-fit 0,0 164x64
+          group#left-name-plate 0,0 164x64
+            group#left-name-plate-left 0,0 14x64
+              polygon#left-name-plate-left-fill 0,0 0x0 4 points 0,14..0,64 #5adf35a039 closed fill #15111f
+              polygon#left-name-plate-left-line 0,0 0x0 4 points 14,0.75..14,63.25 #a4bfdcd53d open fill none stroke 1.5 #5a48a0
+              polygon#left-name-plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+            group#left-name-plate-body 13,0 138x64
+              rect#left-name-plate-fill 0,0 138x64 fill #15111f
+              rect#left-name-plate-rule 9,0 0x64 fill none
+              rect#left-name-plate-over 0,0 138x1.5 fill #5a48a0
+              rect#left-name-plate-under 0,62.5 138x1.5 fill #5a48a0
+              text#left-name 9,46.2 0x0 "Player" display 40 w700 left/baseline #f3efff
+            group#left-name-plate-right 150,0 14x64
+              polygon#left-name-plate-right-fill 0,0 0x0 4 points 0,0..0,64 #5d6fce1ab7 closed fill #15111f
+              polygon#left-name-plate-right-line 0,0 0x0 4 points 0,0.75..0,63.25 #d17f1646c8 open fill none stroke 1.5 #5a48a0
+      group#left-moded 0,72 490x36
+        group#left-moded-fit 0,0.75 127.5x34.5
+          group#left-mods 0,0 127.5x34.5
+            group#left-mods-list -0.75,-0.75 0x36
+              group#left-mod 0,0 62x36
+                polygon#left-mod-plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #7af8a75837 closed fill #2c2342 stroke 1.5 #5a48a0
+                text#left-mod-acronym 31,18 0x0 "HD" numbers 22 w700 center/middle #f3efff cap 15.4 shift 0,1.1
+              group#left-mod 67,0 62x36
+                polygon#left-mod-plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #7af8a75837 closed fill #2c2342 stroke 1.5 #5a48a0
+                text#left-mod-acronym 31,18 0x0 "DT" numbers 22 w700 center/middle #f3efff cap 15.4 shift 0,1.1
+
+## failed-right
+group#known 0,0 620x120
+  group#player 6,6 0x0
+    group#corner 500,0 0x0
+      group#framed 0,0 108x108
+        polygon#frame 0,0 0x0 6 points 0.75,18.75..0.75,107.25 #d12ab85ff0 closed fill #15111f stroke 1.5 #5a48a0
+        polygon#frame-mark 0,0 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
+        group#avatar 9,9 90x90
+          rect#stand-in 0,0 90x90 fill #2c2342 opacity 0.55
+          text#initial 45,45 0x0 "P" numbers 48 w700 center/middle #d9cbff opacity 0.55
+          polygon#corner-upper 0,0 0x0 3 points 0,0..0,12 #3036a45cbc closed fill #15111f
+          polygon#corner-lower 0,0 0x0 3 points 90,90..90,78 #12e32eb798 closed fill #15111f
+          rect#hurt 0,0 90x90 fill none stroke 4 #ff6b6b opacity 0
+    group#right-texts 0,0 0x0
+      group#right-named 0,0 490x64
+        group#right-named-fit 326,0 164x64
+          group#right-name-plate 0,0 164x64
+            group#right-name-plate-left 0,0 14x64
+              polygon#right-name-plate-left-fill 0,0 0x0 4 points 0,0..0,50 #4fc8f09b32 closed fill #15111f
+              polygon#right-name-plate-left-line 0,0 0x0 4 points 14,0.75..14,63.25 #83b4bcee9e open fill none stroke 1.5 #5a48a0
+            group#right-name-plate-body 13,0 138x64
+              rect#right-name-plate-fill 0,0 138x64 fill #15111f
+              rect#right-name-plate-rule 9,0 0x64 fill none
+              rect#right-name-plate-over 0,0 138x1.5 fill #5a48a0
+              rect#right-name-plate-under 0,62.5 138x1.5 fill #5a48a0
+              text#right-name 9,46.2 0x0 "Player" display 40 w700 left/baseline #f3efff
+            group#right-name-plate-right 150,0 14x64
+              polygon#right-name-plate-right-fill 0,0 0x0 4 points 0,0..0,64 #3f350932c5 closed fill #15111f
+              polygon#right-name-plate-right-line 0,0 0x0 4 points 0,0.75..0,63.25 #1854f0e185 open fill none stroke 1.5 #5a48a0
+              polygon#right-name-plate-mark-end 0,0 0x0 3 points 14,0..14,10 #54b3ecb932 closed fill #a47dff
+      group#right-moded 0,72 490x36
+        group#right-moded-fit 362.5,0.75 127.5x34.5
+          group#right-mods 0,0 127.5x34.5
+            group#right-mods-list -0.75,-0.75 0x36
+              group#right-mod 0,0 62x36
+                polygon#right-mod-plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #7af8a75837 closed fill #2c2342 stroke 1.5 #5a48a0
+                text#right-mod-acronym 31,18 0x0 "HD" numbers 22 w700 center/middle #f3efff cap 15.4 shift 0,1.1
+              group#right-mod 67,0 62x36
+                polygon#right-mod-plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #7af8a75837 closed fill #2c2342 stroke 1.5 #5a48a0
+                text#right-mod-acronym 31,18 0x0 "DT" numbers 22 w700 center/middle #f3efff cap 15.4 shift 0,1.1

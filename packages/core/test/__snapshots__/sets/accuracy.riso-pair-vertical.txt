@@ -111,3 +111,41 @@ group#known 0,0 680x46
             text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0
             text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0
       rect#room-after 328.83,0 6x0 fill none
+
+## failed
+group#known 0,0 680x46
+  group#line 0,0 680x46
+    group#line-fit 172.59,0 334.83x40
+      rect#room-before 0,0 6x0 fill none
+      group#figured 6,2 322.83x38
+        rect#figured-strut 12,0 0x38 fill none
+        rect#figured-ink -6,3 322.83x38 fill #ff3d8b
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
+            text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #2a55e6 cap 20.3 shift 0,0 opacity 0.6
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+          group#missed 217.33,0 81.5x20.3
+            text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0 opacity 0.6
+            text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+      rect#room-after 328.83,0 6x0 fill none
+
+## failed-right
+group#known 0,0 680x46
+  group#line 0,0 680x46
+    group#line-fit 172.59,0 334.83x40
+      rect#room-before 0,0 6x0 fill none
+      group#figured 6,2 322.83x38
+        rect#figured-strut 12,0 0x38 fill none
+        rect#figured-ink 6,3 322.83x38 fill #2a55e6
+        rect#figured-paper 0,0 322.83x38 fill #e0e4e8
+        group#figures 12,9 298.83x20.3
+          group#accurate 0,0 113.33x20.3
+            text#accuracy 0,20.3 0x0 "98.42%" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+            text#grade 96,20.3 0x0 "S" numbers 29 w900 left/baseline #15181d shadow 2,2 blur 0 #ff3d8b cap 20.3 shift 0,0 opacity 0.6
+          text#combo 136.33,20.3 0x0 "412x" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+          group#missed 217.33,0 81.5x20.3
+            text#miss-label 0,20.3 0x0 "MISS" numbers 29 w800 left/baseline #4a525c cap 20.3 shift 0,0 opacity 0.6
+            text#misses 67,20.3 0x0 "1" numbers 29 w800 left/baseline #15181d cap 20.3 shift 0,0 opacity 0.6
+      rect#room-after 328.83,0 6x0 fill none

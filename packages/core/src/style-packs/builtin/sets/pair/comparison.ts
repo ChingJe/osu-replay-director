@@ -6,8 +6,9 @@ import type { LineEdge } from '../../line-edges.ts';
 import { inkText, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { VERTICAL } from '../vertical/geometry.ts';
-import { COMPARE_VARS } from './compare-vars.ts';
+import { COMPARE_VARS, SIDES } from './compare-vars.ts';
 import type { PairDrawing } from './drawing.ts';
+import { dimmed, isPpOf, sideFailed } from './failed.ts';
 import { pairPlace } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
 
@@ -17,7 +18,11 @@ export function comparisonStyle(
   edge: LineEdge | undefined,
   shape: PairShape,
 ): StylePackManifest {
-  const root = drawing.comparison(tokens, shape);
+  const root = SIDES.reduce(
+    (nodes, side) =>
+      nodes.map((node) => dimmed(node, isPpOf(side), sideFailed(side), drawing.failed.pp)),
+    drawing.comparison(tokens, shape),
+  );
   const use = { ink: inkText(tokens), own: true };
   const spec = {
     description: drawing.describes[shape].comparison,

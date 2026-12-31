@@ -129,3 +129,49 @@ group#known 0,0 680x56
               rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
               rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
             text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## failed
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 84,4 512x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a opacity 0.55
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee opacity 0.55
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      text#left-failed 336,35.36 0x0 "Failed 1:24" display 32 w400 italic left/baseline #ff4f1f
+
+## failed-right
+group#known 0,0 680x56
+  group#right-line 0,0 680x56
+    group#right-line-fit 84,4 512x48
+      text#right-failed 0,35.36 0x0 "Failed 1:24" display 32 w400 italic left/baseline #ff4f1f
+      group#right-mods 188,4 126x40
+        group#right-mods-list 0,0 0x40
+          group#right-mod 0,0 60x40
+            group#right-mod-plate 0,0 0x0
+              rect#right-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#right-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#right-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#right-mod 66,0 60x40
+            group#right-mod-plate 0,0 0x0
+              rect#right-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#right-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#right-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      text#right-name 326,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#right-avatar 464,0 48x48
+        rect#right-stand-in 0,0 48x48 fill #55555a opacity 0.55
+        text#right-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee opacity 0.55
+        rect#right-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0

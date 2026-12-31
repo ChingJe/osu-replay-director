@@ -172,3 +172,41 @@ group#right-line 938,664 600x200
   group#right-fit 0,67.2 106.4x116
     text#right-pp 0,92.8 0x0 "—" numbers 116 w300 left/baseline #f2efe8
     text#right-unit 70,92.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+
+## left-failed
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#bar-edge 839.43,843.5 64.07x9 fill none stroke 1.5 #000000
+rect#bar-end-edge 837.93,843.5 6x24 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+rect#bar 840.93,845 61.07x6 fill #ff4f1f
+rect#bar-end 839.43,845 3x21 fill #ff4f1f
+group#left-line 266,664 600x200
+  group#left-fit 370.17,63.24 229.83x120.95
+    text#left-pp 0,96.76 0x0 "515" numbers 120.95 w300 left/baseline #ff4f1f opacity 0.6
+    text#left-unit 193.43,96.76 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75 opacity 0.6
+group#right-line 938,664 600x200
+  group#right-fit 0,69.31 218.44x113.36
+    text#right-pp 0,90.69 0x0 "498" numbers 113.36 w300 left/baseline #f2efe8@0.75
+    text#right-unit 182.04,90.69 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 840.93,916 0x0 "+17" display 56 w400 italic center/baseline #ff4f1f
+
+## right-failed
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#bar-edge 839.43,843.5 64.07x9 fill none stroke 1.5 #000000
+rect#bar-end-edge 837.93,843.5 6x24 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+rect#bar 840.93,845 61.07x6 fill #ff4f1f
+rect#bar-end 839.43,845 3x21 fill #ff4f1f
+group#left-line 266,664 600x200
+  group#left-fit 370.17,63.24 229.83x120.95
+    text#left-pp 0,96.76 0x0 "515" numbers 120.95 w300 left/baseline #ff4f1f
+    text#left-unit 193.43,96.76 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 938,664 600x200
+  group#right-fit 0,69.31 218.44x113.36
+    text#right-pp 0,90.69 0x0 "498" numbers 113.36 w300 left/baseline #f2efe8@0.75 opacity 0.6
+    text#right-unit 182.04,90.69 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75 opacity 0.6
+text#gap 840.93,916 0x0 "+17" display 56 w400 italic center/baseline #ff4f1f

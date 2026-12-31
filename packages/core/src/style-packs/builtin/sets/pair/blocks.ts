@@ -18,7 +18,8 @@ import {
 import { centredLine, cornerPlayer } from './around.ts';
 import { GAP_TEXT, leads, lit, onLit, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
-import type { FigureRow, PairDrawing } from './drawing.ts';
+import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import {
@@ -32,6 +33,11 @@ import {
   SMALLEST,
 } from './parts.ts';
 import type { ModPlates } from './parts.ts';
+
+const FAILED_SIZE = { horizontal: 36, vertical: 32 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 185;
 
 const BOXES = {
   horizontal: {
@@ -432,6 +438,19 @@ function blockCornerPlayer(tokens: SetTokens): StyleNode[] {
   });
 }
 
+const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode => ({
+  ...words(tokens, {
+    id: 'failed',
+    text: '',
+    x: at.x,
+    y: centredOn(at.y, at.size),
+    size: at.size,
+    weight: 800,
+    colour: 'theme.judgement.miss',
+  }),
+  outline: { width: EDGE_WIDTH, colour: EDGE },
+});
+
 const LINE = {
   picture: 50,
   gap: 6,
@@ -444,7 +463,7 @@ function blockLinePlayer(tokens: SetTokens): StyleNode[] {
   const { width, height } = BOXES.vertical.playerInfo;
   const { picture, gap, name } = LINE;
   const plates = mods(tokens, LINE.mods);
-  const room = `max(120, ${width - picture - 2 * gap - 2 * name.pad} - (${modsRoom(plates)}))`;
+  const room = `max(120, ${width - picture - 2 * gap - 2 * name.pad} - (${beside(FAILED_ROOM, modsRoom(plates))}))`;
   return [
     centredLine({ width, height }, gap, [
       // A row is laid out by the widths of its parts: the frame reaches past the picture itself.
@@ -458,7 +477,8 @@ function blockLinePlayer(tokens: SetTokens): StyleNode[] {
         children: [framed(tokens, 0, picture)],
       },
       { ...nameCell(tokens, name, room), y: (height - name.height) / 2 },
-      { ...modPlates(tokens, plates), y: (height - LINE.mods.height) / 2 },
+      { ...modPlates(tokens, plates), y: (height - LINE.mods.height) / 2, optional: FAILED },
+      failedLine(failedWords(tokens, { x: 0, y: height / 2, size: FAILED_SIZE.vertical })),
     ]),
   ];
 }
@@ -708,6 +728,14 @@ const DESCRIPTIONS = {
 export function blockPairDrawing(pair: PairBlocks): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 952,
+      margin: 24,
+      pp: 0.6,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
     platedTexts: ['playerInfo', 'accuracy'],

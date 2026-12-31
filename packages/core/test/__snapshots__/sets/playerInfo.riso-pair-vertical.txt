@@ -147,3 +147,55 @@ group#known 0,0 680x65
           group#mod 55,0 52x36
             rect#mod-plate 0,0 52x36 fill #e0e4e8
             text#mod-acronym 26,18 0x0 "DT" numbers 28 w900 center/middle #15181d cap 19.6 shift 0,1.4
+
+## failed
+group#known 0,0 680x65
+  group#line 8,0 664x65
+    group#line-fit 81,4 502x52
+      group#pictured 8,0 48x48
+        group#avatar 6,6 36x36
+          rect#picture-ink -14,-2 48x48 fill #ff3d8b
+          rect#picture-paper -6,-6 48x48 fill #e0e4e8
+          rect#stand-in 0,0 36x36 fill #ff3d8b opacity 0.6
+          text#initial 18,18 0x0 "P" numbers 28 w900 center/middle #15181d opacity 0.6
+          rect#hurt 0,0 36x36 fill none stroke 4 #ff6b6b opacity 0
+      group#name-chip 70,1 132x46
+        rect#name-chip-strut 12,0 0x46 fill none
+        rect#name-chip-ink -6,3 132x46 fill #ff3d8b
+        rect#name-chip-paper 0,0 132x46 fill #e0e4e8
+        text#name 12,35.78 0x0 "Player" display 36 w900 left/baseline #15181d
+      group#mods 216,6 107x36
+        group#mods-list 0,0 0x36
+          group#mod 0,0 52x36
+            rect#mod-plate 0,0 52x36 fill #e0e4e8
+            text#mod-acronym 26,18 0x0 "HD" numbers 28 w900 center/middle #15181d cap 19.6 shift 0,1.4
+          group#mod 55,0 52x36
+            rect#mod-plate 0,0 52x36 fill #e0e4e8
+            text#mod-acronym 26,18 0x0 "DT" numbers 28 w900 center/middle #15181d cap 19.6 shift 0,1.4
+      text#failed 337,34.65 0x0 "Failed 1:24" numbers 30 w900 left/baseline #e0e4e8 cap 21 shift 0,0
+
+## failed-right
+group#known 0,0 680x65
+  group#line 8,0 664x65
+    group#line-fit 85,4 494x52
+      group#pictured 0,0 48x48
+        group#avatar 6,6 36x36
+          rect#picture-ink 2,-2 48x48 fill #2a55e6
+          rect#picture-paper -6,-6 48x48 fill #e0e4e8
+          rect#stand-in 0,0 36x36 fill #2a55e6 opacity 0.6
+          text#initial 18,18 0x0 "P" numbers 28 w900 center/middle #e0e4e8 opacity 0.6
+          rect#hurt 0,0 36x36 fill none stroke 4 #ff6b6b opacity 0
+      group#name-chip 62,1 132x46
+        rect#name-chip-strut 12,0 0x46 fill none
+        rect#name-chip-ink 6,3 132x46 fill #2a55e6
+        rect#name-chip-paper 0,0 132x46 fill #e0e4e8
+        text#name 12,35.78 0x0 "Player" display 36 w900 left/baseline #15181d
+      group#mods 208,6 107x36
+        group#mods-list 0,0 0x36
+          group#mod 0,0 52x36
+            rect#mod-plate 0,0 52x36 fill #e0e4e8
+            text#mod-acronym 26,18 0x0 "HD" numbers 28 w900 center/middle #15181d cap 19.6 shift 0,1.4
+          group#mod 55,0 52x36
+            rect#mod-plate 0,0 52x36 fill #e0e4e8
+            text#mod-acronym 26,18 0x0 "DT" numbers 28 w900 center/middle #15181d cap 19.6 shift 0,1.4
+      text#failed 329,34.65 0x0 "Failed 1:24" numbers 30 w900 left/baseline #e0e4e8 cap 21 shift 0,0

@@ -18,11 +18,17 @@ import {
 import { bySide, centredLine, cornerPlayer } from './around.ts';
 import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
-import type { FigureRow, PairDrawing } from './drawing.ts';
+import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { edgeOf, modPlates, modsRoom, ruleAcross, SMALLEST } from './parts.ts';
 import type { ModPlates } from './parts.ts';
+
+const FAILED_SIZE = { horizontal: 36, vertical: 32 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 170;
 
 const BOXES = {
   horizontal: {
@@ -337,6 +343,21 @@ function lineCornerPlayer(tokens: SetTokens, shape: PairLines): StyleNode[] {
   });
 }
 
+const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode =>
+  slanted(
+    words(tokens, {
+      id: 'failed',
+      text: '',
+      x: at.x,
+      y: centredOn(at.y, at.size),
+      size: at.size,
+      weight: 400,
+      colour: ACCENT,
+      font: 'theme.display',
+      ...displayFace(tokens),
+    }),
+  );
+
 const LINE = {
   picture: 48,
   gap: 12,
@@ -359,10 +380,11 @@ function lineLinePlayer(tokens: SetTokens, shape: PairLines): StyleNode[] {
           y: centredOn(height / 2, name.size),
           size: name.size,
           weight: 400,
-          room: `max(120, ${width - side - 2 * gap} - (${taken}))`,
+          room: `max(120, ${width - side - 2 * gap} - (${beside(FAILED_ROOM, taken)}))`,
         }),
       ),
-      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2 },
+      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2, optional: FAILED },
+      failedLine(failedWords(tokens, { x: 0, y: height / 2, size: FAILED_SIZE.vertical })),
     ];
     return centredLine({ width, height }, gap, of === 'left' ? parts : [...parts].reverse());
   });
@@ -567,6 +589,14 @@ const DESCRIPTIONS = {
 export function linePairDrawing(shape: PairLines): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 962,
+      margin: 60,
+      pp: 0.6,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: [],
     bareComparison: true,

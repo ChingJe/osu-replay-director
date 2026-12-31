@@ -1,149 +1,209 @@
 ## normal
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 411.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 102x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 102x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 74x25.2
-          text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 288,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
 
 ## low-health
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 411.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 102x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 102x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 74x25.2
-          text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 288,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
 
 ## after-break
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 375.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 66x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 66x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 38x25.2
-          text#left-combo 0,25.2 0x0 "0" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 20,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 252,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "2" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 375.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 66x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 66x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 38x25.2
+            text#left-combo 0,25.2 0x0 "0" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 20,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 252,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "2" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
 
 ## kiai-beat
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 411.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 102x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 102x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 74x25.2
-          text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 288,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
 
 ## no-api
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 411.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 102x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 102x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 74x25.2
-          text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 288,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
 
 ## no-performance
-group#known 0,0 600x68
-  group#left-line 0,0 600x68
-    group#left-line-fit 0,0 411.28x68
-      group#left-accurate-cell 0,0 134x68
-        rect#left-accurate-strut 13,0 0x68 fill none
-        rect#left-accurate-block 0,0 134x68 fill #f4f4f0
-        text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
-      group#left-graded-cell 138,0 40x68
-        rect#left-graded-strut 11,0 0x68 fill none
-        rect#left-graded-block 0,0 40x68 fill #0b0b0c
-        text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-combo-cell 182,0 102x68
-        rect#left-combo-strut 14,0 0x68 fill none
-        rect#left-combo-block 0,0 102x68 fill #0b0b0c
-        group#left-combo-words 14,21.58 74x25.2
-          text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
-          text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
-      group#left-missed-cell 288,0 123.28x68
-        rect#left-missed-strut 16,0 0x68 fill none
-        rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
-        group#left-missed-words 16,21.58 91.28x25.2
-          text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
-          text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0
+
+## failed
+group#known 0,0 600x140
+  group#left-told 0,72 0x0
+    group#left-line 0,0 600x68
+      group#left-line-fit 0,0 411.28x68
+        group#left-accurate-cell 0,0 134x68
+          rect#left-accurate-strut 13,0 0x68 fill none
+          rect#left-accurate-block 0,0 134x68 fill #f4f4f0
+          text#left-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0 opacity 0.6
+        group#left-graded-cell 138,0 40x68
+          rect#left-graded-strut 11,0 0x68 fill none
+          rect#left-graded-block 0,0 40x68 fill #0b0b0c
+          text#left-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0 opacity 0.6
+        group#left-combo-cell 182,0 102x68
+          rect#left-combo-strut 14,0 0x68 fill none
+          rect#left-combo-block 0,0 102x68 fill #0b0b0c
+          group#left-combo-words 14,21.58 74x25.2
+            text#left-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0 opacity 0.6
+            text#left-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0 opacity 0.6
+        group#left-missed-cell 288,0 123.28x68
+          rect#left-missed-strut 16,0 0x68 fill none
+          rect#left-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#left-missed-words 16,21.58 91.28x25.2
+            text#left-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0 opacity 0.6
+            text#left-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0 opacity 0.6
+    text#left-failed 0,-23.22 0x0 "FAILED 1:24" numbers 36 w800 left/baseline #ff6b6b cap 25.2 shift 0,0
+
+## failed-right
+group#known 0,0 600x140
+  group#right-told 0,72 0x0
+    group#right-line 0,0 600x68
+      group#right-line-fit 188.72,0 411.28x68
+        group#right-accurate-cell 0,0 134x68
+          rect#right-accurate-strut 13,0 0x68 fill none
+          rect#right-accurate-block 0,0 134x68 fill #f4f4f0
+          text#right-accuracy 13,46.78 0x0 "98.42%" numbers 36 w800 left/baseline #000000 cap 25.2 shift 0,0 opacity 0.6
+        group#right-graded-cell 138,0 40x68
+          rect#right-graded-strut 11,0 0x68 fill none
+          rect#right-graded-block 0,0 40x68 fill #0b0b0c
+          text#right-grade 11,46.78 0x0 "S" numbers 36 w900 left/baseline #ffd200 cap 25.2 shift 0,0 opacity 0.6
+        group#right-combo-cell 182,0 102x68
+          rect#right-combo-strut 14,0 0x68 fill none
+          rect#right-combo-block 0,0 102x68 fill #0b0b0c
+          group#right-combo-words 14,21.58 74x25.2
+            text#right-combo 0,25.2 0x0 "412" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0 opacity 0.6
+            text#right-combo-mark 56,25.2 0x0 "X" numbers 36 w800 left/baseline #ffd200 cap 25.2 shift 0,0 opacity 0.6
+        group#right-missed-cell 288,0 123.28x68
+          rect#right-missed-strut 16,0 0x68 fill none
+          rect#right-missed-block 0,0 123.28x68 fill #0b0b0c
+          group#right-missed-words 16,21.58 91.28x25.2
+            text#right-miss-label 0,25.2 0x0 "MISS" numbers 25.92 w800 left/baseline #ff6b6b cap 18.14 shift 0,0 opacity 0.6
+            text#right-misses 73.28,25.2 0x0 "1" numbers 36 w800 left/baseline #f4f4f0 cap 25.2 shift 0,0 opacity 0.6
+    text#right-failed 600,-23.22 0x0 "FAILED 1:24" numbers 36 w800 right/baseline #ff6b6b cap 25.2 shift 0,0

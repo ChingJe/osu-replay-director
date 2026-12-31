@@ -204,3 +204,45 @@ group#plays 0,1.5 0x0
       group#right-figure 0,0 60x33.6
         text#right-pp 0,33.6 0x0 "—" numbers 48 w900 left/baseline #f4f4f0 cap 33.6 shift 0,0
         text#right-unit 32,33.6 0x0 "PP" numbers 28 w800 left/baseline #ffd200 cap 19.6 shift 0,0
+
+## left-failed
+group#plays 0,1.5 0x0
+  rect#rule-top-edge 0,-1.5 1080x8 fill #000000
+  rect#rule-bottom-edge 0,123.5 1080x8 fill #000000
+  rect#band 0,0 1080x130 fill #0b0b0c
+  rect#left-fill 0,5 1080x61.65 fill #ffd200
+  rect#right-fill 0,66.65 1080x58.35 fill #ffd200 opacity 0
+  rect#rule-top 0,0 1080x5 fill #f4f4f0
+  rect#rule-bottom 0,125 1080x5 fill #f4f4f0
+  group#left-line 0,0 1080x130
+    group#left-fit 446.51,18.81 186.98x34.52
+      group#left-figure 0,0 109.98x34.52
+        text#left-pp 0,34.52 0x0 "515" numbers 49.32 w900 left/baseline #000000 cap 34.52 shift 0,0 opacity 0.6
+        text#left-unit 81.98,34.52 0x0 "PP" numbers 28 w800 left/baseline #000000 cap 19.6 shift 0,0 opacity 0.6
+      text#left-gap 135.98,29.09 0x0 "+17" numbers 34 w800 left/baseline #000000 cap 23.8 shift 0,0
+  group#right-line 0,0 1080x130
+    group#right-fit 486.99,79.72 106.02x32.68
+      group#right-figure 0,0 106.02x32.68
+        text#right-pp 0,32.68 0x0 "498" numbers 46.68 w900 left/baseline #f4f4f0 cap 32.68 shift 0,0
+        text#right-unit 78.02,32.68 0x0 "PP" numbers 28 w800 left/baseline #ffd200 cap 19.6 shift 0,0
+
+## right-failed
+group#plays 0,1.5 0x0
+  rect#rule-top-edge 0,-1.5 1080x8 fill #000000
+  rect#rule-bottom-edge 0,123.5 1080x8 fill #000000
+  rect#band 0,0 1080x130 fill #0b0b0c
+  rect#left-fill 0,5 1080x61.65 fill #ffd200
+  rect#right-fill 0,66.65 1080x58.35 fill #ffd200 opacity 0
+  rect#rule-top 0,0 1080x5 fill #f4f4f0
+  rect#rule-bottom 0,125 1080x5 fill #f4f4f0
+  group#left-line 0,0 1080x130
+    group#left-fit 446.51,18.81 186.98x34.52
+      group#left-figure 0,0 109.98x34.52
+        text#left-pp 0,34.52 0x0 "515" numbers 49.32 w900 left/baseline #000000 cap 34.52 shift 0,0
+        text#left-unit 81.98,34.52 0x0 "PP" numbers 28 w800 left/baseline #000000 cap 19.6 shift 0,0
+      text#left-gap 135.98,29.09 0x0 "+17" numbers 34 w800 left/baseline #000000 cap 23.8 shift 0,0
+  group#right-line 0,0 1080x130
+    group#right-fit 486.99,79.72 106.02x32.68
+      group#right-figure 0,0 106.02x32.68
+        text#right-pp 0,32.68 0x0 "498" numbers 46.68 w900 left/baseline #f4f4f0 cap 32.68 shift 0,0 opacity 0.6
+        text#right-unit 78.02,32.68 0x0 "PP" numbers 28 w800 left/baseline #ffd200 cap 19.6 shift 0,0 opacity 0.6

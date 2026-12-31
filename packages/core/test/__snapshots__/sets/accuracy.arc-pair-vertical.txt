@@ -69,3 +69,15 @@ group#known 0,0 680x44
       group#missed 222.71,0 86.97x30
         text#miss-label 0,24 0x0 "Miss" numbers 30 w700 left/baseline #ff6b6b shadow 1,2 blur 0 #000000
         text#misses 69.74,24 0x0 "1" numbers 30 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## failed
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 185.16,8.65 309.68x30
+      group#accurate 0,0 118.47x30
+        text#accuracy 0,24 0x0 "98.42%" numbers 30 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 opacity 0.6
+        text#grade 101.24,24 0x0 "S" numbers 30 w700 left/baseline #6fdc8c shadow 1,2 blur 0 #000000 opacity 0.6
+      text#combo 139.47,24 0x0 "412x" numbers 30 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 opacity 0.6
+      group#missed 222.71,0 86.97x30
+        text#miss-label 0,24 0x0 "Miss" numbers 30 w700 left/baseline #ff6b6b shadow 1,2 blur 0 #000000 opacity 0.6
+        text#misses 69.74,24 0x0 "1" numbers 30 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 opacity 0.6

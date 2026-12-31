@@ -141,3 +141,28 @@ group#known 0,0 680x64
           group#mod 52,0 48x40
             rect#mod-plate 0,0 48x40 fill #26262a
             text#mod-acronym 24,20 0x0 "DT" numbers 28 w800 center/middle #f4f4f0 cap 19.6 shift 0,1.4
+
+## failed
+group#known 0,0 680x64
+  group#line 0,0 680x64
+    group#line-fit 85.8,7 508.4x50
+      group#framed 0,0 50x50
+        group#avatar 6,6 38x38
+          rect#picture-frame -6,-6 50x50 fill #0b0b0c
+          rect#picture-bar -6,38 50x6 fill #ffd200
+          rect#stand-in 0,0 38x38 fill #3a3a40 opacity 0.55
+          text#initial 19,19 0x0 "P" numbers 28 w900 center/middle #f4f4f0 opacity 0.55
+          rect#hurt 0,0 38x38 fill none stroke 4 #ff6b6b opacity 0
+      group#name-cell 56,0 164.4x50
+        rect#name-strut 15,0 0x50 fill none
+        rect#name-block 0,0 164.4x50 fill #0b0b0c
+        text#name 15,39.2 0x0 "PLAYER" display 40 w800 left/baseline #f4f4f0 cap 28 shift 0,0
+      group#mods 226.4,5 100x40
+        group#mods-list 0,0 0x40
+          group#mod 0,0 48x40
+            rect#mod-plate 0,0 48x40 fill #26262a
+            text#mod-acronym 24,20 0x0 "HD" numbers 28 w800 center/middle #f4f4f0 cap 19.6 shift 0,1.4
+          group#mod 52,0 48x40
+            rect#mod-plate 0,0 48x40 fill #26262a
+            text#mod-acronym 24,20 0x0 "DT" numbers 28 w800 center/middle #f4f4f0 cap 19.6 shift 0,1.4
+      text#failed 332.4,36.36 0x0 "FAILED 1:24" numbers 32 w800 left/baseline #ff6b6b cap 22.4 shift 0,0

@@ -147,3 +147,29 @@ group#known 0,0 680x62
             polygon#mod-plate-edge 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #000000 stroke 3 #000000
             polygon#mod-plate 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #111111
             text#mod-acronym 26,18 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+
+## failed
+group#known 0,0 680x62
+  group#line 2,0 676x62
+    group#line-fit 76.38,5 523.24x50
+      group#ringed 0,0 50x50
+        group#avatar 4,4 42x42
+          ellipse#picture-ring-edge -5.5,-5.5 53x53 fill none stroke 9 #000000
+          rect#stand-in 0,0 42x42 fill #2a2a2a opacity 0.55
+          text#initial 21,21 0x0 "P" numbers 28 w900 center/middle #ffffff shadow 3,3 blur 0 #000000 opacity 0.55
+          ellipse#picture-ring -4,-4 50x50 fill none stroke 6 #c6f432
+          rect#hurt 0,0 42x42 fill none stroke 4 #ff6b6b opacity 0
+      group#named 62,12.58 160x31.2
+        text#name-shadow 29,31.2 0x0 "Player" display 36 w900 left/baseline #000000@0 cap 25.2 shift 0,0 plate -23,-33.8 154x46 slant 6 fill #000000
+        text#name 23,25.2 0x0 "Player" display 36 w900 left/baseline #ffffff cap 25.2 shift 0,0 plate -23,-33.8 154x46 slant 6 fill #111111
+      group#mods 234,7 108x36
+        group#mods-list 0,0 0x36
+          group#mod 0,0 52x36
+            polygon#mod-plate-edge 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #000000 stroke 3 #000000
+            polygon#mod-plate 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #111111
+            text#mod-acronym 26,18 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 56,0 52x36
+            polygon#mod-plate-edge 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #000000 stroke 3 #000000
+            polygon#mod-plate 0,0 0x0 4 points 3,0..0,36 #7015206fa1 closed fill #111111
+            text#mod-acronym 26,18 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+      text#failed 354,35.65 0x0 "Failed 1:24" numbers 30 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
