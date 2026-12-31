@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectArchive, ProjectMeta, ProjectPack } from '@ord/core';
-import { PROJECT_ARCHIVE_FORMAT, newProjectId } from '@ord/core';
+import { PROJECT_ARCHIVE_FORMAT, PROJECT_ARCHIVE_LIMITS, newProjectId } from '@ord/core';
 import type { ZipEntry } from '../../../test-support/archives.ts';
 import { sha256Hex } from '../../../test-support/hashes.ts';
 import { TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
@@ -18,6 +18,7 @@ import {
   addPicture,
   exportProject,
   hashOf,
+  events,
 } from './transfer-computers.ts';
 
 useComputers();
@@ -50,7 +51,7 @@ async function addSet(computer: AppServices, name: string): Promise<string> {
   return info!.difficulties[0]!.md5;
 }
 
-const replayOf = (md5: string, playerName: string, n300: number): Uint8Array =>
+const replayOf = (md5: string | null, playerName: string, n300: number): Uint8Array =>
   osrFile({ beatmapMd5: md5, playerName, counts: { n300, n100: 1, n50: 0, miss: 0 } });
 
 async function addReplay(computer: AppServices, name: string, bytes: Uint8Array): Promise<string> {
@@ -192,6 +193,42 @@ describe('the export of a project of two plays', () => {
     });
   });
 
+  it('neither offers nor packs a replay over the limit', async () => {
+    const pair = await withPair();
+    // The library imports no replay this large: it is put where an imported one is kept.
+    const large = new Uint8Array(PROJECT_ARCHIVE_LIMITS.replayBytes + 1);
+    large.set(pair.files[1]!);
+    const hash = sha256Hex(large).slice(0, 32);
+    const listed = await pair.a.library.listReplays();
+    const of = listed.find((replay) => hashOf(replay.id) === pair.hashes[1])!;
+    const kept = await pair.a.library.itemPath({ kind: 'replays', id: of.id });
+    await writeFile(path.join(path.dirname(kept), `${hash}.osr`), large);
+    vi.spyOn(pair.a.library, 'listReplays').mockResolvedValue([
+      ...listed,
+      { ...of, id: `imported:${hash}`, alsoIn: [] },
+    ]);
+    const stored = await pair.a.projects.get(pair.id);
+    if (stored.status !== 'ok') throw new Error('not stored');
+    const id = newProjectId();
+    const meta: ProjectMeta = {
+      ...pair.meta,
+      name: 'Large',
+      plays: [pair.meta.plays[0]!, { kind: 'replay', hash }],
+    };
+    const [other] = pair.project.timeline.others;
+    const timeline = { others: [{ ...other!, replay: meta.plays[1]! }] };
+    await pair.a.projects.save(id, meta, { ...pair.project, timeline }, true);
+    const plan = await pair.a.projects.exportPlan(id);
+    expect(plan.replays.map(({ bytes }) => bytes)).toEqual([pair.files[0]!.length, null]);
+    const written = await exportProject(pair.a, `replay:${pair.hashes[0]!}`, true, 'large', () => ({
+      assets: [],
+      replays: [pair.hashes[0]!, hash],
+      beatmapSet: false,
+      website: false,
+    }));
+    expect(written.result).toMatchObject({ replays: 1, unread: [hash] });
+  });
+
   it('refuses a replay that is not one of the project', async () => {
     const pair = await withPair();
     await expect(exported(pair, { replays: ['f'.repeat(32)] })).rejects.toMatchObject({
@@ -225,6 +262,15 @@ describe('the import of a project of two plays', () => {
     });
     expect(await replayIds(b)).toEqual([...pair.hashes].sort());
     expect(await b.library.listBeatmapSets()).toHaveLength(1);
+  });
+
+  it('tells that the projects changed', async () => {
+    const pair = await withPair();
+    const { file } = await exported(pair);
+    const b = await start('b');
+    events.length = 0;
+    await imported(b, file);
+    expect(events).toContain('projects.changed');
   });
 
   it.each<[string, number[], boolean]>([
@@ -319,16 +365,18 @@ describe('a file of two plays that is not one', () => {
   const nameOf = (entries: Map<string, Buffer>, index: number) =>
     [...entries.keys()].filter((name) => name.startsWith('replays/'))[index]!;
 
-  /** Puts `bytes` in the place of the second replay, listed as they are. */
-  const second = (json: PairJson, entries: Map<string, Buffer>, bytes: Uint8Array) => {
-    entries.delete(nameOf(entries, 1));
+  /** Puts `bytes` in the place of the replay of play `index`, listed as they are. */
+  const put = (json: PairJson, entries: Map<string, Buffer>, index: number, bytes: Uint8Array) => {
+    entries.delete(`replays/${json.meta.plays[index]!.hash}.osr`);
     const sha256 = sha256Hex(bytes);
     const hash = sha256.slice(0, 32);
     entries.set(`replays/${hash}.osr`, Buffer.from(bytes));
-    json.replays![1] = { bytes: bytes.length, sha256 };
-    json.meta.plays[1]!.hash = hash;
-    json.project.timeline.others![0]!.replay.hash = hash;
+    json.replays![index] = { bytes: bytes.length, sha256 };
+    json.meta.plays[index]!.hash = hash;
+    if (index === 1) json.project.timeline.others![0]!.replay.hash = hash;
   };
+  const second = (json: PairJson, entries: Map<string, Buffer>, bytes: Uint8Array) =>
+    put(json, entries, 1, bytes);
 
   it.each<[string, Parameters<typeof changed>[0], string]>([
     [
@@ -356,6 +404,14 @@ describe('a file of two plays that is not one', () => {
       (json, entries) => {
         json.meta.beatmapMd5 = null;
         second(json, entries, replayOf('d'.repeat(32), BRAVO, 2));
+      },
+      'a replay in it is of another beatmap',
+    ],
+    [
+      'holds a replay that names no beatmap, the project naming none',
+      (json, entries) => {
+        json.meta.beatmapMd5 = null;
+        put(json, entries, 0, replayOf(null, ALPHA, 3));
       },
       'a replay in it is of another beatmap',
     ],

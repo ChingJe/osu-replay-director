@@ -23,11 +23,14 @@ export let root: string;
 const services: AppServices[] = [];
 /** What the services warned of. */
 export const warnings: string[] = [];
+/** The names of the events the services sent. */
+export const events: string[] = [];
 
 /** Gives each test its own folder, and closes what it started there. */
 export function useComputers(): void {
   beforeEach(async () => {
     warnings.length = 0;
+    events.length = 0;
     root = await makeTempRoot();
   });
   afterEach(async () => {
@@ -56,7 +59,7 @@ export async function start(name: string): Promise<AppServices> {
     fetch: async () => {
       throw new Error('No network in tests.');
     },
-    emit: () => {},
+    emit: (event) => events.push(event),
     log: {
       info: () => {},
       note: () => {},
