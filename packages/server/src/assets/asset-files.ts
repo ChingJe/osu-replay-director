@@ -15,6 +15,8 @@ export interface AssetImport {
   target(asset: LayoutPresetAsset): string;
   keep(): Promise<void>;
   drop(): Promise<void>;
+  /** Removes the files `keep` added; one that was there before stays. */
+  takeBack(): Promise<void>;
 }
 
 export class AssetFiles {
@@ -70,6 +72,7 @@ export class AssetFiles {
     };
     const run = randomBytes(6).toString('hex');
     const written: { asset: LayoutPresetAsset; file: string }[] = [];
+    const placed: string[] = [];
     const drop = async (): Promise<void> => {
       for (const { file } of written.splice(0)) await rm(file, { force: true });
       await tidy();
@@ -84,7 +87,10 @@ export class AssetFiles {
         try {
           for (const { asset, file } of written) {
             if (await this.claim(asset, asset.bytes)) await rm(file, { force: true });
-            else await rename(file, this.file(asset));
+            else {
+              await rename(file, this.file(asset));
+              placed.push(this.file(asset));
+            }
           }
           written.length = 0;
         } finally {
@@ -92,6 +98,10 @@ export class AssetFiles {
         }
       },
       drop,
+      takeBack: async () => {
+        for (const file of placed.splice(0)) await rm(file, { force: true });
+        await tidy();
+      },
     };
   }
 }

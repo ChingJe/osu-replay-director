@@ -12,6 +12,7 @@ import type { ProjectExportPlan, ProjectMeta, ProjectPack, ProjectPlay } from '@
 import { PROJECT_ARCHIVE_LIMITS, newProjectId, projectArchiveProblem } from '@ord/core';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
+import { OrdError } from '../src/errors.ts';
 import { readProjectArchive } from '../src/projects/archive.ts';
 import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -593,7 +594,8 @@ describe('a project taken to another computer', () => {
     });
     expect(await b.projects.list()).toEqual([]);
     expect(await b.assets.list()).toEqual([]);
-    expect(await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => [])).toEqual([]);
+    const left = await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => []);
+    expect(left.filter((name) => name !== 'names.json')).toEqual([]);
   });
 });
 
@@ -831,6 +833,55 @@ describe('a project that cannot be written to this computer', () => {
       expect(await b.projects.list()).toEqual([]);
     },
   );
+});
+
+describe('a project that cannot be saved while it is imported', () => {
+  it('leaves nothing of the import in the library', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    await addPicture(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await create(a, key, META(play.md5), PROJECT);
+    const { file } = await exportProject(a, key, true);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    const spy = vi
+      .spyOn(ProjectStore.prototype, 'save')
+      .mockRejectedValue(new OrdError('NO_SPACE', 'The drive is full.'));
+    try {
+      await expect(b.projects.import(file, preview.sha256)).rejects.toMatchObject({
+        code: 'NO_SPACE',
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await b.projects.list()).toEqual([]);
+    expect(await b.library.listReplays()).toEqual([]);
+    expect(await b.library.listBeatmapSets()).toEqual([]);
+    expect(await b.assets.list()).toEqual([]);
+    const left = await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => []);
+    expect(left.filter((name) => name !== 'names.json')).toEqual([]);
+  });
+
+  it('keeps an asset file the computer had before', async () => {
+    const a = await start('a');
+    await addPicture(a, 'play-a');
+    const key = `auto:${'3'.repeat(32)}`;
+    await create(a, key, META(null), PROJECT);
+    const { file } = await exportProject(a, key, false);
+    const b = await start('b');
+    await addPicture(b, 'play-b');
+    const preview = await b.projects.previewImport(file);
+    const spy = vi
+      .spyOn(ProjectStore.prototype, 'save')
+      .mockRejectedValue(new OrdError('NO_SPACE', 'The drive is full.'));
+    try {
+      await expect(b.projects.import(file, preview.sha256)).rejects.toThrow();
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await b.assets.list()).map((asset) => asset.sha256)).toEqual([TINY_PNG_SHA256]);
+  });
 });
 
 describe('a beatmap set that cannot be written into the export', () => {

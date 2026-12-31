@@ -9,8 +9,9 @@
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
  * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
  * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
- * asset files (in one turn of the asset folder, so that no removal of unused files comes between),
- * the replay and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * asset files (in one turn of the asset folder, so that no removal of unused files comes between)
+ * and the project, then the replay and the beatmap set (through the importer's own checks). A
+ * project that cannot be written takes the files written before it with it. The beatmap
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
@@ -486,6 +487,7 @@ export class ProjectTransfer {
       return await assets.exclusive(async () => {
         const adding = await assets.begin();
         let archive: ProjectArchive;
+        let version: { id: string; name: string } | undefined;
         const pictures: PictureFile[] = [];
         try {
           archive = await readProjectArchive(
@@ -509,10 +511,17 @@ export class ProjectTransfer {
             );
           }
           // The asset folder's turn is held here: nothing may take it while holding the pictures'.
-          await this.#options.websitePictures.add(namedPictures(archive.project, pictures), () =>
-            adding.keep(),
+          await this.#options.websitePictures.add(
+            namedPictures(archive.project, pictures),
+            async () => {
+              await adding.keep();
+              // A project of an earlier format is kept as it came: the page upgrades it when it
+              // first opens it, with the styles, accent and Auto settings only the page knows.
+              version = await this.#addVersion(archive.meta, archive.project, archive.version);
+            },
           );
         } catch (error) {
+          await adding.takeBack();
           await adding.drop();
           throw error;
         }
@@ -537,16 +546,10 @@ export class ProjectTransfer {
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
         }
-        // A project of an earlier format is kept as it came: the page upgrades it the first time
-        // it opens it, as it does a project of the library (the styles of the packs installed
-        // here, the accent chosen in the export settings and the Auto play of the settings are
-        // the page's to know).
-        const { id, name } = await this.#addVersion(archive.meta, archive.project, archive.version);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;
         return {
-          id,
-          name,
+          ...version!,
           beatmap: await this.#beatmapState(md5, false),
           assets: { added: packed, missing: archive.assets.length - packed },
           changed: [...changed],
