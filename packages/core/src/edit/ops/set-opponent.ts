@@ -11,13 +11,12 @@ export function setOpponent(
   if (draft.tl.others === undefined) refuse('Only a video of two plays has a second one to change');
   const was = draft.ctx.facts;
   const now = { ...was, others: [{ play: 2 as const, facts }] };
-  const { mediaLengths } = draft.ctx;
   draft.tl = withOpponent(draft.tl, {
     replay,
     facts: { was, now },
     names,
     failure,
-    mediaLengths,
+    files: draft.ctx,
   });
   return { label: `Change ${names.was[1]}` };
 }

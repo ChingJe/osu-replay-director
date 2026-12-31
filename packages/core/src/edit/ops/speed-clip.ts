@@ -9,8 +9,7 @@
  */
 
 import { TIME_EPSILON, fitFades } from '../clips.ts';
-import { hasSpeed, noSpeedReason, speedOf } from '../clip-speed.ts';
-import { elementClipFile } from '../element-look.ts';
+import { fileLimit, hasSpeed, noSpeedReason, speedOf } from '../clip-speed.ts';
 import type { SpeedClip } from '../clip-speed.ts';
 import { CLIP_SPEED_LIMITS, MIN_CLIP_MS } from '../limits.ts';
 import { endOf, partnersOf, placeOf, quoted, refuse, touch } from './draft.ts';
@@ -21,15 +20,6 @@ import type { TimelineEdit } from './timeline-edit.ts';
 
 function inPointOf(clip: Readonly<SpeedClip>): number {
   return clip.kind === 'element' ? clip.media.inPoint : clip.inPoint;
-}
-
-/** The file ms a clip's file has, or undefined when it is not known or the clip loops (no end to reach). */
-function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
-  const loops = clip.kind === 'media' ? clip.loop : clip.options.loop === true;
-  if (loops) return undefined;
-  const hash =
-    clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip, draft.ctx.styles);
-  return hash === null ? undefined : draft.ctx.mediaLengths.get(hash);
 }
 
 /** How long `clip` may be without passing the next clip of its track, video ms. */
@@ -128,7 +118,7 @@ export function setClipSpeed(
     for (const clip of unit) {
       // What is in the way only stops a clip from growing: one already past it is not cut back.
       let cap = roomBefore(draft, clip);
-      const size = fileLimit(draft, clip);
+      const size = fileLimit(draft.ctx, clip);
       if (size !== undefined) {
         const left = Math.max(0, size - inPointOf(clip)) / speed;
         cap = Math.min(cap, Math.floor(left / frame + 1e-9) * frame);

@@ -1,8 +1,10 @@
 import { copyData } from '../field-checks.ts';
 import type { ReplayPlay } from '../library/project-play.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
-import { elementClipFile } from './element-look.ts';
-import { clipEnd, TIME_EPSILON } from './clips.ts';
+import { elementClipsOf } from './element-look.ts';
+import { fileLimit, hasSpeed } from './clip-speed.ts';
+import type { FileLengths } from './clip-speed.ts';
+import { clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import type {
   Animated,
   AudioClip,
@@ -27,6 +29,7 @@ import type { PlaysFacts } from './plays.ts';
 import { playfieldTimeAt } from './replay.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 import type { TimelineRules } from './rules.ts';
+import { settleTimelineTransitions } from './settle-transitions.ts';
 import { transitionWriter } from './transition-writer.ts';
 import { renamePlays } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
@@ -42,8 +45,7 @@ export interface OpponentChange {
   readonly names: { readonly was: PlayNames; readonly now: PlayNames };
   /** How the new play fails, if it does. */
   readonly failure: Readonly<TimelineRules['failure']>;
-  /** The files' lengths, ms, by hash. */
-  readonly mediaLengths: ReadonlyMap<string, number>;
+  readonly files: FileLengths;
 }
 
 /**
@@ -52,7 +54,7 @@ export interface OpponentChange {
  */
 export function withOpponent(
   timeline: Readonly<EditTimeline>,
-  { replay, facts, names, failure, mediaLengths }: OpponentChange,
+  { replay, facts, names, failure, files }: OpponentChange,
 ): EditTimeline {
   const before = copyData(timeline) as EditTimeline;
   for (const other of before.others ?? []) other.replay = { ...replay };
@@ -64,7 +66,8 @@ export function withOpponent(
   joinFailSounds(after, names.now);
   if (failed(facts.now) && !failed(facts.was)) addFailure(after, failure);
   keepVideoInStep(timeline, after);
-  coverBoth(timeline, after, mediaLengths);
+  coverBoth(timeline, after, files);
+  endInFile(timeline, after, files);
   return after;
 }
 
@@ -105,6 +108,35 @@ function keepVideoInStep(before: Readonly<EditTimeline>, after: EditTimeline): v
   }
 }
 
+/** The video time the file of `clip` ends at; Infinity for a clip without an end of its own. */
+function fileEnd(files: FileLengths, clip: Readonly<AnyClip>): number {
+  if (clip.kind !== 'element' || !hasSpeed(clip)) return Infinity;
+  const length = fileLimit(files, clip) ?? Infinity;
+  return clip.start + (length - clip.media.inPoint) / clip.media.speed;
+}
+
+/**
+ * Cuts the beatmap's video at the end of its file, unless the user held its last frame. One that
+ * has nothing left to show is taken away, as a new video has none then.
+ */
+function endInFile(before: Readonly<EditTimeline>, after: EditTimeline, files: FileLengths): void {
+  const olds = new Map(elementClipsOf(before).map((clip) => [clip.id, clip]));
+  const gone = new Set<string>();
+  for (const clip of elementClipsOf({ video: after.video.filter(isBeatmapVideoTrack) })) {
+    const old = olds.get(clip.id);
+    const length = fileEnd(files, clip) - clip.start;
+    if (old === undefined || clip.duration <= length) continue;
+    if (old.duration > fileEnd(files, old) - old.start + TIME_EPSILON) continue;
+    if (length < MIN_CLIP_MS) gone.add(clip.id);
+    else {
+      clip.duration = length;
+      fitFades(clip, length);
+    }
+  }
+  removeClipsAndEmptyTracks(after, gone);
+  settleTimelineTransitions(after);
+}
+
 /** What a new video has under the plays from the first start to the last end. */
 const isUnderPlays = (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | AudioTrack>): boolean =>
   clip.kind === 'background' ||
@@ -117,11 +149,7 @@ const isUnderPlays = (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | Audi
  * the plays in `before` (or as their file), they do in `after`; the fit has only moved them with
  * the play they read.
  */
-function coverBoth(
-  before: Readonly<EditTimeline>,
-  after: EditTimeline,
-  mediaLengths: OpponentChange['mediaLengths'],
-): void {
+function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline, files: FileLengths): void {
   const [was, now] = [shownIn(before), shownIn(after)];
   if (was.first === undefined || now.first === undefined) return;
   const rate = after.clockRate;
@@ -131,21 +159,19 @@ function coverBoth(
       (clips as readonly AnyClip[]).map((clip) => [clip.id, clip]),
     ),
   );
-  const fileEnd = (clip: Readonly<AnyClip>): number => {
-    if (clip.kind !== 'element') return Infinity;
-    const length = mediaLengths.get(elementClipFile(clip) ?? '') ?? Infinity;
-    return clip.start + (length - clip.media.inPoint) / clip.media.speed;
-  };
   for (const track of [...after.video, ...after.audio]) {
     const clips = track.clips as AnyClip[];
     const upToNext = (clip: Readonly<AnyClip>, end: number): number => {
       const later = clips.filter(({ start }) => start > clip.start).map(({ start }) => start);
-      return Math.max(MIN_CLIP_MS, Math.min(end, fileEnd(clip), ...later) - clip.start);
+      return Math.max(MIN_CLIP_MS, Math.min(end, ...later) - clip.start);
     };
     for (const clip of clips) {
       const old = olds.get(clip.id);
       if (old === undefined) continue;
-      if (isUnderPlays(clip, track) && at(clipEnd(old, rate), Math.min(was.end, fileEnd(old)))) {
+      if (
+        isUnderPlays(clip, track) &&
+        at(clipEnd(old, rate), Math.min(was.end, fileEnd(files, old)))
+      ) {
         (clip as Extract<AnyClip, { duration: number }>).duration = upToNext(clip, now.end);
       } else if (
         clip.kind === 'element' &&
