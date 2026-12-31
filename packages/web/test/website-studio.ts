@@ -4,7 +4,8 @@ import { builtinSceneLooks } from '@ord/core';
 import type { KeptWebsite, Replay } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { until } from '../../../test-support/timing.ts';
-import { WebsiteStatus } from '../src/project/website-status.ts';
+import { WebsiteStatus, playsInProject } from '../src/project/website-status.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import { keptFor } from '../src/playback/kept-website.ts';
 import type { WidgetPlay } from '../src/playback/widget-sources.ts';
 import { WebsiteKeep } from '../src/studio/control/website-keep.ts';
@@ -18,7 +19,7 @@ export interface SecondOfStudio {
   readonly timeline: EditTimeline;
 }
 
-export async function openStudio(
+export function openStudio(
   toast: WebsiteKeepConfig['toast'],
   website?: KeptWebsite,
   play: Partial<WidgetPlay> = {},
@@ -29,24 +30,30 @@ export async function openStudio(
     ...(second === undefined ? {} : { timeline: second.timeline }),
   };
   const state = newState(website === undefined ? project : { ...project, website });
+  return studioOn(state, toast, play, second?.playerName);
+}
+
+/** The studio on the project of `state` as the playback has just loaded it; `player` is who the second play is of. */
+export async function studioOn(
+  state: StudioState,
+  toast: WebsiteKeepConfig['toast'],
+  play: Partial<WidgetPlay> = {},
+  player?: string,
+) {
   const { feed, setup, result } = openPlay({ kept: () => state.committed.website, ...play });
-  const others =
-    second === undefined
-      ? []
-      : [
-          {
-            play: 2 as const,
-            playerName: second.playerName,
-            feed: openPlay({
-              kept: () => keptFor(state.committed.website, 2),
-              replay: { beatmapMd5: MD5, playerName: second.playerName } as Replay,
-              ...play,
-            }).feed,
-          },
-        ];
+  const others = (state.committed.timeline.others ?? []).map(({ replay }) => ({
+    play: 2 as const,
+    replay,
+    playerName: player ?? '',
+    feed: openPlay({
+      kept: () => keptFor(state.committed.website, 2),
+      replay: { beatmapMd5: MD5, playerName: player ?? '' } as Replay,
+      ...play,
+    }).feed,
+  }));
   const status = new WebsiteStatus({
     feed: () => feed,
-    others: () => others,
+    others: () => playsInProject(others, state.committed.timeline),
     playerName: () => 'someone',
     keeps: () => state.committed.website !== undefined,
     drawsPlace: () => undefined,

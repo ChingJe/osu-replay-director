@@ -110,5 +110,11 @@ export function replaysRows(ctx: PanelContext): HTMLElement[] {
   const swap = button('Swap sides', 'swap-sides', () => {
     void state.edit({ op: 'swapSides' });
   });
-  return [section('Replays'), ...rows, withTip(actions(swap), SWAP_TIP)];
+  withTip(swap, SWAP_TIP);
+  const { opponent } = ctx;
+  const change =
+    opponent === null
+      ? []
+      : [button(`Change ${opponent.name}…`, 'change-opponent', () => opponent.change())];
+  return [section('Replays'), ...rows, actions(swap, ...change)];
 }

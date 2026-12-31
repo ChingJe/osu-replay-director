@@ -22,8 +22,11 @@ import type { PairedPlay } from './two-plays-rig.ts';
 
 /** The highest HP drain: a replay that stops clicking fails. */
 const OSU = syntheticOsuFile('click.wav', 'Drain', 10);
+/** The same difficulty by its name, with other contents. */
+const OTHER_VERSION = syntheticOsuFile('click.wav', 'Drain', 9);
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu';
 const HARD_ROCK = 16;
+const DOUBLE_TIME = 64;
 
 interface MadeReplay {
   player: string;
@@ -36,10 +39,13 @@ interface MadeReplay {
 }
 
 /** Auto's play of the map as a replay file, changed as `made` says. */
-function replayFile({ player, until = Infinity, late = 0, modsBits = 0, lazer }: MadeReplay) {
+function replayFile(
+  { player, until = Infinity, late = 0, modsBits = 0, lazer }: MadeReplay,
+  osu = OSU,
+) {
   const flips = (modsBits & HARD_ROCK) !== 0;
   const auto = framesFromInputs(
-    generateAutoInputs(processBeatmap(parseBeatmap(OSU, 'stable')), { cursor: { style: 'lazer' } }),
+    generateAutoInputs(processBeatmap(parseBeatmap(osu, 'stable')), { cursor: { style: 'lazer' } }),
   );
   let at = { x: 256, y: 192 };
   const frames = auto.map(({ time, position, keys }) => {
@@ -49,10 +55,10 @@ function replayFile({ player, until = Infinity, late = 0, modsBits = 0, lazer }:
     return { time: Math.round(time + late), x: at.x, y: flips ? 384 - at.y : at.y, buttons };
   });
   return osrFile({
-    beatmapMd5: syntheticBeatmapMd5(OSU),
+    beatmapMd5: syntheticBeatmapMd5(osu),
     playerName: player,
-    counts: { n300: 5, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
-    maxCombo: 7,
+    counts: { n300: until < Infinity ? 1 : 5, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+    maxCombo: until < Infinity ? 1 : 7,
     score: 1000 + late,
     timestamp: Date.UTC(2026, 0, 1) + late,
     modsBits,
@@ -86,19 +92,58 @@ const REPLAYS = {
 } satisfies Record<string, MadeReplay>;
 export type ReplayName = keyof typeof REPLAYS;
 
+async function writeSet(file: string, osu: string): Promise<void> {
+  await writeFile(
+    file,
+    makeZip([
+      { name: DIFFICULTY, data: osu },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+}
+
+export interface MorePlays {
+  /** One more that can be compared with the others. */
+  readonly extra: string;
+  /** Of a player at 1.5×. */
+  readonly fast: string;
+  /** The difficulty with other contents, and a replay of it. */
+  readonly otherVersion: readonly [string, string];
+  /** `count` plays of as many players. */
+  many(count: number): Promise<string[]>;
+}
+
+/** Writes files that {@link importPlays} left out, to be imported by the test. */
+export async function writeMorePlays(launched: LaunchedApp): Promise<MorePlays> {
+  const folder = path.join(launched.tempDir, 'more');
+  await mkdir(folder, { recursive: true });
+  const write = async (name: string, made: MadeReplay, osu?: string): Promise<string> => {
+    const file = path.join(folder, `${name}.osr`);
+    await writeFile(file, replayFile(made, osu));
+    return file;
+  };
+  const set = path.join(folder, 'Synthetic Artist - Synthetic Song (other).osz');
+  await writeSet(set, OTHER_VERSION);
+  return {
+    extra: await write('extra', { player: 'Fake Extra', late: 8 }),
+    fast: await write('fast', { player: 'Fake Fast', late: 9, modsBits: DOUBLE_TIME }),
+    otherVersion: [set, await write('other', { player: 'Fake Other', late: 10 }, OTHER_VERSION)],
+    many: (count) =>
+      Promise.all(
+        Array.from({ length: count }, (_, n) =>
+          write(`many-${n}`, { player: `Fake Player ${n}`, late: 40 + n }),
+        ),
+      ),
+  };
+}
+
 /** Puts the difficulty and the replays in the library of a freshly launched app. */
 export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayName, PairedPlay>> {
   const { page } = launched;
   const picked = path.join(launched.tempDir, 'picked');
   await mkdir(picked, { recursive: true });
   const archive = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
-  await writeFile(
-    archive,
-    makeZip([
-      { name: DIFFICULTY, data: OSU },
-      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
-    ]),
-  );
+  await writeSet(archive, OSU);
   const files: string[] = [];
   const made = new Map<ReplayName, Uint8Array>();
   for (const [name, replay] of Object.entries(REPLAYS) as [ReplayName, MadeReplay][]) {

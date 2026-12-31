@@ -10,7 +10,7 @@ import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
 import { IpcCallError, call, onEvent, onLibraryChanged } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
-import { describeError, importSummary } from '../../messages.ts';
+import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
 import { createBackdrop } from '../../ui/backdrop.ts';
@@ -22,8 +22,8 @@ import { LibraryDetail } from '../detail/library-detail-view.ts';
 import { importDroppedFiles, listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { SettingsSkin } from './settings-skin.ts';
 import { LibrarySelection } from './library-selection.ts';
-import { askImportVideos } from '../import/import-videos-dialog.ts';
-import { chooseImportVideos } from '../import/import-videos.ts';
+import { tellImported, videoQuestion } from '../import/import-files.ts';
+import type { ImportSettings } from '../import/import-files.ts';
 import {
   initialState,
   libraryPrefsOf,
@@ -50,8 +50,10 @@ export class LibraryScreen {
   /** The state of the local osu! folders, once the sources bar knows it. */
   statuses: readonly LocalSourceStatus[] | null = null;
   disposed = false;
-  /** The question of the import asked last; the next one waits for it. */
-  #asking: Promise<unknown> = Promise.resolve();
+  readonly importSettings: ImportSettings = {
+    now: () => this.prefs.library,
+    save: (settings) => this.update({ library: { ...this.prefs.library, ...settings } }),
+  };
   readonly lifetime = new AbortController();
   readonly data: LibraryData;
   readonly preview: PreviewPlayer;
@@ -104,13 +106,11 @@ export class LibraryScreen {
           else replaysTab.revealSelection();
         }
       },
-      onImported: (results) => {
-        for (const message of importSummary(results)) showToast(message.text, message.kind);
-      },
+      onImported: tellImported,
       choices: () => this.selection.choices,
       selectSet: (setId) => this.selection.selectSet(setId),
       reading: () => this.reading,
-      chooseVideos: (tokens) => this.#chooseVideos(tokens),
+      chooseVideos: videoQuestion(this.importSettings),
     });
     this.preview = new PreviewPlayer({
       volume: () => audibleVolume(this.prefs.volume, currentMutes()),
@@ -191,23 +191,6 @@ export class LibraryScreen {
     void (async () => this.data.importFiles(await call('dialog.openImportFiles', {})))().catch(
       (error) => this.reportError(error),
     );
-  }
-
-  /**
-   * Whether an import of `tokens` keeps the videos; null when the user cancels it. Imports are
-   * asked one after another: a drop while the question is open waits for the answer, which may
-   * settle it ("Don't ask again").
-   */
-  #chooseVideos(tokens: readonly string[]): Promise<boolean | null> {
-    const ask = (): Promise<boolean | null> =>
-      chooseImportVideos(this.prefs.library, tokens, {
-        list: (listed) => call('library.listImportVideos', { tokens: [...listed] }),
-        ask: askImportVideos,
-        save: (settings) => this.update({ library: { ...this.prefs.library, ...settings } }),
-      });
-    const answer = this.#asking.then(ask, ask);
-    this.#asking = answer.catch(() => undefined);
-    return answer;
   }
 
   /** Deleting asks no more ("Don't ask again"). */
@@ -329,6 +312,12 @@ export class LibraryScreen {
       this.showProblem(problem),
     );
     this.render();
+    if (__ORD_TEST_HOOKS__) {
+      window.__ordTestCompare = (id) => {
+        const replay = this.data.index.replays.find((one) => one.id === id);
+        if (replay !== undefined) this.selection.compare(replay);
+      };
+    }
     this.data.refresh().catch((error) => this.reportError(error));
     this.tabs.sourcesBar.start();
     // Without the bridge (a plain browser) the calls above already report the problem.

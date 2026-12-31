@@ -24,8 +24,7 @@ import { websiteLink } from '../detail/leaderboard-tab.ts';
 import { describeError, downloadedReplayNotice } from '../../messages.ts';
 import { showToast } from '../../ui/toast.ts';
 
-export interface ScoreLinkDialogOptions {
-  readonly api: ApiAccess;
+interface ShowsReplay {
   /**
    * The replay `id` was imported: selects it in the library once listed, and resolves to it
    * (null when it is not listed within a few seconds or `closed` aborts first; the result is
@@ -35,6 +34,13 @@ export interface ScoreLinkDialogOptions {
   /** Plays a replay whose beatmap the library has. */
   play(replay: IndexedReplay): void;
 }
+
+interface HandsReplayOver {
+  /** The replay `id` was imported: the dialog closes instead of showing it. */
+  take(id: string): void;
+}
+
+export type ScoreLinkDialogOptions = { readonly api: ApiAccess } & (ShowsReplay | HandsReplayOver);
 
 /** What the dialog shows under the field. */
 type Stage =
@@ -55,6 +61,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     onClose: () => closed.abort(),
   });
   const usable = options.api.usable;
+  const shows = 'take' in options ? null : options;
   const input = el('input', {
     attrs: {
       id: 'score-link-input',
@@ -121,10 +128,20 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     try {
       const imported: ImportResult = await call('osuApi.downloadReplay', { score: preview.link });
       if (!imported.ok) throw new IpcCallError(imported.error.code, imported.error.message);
-      const replay = await options.reveal(imported.id, closed.signal);
-      if (closed.signal.aborted) {
+      const tell = (): void => {
         const notice = downloadedReplayNotice(preview.score.user.username, imported.change);
         showToast(notice.text, notice.kind);
+      };
+      if ('take' in options) {
+        const taken = !closed.signal.aborted;
+        close();
+        tell();
+        if (taken) options.take(imported.id);
+        return;
+      }
+      const replay = await options.reveal(imported.id, closed.signal);
+      if (closed.signal.aborted) {
+        tell();
         return;
       }
       set({ kind: 'done', preview, change: imported.change, replay });
@@ -145,7 +162,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     else if (stage.kind === 'done' && stage.replay?.difficulty) {
       const { replay } = stage;
       close();
-      options.play(replay);
+      shows?.play(replay);
     }
   });
 
@@ -161,14 +178,14 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     primary.disabled = !(playable || (stage.kind === 'preview' && stage.preview.score.hasReplay));
     input.disabled = lookUp.disabled = !usable || stage.kind === 'downloading';
     result.dataset.state = stage.kind;
-    result.replaceChildren(...stageBody(stage));
+    result.replaceChildren(...stageBody(stage, shows !== null));
   }
 
   render();
   if (usable) input.focus();
 }
 
-function stageBody(stage: Stage): HTMLElement[] {
+function stageBody(stage: Stage, plays: boolean): HTMLElement[] {
   switch (stage.kind) {
     case 'idle':
       return [];
@@ -199,13 +216,17 @@ function stageBody(stage: Stage): HTMLElement[] {
     }
     case 'preview':
     case 'downloading':
-      return [scoreLinkCard(stage.preview), beatmapNote(stage.preview)];
+      return [scoreLinkCard(stage.preview), beatmapNote(stage.preview, plays)];
     case 'done':
       return [scoreLinkCard(stage.preview), doneNote(stage)];
   }
 }
 
-function beatmapNote({ score, beatmap, libraryBeatmap }: ScoreLinkPreview): HTMLElement {
+/** `plays`: the dialog offers to play the replay once it is there. */
+function beatmapNote(
+  { score, beatmap, libraryBeatmap }: ScoreLinkPreview,
+  plays: boolean,
+): HTMLElement {
   if (!score.hasReplay) {
     return el('p', {
       class: 'online-error',
@@ -216,7 +237,9 @@ function beatmapNote({ score, beatmap, libraryBeatmap }: ScoreLinkPreview): HTML
   if (libraryBeatmap !== null) {
     return el('p', { class: 'score-link__line', attrs: { 'data-field': 'in-library' } }, [
       icon('check'),
-      'The beatmap is in the library: the replay plays right after the download.',
+      plays
+        ? 'The beatmap is in the library: the replay plays right after the download.'
+        : 'The beatmap is in the library.',
     ]);
   }
   return el('div', { class: 'missing-note', attrs: { 'data-field': 'not-in-library' } }, [

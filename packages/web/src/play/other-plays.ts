@@ -14,7 +14,10 @@ import { projectBoards } from '../playback/project-boards.ts';
 import { WidgetFeed } from '../playback/widget-sources.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { OtherPlayWanted } from '../project/load-look.ts';
+import { notInLibrary } from '../project/missing-replay.ts';
 import type { OtherPlayLoaded } from '../studio/control/other-play.ts';
+import { replayInWords } from '../ui/replay-names.ts';
+import type { NamedReplay } from '../ui/replay-names.ts';
 import { setUpWithSkinFallback } from './skin-fallback.ts';
 
 export interface OtherPlaysInput {
@@ -27,6 +30,8 @@ export interface OtherPlaysInput {
   timeline(): Readonly<EditTimeline> | null;
   /** The website's data the project keeps. */
   kept(): KeptWebsite | undefined;
+  /** What the open project knows of the replay `hash` from before. */
+  known(hash: string): NamedReplay | undefined;
   gone(): boolean;
 }
 
@@ -39,8 +44,11 @@ export async function loadOtherPlays(input: OtherPlaysInput): Promise<OtherPlayL
   for (const other of wanted) {
     const info = findByHash(listed, other.replay.hash);
     if (info === undefined) {
+      const known = input.known(other.replay.hash);
       throw new PlayLoadError(
-        'This project uses a replay that is not in the library. Import it, then open the project again.',
+        known === undefined
+          ? 'This project uses a replay that is not in the library. Import it, then open the project again.'
+          : notInLibrary(replayInWords(known)),
       );
     }
     others.push(await loadOther(input, other, info));

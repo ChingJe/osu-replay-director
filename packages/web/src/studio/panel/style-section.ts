@@ -9,7 +9,7 @@
  */
 
 import { isOfferedInShape, resolveStyle } from '@ord/core';
-import { shapeOf } from '@ord/core/edit';
+import { hasOptionsToReset, shapeOf } from '@ord/core/edit';
 import type {
   ComponentTheme,
   InstalledStylePack,
@@ -80,7 +80,7 @@ export interface StyleSectionInput {
   /** A pack of this type was installed from the "+": use it. */
   readonly onInstalled: (pack: InstalledStylePack) => void;
   readonly onOption: (key: string, value: OptionValue) => void;
-  /** "Reset options" (shown for a style that has options): its options back to their defaults. */
+  /** "Reset options" (shown where it has something to put back): the options back to their defaults. */
   readonly onReset: () => void;
   /** Options the caller shows elsewhere; they are left out of the form. */
   readonly hidden?: (spec: OptionSpec) => boolean;
@@ -394,8 +394,9 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.type === 'thumbnail' ? 'thumbnail' : 'clip',
       ),
     );
-    // Every style that has options can be put back to their defaults, whoever made it.
-    parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
+    if (hasOptionsToReset(input.state.timeline, schema)) {
+      parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
+    }
   }
   parts.push(...(input.after?.(style) ?? []));
   parts.push(...removePackRow(input.state, style));

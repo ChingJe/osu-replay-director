@@ -200,13 +200,18 @@ describe('what is changed of a clip of one play', () => {
 });
 
 it(
-  'goes back to the list of projects when its studio is closed',
+  'has no playback view, and goes back to the list of projects',
   async () => {
     const pair = [plays.stable, plays.lazer] as const;
     const id = await openBoth(...pair, bothTimeline(...pair));
-    const leave = page.locator('.studio-toggle');
-    expect(await leave.textContent()).toBe('Library');
-    await leave.click();
+    const view = page.locator('.studio-toggle');
+    expect(await view.textContent()).toBe('Playback view');
+    expect(await view.getAttribute('aria-disabled')).toBe('true');
+    expect(await view.getAttribute('data-tip')).toBe('Not for two replays yet');
+    await view.click({ force: true });
+    await page.keyboard.press('e');
+    expect(await page.locator('.playback[data-studio]').count()).toBe(1);
+    await page.click('[data-tip^="Back to the"]');
     await page.waitForSelector('.playback', { state: 'detached' });
     await page.waitForSelector(`#project-list [data-project="${id}"]`);
   },

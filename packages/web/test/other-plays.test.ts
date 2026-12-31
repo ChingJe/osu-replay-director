@@ -5,11 +5,13 @@ import type { BoardQuery, KeptWebsite } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { PlaySpec } from '../src/export/export-play.ts';
+import type { NamedReplay } from '../src/ui/replay-names.ts';
 import { loadOtherPlays } from '../src/play/other-plays.ts';
 import { PlayLoadError, SkinLoadError } from '../src/playback/load.ts';
 import type { WidgetPlay } from '../src/playback/widget-sources.ts';
 import { withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import { replay } from './library-fixtures.ts';
 
 const HASH = 'b'.repeat(32);
 const LISTED = {
@@ -44,7 +46,14 @@ beforeEach(() => {
   }));
 });
 
-const loadThem = (over: { timeline?: EditTimeline; gone?: boolean; website?: KeptWebsite } = {}) =>
+const loadThem = (
+  over: {
+    timeline?: EditTimeline;
+    gone?: boolean;
+    website?: KeptWebsite;
+    known?: NamedReplay;
+  } = {},
+) =>
   loadOtherPlays({
     wanted: [{ play: 2, replay: { kind: 'replay', hash: HASH }, look: LOOK as never }],
     target: { setId: 'imported:1', filename: 'f.osu', skinId: 'stable:First' },
@@ -53,6 +62,7 @@ const loadThem = (over: { timeline?: EditTimeline; gone?: boolean; website?: Kep
     skipIntro: true,
     timeline: () => over.timeline ?? null,
     kept: () => over.website,
+    known: (hash) => (hash === HASH ? over.known : undefined),
     gone: () => over.gone ?? false,
   });
 
@@ -75,6 +85,14 @@ it('says that a replay is not in the library before it loads anything', async ()
   await expect(loading).rejects.toThrow(PlayLoadError);
   await expect(loading).rejects.toThrow('This project uses a replay that is not in the library.');
   expect(load).not.toHaveBeenCalled();
+});
+
+it('says which replay is not in the library where the open project had it before', async () => {
+  library.replays = [];
+  const known = { ...replay(LISTED), mods: [], timestamp: new Date(2026, 10, 2, 12).getTime() };
+  await expect(loadThem({ known })).rejects.toThrow(
+    'The replay of Fake Second (NM, 2026-11-02) is not in the library. Import it, then open the project again.',
+  );
 });
 
 it('loads the play in the default skin when its own cannot be read', async () => {

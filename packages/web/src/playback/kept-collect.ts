@@ -208,6 +208,19 @@ export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
   };
 }
 
+/** What of `added` a project that keeps `kept` can use too when its second play is of another replay. */
+export function addedWithoutOthers(kept: KeptWebsite, added: KeptWebsite): KeptWebsite {
+  const { others: _others, ...parts } = added;
+  const grown = mergeKept(kept, { ...parts, avatars: [], pictures: [] });
+  const players = new Set(keptUsers(grown).map((user) => user.userId));
+  const named = new Set(unkeptUrls(grown));
+  return {
+    ...parts,
+    avatars: added.avatars.filter(({ userId }) => players.has(userId)),
+    pictures: added.pictures.filter(({ url }) => named.has(url)),
+  };
+}
+
 /**
  * `kept` with the pictures it names that `keep` could copy (by address, in order; at most
  * `batch` at a call), as many as a project holds. One that cannot be had now is the one

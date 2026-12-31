@@ -11,6 +11,7 @@ import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
 import { openSettings } from '../../settings/settings-screen.ts';
+import { leaveDialogs } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 
 /** Shows where to connect the osu! API: the settings' osu! API category. */
@@ -60,9 +61,8 @@ export function apiSetupNote(state: OsuApiState, feature: string): HTMLElement {
     [icon('key-round'), 'Set up osu! API…'],
   );
   setup.addEventListener('click', () => {
-    // A dialog the note is in closes first: what opens would be behind it.
-    setup.closest('dialog')?.close();
-    openApiSetup();
+    // The settings open behind any dialog.
+    if (leaveDialogs()) openApiSetup();
   });
   const text =
     state === 'keychainUnavailable'

@@ -229,7 +229,7 @@ function sortDifficulties(difficulties: MutableDifficulty[]): void {
 }
 
 /** Best first: score, then date (both descending), then id. */
-function compareReplays(a: IndexedReplay, b: IndexedReplay): number {
+export function bestFirst(a: IndexedReplay, b: IndexedReplay): number {
   return (
     byNumber(b.info.score, a.info.score) ||
     byNumber(b.info.timestamp, a.info.timestamp) ||
@@ -395,7 +395,7 @@ export function buildIndex(
     let replayCount = 0;
     let lastPlayed: number | null = null;
     for (const difficulty of list) {
-      difficulty.replays.sort(compareReplays);
+      difficulty.replays.sort(bestFirst);
       difficulty.replayCount = difficulty.replays.length;
       for (const replay of difficulty.replays) {
         difficulty.lastPlayed = maxOrNull(difficulty.lastPlayed, replay.info.timestamp);

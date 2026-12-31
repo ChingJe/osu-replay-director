@@ -132,6 +132,12 @@ export function describeFailure(error: unknown): string {
   return error instanceof IpcCallError ? describeError(error) : UNEXPECTED;
 }
 
+/** The failure to open the project `name` that was just made, and is there. */
+export const createdNotOpened = (name: string, error: unknown): Error =>
+  new Error(`Created “${name}”, but it could not be opened: ${describeError(error)}`, {
+    cause: error,
+  });
+
 /** The base name of a path, for messages (either separator). */
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;

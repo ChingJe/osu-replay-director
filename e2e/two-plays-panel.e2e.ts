@@ -238,7 +238,7 @@ it(
   'is found by the name of its second player, and its row names both',
   async () => {
     const id = await openNew();
-    await page.click('.studio-toggle');
+    await page.click('[data-tip^="Back to the"]');
     await page.waitForSelector('.playback', { state: 'detached' });
     await page.click('.tabs [data-tab="projects"]');
     await page.fill('#library-search', PLAYERS[1]);

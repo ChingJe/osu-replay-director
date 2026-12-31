@@ -31,7 +31,7 @@ import { VersionMenu } from './versions/version-menu.ts';
 import { twoPlaysStart } from './versions/two-plays-start.ts';
 import { studioStart } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
-import { WebsiteStatus } from '../project/website-status.ts';
+import { WebsiteStatus, playsInProject } from '../project/website-status.ts';
 import { openWebsiteDialog } from './monitor/website-dialog.ts';
 import { WebsiteKeep } from './control/website-keep.ts';
 import { StudioPlayhead } from './control/playhead.ts';
@@ -350,8 +350,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const website = new WebsiteStatus({
     feed: () => config.controller.current?.session.widgetFeed ?? null,
     others: () =>
-      config.others.flatMap(({ play, session: { widgetFeed: feed }, parts }) =>
-        feed === null ? [] : [{ play, feed, playerName: parts.replay?.playerName ?? '' }],
+      playsInProject(config.others, state.committed.timeline).flatMap(
+        ({ play, replay, session: { widgetFeed: feed }, parts }) =>
+          feed === null ? [] : [{ play, replay, feed, playerName: parts.replay?.playerName ?? '' }],
       ),
     playerName: () => {
       const { replay } = config.parts();
@@ -444,6 +445,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     seed: () => startSeed.seed(),
     rowSelection,
     ...playDataOfSelection(config),
+    opponent: config.opponent,
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files,

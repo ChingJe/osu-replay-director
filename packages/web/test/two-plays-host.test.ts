@@ -12,12 +12,18 @@ import { projectFolder } from '../../../test-support/project-folder.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import type { LoadLook } from '../src/project/load-look.ts';
-import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
+import {
+  createNewProject,
+  createProjectNow,
+  flushProjects,
+  openedFirst,
+} from '../src/project/project-files.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { twoPlaysStart } from '../src/studio/versions/two-plays-start.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { NamedReplay } from '../src/ui/replay-names.ts';
 import { ID_A, ID_B, META } from './project-files-fake.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 
@@ -34,7 +40,16 @@ const TWO: ProjectMeta = {
   players: ['First Player', 'Second Player'],
   name: 'Both',
 };
-const OTHERS = [{ play: 2, facts: FACTS, replay: REPLAY, player: 'Second Player' }] as const;
+const replayBy = (playerName: string, acronym = 'HD'): NamedReplay => ({
+  playerName,
+  mods: [{ acronym }],
+  client: 'stable',
+  counts: { n300: 1, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+  timestamp: 0,
+});
+const OTHERS = [
+  { play: 2, facts: FACTS, replay: REPLAY, info: replayBy('Second Player', 'HR') },
+] as const;
 const LOADED = { skinId: 'stable:Other', ignoreBeatmapSkin: false, ignoreBeatmapColours: false };
 const BOTH_LOOK: LoadLook = { ...LOAD_LOOK, others: [{ ...LOADED, hash: REPLAY.hash }] };
 const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
@@ -42,6 +57,7 @@ const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 const factsUntil = (end: number) => ({ ...FACTS, play: { ...FACTS.play, end } });
 const endOfSecond = () => host.state!.timeline.others![0]!.playExtent.end;
 
+let firstPlayer: string;
 let folder: string;
 let fileOf: (id: string) => string;
 let listed: string[];
@@ -59,7 +75,7 @@ function newHost(id?: string): ProjectHost {
     () => ({
       title: 'Song',
       subtitle: 'Replay by First Player',
-      player: 'First Player',
+      replay: replayBy(firstPlayer),
       beatmapMd5: null,
     }),
   );
@@ -87,6 +103,7 @@ function withSecond(timeline: Readonly<EditTimeline>): EditTimeline {
 }
 
 beforeEach(async () => {
+  firstPlayer = 'First Player';
   folder = await mkdtemp(path.join(os.tmpdir(), 'ord-two-plays-'));
   const projects = projectFolder(path.join(folder, 'projects'), async () => null);
   fileOf = projects.fileOf;
@@ -241,7 +258,7 @@ it('stays where it is when a replay of the other version is not in the library',
   attach();
   listed = listed.slice(0, 1);
   await expect(host.file.switchTo(ID_B)).rejects.toThrow(
-    'This project uses a replay by Second Player that is not in the library. Import it, then open the project again.',
+    'The replay of Second Player is not in the library. Import it, then open the project again.',
   );
   expect(host.id).toBe(ID_A);
   expect(host.state!.committed.layoutPresetId).toBe('a');
@@ -305,4 +322,41 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
   expect(await stored(host.id!)).toMatchObject({
     meta: { plays: [PLAY, REPLAY], players: ['First Player', 'Second Player'] },
   });
+});
+
+it('names the folders of two replays of one player so that they are told apart', async () => {
+  firstPlayer = 'Second Player';
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  expect(await host.file.startHorizontal()).toBe(true);
+  attach();
+  const { groups, video } = host.state!.timeline;
+  expect(groups.map(({ name }) => name)).toEqual(['Second Player · HD', 'Second Player · HR']);
+  expect(video.map(({ name }) => name)).toContain('Playfield · Second Player · HR');
+});
+
+it('names a new second player in the file before their play has loaded', async () => {
+  host = newHost(ID_B);
+  await host.ready();
+  attach();
+  const replay = { kind: 'replay', hash: 'c'.repeat(32) } as const;
+  const names = {
+    was: ['First Player', 'Second Player'],
+    now: ['First Player', 'Third Player'],
+  } as const;
+  const { failure } = DEFAULT_TIMELINE_RULES;
+  host.knowReplay(replay.hash, replayBy('Third Player'));
+  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names, failure }).ok).toBe(
+    true,
+  );
+  await flushProjects();
+  const { meta } = await stored(ID_B);
+  expect(meta.plays).toEqual([PLAY, replay]);
+  expect(meta.players).toEqual(['First Player', 'Third Player']);
+});
+
+it('takes a project made without a player for a new one the first time only', async () => {
+  await createNewProject(ID_C, { ...TWO, name: 'Made' }, both);
+  expect([null, ID_B, ID_C, ID_C].map(openedFirst)).toEqual([false, false, true, false]);
 });

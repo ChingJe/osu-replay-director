@@ -29,6 +29,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { isScrubbing } from '../../ui/number-scrub.ts';
 import type { WebsiteStatus } from '../../project/website-status.ts';
+import type { ChangeableOpponent } from '../control/other-play.ts';
 import type { WebsiteKeep } from '../control/website-keep.ts';
 import { HeldLines, websiteLine } from '../../ui/website-line.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
@@ -67,6 +68,7 @@ export interface InspectorConfig {
   /** The mods the play's Mods element draws (see `drawnMods`). */
   drawnMods(): readonly string[];
   playNames(): readonly PlayName[];
+  readonly opponent: ChangeableOpponent | null;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>, play: PlayNumber): readonly BoardRowEntry[] | null;
   /** The order the board `query` names is in fact ranked by; null while it is not known. */
@@ -363,6 +365,7 @@ export class Inspector {
       replayMods: this.config.replayMods(),
       drawnMods: this.config.drawnMods(),
       playNames: this.config.playNames(),
+      opponent: this.config.opponent,
       boardRows: (query, play) => this.config.boardRows(query, play),
       boardOrder: (query, play) => this.config.boardOrder(query, play),
       playEndPlace: (query, play) => this.config.playEndPlace(query, play),

@@ -1,7 +1,7 @@
 /** The inspector in a project of two plays: whose play a clip reads, and the two sides. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
-import { clipPlaces, linkOf, playOf } from '@ord/core/edit';
+import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
+import { clipPlaces, hasOptionsToReset, linkOf, playOf } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
@@ -19,6 +19,7 @@ interface Picker {
   readonly element: FakeElement;
   onChange(value: string): void;
 }
+let asked = 0;
 const pickers = vi.hoisted(() => [] as unknown[]) as Picker[];
 vi.mock('../src/ui/select.ts', () => ({
   Select: class {
@@ -55,6 +56,7 @@ afterEach(() => vi.unstubAllGlobals());
 const PASSED = facts({});
 const FAILED = facts({ end: 40_000, failTime: 40_000 });
 const NEON = 'builtin:neon';
+const LEFT_PLAY = BUILTIN_STYLES.get('builtin:comparison.arc')!.options[0]!;
 const NAMES = [
   { play: 1, name: 'Ostrelle · HD' },
   { play: 2, name: 'Marlowick · HR' },
@@ -99,6 +101,7 @@ function contextOf(state: StudioState): PanelContext {
     rowSelection: new RowSelection(),
     rowsList: new RowsListCache(),
     playNames: state.timeline.others === undefined ? NAMES.slice(0, 1) : NAMES,
+    opponent: { name: 'Marlowick', change: () => void asked++ },
     websiteLine: () => null,
     videoSections: () => [],
     undrawnLine: () => null,
@@ -224,6 +227,48 @@ describe('the sides of a comparison', () => {
     expect(clipsIn(state.timeline).get('comparison-clip')).toMatchObject({
       options: { left: 'second' },
     });
+  });
+});
+
+describe('Reset options', () => {
+  const reset = (state: StudioState, clip: string) =>
+    panel(state, [clip]).button('reset-style-options') as FakeElement | undefined;
+
+  it.each([
+    ['arc', 'horizontal', false],
+    ['riso', 'vertical', false],
+    ['hairline', 'horizontal', true],
+  ] as const)('is there where it has something to put back: %s, %s', (look, shape, there) => {
+    const state = studio({ look, shape });
+    expect(reset(state, 'comparison-clip') !== undefined).toBe(there);
+    expect(reset(state, 'accuracy-2-clip') !== undefined).toBe(there);
+    expect(reset(state, 'player-info-2-clip')).toBeDefined();
+  });
+
+  it('is there in a video of one play, where a side is an option like the others', () => {
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
+    expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
+  });
+
+  it('asks for another opponent by the name of the one there is, and changes nothing itself', () => {
+    const state = studio();
+    const before = state.committed;
+    const { button } = panel(state);
+    asked = 0;
+    expect(button('change-opponent').textContent).toBe('Change Marlowick…');
+    button('change-opponent').click();
+    expect(asked).toBe(1);
+    expect(state.committed).toBe(before);
+  });
+
+  it('leaves the side and puts back the rest', () => {
+    const state = studio({ look: 'hairline', left: 2 });
+    const before = state.timeline;
+    const clip = 'comparison-clip';
+    state.edit({ op: 'setLook', clips: [clip], option: { key: 'ink', value: 'accent' } });
+    reset(state, clip)!.click();
+    expect(state.timeline).toEqual(before);
+    expect(clipsIn(before).get(clip)).toMatchObject({ options: { left: 'second' } });
   });
 });
 

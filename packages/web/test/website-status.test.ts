@@ -121,7 +121,8 @@ describe('the studio’s status of the website’s data', () => {
   it('asks again for, and listens to, every play of the project', async () => {
     const { status, current, site, listeners } = await studio('unreachable');
     const second = playOf();
-    current.others = [{ play: 2, feed: second.feed, playerName: 'Made Up Second' }];
+    const replay = { kind: 'replay', hash: 'b'.repeat(32) } as const;
+    current.others = [{ play: 2, replay, feed: second.feed, playerName: 'Made Up Second' }];
     status.follow();
     expect(second.listeners.size).toBe(listeners.size);
     status.retry();

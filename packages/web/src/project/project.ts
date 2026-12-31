@@ -274,7 +274,7 @@ const WEBSITE_LOST =
   'The website data kept in this project could not be read. The project follows the website again.';
 
 /** What `website` has for a time line of the first play alone. */
-function withoutOthers(website: KeptWebsite): KeptWebsite {
+export function withoutOthers(website: KeptWebsite): KeptWebsite {
   const { others: _others, ...rest } = website;
   return rest;
 }
@@ -342,7 +342,7 @@ export interface Start {
 /** The second play of a new project, and how the two are laid out. */
 export interface Beside {
   readonly replay: ReplayPlay;
-  /** The names shown of the first player and of this one. */
+  /** What the first play and this one are called in the time line (`playerNames`). */
   readonly players: readonly [string, string];
   readonly look: LookId;
   /** The play on the left side. */

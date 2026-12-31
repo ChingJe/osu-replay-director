@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BOARD_QUERY, readKeptWebsite } from '@ord/core';
 import type { BoardQuery, KeptWebsite, OrdBridge } from '@ord/core';
 import { clipsOfPlay, elementClipsOf } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import { withoutOthers } from '../src/project/project.ts';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo } from '../../core/test/two-plays-fixtures.ts';
 import {
@@ -14,12 +16,12 @@ import {
   setupClient,
 } from '../../../test-support/website-application.ts';
 import type { ClientSetup } from '../../../test-support/website-application.ts';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import { mergeKept, newSince, unkeptUrls } from '../src/playback/kept-collect.ts';
 import { isGrownFrom, keptPlayerOf } from '../src/playback/kept-website.ts';
 import { clipBoards } from './clip-boards.ts';
 import { serve } from './website-play.ts';
-import { idle, openStudio } from './website-studio.ts';
+import { idle, openStudio, studioOn } from './website-studio.ts';
 import type { Studio } from './website-studio.ts';
 
 vi.mock('../src/page-log.ts', () => ({ logToApp: () => {} }));
@@ -82,11 +84,11 @@ function video(): EditTimeline {
   return timeline;
 }
 
-const studio = (website?: KeptWebsite) =>
-  openStudio(toast, website, {}, { playerName: SECOND, timeline: video() });
+const studio = (website?: KeptWebsite, timeline = video()) =>
+  openStudio(toast, website, {}, { playerName: SECOND, timeline });
 
-async function kept(): Promise<Studio> {
-  const opened = await studio();
+async function kept(timeline?: EditTimeline): Promise<Studio> {
+  const opened = await studio(undefined, timeline);
   opened.keeper.setKeep(true);
   await idle(opened);
   return opened;
@@ -183,6 +185,63 @@ describe('Keep as it is, of two plays', () => {
       'The website data was not updated: The osu! website did not answer.',
       'warning',
     );
+  });
+});
+
+describe('data kept while the opponent changes', () => {
+  const THIRD = 'Nerisse';
+  const THIRD_ID = 4_200_000_003;
+  const other = { kind: 'replay', hash: 'd'.repeat(32) } as const;
+
+  /** A studio that keeps the data of both, with another replay put in the place of the second. */
+  async function changed(): Promise<Studio> {
+    app.website.on(`GET /users/${THIRD}/osu`, () => ({
+      json: { ...fixture('user'), id: THIRD_ID, username: THIRD },
+    }));
+    app.website.on(`GET /users/${THIRD_ID}/scores/best`, () => ({ json: fixture('user-best') }));
+    const opened = await kept(newVideo(facts({}), facts({})));
+    const { state } = opened;
+    const done = state.edit(
+      {
+        op: 'setOpponent',
+        replay: other,
+        facts: facts({}),
+        names: { was: ['a', 'b'], now: ['a', 'c'] },
+        failure: DEFAULT_TIMELINE_RULES.failure,
+      },
+      { website: withoutOthers(state.committed.website!) },
+    );
+    expect(done.ok).toBe(true);
+    return opened;
+  }
+
+  it('takes nothing of the one before until the new replay has loaded', async () => {
+    const opened = await changed();
+    await quietFor(50);
+    expect(opened.state.committed.website!.others).toBeUndefined();
+  });
+
+  it('is of the player whose replay each step has', async () => {
+    const before = await changed();
+    const { state } = before;
+    before.keeper.dispose();
+    before.status.dispose();
+    const opened = await studioOn(state, toast, {}, THIRD);
+    const { videoNeeds } = opened.status;
+    vi.spyOn(opened.status, 'videoNeeds').mockImplementation((timeline, play) => ({
+      ...videoNeeds.call(opened.status, timeline, play),
+      topPlays: play === 2,
+    }));
+    await secondOf(opened).topPlays();
+    const second = () => state.committed.website!.others?.[0];
+    await until(() => second()?.topPlays !== undefined);
+    expect(second()!.player!.value!.username).toBe(THIRD);
+    const faces = () => state.committed.website!.avatars.map(({ userId }) => userId);
+    await until(() => faces().includes(THIRD_ID));
+    state.undo();
+    expect(second()).toMatchObject({ player: { value: { username: SECOND } } });
+    expect(second()).not.toHaveProperty('topPlays');
+    expect(faces()).not.toContain(THIRD_ID);
   });
 });
 
