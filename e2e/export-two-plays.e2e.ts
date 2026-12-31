@@ -37,7 +37,11 @@ let launched: LaunchedApp;
 let page: Page;
 let render: { errors: string[] };
 let videos: string;
-let plays: Record<ReplayName, PairedPlay>;
+let plays: Record<ReplayName | 'failsDark', PairedPlay>;
+
+const FLASHLIGHT = 1024;
+/** How long after the failure the pictures are taken, ms: in its effect, and after it. */
+const AFTER_FAIL_MS = [200, 1000, 2600] as const;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -45,7 +49,9 @@ beforeAll(async () => {
   render = watchRenderWindow(launched);
   videos = path.join(launched.tempDir, 'out');
   await mkdir(framesDir, { recursive: true });
-  plays = await importPlays(launched);
+  plays = await importPlays(launched, {
+    failsDark: { player: 'Fake Dark', until: 1200, modsBits: FLASHLIGHT },
+  });
 }, 300_000);
 
 afterAll(async () => {
@@ -53,16 +59,19 @@ afterAll(async () => {
 });
 
 describe('a video of two plays', () => {
-  it('has one that fails and four that do not to be made from', () => {
+  it('has two that fail and four that do not to be made from', () => {
     const failing = Object.entries(plays).filter(([, { facts }]) => facts.play.failTime !== null);
-    expect(failing.map(([name]) => name)).toEqual(['fails']);
+    expect(failing.map(([name]) => name)).toEqual(['fails', 'failsDark']);
   });
 
-  it.each<[string, ReplayName, Partial<PairedPlay>, ReplayName, Partial<PairedPlay>]>([
+  it.each<
+    [string, keyof typeof plays, Partial<PairedPlay>, keyof typeof plays, Partial<PairedPlay>]
+  >([
     ['stable beside lazer, in one skin', 'stable', {}, 'lazer', {}],
     ['HR beside none, in two skins', 'hardRock', {}, 'stable', { skinId: 'builtin:flat' }],
     ['one that fails first', 'fails', {}, 'stable', {}],
     ['one that fails second', 'stable', { skinId: 'builtin:flat' }, 'fails', {}],
+    ['one that fails in the dark', 'stable', {}, 'failsDark', {}],
     ['two plays of one player', 'stable', {}, 'late', {}],
   ])(
     'shows and sounds each play as its own video does: %s',
@@ -118,6 +127,58 @@ describe('two plays as the application arranges them', () => {
         const [found] = await pixelDifferences(page, first, second, area, [96]);
         expect(found!.where === null, type).toBe(type === 'mapInfo');
       }
+      expect(render.errors).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});
+
+describe('a failure under two plays as the application arranges them', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'changes nothing of the half that plays on: %s',
+    async (shape) => {
+      const { width, height } = REFERENCE_FRAMES[shape];
+      const { playfields, elements } = arrangeTwoPlays(shape);
+      // The comparison is of both plays, and stands on both halves.
+      const arrangement = {
+        playfields,
+        elements: elements.filter((element) => element.type !== 'comparison'),
+      };
+      const { start, failTime } = plays.failsDark.facts.play;
+      const made = async (second: PairedPlay, name: string, frames: number[]) => {
+        const { both } = pairJobs(videos, `${name}-${shape}`, plays.stable, second);
+        both.video = { ...both.video, width, height };
+        if (shape === 'vertical') both.timeline.shape = shape;
+        const job = arrangedJob(both, arrangement, BUILTIN_THEMES.arc);
+        const item = await exportKept(page, job, frames);
+        await writePicture(page, item, { folder: framesDir, frame: frames.at(-1)! });
+        return item;
+      };
+      const frames = AFTER_FAIL_MS.map((after) =>
+        Math.round(((failTime! - start + after) * 30) / 1000),
+      );
+      const failed = await made(plays.failsDark, 'failed', frames);
+      const passed = await made(plays.late, 'passed', frames);
+      const [x, y, right, bottom] = playfields[0]!.crop;
+      const goingOn = [
+        { x, y, width: 1 - x - right, height: 1 - y - bottom },
+        ...arrangement.elements
+          .filter((element) => element.play === 1)
+          .map(({ rect }) => ({
+            x: rect.x / width,
+            y: rect.y / height,
+            width: rect.width / width,
+            height: rect.height / height,
+          })),
+      ];
+      for (const area of goingOn) {
+        const found = await pixelDifferences(page, failed, passed, area, frames);
+        expect(found.map(({ where }) => where)).toEqual(frames.map(() => null));
+      }
+      const [left, top, far, low] = playfields[1]!.crop;
+      const other = { x: left, y: top, width: 1 - left - far, height: 1 - top - low };
+      const found = await pixelDifferences(page, failed, passed, other, frames);
+      expect(found.every(({ where }) => where !== null)).toBe(true);
       expect(render.errors).toEqual([]);
     },
     TIMEOUT,
