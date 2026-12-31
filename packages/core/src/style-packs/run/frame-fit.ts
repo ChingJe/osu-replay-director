@@ -8,6 +8,7 @@
  */
 
 import type { FrameNode, TextFrame } from './frame-types.ts';
+import type { CompiledNode } from './program.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 import { isEdge } from './theme-outline.ts';
 
@@ -168,4 +169,32 @@ export function centreShift(start: number, end: number, length: number): number 
 /** `node` moved by (`dx`, `dy`); the node itself when it does not move. */
 export function moved(node: FrameNode, dx: number, dy: number): FrameNode {
   return dx === 0 && dy === 0 ? node : ({ ...node, x: node.x + dx, y: node.y + dy } as FrameNode);
+}
+
+/**
+ * Puts the children one after another along the layout's axis, `gap` apart, and starts the row
+ * at the start, middle or end of the group's own length on that axis.
+ */
+export function laidOut(
+  layout: NonNullable<CompiledNode['layout']>,
+  children: readonly FrameNode[],
+  length: number,
+): FrameNode[] {
+  const row = layout.direction === 'row';
+  const sizes = children.map((child) => {
+    const text = child.type === 'text';
+    return row ? (text ? child.textWidth : child.width) : text ? textHeight(child) : child.height;
+  });
+  const total = sizes.reduce((sum, size) => sum + size, 0) + layout.gap * (sizes.length - 1);
+  const slack = length - total;
+  let cursor = layout.align === 'center' ? slack / 2 : layout.align === 'end' ? slack : 0;
+  return children.map((child, index) => {
+    const size = sizes[index]!;
+    // A text's `x` (or `y`) is the point its alignment holds it by, so in the slot the row
+    // gives it, that is the slot's start, middle or end.
+    const held = row && child.type === 'text' ? ALIGN_SHARE[child.align] : 0;
+    const placed = row ? { ...child, x: cursor + size * held } : { ...child, y: cursor };
+    cursor += size + layout.gap;
+    return placed;
+  });
 }

@@ -14,7 +14,7 @@ import { endRooms, sameRooms } from './end-before.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
-import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
+import { centreShift, contentBox, contentEdges, huggedBox, laidOut, moved } from './frame-fit.ts';
 import { followFrame, followOptions } from './follow.ts';
 import type { FollowFrame } from './follow.ts';
 import type { Padding, WidthLimits } from './frame-fit.ts';
@@ -48,7 +48,6 @@ import {
 import { glideTimeOf } from './scope.ts';
 import type { EvalScope, Evaluator, PolygonPoints } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
-import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 import { isGradient, isImage, sameValue } from './values.ts';
 import type { Colour, Item, Value } from './values.ts';
 
@@ -295,7 +294,7 @@ class FrameBuilder {
           values,
           node.layout === null
             ? children
-            : this.#laidOut(
+            : laidOut(
                 node.layout,
                 children,
                 node.layout.direction === 'row' ? width : height,
@@ -394,7 +393,7 @@ class FrameBuilder {
     let items = slots.filter((slot): slot is FrameNode => slot !== null && slot !== undefined);
     if (node.layout !== null) {
       const length = node.layout.direction === 'row' ? base.width : base.height;
-      items = this.#laidOut(node.layout, items, length);
+      items = laidOut(node.layout, items, length);
     }
     let { width, height } = base;
     let [offsetX, offsetY] = [0, 0];
@@ -653,34 +652,6 @@ class FrameBuilder {
       scope.ends = ends;
     }
     return { outline, line: flat };
-  }
-
-  /**
-   * Puts the children one after another along the layout's axis, `gap` apart, and starts the row
-   * at the start, middle or end of the group's own length on that axis.
-   */
-  #laidOut(
-    layout: CompiledNode['layout'] & object,
-    children: readonly FrameNode[],
-    length: number,
-  ): FrameNode[] {
-    const row = layout.direction === 'row';
-    const sizes = children.map((child) => {
-      const text = child.type === 'text';
-      return row ? (text ? child.textWidth : child.width) : text ? textHeight(child) : child.height;
-    });
-    const total = sizes.reduce((sum, size) => sum + size, 0) + layout.gap * (sizes.length - 1);
-    const slack = length - total;
-    let cursor = layout.align === 'center' ? slack / 2 : layout.align === 'end' ? slack : 0;
-    return children.map((child, index) => {
-      const size = sizes[index]!;
-      // A text's `x` (or `y`) is the point its alignment holds it by, so in the slot the row
-      // gives it, that is the slot's start, middle or end.
-      const held = row && child.type === 'text' ? ALIGN_SHARE[child.align] : 0;
-      const placed = row ? { ...child, x: cursor + size * held } : { ...child, y: cursor };
-      cursor += size + layout.gap;
-      return placed;
-    });
   }
 }
 
