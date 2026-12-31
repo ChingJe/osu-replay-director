@@ -23,6 +23,7 @@ import {
   shownStars,
   starColor,
   STYLE_PACK_LIMITS,
+  valueAt,
 } from '@ord/core';
 import type {
   BoardQuery,
@@ -112,6 +113,12 @@ function stoppedBy(play: Frame['play'], time: number): number | null {
 
 function sideStoppedAt(side: HudSide | undefined): number | null {
   return side === undefined ? null : stoppedBy(side.state.packPlay?.get() ?? null, side.glideTime);
+}
+
+/** The side's score out of a million where its numbers are. */
+function sideScore(side: HudSide | undefined): number | null {
+  const scores = side?.state.standardisedScores;
+  return side === undefined || !scores ? null : valueAt(scores(), side.glideTime, 0);
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
@@ -251,6 +258,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       ),
     'left.pp': (f: Frame) => f.state.sides?.left.state.widgets?.pp.current ?? null,
     'right.pp': (f: Frame) => f.state.sides?.right.state.widgets?.pp.current ?? null,
+    'left.score': (f: Frame) => sideScore(f.state.sides?.left),
+    'right.score': (f: Frame) => sideScore(f.state.sides?.right),
     'left.failed.time': (f: Frame) => sideStoppedAt(f.state.sides?.left),
     'right.failed.time': (f: Frame) => sideStoppedAt(f.state.sides?.right),
     'countdown.active': (f: Frame) => f.state.countdown !== null,

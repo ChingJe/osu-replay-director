@@ -23,6 +23,7 @@
 
 import {
   buildPackPlayData,
+  lazyStandardisedScores,
   countdownSections,
   framesWithUpdates,
   hasMod,
@@ -42,6 +43,7 @@ import type {
   FrameSequence,
   Game,
   GameEvent,
+  ValueEntry,
   GameFrame,
   KeyFrame,
   PlayRecord,
@@ -254,6 +256,8 @@ export class PlaybackSession {
   private readonly playEvents: readonly GameEvent[];
   /** The engine of that run, at its end (or at the fail). */
   private readonly playResult: Game;
+  /** The play's score out of a million over time, which a comparison shows. */
+  readonly standardisedScores: () => readonly ValueEntry[];
 
   constructor(options: SessionOptions) {
     this.options = options;
@@ -271,6 +275,12 @@ export class PlaybackSession {
     const { events, record } = recordPlay(recordingGame, this.played);
     this.playEvents = events;
     this.playResult = recordingGame;
+    this.standardisedScores = lazyStandardisedScores({
+      client: record.client,
+      beatmap: this.beatmap,
+      mods: recordingGame.mods,
+      events,
+    });
     this.sounds = soundTimeline(events, this.beatmap);
     this.records = createHudRecords(record, recordKeys(options.keyFrames, this.beatmap, record));
     this.engine = options.createGame();
@@ -312,8 +322,10 @@ export class PlaybackSession {
             },
             tracks: performanceTrackSources(() => this.widgetSources),
             places: leaderboardPlaceSource(record),
+            standardisedScores: this.standardisedScores,
           }),
         ),
+        standardisedScores: this.standardisedScores,
         packBeatmap,
         hitError: { unstableRate: null, marks: [], average: 0 },
         judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },

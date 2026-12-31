@@ -4,10 +4,15 @@ import { createGame } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
 import { playFrames } from '../src/game/playback.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
-import { standardisedScores } from '../src/hud/standardised-score.ts';
+import { recordKeys } from '../src/hud/key-record.ts';
+import { recordPlay } from '../src/hud/play-record.ts';
+import { lazyStandardisedScores, standardisedScores } from '../src/hud/standardised-score.ts';
 import type { ScoredPlay } from '../src/hud/standardised-score.ts';
 import type { AppliedMod } from '../src/mods.ts';
 import { createRules } from '../src/rules/create.ts';
+import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
+import { buildPackPlayData } from '../src/style-packs/run/play-data.ts';
+import { STANDARDISED_SCORE_TRACK } from '../src/style-packs/sided-names.ts';
 import type { RulesClient } from '../src/types.ts';
 import { makeMap, ofType } from './game-helpers.ts';
 import type { MapOptions } from './game-helpers.ts';
@@ -105,6 +110,27 @@ describe('the score of a play on the scale of a million', () => {
     const { game, play } = played(CIRCLES, twoTaps(50), 'lazer');
     expect(game.score).toBeGreaterThan(0);
     expect(last(play)).toBe(game.score);
+  });
+
+  it('is the track a pack glides a comparison’s score along, beside the client’s own', () => {
+    const rules = createRules({ client: 'stable' });
+    const beatmap = makeMap(CIRCLES);
+    const { events, record } = recordPlay(createGame(beatmap, { rules }), twoTaps());
+    const data = buildPackPlayData({
+      record,
+      keys: recordKeys([], beatmap, record),
+      beatmap: new PackBeatmap(beatmap),
+      events,
+      standardisedScores: lazyStandardisedScores({
+        client: 'stable',
+        beatmap,
+        mods: rules.mods,
+        events,
+      }),
+    });
+    expect(data.valueAt(STANDARDISED_SCORE_TRACK, 2000)).toBe(985_000);
+    expect(data.valueAt('score', 2000)).toBe(record.scores.at(-1)!.value);
+    expect(data.lag(STANDARDISED_SCORE_TRACK, 2000, 400, (t) => t)).toBeGreaterThan(0);
   });
 
   it('has an entry for every judgement that changes it, in time order', () => {

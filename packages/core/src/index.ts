@@ -282,6 +282,8 @@ export { recordPlay } from './hud/play-record.ts';
 export { hitBinsAt } from './hud/hit-bins.ts';
 export type { HitBin } from './hud/hit-bins.ts';
 export { recordValues } from './hud/value-record.ts';
+export { lazyStandardisedScores } from './hud/standardised-score.ts';
+export { valueAt } from './widgets/leaderboard-places.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { comboBreaksOf, failTime, sliderBreaksUntilFail } from './game/combo-breaks.ts';

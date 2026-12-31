@@ -19,6 +19,7 @@ import { DEFAULT_BOARD_QUERY } from '../../widgets/board-query.ts';
 import type { BoardQuery } from '../../widgets/board-query.ts';
 import type { PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
+import { STANDARDISED_SCORE_TRACK } from '../sided-names.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
 import type { PlaceTimeline } from './follow-places.ts';
@@ -267,6 +268,8 @@ export interface PackPlayInput {
    * after the play is loaded (see `performanceTrackSources`).
    */
   readonly tracks?: Readonly<Record<string, TrackSource>>;
+  /** The play's score out of a million (`lazyStandardisedScores`), for a comparison. */
+  readonly standardisedScores?: () => readonly ValueEntry[];
   /** When the play's row of the leaderboard changed its place (see `leaderboardPlaceSource`). */
   readonly places?: PlaceSource;
 }
@@ -277,6 +280,12 @@ function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
     times: entries.map((entry) => entry.time),
     values: entries.map((entry) => entry.value),
   };
+}
+
+/** The track of `entries`, a number from 0, made when first asked for. */
+function lazyTrack(entries: () => readonly ValueEntry[]): TrackSource {
+  let track: ValueTrack | null = null;
+  return () => (track ??= trackOf(entries(), 0));
 }
 
 /** The highest value so far at each entry. */
@@ -319,6 +328,7 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     lists = {},
     tracks: sources = {},
     places = null,
+    standardisedScores,
   } = input;
   const stoppedTime = failTime(gameEvents);
   const record = recordUntil(input.record, stoppedTime ?? Number.POSITIVE_INFINITY);
@@ -406,13 +416,17 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
       ),
     );
   }
+  const trackSources = new Map(Object.entries(sources));
+  if (standardisedScores !== undefined) {
+    trackSources.set(STANDARDISED_SCORE_TRACK, lazyTrack(standardisedScores));
+  }
   return new PackPlayData(
     record.clockRate,
     events,
     tracks,
     failure?.time ?? null,
     new Map(Object.entries(lists)),
-    new Map(Object.entries(sources)),
+    trackSources,
     places,
     null,
     DEFAULT_BOARD_QUERY,

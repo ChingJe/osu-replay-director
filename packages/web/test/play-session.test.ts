@@ -1297,9 +1297,13 @@ describe('a session that only advances', () => {
     return { ...made, notified };
   }
 
-  /** What a frame shows, but for the lazily built history, which is a different object each time. */
+  /**
+   * What a frame shows, but for what is worked out when first read (the history and the score
+   * out of a million), which is a different object each time.
+   */
   function shown(frame: RenderFrame) {
-    return { ...frame, hud: { ...frame.hud, packPlay: null }, notifications: [] };
+    const hud = { ...frame.hud, packPlay: null, standardisedScores: null };
+    return { ...frame, hud, notifications: [] };
   }
 
   const MAP = makeMap([CIRCLE, SLIDER, SPINNER]);

@@ -24,10 +24,10 @@ export interface ScoredPlay {
 
 /**
  * The score after each judgement that changed it, up to the fail of a play that stopped there.
- *
- * A lazer play has its own score. A stable play is counted as lazer counts a score it imports:
- * stable's own judgements under the Classic mod, with the latest mod multipliers. A spinner gives
- * a small bonus for each turn stable gave points for and a large one for each of its bonus turns.
+ * A stable play is counted as Classic judges it (a spinner turn that stable gave points for is a
+ * small bonus, a bonus turn a large one) with the latest mod multipliers; lazer itself only
+ * estimates an imported score from its final results:
+ * https://github.com/ppy/osu/blob/master/osu.Game/Database/StandardisedScoreMigrationTools.cs
  */
 export function standardisedScores(play: ScoredPlay): readonly ValueEntry[] {
   // The engine goes on missing what falls due during a fail animation (see `failTime`).

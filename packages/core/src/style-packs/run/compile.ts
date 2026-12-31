@@ -13,7 +13,7 @@ import { ENDS, EVENTS } from '../catalogue.ts';
 import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
-import { sidedName } from '../sided-names.ts';
+import { sidedName, sidedTrack } from '../sided-names.ts';
 import {
   COMPARED_CHARS_PER_UNIT,
   CURSOR_SMOOTH_MS_PER_UNIT,
@@ -641,7 +641,7 @@ function compileTransition(args: readonly Expr[]): Evaluator {
     const lag =
       sided === null
         ? scope.play?.lag(name, glideTimeOf(scope), ms, ease(scope))
-        : side?.play?.lag(sided.name, side.glideTime, ms, ease(scope));
+        : side?.play?.lag(sidedTrack(sided.name), side.glideTime, ms, ease(scope));
     return current - (lag ?? 0);
   };
 }

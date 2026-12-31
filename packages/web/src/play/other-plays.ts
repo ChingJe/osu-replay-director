@@ -96,6 +96,7 @@ async function loadOther(
       events: loaded.events,
       result: loaded.result,
       record: loaded.record,
+      standardisedScores: loaded.standardisedScores,
       widgetFeed: feed,
       get widgetSources() {
         return feed.sources;
