@@ -179,6 +179,17 @@ describe('the export of a project of two plays', () => {
     });
   });
 
+  it('leaves out a replay whose file holds another since it was imported', async () => {
+    const pair = await withPair();
+    const file = await pair.a.library.itemPath({ kind: 'replays', id: pair.ids[1]! });
+    await writeFile(file, replayOf(pair.md5, BRAVO, 1));
+    const { result } = await exported(pair);
+    expect(result).toMatchObject({
+      replays: 1,
+      notices: [`The replay of ${BRAVO} could not be read, so it is not in the file.`],
+    });
+  });
+
   it('refuses a replay that is not one of the project', async () => {
     const pair = await withPair();
     await expect(exported(pair, { replays: ['f'.repeat(32)] })).rejects.toMatchObject({
