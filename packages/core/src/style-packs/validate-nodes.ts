@@ -28,7 +28,13 @@ import {
 import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
-import { checkLayout, checkPadding, checkWidthLimit } from './validate-group.ts';
+import {
+  checkLayout,
+  checkOptional,
+  checkPadding,
+  checkWidthLimit,
+  fittingRow,
+} from './validate-group.ts';
 import { checkNoEdgeInLayout, checkNoTextEndsAtEdge, checkOutlineEdge } from './validate-edge.ts';
 import { checkEndBeforeLinks } from './validate-end-before.ts';
 import { FORMAT_VERSION_3, NODE_TYPES } from './types.ts';
@@ -56,6 +62,7 @@ const COMMON = [
   'weight',
   'italic',
   'letterSpacing',
+  'optional',
 ];
 
 /** The properties that cut a stroked line to a part of its length. */
@@ -183,6 +190,8 @@ const HEAVIEST_NAMED = 3;
 interface Place {
   scope: ExprScope;
   depth: number;
+  /** Whether it is a child of a row that may leave it out (see `optional`). */
+  optional?: boolean;
 }
 
 /** Checks `root` and returns how many shapes a frame draws at most. */
@@ -276,6 +285,7 @@ function checkNode(
   }
   checkId(context, node.id, path, budget);
   checkCommon(context, node, path, place.scope);
+  if (Object.hasOwn(node, 'optional')) checkOptional(context, node, path, place);
   switch (nodeType) {
     case 'group':
       return checkGroup(context, node, path, place, budget);
@@ -397,6 +407,7 @@ function checkGroup(
     return 0;
   }
   let primitives = 0;
+  const within = { scope: place.scope, depth: place.depth + 1, optional: fittingRow(node) };
   children.forEach((child, index) => {
     if (Object.hasOwn(node, 'layout'))
       checkNoEdgeInLayout(context, child, `${path}.children[${index}]`);
@@ -404,7 +415,7 @@ function checkGroup(
       context,
       child,
       `${path}.children[${index}]`,
-      { scope: place.scope, depth: place.depth + 1 },
+      within,
       budget,
     );
   });

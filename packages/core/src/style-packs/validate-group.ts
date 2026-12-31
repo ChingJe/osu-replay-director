@@ -4,6 +4,7 @@ import { isPlainObject } from '../field-checks.ts';
 import type { ExprScope } from './check-scope.ts';
 import type { PackContext } from './pack-context.ts';
 import { checkValue } from './properties.ts';
+import { FORMAT_VERSION_6 } from './types.ts';
 
 /** `padding` of a group that hugs: `[top, right, bottom, left]`, none of them below 0. */
 export function checkPadding(
@@ -76,4 +77,30 @@ export function checkLayout(
       );
     }
   }
+}
+
+/** Whether `group` is a row that is fitted to a width, which may leave a child out. */
+export function fittingRow(group: Record<string, unknown>): boolean {
+  const { layout } = group;
+  return (
+    Object.hasOwn(group, 'hug') &&
+    Object.hasOwn(group, 'fitWidth') &&
+    isPlainObject(layout) &&
+    layout.direction === 'row'
+  );
+}
+
+/** `optional`: a child such a row leaves out, in a pack of version 6 or later. */
+export function checkOptional(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  place: { readonly scope: ExprScope; readonly optional?: boolean },
+): void {
+  const at = `${path}.optional`;
+  if (!context.has(at, FORMAT_VERSION_6)) return;
+  if (place.optional !== true) {
+    context.report(at, 'is only used on a child of a row of a group with hug and fitWidth');
+  }
+  checkValue(context, at, node.optional, 'boolean', place.scope);
 }

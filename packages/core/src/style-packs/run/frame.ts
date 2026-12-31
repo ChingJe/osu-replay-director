@@ -251,6 +251,7 @@ class FrameBuilder {
       opacity: Math.min(1, Math.max(0, number(values.get('opacity'), 1))),
       blend: keyword<BlendMode>(values.get('blend'), BLENDS, 'normal'),
     };
+    if (values.get('optional') === true) base.optional = true;
 
     const translate = values.get('translate');
     if (Array.isArray(translate)) {
@@ -390,21 +391,33 @@ class FrameBuilder {
     const slots: (FrameNode | null | undefined)[] = node.children.map((child) =>
       child.percent ? undefined : this.node(child, here),
     );
-    let items = slots.filter((slot): slot is FrameNode => slot !== null && slot !== undefined);
-    if (node.layout !== null) {
+    const laid = (): FrameNode[] => {
+      const present = slots.filter((slot): slot is FrameNode => slot !== null && slot !== undefined);
+      if (node.layout === null) return present;
       const length = node.layout.direction === 'row' ? base.width : base.height;
-      items = laidOut(node.layout, items, length);
-    }
-    let { width, height } = base;
-    let [offsetX, offsetY] = [0, 0];
-    const hug = values.get('hug') === true;
-    if (hug) {
-      const box = huggedBox(
-        contentBox(items),
+      return laidOut(node.layout, present, length);
+    };
+    const hugging = (content: readonly FrameNode[]) =>
+      huggedBox(
+        contentBox(content),
         paddingOf(values.get('padding')),
         base,
         widthLimits(values),
       );
+    const hug = values.get('hug') === true;
+    // A width to fit: what may be left out goes before anything is drawn smaller.
+    const room = number(values.get('fitWidth'), Number.POSITIVE_INFINITY);
+    let items = laid();
+    if (hug && room > 0 && hugging(items).width * Math.abs(base.scaleX) > room) {
+      slots.forEach((slot, at) => {
+        if (slot?.optional === true) slots[at] = null;
+      });
+      items = laid();
+    }
+    let { width, height } = base;
+    let [offsetX, offsetY] = [0, 0];
+    if (hug) {
+      const box = hugging(items);
       [offsetX, offsetY, width, height] = [box.x, box.y, box.width, box.height];
       items = items.map((item) => moved(item, -offsetX, -offsetY));
     }
@@ -447,7 +460,6 @@ class FrameBuilder {
     frame.hugged = true;
     // A box drawn wider than `fitWidth` (its width times its scale) is drawn smaller, about its
     // middle, not cut.
-    const room = number(values.get('fitWidth'), Number.POSITIVE_INFINITY);
     const drawn = width * Math.abs(frame.scaleX);
     if (room > 0 && drawn > room) {
       frame.scaleX *= room / drawn;

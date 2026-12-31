@@ -82,6 +82,8 @@ export interface FrameBase {
   /** 0–1 (the parents' opacity multiplies it when drawn). */
   readonly opacity: number;
   readonly blend: BlendMode;
+  /** Set on a child its row may leave out (`optional`); left out otherwise. */
+  readonly optional?: true;
   /**
    * How far the node is drawn from its box, in its parent's pixels, after the layout and without
    * turning or scaling it; left out when it is not moved.
