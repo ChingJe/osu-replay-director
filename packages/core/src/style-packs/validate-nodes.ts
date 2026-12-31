@@ -411,13 +411,7 @@ function checkGroup(
   children.forEach((child, index) => {
     if (Object.hasOwn(node, 'layout'))
       checkNoEdgeInLayout(context, child, `${path}.children[${index}]`);
-    primitives += checkNode(
-      context,
-      child,
-      `${path}.children[${index}]`,
-      within,
-      budget,
-    );
+    primitives += checkNode(context, child, `${path}.children[${index}]`, within, budget);
   });
   return primitives;
 }

@@ -295,11 +295,7 @@ class FrameBuilder {
           values,
           node.layout === null
             ? children
-            : laidOut(
-                node.layout,
-                children,
-                node.layout.direction === 'row' ? width : height,
-              ),
+            : laidOut(node.layout, children, node.layout.direction === 'row' ? width : height),
         );
       }
       case 'rect':
@@ -392,18 +388,15 @@ class FrameBuilder {
       child.percent ? undefined : this.node(child, here),
     );
     const laid = (): FrameNode[] => {
-      const present = slots.filter((slot): slot is FrameNode => slot !== null && slot !== undefined);
+      const present = slots.filter(
+        (slot): slot is FrameNode => slot !== null && slot !== undefined,
+      );
       if (node.layout === null) return present;
       const length = node.layout.direction === 'row' ? base.width : base.height;
       return laidOut(node.layout, present, length);
     };
     const hugging = (content: readonly FrameNode[]) =>
-      huggedBox(
-        contentBox(content),
-        paddingOf(values.get('padding')),
-        base,
-        widthLimits(values),
-      );
+      huggedBox(contentBox(content), paddingOf(values.get('padding')), base, widthLimits(values));
     const hug = values.get('hug') === true;
     // A width to fit: what may be left out goes before anything is drawn smaller.
     const room = number(values.get('fitWidth'), Number.POSITIVE_INFINITY);
