@@ -58,7 +58,7 @@
   },
   "overrides": {
     "plist": "^5.0.1",
-    "tar": "^8.0.2"
+    "tar": "^8.2.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
