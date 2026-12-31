@@ -5,12 +5,12 @@ import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairSheets } from '../variant-token-types.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, SCORED, SIDES, figureText, leads, unitAfter } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
 import { EDGE, EDGE_WIDTH, edgeOf } from './parts.ts';
-import type { Rect } from './parts.ts';
+import type { Rect, LiveRect } from './parts.ts';
 import { ACCENT, PAPER, INK, inkOf, fill, sheet, words, QUIET } from './sheet-paper.ts';
 
 const WIDE = {
@@ -84,7 +84,8 @@ const overprint = (
   { ...fill(`${id}-over`, rect, shape.secondInk), blend: 'multiply' },
 ];
 
-const LEVEL = "var(--leader) == 'none' and var(--leftPp) != null and var(--rightPp) != null";
+const LEVEL =
+  "var(--leader) == 'none' and var(--leftFigure) != null and var(--rightFigure) != null";
 
 function ticket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode[] {
   const { x, y, width, height, stub, slip } = WIDE.ticket;
@@ -121,18 +122,21 @@ function ticket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode[] {
       children: [
         words(tokens, {
           id: `${side}-pp`,
-          text: ppText(side),
+          text: figureText(side),
           y: figure.baseline,
           size: figure.size,
           colour: INK,
         }),
-        words(tokens, {
-          id: `${side}-unit`,
-          text: tokens.units.pp,
-          y: figure.baseline,
-          size: figure.unit,
-          colour: QUIET,
-        }),
+        {
+          ...words(tokens, {
+            id: `${side}-unit`,
+            text: tokens.units.pp,
+            y: figure.baseline,
+            size: figure.unit,
+            colour: QUIET,
+          }),
+          visible: PP_ONLY,
+        },
       ],
     }),
   ];
@@ -169,7 +173,7 @@ function besideEachOther(tokens: SetTokens, shape: PairSheets): StyleNode[] {
       ...onChip(
         words(tokens, {
           id: 'gap',
-          text: `${GAP_TEXT} ${tokens.units.pp}`,
+          text: `${GAP_TEXT}${unitAfter(` ${tokens.units.pp}`)}`,
           x: run.centre,
           y: gap.y,
           align: 'center',
@@ -209,22 +213,27 @@ const TALL = {
   strip: { height: 24, line: 4 },
   run: { least: 340, reach: 340, height: 16, lift: 13, drop: 3 },
   core: { width: 340, height: 6 },
-  ticket: { x: 385, y: { left: 0.7, right: 80.7 }, width: 310, height: 50, slip: 8, end: 16 },
+  ticket: { y: { left: 0.7, right: 80.7 }, width: 310, height: 50, slip: 8, end: 16 },
+  /** A score has no unit and more digits: its tickets are wider. */
+  scoreWidth: 390,
   hole: { width: 4, height: 6, every: 11, inset: 3 },
-  figure: { size: 40, unit: 28, gap: 6, apart: 12, room: 258 },
+  figure: { size: 40, unit: 28, gap: 6, apart: 12, pad: 26 },
   difference: { pad: 10, height: 40, size: 28 },
 } as const;
 
+/** The width of a ticket of two plays one over the other. */
+const TICKET_WIDTH = `(${SCORED} ? ${TALL.scoreWidth} : ${TALL.ticket.width})`;
+
 /** The holes along which a stub of the ticket tears off. */
-function holes(side: Side, box: Rect): StyleNode[] {
+function holes(side: Side, box: LiveRect): StyleNode[] {
   const { end } = TALL.ticket;
   const { width, height, every, inset } = TALL.hole;
   const count = Math.ceil((box.height - inset - 4) / every);
-  return [box.x + end, box.x + box.width - end].flatMap((at, which) =>
+  return [`${box.x} + ${end}`, `${box.x} + ${box.width} - ${end}`].flatMap((at, which) =>
     Array.from({ length: count }, (_, i) =>
       fill(
         `${side}-hole-${which}-${i}`,
-        { x: at - width / 2, y: box.y + inset + i * every, width, height },
+        { x: `${at} - ${width / 2}`, y: box.y + inset + i * every, width, height },
         INK,
       ),
     ),
@@ -261,15 +270,17 @@ function difference(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode
 }
 
 function flatTicket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode[] {
-  const { x, y, width, height, slip, end } = TALL.ticket;
+  const { y, height, slip, end } = TALL.ticket;
   const { figure } = TALL;
+  const width = TICKET_WIDTH;
+  const x = `${TALL.width / 2} - ${TICKET_WIDTH} / 2`;
   const box = { x, y: y[side], width, height };
   const ink = inkOf(side, shape);
   const baseline = centredOn(height / 2, figure.size);
   return [
     ...sheet(`${side}-ticket`, box, ink, side === 'left' ? -slip : slip, slip),
     fill(`${side}-tab-before`, { x, y: box.y, width: end, height }, ink),
-    fill(`${side}-tab-after`, { x: x + width - end, y: box.y, width: end, height }, ink),
+    fill(`${side}-tab-after`, { x: `${x} + ${width} - ${end}`, y: box.y, width: end, height }, ink),
     ...holes(side, box),
     fittedRow({
       id: `${side}-line`,
@@ -278,7 +289,7 @@ function flatTicket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode
       y: box.y,
       width,
       height,
-      room: figure.room,
+      room: `${width} - ${2 * figure.pad}`,
       gap: figure.apart,
       align: 'center',
       keeps: '50%',
@@ -286,18 +297,21 @@ function flatTicket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode
         rowOf(`${side}-figure`, height, figure.gap, [
           words(tokens, {
             id: `${side}-pp`,
-            text: ppText(side),
+            text: figureText(side),
             y: baseline,
             size: figure.size,
             colour: INK,
           }),
-          words(tokens, {
-            id: `${side}-unit`,
-            text: tokens.units.pp,
-            y: baseline,
-            size: figure.unit,
-            colour: QUIET,
-          }),
+          {
+            ...words(tokens, {
+              id: `${side}-unit`,
+              text: tokens.units.pp,
+              y: baseline,
+              size: figure.unit,
+              colour: QUIET,
+            }),
+            visible: PP_ONLY,
+          },
         ]),
         difference(tokens, shape, side),
       ],

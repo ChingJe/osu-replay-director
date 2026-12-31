@@ -171,3 +171,46 @@ describe('a comparison of plays of different lengths', () => {
     expect(longer).toMatchObject({ start: 3000, duration: 69_000, replay: { inPoint: 1000 } });
   });
 });
+
+describe('what a comparison compares', () => {
+  const both = (): EditTimeline => {
+    const value = compared(3000, 5000, 1000);
+    value.video.push(videoTrack('other-track', [versus(9000, 10_000, 7000, 'other')]));
+    expect(problemOf(value)).toBeNull();
+    return value;
+  };
+  const scored = (value: EditTimeline): EditTimeline =>
+    ok(
+      value,
+      { op: 'setLook', clips: ['versus'], option: { key: 'compare', value: 'score' } },
+      CONTEXT,
+    ).timeline;
+
+  it('is chosen on one clip, and no other changes', () => {
+    const before = both();
+    const after = scored(before);
+    expect(versusIn(after).options.compare).toBe('score');
+    expect(clipOf(after, 'other')).toEqual(clipOf(before, 'other'));
+  });
+
+  it('stays for another built-in style, and when the options are reset', () => {
+    const value = scored(both());
+    const styled = edited(value, {
+      op: 'setLook',
+      clips: ['versus'],
+      styleId: 'builtin:comparison.riso',
+    });
+    expect([styled.styleId, styled.options.compare]).toEqual(['builtin:comparison.riso', 'score']);
+    const reset = edited(value, { op: 'setLook', clips: ['versus'], resetOptions: true });
+    expect(reset.options.compare).toBe('score');
+  });
+
+  it('is the pp for a clip that never chose, also in another style', () => {
+    const styled = edited(both(), {
+      op: 'setLook',
+      clips: ['versus'],
+      styleId: 'builtin:comparison.riso',
+    });
+    expect(styled.options.compare).toBe('pp');
+  });
+});

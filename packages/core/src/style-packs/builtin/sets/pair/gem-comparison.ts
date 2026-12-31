@@ -8,7 +8,7 @@ import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairGems } from '../variant-token-types.ts';
 import { fittedRow, onBaseline } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, lit, ppText, SIDES } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, SCORED, SIDES, figureText, leads, lit } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
@@ -30,7 +30,7 @@ interface Words {
   readonly text: string;
   readonly x?: number | string;
   readonly y: number | string;
-  readonly size: number;
+  readonly size: number | string;
   readonly colour?: string;
 }
 
@@ -62,37 +62,54 @@ function setting(shape: PairGems, points: (number | string)[][]): StyleNode[] {
 }
 
 interface Figure {
-  readonly size: number;
+  readonly size: number | string;
+  /** Where its words are written in the row, px. */
+  readonly y: number | string;
   readonly unit: number;
   readonly height: number;
 }
 
-/** The pp of a side and its unit. */
+/** The figures of a row as high as `height`, `pp` px for the pp and `score` px for a score. */
+function sized(
+  pp: number,
+  score: number,
+  { unit, height }: { readonly unit: number; readonly height: number },
+): Figure {
+  const at = (size: number): number => centredOn(height / 2, size);
+  const either = (one: number, other: number): number | string =>
+    one === other ? one : `${SCORED} ? ${one} : ${other}`;
+  return { size: either(score, pp), y: either(at(score), at(pp)), unit, height };
+}
+
+/** The figure of a side and, for the pp, its unit. */
 function sum(tokens: SetTokens, side: Side, figure: Figure): StyleNode {
   const stone = `var(--${side}Lit) > 0.5`;
   const onStone = (colour: string): string => `${stone} ? ${gemInk(ACCENT)} : ${colour}`;
-  const y = centredOn(figure.height / 2, figure.size);
+  const { y } = figure;
   return rowOf(`${side}-sum`, figure.height, 8, [
     onChip(
       words(tokens, {
         id: `${side}-pp`,
-        text: ppText(side),
+        text: figureText(side),
         y,
         size: figure.size,
         colour: onStone(INK),
       }),
       stone,
     ),
-    onChip(
-      words(tokens, {
-        id: `${side}-unit`,
-        text: tokens.units.pp,
-        y,
-        size: figure.unit,
-        colour: onStone(MUTED),
-      }),
-      stone,
-    ),
+    {
+      ...onChip(
+        words(tokens, {
+          id: `${side}-unit`,
+          text: tokens.units.pp,
+          y,
+          size: figure.unit,
+          colour: onStone(MUTED),
+        }),
+        stone,
+      ),
+      visible: PP_ONLY,
+    },
   ]);
 }
 
@@ -137,6 +154,8 @@ const WIDE = {
   stone: { top: 950, bottom: 1054, gap: 3, tip: 26, line: 3, ridge: 16 },
   /** A half behind is `trail` long; one ahead by nothing that counts `least`, by a whole lead `most`. */
   length: { trail: 320, least: 390, most: 488 },
+  /** A score has more digits: longer halves and a smaller figure. */
+  score: { trail: 380, least: 470, size: 60 },
   /** How far in the faces of a lit end reach, and how much further as it grows. */
   reach: { base: 30, growth: 0.15, clear: 12 },
   room: { pad: 24, height: 80 },
@@ -239,7 +258,7 @@ function besideEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
       align: 'center',
       keeps: '50%',
       children: [
-        sum(tokens, side, figure),
+        sum(tokens, side, sized(figure.size, WIDE.score.size, figure)),
         difference(tokens, shape, side, { ...WIDE.chip, line: shape.outline }),
       ],
     });
@@ -273,7 +292,8 @@ function besideEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
     {
       type: 'group',
       id: 'even',
-      visible: "var(--leader) == 'none' and var(--leftPp) != null and var(--rightPp) != null",
+      visible:
+        "var(--leader) == 'none' and var(--leftFigure) != null and var(--rightFigure) != null",
       x: x - level.width / 2,
       y: cy - level.height / 2,
       children: [
@@ -306,6 +326,8 @@ const TALL = {
   stone: { high: 58, gap: 3, tip: 28, line: 3, ridge: 16 },
   /** A half behind is `least` wide, one ahead by a whole lead `most`. */
   width: { least: 340, most: 660 },
+  /** `least` for a score, which has more digits. */
+  scoreLeast: 440,
   reach: { base: 50, growth: 0.35 },
   /** The lines to the sides of the picture, and their distance from the stone. */
   ray: { half: 4, point: 10, core: 3, clear: 14, inset: 0.75 },
@@ -314,6 +336,9 @@ const TALL = {
   figure: { size: 42, unit: 28, height: 50 },
   chip: { height: 40, cut: 7, pad: 5, size: 28, y: 5 },
 } as const;
+
+/** How wide a half behind is. */
+const LEAST_WIDE = `(${SCORED} ? ${TALL.scoreLeast} : ${TALL.width.least})`;
 
 /** The stone on the line across the picture, parted into an upper and a lower half. */
 function overEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
@@ -361,7 +386,7 @@ function overEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
       [lowerEnd(side, stone.tip), far],
       [lowerEnd(side, 0), near],
     ];
-    const reach = `(${TALL.reach.base} + (var(--${side}Wide) - ${TALL.width.least}) * ${TALL.reach.growth})`;
+    const reach = `(${TALL.reach.base} + (var(--${side}Wide) - ${LEAST_WIDE}) * ${TALL.reach.growth})`;
     const vertical = up < 0 ? 'upper' : 'lower';
     const [outward, inward] = up < 0 ? (['top', 'bottom'] as const) : (['bottom', 'top'] as const);
     const faces = (end: 'Left' | 'Right'): StyleNode[] => {
@@ -429,7 +454,10 @@ function overEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
         gap: 14,
         align: 'center',
         keeps: '50%',
-        children: [sum(tokens, side, figure), difference(tokens, shape, side, TALL.chip)],
+        children: [
+          sum(tokens, side, sized(figure.size, figure.size, figure)),
+          difference(tokens, shape, side, TALL.chip),
+        ],
       }),
     ];
   };
@@ -453,19 +481,24 @@ function overEachOther(tokens: SetTokens, shape: PairGems): StyleNode[] {
 export function gemVars(shape: PairShape): Record<string, string> {
   return Object.fromEntries(
     SIDES.flatMap((side): [string, string][] => {
-      const ahead = (by: number): string => `(${leads(side)} ? ${by} * var(--lead) : 0)`;
+      const ahead = (by: string): string => `(${leads(side)} ? ${by} * var(--lead) : 0)`;
       if (shape === 'vertical') {
-        const { least, most } = TALL.width;
+        const grows = `(${leads(side)} ? (${TALL.width.most} - ${LEAST_WIDE}) * var(--lead) : 0)`;
         return [
           [`${side}Lit`, lit(side)],
-          [`${side}Wide`, `${least} + ${ahead(most - least)}`],
+          [`${side}Wide`, `${LEAST_WIDE} + ${grows}`],
         ];
       }
-      const { trail, least, most } = WIDE.length;
+      const { most } = WIDE.length;
+      const trail = `(${SCORED} ? ${WIDE.score.trail} : ${WIDE.length.trail})`;
+      const least = `(${SCORED} ? ${WIDE.score.least} : ${WIDE.length.least})`;
       const { base, growth } = WIDE.reach;
       return [
         [`${side}Lit`, lit(side)],
-        [`${side}Len`, `${trail} + var(--${side}Lit) * ${least - trail} + ${ahead(most - least)}`],
+        [
+          `${side}Len`,
+          `${trail} + var(--${side}Lit) * (${least} - ${trail}) + ${ahead(`(${most} - ${least})`)}`,
+        ],
         [`${side}Reach`, `${base} + max(0, var(--${side}Len) - ${trail}) * ${growth}`],
       ];
     }),

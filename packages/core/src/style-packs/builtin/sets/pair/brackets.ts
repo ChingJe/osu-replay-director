@@ -18,7 +18,7 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, SIDES, figureText, leads, unitAfter } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
 import { FAILED, beside, failedLine } from './failed.ts';
@@ -225,8 +225,8 @@ function ppRow(
     ...(at.align === undefined ? {} : { align: at.align }),
     keeps: '50%',
     children: [
-      word(`${side}-pp`, ppText(side), figure.size, `${leads(side)} ? ${ACCENT} : ${INK}`),
-      word(`${side}-unit`, tokens.units.pp, figure.unit, MUTED),
+      word(`${side}-pp`, figureText(side), figure.size, `${leads(side)} ? ${ACCENT} : ${INK}`),
+      { ...word(`${side}-unit`, tokens.units.pp, figure.unit, MUTED), visible: PP_ONLY },
     ],
   });
 }
@@ -237,7 +237,7 @@ const gapWords = (
 ): StyleNode => ({
   ...words(tokens, {
     id: 'gap',
-    text: `${GAP_TEXT} ${tokens.units.pp}`,
+    text: `${GAP_TEXT}${unitAfter(` ${tokens.units.pp}`)}`,
     x: spec.x,
     y: centredOn(spec.y, spec.size),
     size: spec.size,

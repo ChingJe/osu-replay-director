@@ -1296,7 +1296,6 @@
     "packages/core/src/edit/ops/place-media.ts": 15,
     "packages/core/src/edit/ops/ripple.ts": 5,
     "packages/core/src/edit/ops/set-clip.ts": 4,
-    "packages/core/src/edit/ops/set-look.ts": 4,
     "packages/core/src/edit/ops/speed-clip.ts": 4,
     "packages/core/src/edit/ops/split.ts": 13,
     "packages/core/src/edit/ops/timeline-edit.ts": 58,

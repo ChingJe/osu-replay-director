@@ -8,7 +8,8 @@ import { onBaseline } from '../vertical/geometry.ts';
 import { onSide } from './around.ts';
 import type { Side } from './compare-vars.ts';
 import { cap } from './parts.ts';
-import type { Rect } from './parts.ts';
+import { shifted } from './parts.ts';
+import type { LiveRect, Rect } from './parts.ts';
 
 export const ACCENT = 'theme.accent';
 export const PAPER = 'theme.surface';
@@ -42,7 +43,7 @@ export const fill = (
 /** A rectangle of paper with `ink` slipped `dx`, `dy` behind it. */
 export const sheet = (
   id: string,
-  { x, y, width, height }: Rect,
+  { x, y, width, height }: LiveRect,
   ink: string,
   dx: number | string,
   dy: number,
@@ -50,7 +51,7 @@ export const sheet = (
   {
     type: 'rect',
     id: `${id}-ink`,
-    x: typeof dx === 'number' ? x + dx : dx,
+    x: typeof dx === 'number' ? shifted(x, dx) : dx,
     y: y + dy,
     width,
     height,

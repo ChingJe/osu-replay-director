@@ -9,7 +9,7 @@
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
-import { SIDE_KEY, SIDE_KEYS } from '../../styles/comparison-option.ts';
+import { COMPARE_KEY, SIDE_KEY, SIDE_KEYS } from '../../styles/comparison-option.ts';
 import { withOption, withoutOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../../styles/option-schema.ts';
@@ -52,32 +52,34 @@ function subject(clips: readonly LookClip[]): string {
   return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
 }
 
-/** Whether the option `key` says which play stands where in a video of two, which a new style and a reset leave. */
-const isOfSides = ({ others }: Readonly<Pick<EditTimeline, 'others'>>, key: string): boolean =>
-  others !== undefined && SIDE_KEYS.includes(key);
+/**
+ * Whether the option `key` says which play stands where in a video of two, or what of the two is
+ * compared, which a new style and a reset leave.
+ */
+const isOfPlays = ({ others }: Readonly<Pick<EditTimeline, 'others'>>, key: string): boolean =>
+  others !== undefined && (SIDE_KEYS.includes(key) || key === COMPARE_KEY);
 
 /** Whether "Reset options" has an option to put back in clips of `timeline` drawn with `options`. */
 export function hasOptionsToReset(
   timeline: Readonly<Pick<EditTimeline, 'others'>>,
   options: readonly OptionSpec[],
 ): boolean {
-  return options.some(({ key }) => !isOfSides(timeline, key));
+  return options.some(({ key }) => !isOfPlays(timeline, key));
 }
 
 /** What `clip` keeps for the option `key` whatever its style: see {@link freshOptions}. */
 function keptValue({ tl }: Draft, clip: Readonly<LookClip>, key: string): OptionValue | undefined {
   const own = clip.options[key];
   if (isBoardDataKey(key)) return own;
-  if (!isOfSides(tl, key)) return undefined;
+  if (!isOfPlays(tl, key)) return undefined;
   // The style before may have had no side.
   return own ?? (key !== SIDE_KEY || playOf(clip) === leftPlayOf(tl) ? undefined : 'right');
 }
 
 /**
- * The options of a clip drawn in `styleId` with defaults for all of them. The order, size and
- * mods filter the clip ranks the play by are data, not look: they stay whatever the style does (a
- * new style, and "Reset options" too), and so does what says which play stands where in a video of
- * two. The box kept beside the options is the place's, not an option: it stays while the style does.
+ * The options of a clip drawn in `styleId` with defaults for all of them. The board data the clip
+ * ranks the play by, which play stands where and what is compared are not look: they stay, on a
+ * new style and on "Reset options" too. The box kept beside them stays while the style does.
  */
 function freshOptions(
   draft: Draft,

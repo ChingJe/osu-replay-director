@@ -16,7 +16,17 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, lit, onLit, ppText, SIDES } from './compare-vars.ts';
+import {
+  GAP_TEXT,
+  PP_ONLY,
+  SCORED,
+  SIDES,
+  figureText,
+  leads,
+  lit,
+  onLit,
+  unitAfter,
+} from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
 import { FAILED, beside, failedLine } from './failed.ts';
@@ -148,19 +158,22 @@ function ppWords(tokens: SetTokens, shape: PairBlocks, at: FigureAt): StyleNode[
   return [
     words(tokens, {
       id: `${side}-pp`,
-      text: ppText(side),
+      text: figureText(side),
       y: baseline,
       size,
       weight: WEIGHT,
       colour: onLit(side, shape.ink, 'theme.text'),
     }),
-    words(tokens, {
-      id: `${side}-unit`,
-      text: tokens.units.pp.trim(),
-      y: baseline,
-      size: unitSize,
-      colour: onLit(side, shape.ink, ACCENT),
-    }),
+    {
+      ...words(tokens, {
+        id: `${side}-unit`,
+        text: tokens.units.pp.trim(),
+        y: baseline,
+        size: unitSize,
+        colour: onLit(side, shape.ink, ACCENT),
+      }),
+      visible: PP_ONLY,
+    },
   ].map((node) => onChip(node, filled(side)));
 }
 
@@ -199,7 +212,8 @@ function besideEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
             side,
             size,
             unitSize: `max(${figure.least}, ${figure.unit} * ${size})`,
-            baseline: `${tall} / 2 + 2.5 + 0.29 * ${size}`,
+            // The comma of a score hangs under the line: the figure stands a little higher.
+            baseline: `${tall} / 2 + (${SCORED} ? -0.5 : 2.5) + 0.29 * ${size}`,
           }),
         }),
       ],
@@ -227,7 +241,7 @@ function besideEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
         [
           words(tokens, {
             id: `${side}-gap`,
-            text: `${GAP_TEXT}${tokens.units.pp}`,
+            text: `${GAP_TEXT}${unitAfter(tokens.units.pp)}`,
             x: gap.pad,
             y: centredOn(gap.height / 2 + 1.5, gap.size),
             size: gap.size,

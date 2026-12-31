@@ -5,12 +5,12 @@ import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairSlants } from '../variant-token-types.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { GAP_TEXT, leads, lit, onLit, ppText, SIDES } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, SCORED, SIDES, figureText, leads, lit, onLit } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
 import { EDGE, edgeOf, ruleAcross, SMALLEST } from './parts.ts';
-import type { Rect } from './parts.ts';
+import type { LiveRect } from './parts.ts';
 import { ACCENT, SURFACE, slab, words, leaning, slabbed } from './slant-slabs.ts';
 import type { Words } from './slant-slabs.ts';
 
@@ -76,7 +76,7 @@ function ring(tokens: SetTokens, shape: PairSlants): StyleNode[] {
       align: 'center',
       colour: ACCENT,
     }),
-    written('gap-unit', tokens.units.pp, {
+    written('gap-unit', `{${SCORED} ? 'score' : '${tokens.units.pp}'}`, {
       x,
       y: centredOn(y + gap * 0.68, SMALLEST),
       size: SMALLEST,
@@ -88,7 +88,7 @@ function ring(tokens: SetTokens, shape: PairSlants): StyleNode[] {
 
 interface Figure {
   readonly side: Side;
-  readonly box: Rect;
+  readonly box: LiveRect;
   readonly size: number;
   readonly unit: number;
 }
@@ -102,28 +102,31 @@ function ppWords(tokens: SetTokens, shape: PairSlants, at: Figure, baseline: num
     onChip(
       words(tokens, {
         id: `${side}-pp`,
-        text: ppText(side),
+        text: figureText(side),
         y: baseline,
         size,
         colour: onLit(side, shape.ink, 'theme.text'),
       }),
       filled,
     ),
-    onChip(
-      words(tokens, {
-        id: `${side}-unit`,
-        text: tokens.units.pp,
-        y: baseline,
-        size: unit,
-        colour: onLit(side, shape.ink, 'theme.muted'),
-      }),
-      filled,
-    ),
+    {
+      ...onChip(
+        words(tokens, {
+          id: `${side}-unit`,
+          text: tokens.units.pp,
+          y: baseline,
+          size: unit,
+          colour: onLit(side, shape.ink, 'theme.muted'),
+        }),
+        filled,
+      ),
+      visible: PP_ONLY,
+    },
   ];
 }
 
 /** The slab of a pp, edged by its shadow in the accent and filled with it for the leader. */
-const ppSlab = (tokens: SetTokens, side: Side, box: Rect, lean: number): StyleNode[] => [
+const ppSlab = (tokens: SetTokens, side: Side, box: LiveRect, lean: number): StyleNode[] => [
   ...slab(tokens, `${side}-slab`, box, { lean, fill: SURFACE, shadow: ACCENT }),
   {
     ...leaning(tokens, `${side}-fill`, box, { lean, fill: ACCENT }),
@@ -175,34 +178,43 @@ const TALL = {
   height: 150,
   line: { y: 67.7, height: 10 },
   behind: { y: 71.7, height: 12 },
-  plate: { x: 390, y: { left: 6.7, right: 88.7 }, width: 300, height: 50, lean: 10 },
-  figure: { size: 40, unit: 28, gap: 7, room: 270 },
+  plate: { y: { left: 6.7, right: 88.7 }, width: 300, height: 50, lean: 10 },
+  /** A score has no unit and more digits: its slabs are wider and its notches closer. */
+  scoreWidth: 370,
+  figure: { size: 40, unit: 28, gap: 7, pad: 15 },
   chip: { pad: 13, height: 42, lean: 7, size: 30, gap: 12 },
   /** `reach` from the middle of the frame to the far end of a row of notches. */
   notches: { count: 8, y: { left: 30.7, right: 92.7 }, reach: 340, clear: 14 },
-  notch: { width: 18, height: 22, lean: 6, space: 4 },
+  notch: { height: 22, lean: 6, space: 4 },
 } as const;
+
+/** The width of a slab of two plays one over the other. */
+const SLAB_WIDTH = `(${SCORED} ? ${TALL.scoreWidth} : ${TALL.plate.width})`;
 
 /** The notches of the ring laid out straight, lit from the slabs outwards. */
 function straightNotches(shape: PairSlants): StyleNode[] {
-  const { width, notches, notch, plate } = TALL;
-  const near = plate.width / 2 + notches.clear;
-  const pitch = (notches.reach - near) / notches.count;
+  const { width, notches, notch } = TALL;
+  const near = `(${SLAB_WIDTH} / 2 + ${notches.clear})`;
+  const pitch = `((${notches.reach} - ${near}) / ${notches.count})`;
+  const wide = `(${pitch} - ${notch.space})`;
   const { lean, height } = notch;
   const points = [
     [lean, 0],
-    [notch.width, 0],
-    [notch.width - lean, height],
+    [wide, 0],
+    [`${wide} - ${lean}`, height],
     [0, height],
   ];
   return SIDES.flatMap((side) =>
     [-1, 1].flatMap((way) =>
       Array.from({ length: notches.count }, (_, i): StyleNode => {
-        const from = width / 2 + (way < 0 ? -near - (i + 1) * pitch : near + i * pitch);
+        const from =
+          way < 0
+            ? `${width / 2} - ${near} - ${i + 1} * ${pitch}`
+            : `${width / 2} + ${near} + ${i} * ${pitch}`;
         return {
           type: 'polygon',
           id: `${side}-notch-${way < 0 ? 'before' : 'after'}-${i}`,
-          x: from + 1,
+          x: `${from} + 1`,
           y: notches.y[side],
           points,
           fill: notchFill(shape, { side, after: i }),
@@ -217,7 +229,12 @@ function straightNotches(shape: PairSlants): StyleNode[] {
 function overEachOther(tokens: SetTokens, shape: PairSlants): StyleNode[] {
   const { width, line, behind, plate, figure, chip } = TALL;
   const plateOf = (side: Side): StyleNode[] => {
-    const box = { x: plate.x, y: plate.y[side], width: plate.width, height: plate.height };
+    const box = {
+      x: `${width / 2} - ${SLAB_WIDTH} / 2`,
+      y: plate.y[side],
+      width: SLAB_WIDTH,
+      height: plate.height,
+    };
     const at = { side, box, size: figure.size, unit: figure.unit };
     const difference = words(tokens, {
       id: `${side}-gap`,
@@ -235,7 +252,7 @@ function overEachOther(tokens: SetTokens, shape: PairSlants): StyleNode[] {
         y: box.y,
         width: box.width,
         height: box.height,
-        room: figure.room,
+        room: `${SLAB_WIDTH} - ${2 * figure.pad}`,
         gap: chip.gap,
         align: 'center',
         keeps: '50%',

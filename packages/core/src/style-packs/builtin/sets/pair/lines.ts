@@ -16,7 +16,7 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { bySide, centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, SCORED, SIDES, figureText, leads } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
 import { FAILED, beside, failedLine } from './failed.ts';
@@ -89,20 +89,23 @@ function ppWords(
   return [
     words(tokens, {
       id: `${side}-pp`,
-      text: ppText(side),
+      text: figureText(side),
       y: at.baseline,
       size: `var(--${side}Size)`,
       weight: tokens.numberWeight,
       colour: colourOf(side, shape),
     }),
-    caps(tokens, {
-      id: `${side}-unit`,
-      text: tokens.units.pp,
-      y: at.baseline,
-      size: at.unitSize,
-      weight: tokens.labelWeight,
-      colour: muted(shape),
-    }),
+    {
+      ...caps(tokens, {
+        id: `${side}-unit`,
+        text: tokens.units.pp,
+        y: at.baseline,
+        size: at.unitSize,
+        weight: tokens.labelWeight,
+        colour: muted(shape),
+      }),
+      visible: PP_ONLY,
+    },
   ];
 }
 
@@ -116,7 +119,11 @@ const WIDE = {
   divider: { x: 900.5, y: 2, width: 3, height: 858 },
   rule: { x: 2, y: 848, width: 1800, height: 1 },
   /** Where each figure ends or starts, and the room it has. */
-  figure: { left: 866, right: 938, room: 600, height: 200, baseline: 824, gap: 12, unit: 26 },
+  figure: {
+    ...{ left: 866, right: 938, room: 600, height: 200, baseline: 824, gap: 12, unit: 26 },
+    /** How much higher a score stands: its comma hangs under the line. */
+    hanging: 12,
+  },
   /** The stretch of the rule that is the difference: from the middle, `longest` at a whole lead. */
   reach: { middle: 902, longest: 370, y: 845, height: 6 },
   /** The stroke hangs from the reach: over the rule it would touch the figures. */
@@ -181,7 +188,7 @@ function besideEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
       ...(side === 'left' ? { align: 'end' as const } : {}),
       keeps: '80%',
       children: ppWords(tokens, shape, side, {
-        baseline: figure.baseline - top,
+        baseline: `${figure.baseline - top} - (${SCORED} ? ${figure.hanging} : 0)`,
         unitSize: figure.unit,
       }),
     });
