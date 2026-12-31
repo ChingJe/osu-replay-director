@@ -765,14 +765,16 @@ export {
   PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
+  PROJECT_ARCHIVE_PAIR_VERSION,
   PROJECT_ARCHIVE_VERSION,
   PROJECT_BEATMAP_SET_NAME,
   PROJECT_FILE_EXTENSION,
   PROJECT_JSON_NAME,
-  PROJECT_REPLAY_NAME,
+  archivedReplays,
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
+  replayHashOf,
   websiteEntryName,
 } from './project/archive.ts';
-export type { ArchivedPicture, ProjectArchive } from './project/archive.ts';
+export type { ArchivedFile, ArchivedPicture, ProjectArchive } from './project/archive.ts';

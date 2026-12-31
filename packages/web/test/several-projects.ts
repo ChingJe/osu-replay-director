@@ -33,7 +33,7 @@ export const LISTED = ['a1', 'a2', 'a3', 'b1', 'x1'];
 
 export const PLAN: ProjectExportPlan = {
   assets: [],
-  replay: { bytes: 100 },
+  replays: [{ hash: HASHES.b, player: '', replay: null, bytes: 100 }],
   beatmapSet: null,
   website: null,
 };

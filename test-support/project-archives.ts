@@ -13,7 +13,7 @@ export function sampleProjectArchive(
   key: string,
   over: Partial<ProjectArchive> = {},
 ): ProjectArchive {
-  return {
+  const made = {
     format: PROJECT_ARCHIVE_FORMAT,
     version: PROJECT_ARCHIVE_VERSION,
     createdAt: '2026-11-04T12:00:00Z',
@@ -38,6 +38,7 @@ export function sampleProjectArchive(
     beatmapSet: null,
     ...over,
   };
+  return made as ProjectArchive;
 }
 
 /**

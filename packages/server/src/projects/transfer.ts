@@ -2,27 +2,28 @@
  * Taking a project to another computer: writing a project as a `.ordproject` file and importing
  * one (see core's `project/archive.ts` for what the file holds).
  *
- * Exporting packs the project, the asset files it names, the replay it was made for and, when
- * asked, the beatmap set and the website data it keeps, which is otherwise left out. Everything is
- * read from the library and the osu! folders; nothing is written but the file.
+ * Exporting packs the project, its asset files and, when asked, its replays, beatmap set and
+ * website data, all read from the library and the osu! folders; nothing is written but the file.
  *
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
  * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
  * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
  * asset files (in one turn of the asset folder, so that no removal of unused files comes between)
- * and the project, then the replay and the beatmap set (through the importer's own checks). A
- * project that cannot be written takes the files written before it with it. The beatmap
- * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
+ * and the project, then the replays and the beatmap set (through the importer's own checks). A
+ * project that cannot be written takes the asset files added for it with it. The beatmap is
+ * otherwise looked for by its MD5 among all the library lists, osu! folders included.
  */
 
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
+  PROJECT_ARCHIVE_PAIR_VERSION,
   PROJECT_ARCHIVE_VERSION,
   PROJECT_FILE_EXTENSION,
+  archivedReplays,
   assetKeysIn,
   findByHash,
   isSafeSegment,
@@ -31,6 +32,7 @@ import {
   newProjectId,
   ordUrl,
   planPacking,
+  replayHashOf,
   versionNames,
   replayUrl,
 } from '@ord/core';
@@ -48,6 +50,9 @@ import type {
   ProjectPlay,
   ProjectImportPreview,
   ProjectImportResult,
+  ProjectReplayNamed,
+  ReplayHeader,
+  ReplayPlay,
 } from '@ord/core';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
@@ -55,8 +60,9 @@ import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { reserveNumberedFile } from '../fs/numbered-name.ts';
+import { describeReplay } from '../model/replays.ts';
 import { ZipStream, createArchiveFile, removeFailedWrite } from '../fs/zip.ts';
-import { readProjectArchive, writeProjectArchive } from './archive.ts';
+import { NO_TARGETS, readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
 import {
@@ -94,6 +100,32 @@ function setWith(sets: readonly BeatmapSetInfo[], md5: string): BeatmapSetInfo |
   return sets.find((set) => set.difficulties.some((difficulty) => difficulty.md5 === md5));
 }
 
+/** The replays the project was made for, the first play's first; none for Auto. */
+function replayPlays(meta: Pick<ProjectMeta, 'plays'>): ReplayPlay[] {
+  return meta.plays.filter((play): play is ReplayPlay => play.kind === 'replay');
+}
+
+function named(
+  meta: Pick<ProjectMeta, 'players'>,
+  index: number,
+  hash: string,
+  replay: NonNullable<ProjectReplayNamed['replay']> | undefined,
+): ProjectReplayNamed {
+  let facts: ProjectReplayNamed['replay'] = null;
+  if (replay !== undefined) {
+    const { playerName, mods, client, counts, accuracy, timestamp } = replay;
+    facts = {
+      playerName,
+      mods,
+      client,
+      counts,
+      timestamp,
+      ...(accuracy === undefined ? {} : { accuracy }),
+    };
+  }
+  return { hash, player: meta.players?.[index] ?? '', replay: facts };
+}
+
 export class ProjectTransfer {
   readonly #options: ProjectTransferOptions;
 
@@ -123,6 +155,8 @@ export class ProjectTransfer {
       if (file === null) continue;
       try {
         const held = await hashFile(file);
+        // A file that no longer holds that replay would be refused where it is imported.
+        if (replayHashOf(held.sha256) !== hash) continue;
         if (held.bytes > 0 && held.bytes <= PROJECT_ARCHIVE_LIMITS.replayBytes) {
           return { file, ...held };
         }
@@ -180,7 +214,7 @@ export class ProjectTransfer {
   }
 
   /**
-   * The stored project `id` without its website data, its play, the asset files it names that
+   * The stored project `id` without its website data, its first play, the asset files it names that
    * the library has, and that data (`website`, with the project that keeps it) when it can be
    * read; `notices` says so when it cannot.
    */
@@ -197,12 +231,6 @@ export class ProjectTransfer {
       throw new OrdError(
         'BAD_REQUEST',
         'That project file cannot be read, so it cannot be exported.',
-      );
-    }
-    if (stored.meta.plays.length > 1) {
-      throw new OrdError(
-        'BAD_REQUEST',
-        'A project with two replays cannot be exported as a project file.',
       );
     }
     const play = stored.meta.plays[0]!;
@@ -251,11 +279,13 @@ export class ProjectTransfer {
   /** What project `id` can take along, with sizes and where each file is used. */
   async exportPlan(id: string): Promise<ProjectExportPlan> {
     const { play, stored, present, website } = await this.#forExport(id);
-    let replay: { bytes: number } | null = null;
-    if (play.kind === 'replay') {
-      const found = await this.#replayFile(play.hash);
-      replay = found === null ? null : { bytes: found.bytes };
-    }
+    const listed = await this.#options.library.listReplays();
+    const replays = await Promise.all(
+      replayPlays(stored.meta).map(async ({ hash }, index) => ({
+        ...named(stored.meta, index, hash, findByHash(listed, hash)),
+        bytes: (await this.#replayFile(hash))?.bytes ?? null,
+      })),
+    );
     const md5 = await this.#md5Of(play, stored.meta);
     const set =
       md5 === null ? undefined : setWith(await this.#options.library.listBeatmapSets(), md5);
@@ -273,7 +303,7 @@ export class ProjectTransfer {
         bytes,
         usedBy: usesOf(stored.project, sha256),
       })),
-      replay,
+      replays,
       beatmapSet,
       website:
         website === null ? null : await websitePlan(website.kept, this.#options.websitePictures),
@@ -314,11 +344,18 @@ export class ProjectTransfer {
       bytes,
       packed: plan.packed.has(sha256),
     }));
-    let replay: { file: string; bytes: number; sha256: string } | null = null;
-    if (pack.replay && play.kind === 'replay') {
-      replay = await this.#replayFile(play.hash);
-      if (replay === null) {
-        notices.push('The replay could not be read, so it is not in the file.');
+    const plays = replayPlays(stored.meta);
+    if (pack.replays.some((hash) => !plays.some((of) => of.hash === hash))) {
+      throw new OrdError('BAD_REQUEST', 'A replay to pack is not one the project uses.');
+    }
+    const replays: { file: string; bytes: number; sha256: string }[] = [];
+    for (const [index, { hash }] of plays.entries()) {
+      if (!pack.replays.includes(hash)) continue;
+      const found = await this.#replayFile(hash);
+      if (found !== null) replays.push(found);
+      else {
+        const whose = plays.length > 1 ? ` of ${stored.meta.players![index]!}` : '';
+        notices.push(`The replay${whose} could not be read, so it is not in the file.`);
       }
     }
     const taken =
@@ -342,26 +379,34 @@ export class ProjectTransfer {
           beatmapSetFile = await hashFile(beatmapSet);
         }
       }
-      const archive: ProjectArchive = {
+      const described = replays.map(({ bytes, sha256 }) => ({ bytes, sha256 }));
+      const archive = {
         format: PROJECT_ARCHIVE_FORMAT,
         // The version of the project the file holds: one nobody opened since 0.2.2 is still version 1.
-        version: stored.version === 1 ? 1 : PROJECT_ARCHIVE_VERSION,
+        version:
+          stored.version === PROJECT_ARCHIVE_PAIR_VERSION
+            ? PROJECT_ARCHIVE_PAIR_VERSION
+            : stored.version === 1
+              ? 1
+              : PROJECT_ARCHIVE_VERSION,
         createdAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         appVersion: this.#options.appVersion,
         meta: stored.meta,
         project: taken.project,
         assets: archived,
-        replay: replay === null ? null : { bytes: replay.bytes, sha256: replay.sha256 },
+        ...(stored.version === PROJECT_ARCHIVE_PAIR_VERSION
+          ? { replays: described }
+          : { replay: described[0] ?? null }),
         beatmapSet: beatmapSetFile,
         ...(taken.pictures.length === 0
           ? {}
           : {
               website: taken.pictures.map(({ sha256, type, bytes }) => ({ sha256, type, bytes })),
             }),
-      };
+      } as ProjectArchive;
       await writeProjectArchive(file, archive, {
         asset: (asset) => assets.files.file(asset),
-        replay: replay?.file ?? null,
+        replay: ({ sha256 }) => replays.find((of) => of.sha256 === sha256)!.file,
         beatmapSet,
         website: (picture) => files.get(picture.sha256)!,
         warn: this.#options.warn,
@@ -369,7 +414,7 @@ export class ProjectTransfer {
       return {
         fileName: path.basename(file),
         assets: { packed: plan.packed.size, named: plan.named.size },
-        replay: replay !== null,
+        replays: replays.length,
         beatmapSet: beatmapSetFile !== null,
         notices,
       };
@@ -441,14 +486,43 @@ export class ProjectTransfer {
     return included ? 'included' : 'missing';
   }
 
+  /** The replays of an archive as the preview tells them; `headers` are those read from its files. */
+  async #replayStates(
+    archive: ProjectArchive,
+    headers: ReadonlyMap<string, ReplayHeader>,
+  ): Promise<ProjectImportPreview['replays']> {
+    const listed = await this.#options.library.listReplays();
+    const pair = archive.version === PROJECT_ARCHIVE_PAIR_VERSION;
+    const packed = new Set(archivedReplays(archive).map(({ file }) => replayHashOf(file.sha256)));
+    return replayPlays(archive.meta).map(({ hash }, index) => {
+      const info = findByHash(listed, hash);
+      const header = headers.get(hash);
+      const inFile = pair ? packed.has(hash) : packed.size > 0;
+      // A project of two says of each replay whether it is new here.
+      const state =
+        inFile && !(pair && info !== undefined)
+          ? 'included'
+          : info !== undefined
+            ? 'in-library'
+            : 'missing';
+      const facts = info ?? (header === undefined ? undefined : describeReplay(header, ''));
+      return { ...named(archive.meta, index, hash, facts), state };
+    });
+  }
+
   /** What the `.ordproject` file `file` holds; writes nothing. */
   async previewImport(file: string): Promise<ProjectImportPreview> {
-    const archive = await readProjectArchive(file, undefined, this.#options.assets.media);
+    const headers = new Map<string, ReplayHeader>();
+    const archive = await readProjectArchive(
+      file,
+      {
+        ...NO_TARGETS,
+        replayRead: ({ sha256 }, header) => headers.set(replayHashOf(sha256), header),
+      },
+      this.#options.assets.media,
+    );
     const play = archive.meta.plays[0]!;
     const md5 = await this.#md5Of(play, archive.meta);
-    const replayListed =
-      play.kind === 'replay' &&
-      findByHash(await this.#options.library.listReplays(), play.hash) !== undefined;
     const packed = archive.assets.filter((asset) => asset.packed).length;
     return {
       fileName: path.basename(file),
@@ -458,14 +532,7 @@ export class ProjectTransfer {
       meta: archive.meta,
       versions: versionNames(await this.#options.store.list(), play).length,
       assets: { total: archive.assets.length, packed, named: archive.assets.length - packed },
-      replay:
-        play.kind !== 'replay'
-          ? 'none'
-          : archive.replay !== null
-            ? 'included'
-            : replayListed
-              ? 'in-library'
-              : 'missing',
+      replays: await this.#replayStates(archive, headers),
       beatmap: await this.#beatmapState(md5, archive.beatmapSet !== null),
     };
   }
@@ -479,9 +546,13 @@ export class ProjectTransfer {
   async import(file: string, sha256: string): Promise<ProjectImportResult> {
     const { assets, library } = this.#options;
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-project-import-'));
-    const replayFile = path.join(scratch, 'replay.osr');
     const beatmapSetFile = path.join(scratch, 'beatmapset.osz');
     try {
+      // Both replays of a project of two are imported under the one name a file of one has.
+      const second = path.join(scratch, 'second');
+      await mkdir(second);
+      const places = [scratch, second].map((folder) => path.join(folder, 'replay.osr'));
+      const replayFiles: { hash: string; file: string }[] = [];
       // The files are added and the project written in one turn of the asset folder, so that
       // no removal of unused files comes between.
       return await assets.exclusive(async () => {
@@ -494,7 +565,11 @@ export class ProjectTransfer {
             file,
             {
               asset: (asset) => adding.target(asset),
-              replay: replayFile,
+              replay: ({ sha256: held }) => {
+                const place = places[replayFiles.length]!;
+                replayFiles.push({ hash: replayHashOf(held), file: place });
+                return place;
+              },
               beatmapSet: beatmapSetFile,
               website: (picture) => {
                 const place = path.join(scratch, picture.sha256);
@@ -538,9 +613,13 @@ export class ProjectTransfer {
             );
           }
         };
-        if (archive.replay !== null) await importFile(replayFile, 'replay', 'replays');
-        const play = archive.meta.plays[0]!;
-        const md5 = await this.#md5Of(play, archive.meta);
+        const plays = replayPlays(archive.meta);
+        for (const { hash, file: from } of replayFiles) {
+          const index = plays.findIndex((play) => play.hash === hash);
+          const whose = plays.length > 1 ? ` of ${archive.meta.players![index]!}` : '';
+          await importFile(from, `replay${whose}`, 'replays');
+        }
+        const md5 = await this.#md5Of(archive.meta.plays[0]!, archive.meta);
         if (archive.beatmapSet !== null) {
           // Only a beatmap the library lacks is imported: the one it has is the user's.
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;

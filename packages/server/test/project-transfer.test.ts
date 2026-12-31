@@ -209,7 +209,7 @@ async function exportProject(
     assets: plan.assets
       .filter((asset) => asset.bytes <= PROJECT_ARCHIVE_LIMITS.assetBytes)
       .map((asset) => asset.sha256),
-    replay: true,
+    replays: plan.replays.map(({ hash }) => hash),
     beatmapSet: includeBeatmapSet,
     website: true,
   };
@@ -218,23 +218,6 @@ async function exportProject(
 }
 
 const PROJECT = { layout: { elements: [{ picture: TINY_PNG_SHA256 }] }, edited: true };
-
-it('refuses to put a project with two replays in a file', async () => {
-  const computer = await start('a');
-  const id = newProjectId();
-  const plays = ['a', 'b'].map((letter) => playOfKey(`replay:${letter.repeat(32)}`));
-  const others = [{ play: 2, replay: plays[1], playExtent: { start: 0, end: 1000 } }];
-  await computer.projects.save(
-    id,
-    { ...META(null), plays, players: ['Fake First', 'Fake Second'] },
-    { timeline: { clockRate: 1, others } },
-    true,
-  );
-  await expect(computer.projects.exportPlan(id)).rejects.toMatchObject({
-    code: 'BAD_REQUEST',
-    message: 'A project with two replays cannot be exported as a project file.',
-  });
-});
 
 describe('a project taken to another computer', () => {
   it('arrives with its asset files, its replay and, when included, its beatmap set', async () => {
@@ -247,7 +230,7 @@ describe('a project taken to another computer', () => {
     expect(result).toMatchObject({
       fileName: 'out.ordproject',
       assets: { packed: 1, named: 0 },
-      replay: true,
+      replays: 1,
       beatmapSet: true,
       notices: [],
     });
@@ -257,7 +240,7 @@ describe('a project taken to another computer', () => {
     expect(preview).toMatchObject({
       versions: 0,
       assets: { total: 1, packed: 1, named: 0 },
-      replay: 'included',
+      replays: [{ hash: hashOf(play.replayId), state: 'included' }],
       beatmap: 'included',
       meta: { ...META(play.md5), plays: [playOfKey(key)] },
     });
@@ -308,7 +291,7 @@ describe('a project taken to another computer', () => {
     await create(a, key, META(play.md5), { ...PROJECT, website });
     const { file, result } = await exportProject(a, key, false, 'out.ordproject', () => ({
       assets: [],
-      replay: true,
+      replays: [hashOf(play.replayId)],
       beatmapSet: false,
       website: false,
     }));
@@ -335,7 +318,7 @@ describe('a project taken to another computer', () => {
 
     const without = await start('without');
     const preview = await without.projects.previewImport(file);
-    expect(preview).toMatchObject({ replay: 'included', beatmap: 'missing' });
+    expect(preview).toMatchObject({ replays: [{ state: 'included' }], beatmap: 'missing' });
     const imported = await without.projects.import(file, preview.sha256);
     expect(imported.beatmap).toBe('missing');
     expect(imported.changed).toEqual(['replays']);
@@ -346,7 +329,7 @@ describe('a project taken to another computer', () => {
     const has = await start('has');
     await withPlay(has, 'play-has');
     const again = await has.projects.previewImport(file);
-    expect(again).toMatchObject({ beatmap: 'in-library', replay: 'included' });
+    expect(again).toMatchObject({ beatmap: 'in-library', replays: [{ state: 'included' }] });
   });
 
   it('is not given a beatmap set the computer has already: the one it has stays', async () => {
@@ -436,12 +419,12 @@ describe('a project taken to another computer', () => {
     const key = `auto:${play.md5}`;
     await create(a, key, { ...META(play.md5, 'Auto'), subtitle: 'Auto' }, PROJECT);
     const { file, result } = await exportProject(a, key, false);
-    expect(result.replay).toBe(false);
+    expect(result.replays).toBe(0);
     const b = await start('b');
     const preview = await b.projects.previewImport(file);
     expect(preview).toMatchObject({
       meta: { plays: [{ kind: 'auto', md5: play.md5 }] },
-      replay: 'none',
+      replays: [],
       beatmap: 'missing',
     });
     const imported = await b.projects.import(file, preview.sha256);
@@ -563,11 +546,11 @@ describe('a project taken to another computer', () => {
     const key = `replay:${'c'.repeat(32)}`;
     await create(a, key, META('d'.repeat(32)), PROJECT);
     const { file, result } = await exportProject(a, key, true);
-    expect(result).toMatchObject({ replay: false, beatmapSet: false });
+    expect(result).toMatchObject({ replays: 0, beatmapSet: false });
     expect(result.notices).toHaveLength(2);
     const b = await start('b');
     const preview = await b.projects.previewImport(file);
-    expect(preview).toMatchObject({ replay: 'missing', beatmap: 'missing' });
+    expect(preview).toMatchObject({ replays: [{ state: 'missing' }], beatmap: 'missing' });
     expect((await b.projects.import(file, preview.sha256)).name).toBe('Artist - Song [Easy]');
   });
 
@@ -594,8 +577,7 @@ describe('a project taken to another computer', () => {
     });
     expect(await b.projects.list()).toEqual([]);
     expect(await b.assets.list()).toEqual([]);
-    const left = await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => []);
-    expect(left.filter((name) => name !== 'names.json')).toEqual([]);
+    expect(await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => [])).toEqual([]);
   });
 });
 
@@ -622,13 +604,13 @@ describe('what an export packs', () => {
         usedBy: ['My logo'],
       },
     ]);
-    expect(plan.replay!.bytes).toBe(play.replayBytes.length);
+    expect(plan.replays).toMatchObject([{ bytes: play.replayBytes.length }]);
     expect(plan.beatmapSet!.bytes).toBeGreaterThan(0);
     // Auto's project has no replay; a play without a beatmap set in the library has none to take.
     const other = await create(a, `auto:${'9'.repeat(32)}`, META(null), {});
     expect(await a.projects.exportPlan(other)).toEqual({
       assets: [],
-      replay: null,
+      replays: [],
       beatmapSet: null,
       website: null,
     });
@@ -640,7 +622,7 @@ describe('what an export packs', () => {
     await create(a, KEY, META(null), { files: [TINY_PNG_SHA256] });
     const { file, result } = await exportProject(a, KEY, false, 'none.ordproject', () => ({
       assets: [],
-      replay: false,
+      replays: [],
       beatmapSet: false,
       website: false,
     }));
@@ -665,7 +647,7 @@ describe('what an export packs', () => {
     await expect(
       a.projects.exportFile(
         id,
-        { assets: [OTHER], replay: false, beatmapSet: false, website: false },
+        { assets: [OTHER], replays: [], beatmapSet: false, website: false },
         out,
       ),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
@@ -685,7 +667,7 @@ describe('what an export packs', () => {
     await expect(
       a.projects.exportFile(
         id,
-        { assets: [TINY_PNG_SHA256], replay: false, beatmapSet: false, website: false },
+        { assets: [TINY_PNG_SHA256], replays: [], beatmapSet: false, website: false },
         out,
       ),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: expect.stringMatching(/300 MB/) });
@@ -709,7 +691,7 @@ describe('what an export packs', () => {
         id,
         {
           assets: ['1', '2', '3', '4'].map((c) => c.repeat(64)),
-          replay: false,
+          replays: [],
           beatmapSet: false,
           website: false,
         },
@@ -725,14 +707,14 @@ describe('what an export packs', () => {
     await create(a, key, META(play.md5), { a: 1 });
     const { file, result } = await exportProject(a, key, true, 'norep.ordproject', () => ({
       assets: [],
-      replay: false,
+      replays: [],
       beatmapSet: true,
       website: false,
     }));
-    expect(result).toMatchObject({ replay: false, beatmapSet: true });
+    expect(result).toMatchObject({ replays: 0, beatmapSet: true });
     const without = await start('without');
     const preview = await without.projects.previewImport(file);
-    expect(preview).toMatchObject({ replay: 'missing', beatmap: 'included' });
+    expect(preview).toMatchObject({ replays: [{ state: 'missing' }], beatmap: 'included' });
     // The project still arrives; opening it will say the replay is missing.
     const imported = await without.projects.import(file, preview.sha256);
     expect(imported.name).toBe('Artist - Song [Easy]');
@@ -740,12 +722,14 @@ describe('what an export packs', () => {
     // A computer that has the replay finds it by its hash.
     const has = await start('has');
     await withPlay(has, 'play-has');
-    expect((await has.projects.previewImport(file)).replay).toBe('in-library');
+    expect((await has.projects.previewImport(file)).replays).toMatchObject([
+      { state: 'in-library' },
+    ]);
   });
 });
 
 describe('several projects written into one folder', () => {
-  const PACK: ProjectPack = { assets: [], replay: false, beatmapSet: false, website: false };
+  const PACK: ProjectPack = { assets: [], replays: [], beatmapSet: false, website: false };
 
   async function folderOfTwo() {
     const a = await start('a');
@@ -971,7 +955,7 @@ describe('a project file that is not usable', () => {
       },
       { ...sampleProjectArchive(KEY), meta: { ...sampleProjectArchive(KEY).meta, name: ' ' } },
       { ...sampleProjectArchive(KEY), key: KEY },
-      { ...sampleProjectArchive(KEY), version: 3 },
+      { ...sampleProjectArchive(KEY), version: 4 },
       { ...sampleProjectArchive(KEY), format: 'other' },
       { ...sampleProjectArchive(KEY), extra: 1 },
       { ...sampleProjectArchive(KEY), meta: { title: 'x' } },
@@ -1083,7 +1067,7 @@ describe('a project file that is not usable', () => {
     });
     // The same entry as a plain file passes.
     const plain = await preview(projectArchiveBytes(archive, { replay: link }));
-    await expect(plain.run()).resolves.toMatchObject({ replay: 'included' });
+    await expect(plain.run()).resolves.toMatchObject({ replays: [{ state: 'included' }] });
   });
 
   it('is refused for entries larger than they may be, or that unpack to far more than they hold', async () => {
@@ -1199,7 +1183,7 @@ describe('a project that an earlier version saved, taken to another computer', (
     const out = path.join(root, 'files', 'again.ordproject');
     await b.projects.exportFile(
       id,
-      { assets: [], replay: false, beatmapSet: false, website: false },
+      { assets: [], replays: [], beatmapSet: false, website: false },
       out,
     );
     const again = await readProjectArchive(out);

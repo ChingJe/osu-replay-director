@@ -255,7 +255,7 @@ describe('a project archive', () => {
         { assets: [], replay: { bytes: 1, sha256: '' }, beatmapSet: null } as never,
         {
           asset: () => '',
-          replay: null,
+          replay: () => null,
           beatmapSet: null,
           website: () => '',
           warn: (message) => warnings.push(message),
@@ -277,7 +277,7 @@ describe('a project archive', () => {
     await expect(
       writeProjectArchive(path.join(root, 'out.ordproject'), {} as never, {
         asset: () => '',
-        replay: null,
+        replay: () => null,
         beatmapSet: null,
         website: () => '',
       }),

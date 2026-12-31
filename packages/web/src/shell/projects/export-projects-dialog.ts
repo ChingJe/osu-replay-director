@@ -28,10 +28,18 @@ interface Taken {
   readonly website: boolean;
 }
 
+function readableReplays({ replays }: ProjectExportPlan): { hash: string; bytes: number }[] {
+  return replays.flatMap(({ hash, bytes }) => (bytes === null ? [] : [{ hash, bytes }]));
+}
+
 function packOf(plan: ProjectExportPlan, taken: Taken): ProjectPack {
   return {
     assets: taken.media ? [...planPacking(plan.assets).packed] : [],
-    replay: taken.replays && plan.replay !== null && replayBlock(plan.replay.bytes) === null,
+    replays: taken.replays
+      ? readableReplays(plan).flatMap(({ hash, bytes }) =>
+          replayBlock(bytes) === null ? [hash] : [],
+        )
+      : [],
     beatmapSet:
       taken.beatmapSets &&
       plan.beatmapSet !== null &&
@@ -45,7 +53,10 @@ function bytesOf(plan: ProjectExportPlan, taken: Taken): number {
   const packed = new Set(pack.assets);
   return (
     plan.assets.reduce((sum, asset) => sum + (packed.has(asset.sha256) ? asset.bytes : 0), 0) +
-    (pack.replay ? plan.replay!.bytes : 0) +
+    readableReplays(plan).reduce(
+      (sum, { hash, bytes }) => sum + (pack.replays.includes(hash) ? bytes : 0),
+      0,
+    ) +
     (pack.beatmapSet ? plan.beatmapSet!.bytes : 0) +
     (pack.website ? plan.website!.bytes : 0)
   );
@@ -140,7 +151,7 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
   const takeAlong = el('div', { class: 'pack-section' }, [
     el('b', { text: 'Take along, in each file' }),
     takeRow('media', 'Media files', counted('file'), (plan) => plan.assets.length),
-    takeRow('replays', 'Replays', counted('replay'), (plan) => (plan.replay === null ? 0 : 1)),
+    takeRow('replays', 'Replays', counted('replay'), (plan) => readableReplays(plan).length),
     takeRow('beatmapSets', 'Beatmap sets', counted('set'), (plan) =>
       plan.beatmapSet === null ? 0 : 1,
     ),

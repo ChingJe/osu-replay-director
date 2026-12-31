@@ -69,7 +69,7 @@ describe('the export dialog of one project', () => {
     box.checked = false;
     box.dispatch('change', {});
     expect(one.total()).toBe('Total: 100 bytes (and the project)');
-    expect(await one.sent()).toMatchObject({ website: false, replay: true });
+    expect(await one.sent()).toMatchObject({ website: false, replays: [expect.any(String)] });
   });
 
   it('has no such row without kept data', async () => {

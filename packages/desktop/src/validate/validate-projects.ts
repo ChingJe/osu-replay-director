@@ -1,4 +1,5 @@
 import { MAX_ASSETS, MAX_PROJECT_BYTES, checkProjectMeta, isProjectId } from '@ord/core';
+import { OTHER_PLAYS } from '@ord/core/edit';
 import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isEmptyRequest, isJsonObject, isSha256 } from './request-shapes.ts';
@@ -13,15 +14,27 @@ function isMeta(value: unknown): boolean {
   return !('problem' in checkProjectMeta(value));
 }
 
+const REPLAY_HASH = /^[0-9a-f]{32}$/;
+
+/** The hashes of the replays to pack: at most one for each play, none twice. */
+function isReplayHashes(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= 1 + OTHER_PLAYS.length &&
+    value.every((hash) => typeof hash === 'string' && REPLAY_HASH.test(hash)) &&
+    new Set(value).size === value.length
+  );
+}
+
 function isPack(value: unknown): boolean {
-  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet', 'website'])) return false;
+  if (!hasExactKeys(value, ['assets', 'replays', 'beatmapSet', 'website'])) return false;
   const { assets } = value;
   return (
     Array.isArray(assets) &&
     assets.length <= MAX_ASSETS &&
     assets.every(isSha256) &&
     new Set(assets).size === assets.length &&
-    typeof value.replay === 'boolean' &&
+    isReplayHashes(value.replays) &&
     typeof value.beatmapSet === 'boolean' &&
     typeof value.website === 'boolean'
   );
