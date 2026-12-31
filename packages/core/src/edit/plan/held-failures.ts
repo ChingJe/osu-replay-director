@@ -1,38 +1,57 @@
-/**
- * In a video of two plays the half of a failed play keeps the last picture of its failure effect
- * until the pictures of both plays have ended: the plan shows that clip for longer than it lasts.
- */
+/** In a video of two plays the plan shows some clips longer than they are stored to last. */
 
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
 import type { EditTimeline, FailClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import { readsAPlay } from '../plays.ts';
 
-/** When the last picture of a play or of a failure ends, video ms. */
-function picturesEnd(timeline: Readonly<EditTimeline>): number {
-  let end = 0;
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (clip.disabled || (clip.kind !== 'playfield' && clip.kind !== 'fail')) continue;
-      end = Math.max(end, clipEnd(clip, timeline.clockRate));
-    }
-  }
-  return end;
+interface Span {
+  readonly start: number;
+  readonly end: number;
 }
 
-/**
- * The video tracks as the frames show them: in a time line of two plays a failure clip lasts to
- * where the pictures end, or to the next clip of its track, and its transition out is made there.
- */
+/** When the pictures of the plays and of their failures are on, in the order they start, video ms. */
+function picturesOf(timeline: Readonly<EditTimeline>, kind: 'playfield' | 'fail'): Span[] {
+  return timeline.video
+    .filter((track) => !track.disabled)
+    .flatMap((track) =>
+      (track.clips as readonly VideoClip[])
+        .filter((clip) => !clip.disabled && clip.kind === kind)
+        .map((clip) => ({ start: clip.start, end: clipEnd(clip, timeline.clockRate) })),
+    )
+    .toSorted((a, b) => a.start - b.start);
+}
+
+/** The first time from `from` on at which none of `spans` is on. */
+function goneAt(spans: readonly Span[], from: number): number {
+  let gone = from;
+  for (const { start, end } of spans) {
+    if (start > gone + TIME_EPSILON) break;
+    gone = Math.max(gone, end);
+  }
+  return gone;
+}
+
+// Never stored: a clip saved longer than this would read past the range of its play (`rangeRead`).
 export function shownTracks(timeline: Readonly<EditTimeline>): readonly VideoTrack[] {
   if (timeline.others === undefined) return timeline.video;
-  const end = picturesEnd(timeline);
+  const plays = picturesOf(timeline, 'playfield');
+  const pictures = [...plays, ...picturesOf(timeline, 'fail')].toSorted(
+    (a, b) => a.start - b.start,
+  );
+  const withLastPlay = (end: number): boolean =>
+    plays.some((play) => Math.abs(play.end - end) <= TIME_EPSILON) &&
+    !plays.some((play) => play.start <= end && play.end > end + TIME_EPSILON);
   return timeline.video.map((track) => {
-    if (!track.clips.some((clip) => clip.kind === 'fail')) return track;
-    const clips = track.clips.map((clip, index): VideoClip => {
-      if (clip.kind !== 'fail') return clip;
-      const until = Math.min(end, track.clips[index + 1]?.start ?? end);
-      if (until <= clipEnd(clip, timeline.clockRate) + TIME_EPSILON) return clip;
-      return { ...clip, duration: until - clip.start };
+    const clips = track.clips.map((clip: VideoClip, index): VideoClip => {
+      const end = clipEnd(clip, timeline.clockRate);
+      const held =
+        clip.kind === 'fail' || (clip.kind === 'element' && readsAPlay(clip) && withLastPlay(end));
+      if (!held) return clip;
+      const next = (track.clips as readonly VideoClip[])
+        .slice(index + 1)
+        .find((other) => !other.disabled);
+      const until = Math.min(goneAt(pictures, end), next?.start ?? Number.POSITIVE_INFINITY);
+      return until <= end + TIME_EPSILON ? clip : { ...clip, duration: until - clip.start };
     });
     return { ...track, clips } as VideoTrack;
   });
