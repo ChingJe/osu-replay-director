@@ -204,6 +204,8 @@ interface Rig {
   steps: string[];
 }
 
+const FACTS = { play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } };
+
 /** The ids of elements that have a part (the rest are missing-file stand-ins) are `known`. */
 function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stages: Rig['stages'] = [];
@@ -251,7 +253,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const elements = {
     has: (id: string) => known.includes(id),
     box: (_id: string, rect: unknown) => rect ?? { x: 100, y: 100, width: 400, height: 200 },
-    styleOf: (id: string) => (id === 'health' ? SKIN_HEALTH_STYLE : 'style'),
+    styleOf: (id: string) => (id.startsWith('health') ? SKIN_HEALTH_STYLE : 'style'),
     show: (id: string, _rect: unknown, anchor: string, state: unknown) => {
       shown.push(id);
       states.push(state);
@@ -264,7 +266,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const input = {
     games: new PerPlay(games),
     timeline: { video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1 }] }] },
-    facts: new PerPlay({ play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } }),
+    facts: new PerPlay(FACTS, [[2, FACTS]]),
     size: SIZE,
     makeShot: (index: number) => ({
       session: {
@@ -283,9 +285,9 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     sceneData: null,
     theme: {},
     storyboard: null,
-    elements: new PerPlay(elements),
+    elements: new PerPlay(elements, [[2, elements]]),
     undrawn: new UndrawnLog(),
-    results: new PerPlay({}),
+    results: new PerPlay({}, [[2, {}]]),
     playfieldAnchor: 'auto',
     resolvedRects: new Map(),
     ...extra,
@@ -990,6 +992,32 @@ describe('the elements', () => {
       // The front of the element before the bar waits for it; the one after is drawn at once.
       'under-a:front',
       'under-b:under',
+      'under-b:front',
+    ]);
+  });
+
+  it('makes an element wait for the health bar of its own play alone', () => {
+    const second = { play: 2 };
+    const rigged = rig({}, ['under-a', 'under-b', 'under-c', 'health', 'health-b']);
+    frame(
+      rigged,
+      planOf(
+        element('under-a'),
+        element('under-b', second),
+        element('health'),
+        // Its own bar is drawn already, though the other play's is not.
+        element('under-c'),
+        element('health-b', second),
+      ),
+    );
+    expect(callsOf('drawMapped').flatMap((call) => call.contents as string[])).toEqual([
+      'under-a:under',
+      'under-b:under',
+      'health:front',
+      'under-a:front',
+      'under-c:under',
+      'under-c:front',
+      'health-b:front',
       'under-b:front',
     ]);
   });
