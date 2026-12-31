@@ -1,6 +1,6 @@
 /** The comparison on the screen: the pp of either play, gliding by the history of that play. */
 import { BUILTIN_PACKS, BUILTIN_THEMES, PackPlayData } from '@ord/core';
-import type { StylePackManifest, StylePackType } from '@ord/core';
+import type { StylePackManifest } from '@ord/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -92,7 +92,7 @@ describe('a comparison', () => {
 });
 
 /** A style that writes `texts`, one line each. */
-function writing(type: StylePackType, texts: readonly string[]) {
+function writing(type: StylePackManifest['type'], texts: readonly string[]) {
   const manifest: StylePackManifest = {
     format: 'osu-replay-director/style',
     formatVersion: 6,

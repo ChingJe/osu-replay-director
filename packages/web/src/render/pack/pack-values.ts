@@ -111,7 +111,7 @@ function stoppedBy(play: Frame['play'], time: number): number | null {
 }
 
 function sideStoppedAt(side: HudSide | undefined): number | null {
-  return side === undefined ? null : stoppedBy(side.state.packPlay?.get(), side.glideTime);
+  return side === undefined ? null : stoppedBy(side.state.packPlay?.get() ?? null, side.glideTime);
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(

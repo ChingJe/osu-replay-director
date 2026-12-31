@@ -65,8 +65,8 @@ describe('fitting a time line with two plays', () => {
     expect(withThePlay(clipsOf(fitted, own))).not.toEqual(withThePlay(clipsOf(value, own)));
     const expected = fitTimelineToPlay(alone(value, play), factsAlone(now, play));
     const found = alone(fitted, play);
-    for (const tracks of [found.video, found.audio, expected.video, expected.audio]) {
-      for (const track of tracks) track.clips = track.clips.filter(({ kind }) => kind !== 'element');
+    for (const track of [...found.video, ...expected.video]) {
+      track.clips = track.clips.filter(({ kind }) => kind !== 'element');
     }
     expect(found).toEqual(expected);
   });
