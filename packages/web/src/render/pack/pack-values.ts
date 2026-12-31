@@ -46,7 +46,7 @@ import {
 import { modItems } from './mod-items.ts';
 import { pressItems, usedKeyItems, usedPressItems } from './press-items.ts';
 import { readingPeak, strainItems } from './strain-items.ts';
-import type { HudState } from '../types.ts';
+import type { HudSide, HudState } from '../types.ts';
 
 /** What a value is read from, at one frame. */
 interface Frame {
@@ -104,6 +104,16 @@ function shownPlayer(frame: Frame): PlayerValues | null {
   return player === undefined ? null : playerValues(player, { name: '', online: null });
 }
 
+/** When `play` stopped on a fail, once `time` has come to it; null before and without one. */
+function stoppedBy(play: Frame['play'], time: number): number | null {
+  const at = play?.stoppedTime ?? null;
+  return at !== null && time >= at ? at : null;
+}
+
+function sideStoppedAt(side: HudSide | undefined): number | null {
+  return side === undefined ? null : stoppedBy(side.state.packPlay?.get(), side.glideTime);
+}
+
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, Reader>, {
     time: (f: Frame) => f.time / f.rate,
@@ -112,6 +122,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'rate.normal': (f: Frame) => (f.sources === null ? null : normalClockRate(f.sources.mods)),
     client: (f: Frame) => f.state.client,
     failed: (f: Frame) => f.play?.failTime != null && f.time >= f.play.failTime,
+    'failed.time': (f: Frame) => stoppedBy(f.play, f.time),
     inBreak: (f: Frame) => f.beatmap?.inBreakAt(f.time) ?? false,
     'beat.index': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).index ?? null,
     'beat.phase': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).phase ?? null,
@@ -240,6 +251,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       ),
     'left.pp': (f: Frame) => f.state.sides?.left.state.widgets?.pp.current ?? null,
     'right.pp': (f: Frame) => f.state.sides?.right.state.widgets?.pp.current ?? null,
+    'left.failed.time': (f: Frame) => sideStoppedAt(f.state.sides?.left),
+    'right.failed.time': (f: Frame) => sideStoppedAt(f.state.sides?.right),
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,

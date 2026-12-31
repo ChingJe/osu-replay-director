@@ -206,6 +206,7 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 /** The values that are read from the play's history rather than from the frame's state. */
 const HISTORY_VALUES: ReadonlySet<string> = new Set([
   'failed',
+  'failed.time',
   'count.sliderBreak',
   'k1.sinceDown',
   'k2.sinceDown',

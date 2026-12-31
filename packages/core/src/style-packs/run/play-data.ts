@@ -111,6 +111,8 @@ export class PackPlayData {
   readonly #trackSources: ReadonlyMap<string, TrackSource>;
   /** When the play failed (beatmap ms); null when it did not. */
   readonly failTime: number | null;
+  /** When the play failed and stopped; null when it did not stop, as a play that goes on failed. */
+  readonly stoppedTime: number | null;
   readonly #lists: ReadonlyMap<string, ListHistorySource>;
   readonly #places: PlaceSource | null;
   /** The widgets' sources the play is seen through (`through`); what `places` is made from. */
@@ -133,11 +135,13 @@ export class PackPlayData {
     sources: Readonly<WidgetSources> | null = null,
     board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
     player?: Readonly<PlayerOverrides>,
+    stoppedTime: number | null = null,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
     this.#tracks = tracks;
     this.failTime = failTime;
+    this.stoppedTime = stoppedTime;
     this.#lists = lists;
     this.#trackSources = trackSources;
     this.#places = places;
@@ -183,6 +187,7 @@ export class PackPlayData {
         sources,
         board,
         player,
+        this.stoppedTime,
       );
       this.#view = view;
     }
@@ -315,7 +320,8 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     tracks: sources = {},
     places = null,
   } = input;
-  const record = recordUntil(input.record, failTime(gameEvents) ?? Number.POSITIVE_INFINITY);
+  const stoppedTime = failTime(gameEvents);
+  const record = recordUntil(input.record, stoppedTime ?? Number.POSITIVE_INFINITY);
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -408,6 +414,10 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     new Map(Object.entries(lists)),
     new Map(Object.entries(sources)),
     places,
+    null,
+    DEFAULT_BOARD_QUERY,
+    undefined,
+    stoppedTime,
   );
 }
 
