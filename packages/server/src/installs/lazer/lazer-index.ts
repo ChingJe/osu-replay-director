@@ -270,11 +270,6 @@ function lazerId(id: string): string {
   return formatLibraryId({ source: 'lazer', id });
 }
 
-/** The id of a lazer replay: the start of its file's SHA-256, like every replay id. */
-export function lazerReplayId(hash: string): string {
-  return hash.slice(0, 32);
-}
-
 function fileIndexOf(files: NamedFiles): FileIndex {
   const index = Object.create(null) as FileIndex;
   for (const [key, { name }] of files) index[key] = name;

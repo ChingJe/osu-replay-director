@@ -3,7 +3,7 @@
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { readOsrHeader } from '@ord/core';
+import { readOsrHeader, replayHashOf } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import { readReplayFile } from '../../model/replay-file.ts';
 import { isRecord } from '../../fs/json-guards.ts';
@@ -11,7 +11,7 @@ import { describeReplay, storedReplayFromJson } from '../../model/replays.ts';
 import type { StoredReplay } from '../../model/replays.ts';
 import { readInOrder } from '../ordered-reads.ts';
 import type { ProgressListener } from '../scan-progress.ts';
-import { isSha256Hex, lazerFilePath, lazerReplayId } from './lazer-index.ts';
+import { isSha256Hex, lazerFilePath } from './lazer-index.ts';
 import type { LazerScore } from './lazer-index.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
@@ -133,7 +133,7 @@ export async function readLazerReplays(
         info = { ...info, beatmapMd5: score.beatmapMd5 };
       }
       kept[score.hash] = info;
-      replays.set(lazerReplayId(score.hash), { hash: score.hash, info });
+      replays.set(replayHashOf(score.hash), { hash: score.hash, info });
     },
     { signal, concurrency: options.readConcurrency },
   );

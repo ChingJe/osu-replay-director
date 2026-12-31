@@ -206,6 +206,7 @@ export {
   formatLibraryId,
   isLocalSource,
   parseLibraryId,
+  replayHashOf,
 } from './library/ids.ts';
 export { ordUrl, replayUrl } from './library/ord-url.ts';
 export { isMd5Hex } from './field-checks.ts';
@@ -774,7 +775,6 @@ export {
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
-  replayHashOf,
   websiteEntryName,
 } from './project/archive.ts';
 export type { ArchivedFile, ArchivedPicture, ProjectArchive } from './project/archive.ts';

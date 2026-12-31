@@ -16,6 +16,7 @@ import type { ProjectMeta } from '../api-projects.ts';
 import { MAX_PROJECT_BYTES } from '../api-projects.ts';
 import { checkProjectMeta } from './meta.ts';
 import { playsOfProject, samePlays } from './plays.ts';
+import { replayHashOf } from '../library/ids.ts';
 import { OTHER_PLAYS } from '../edit/edit-timeline.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import { entryProblem, shownName } from '../archive-entries.ts';
@@ -132,11 +133,6 @@ interface ProjectArchiveContents {
   beatmapSet: ArchivedFile | null;
   /** The website pictures in the archive; absent when it has none. */
   website?: ArchivedPicture[];
-}
-
-/** The hash a replay play names a file of this SHA-256 by. */
-export function replayHashOf(sha256: string): string {
-  return sha256.slice(0, 32);
 }
 
 type ReplayFiles = { replay: ArchivedFile | null } | { replays: ArchivedFile[] };
