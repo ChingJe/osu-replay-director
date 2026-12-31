@@ -491,6 +491,14 @@ describe('the name of a version that compares two plays', () => {
     );
   });
 
+  it('leaves out that the version it is made from is vertical, which its own vertical one says', () => {
+    for (const from of ['Copper Tide (Vertical)', 'Copper Tide (vertical) 2']) {
+      const name = comparisonVersionName(from, 'Marlowick', []);
+      expect(name).toBe('Copper Tide (vs Marlowick)');
+      expect(verticalVersionName(name, [])).toBe('Copper Tide (vs Marlowick) (Vertical)');
+    }
+  });
+
   it('cuts the name, not who is compared, to a name a version may have', () => {
     const name = comparisonVersionName('N'.repeat(80), 'Marlowick · HDHR', []);
     expect(name).toMatch(/^N+ \(vs Marlowick · HDHR\)$/);

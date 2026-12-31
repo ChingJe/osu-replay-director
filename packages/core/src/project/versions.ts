@@ -82,8 +82,8 @@ export function verticalVersionName(name: string, taken: readonly string[]): str
 
 /**
  * The name of the version made from the one called `name` that compares its play with the one of
- * `opponent`, a number too when a name of `taken` is that already. The name gives way to who is
- * compared where the two do not fit.
+ * `opponent`, a number too when a name of `taken` is that already. "(Vertical)" is left out, as the
+ * new version is not. The name gives way to who is compared where the two do not fit.
  */
 export function comparisonVersionName(
   name: string,
@@ -95,7 +95,10 @@ export function comparisonVersionName(
   // Room for a number of up to three digits after the words.
   const room = PROJECT_NAME_LIMITS.max - 4;
   const suffix = ` (vs ${cut(opponent, room / 2)})`;
-  return freeVersionName(`${cut(name, room - Array.from(suffix).length)}${suffix}`, taken);
+  return freeVersionName(
+    `${cut(name.replace(VERTICAL_END, ''), room - Array.from(suffix).length)}${suffix}`,
+    taken,
+  );
 }
 
 /** Whether `project` is grouped under the play with the key `key`: its first play is that one. */
