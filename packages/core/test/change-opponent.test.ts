@@ -6,7 +6,12 @@ import { withOpponent } from '../src/edit/change-opponent.ts';
 import type { OpponentChange } from '../src/edit/change-opponent.ts';
 import type { BuildTwoPlaysInput } from '../src/edit/build-two-plays.ts';
 import { clipEnd, clipPlaces } from '../src/edit/clips.ts';
-import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioTrack,
+  EditTimeline,
+  PlayfieldClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -15,7 +20,7 @@ import { extentOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
-import { CLIP_FILE, element, facts, videoTrack } from './edit-fixtures.ts';
+import { CLIP_FILE, element, facts, media, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf, refused, scenario } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 import { problemWithPlays, randomRound } from './two-plays-random.ts';
@@ -294,6 +299,29 @@ describe('another opponent', () => {
       }
     }
     expect(shortened).toBeGreaterThan(0);
+  });
+
+  it.each<[string, (track: AudioTrack) => void]>([
+    ['a volume of its own', (track) => void (track.volumeDb = -6)],
+    ['a sound of the user on it', (track) => void track.clips.push(media('mine', 80_000, 1000))],
+  ])('keeps the track of the failure sound when it has %s', (_, edit) => {
+    const facts = {
+      was: twoPlays(PLAYS.fails, PLAYS.longer),
+      now: twoPlays(PLAYS.fails, PLAYS.failsSoon),
+    };
+    const video = newVideo(PLAYS.fails, PLAYS.longer);
+    const soundTracks = ({ audio }: EditTimeline) =>
+      audio.filter(({ clips }) => clips.some(({ id }) => id === 'fail-audio' || id === 'mine'));
+    const [own] = soundTracks(video);
+    expect(own!.clips).toHaveLength(1);
+    const opponent = change('longer', 'failsSoon', { facts });
+    const joined = soundTracks(withOpponent(video, opponent));
+    expect(joined.map(({ clips }) => clips.length)).toEqual([2]);
+    edit(own!);
+    const [kept, ...rest] = soundTracks(withOpponent(video, opponent));
+    expect(rest).toEqual([]);
+    expect({ ...kept, clips: [] }).toEqual({ ...own, clips: [] });
+    expect(kept!.clips.map(({ id }) => id)).toEqual(own!.clips.map(({ id }) => id));
   });
 
   it('leaves the last frame of the file as long as the user held it', () => {
