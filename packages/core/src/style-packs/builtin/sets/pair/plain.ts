@@ -18,8 +18,8 @@ import {
 import { centredLine, cornerPlayer } from './around.ts';
 import { GAP_TEXT, barLength, leads, ppText } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
-import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
-import { FAILED, beside, failedLine } from './failed.ts';
+import type { FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { EDGE, cap, edgeOf, modPlates, modsRoom } from './parts.ts';
@@ -296,18 +296,7 @@ function arcCornerPlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
   });
 }
 
-const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode =>
-  onBaseline(
-    setText(tokens, {
-      id: 'failed',
-      text: '',
-      x: at.x,
-      y: centredOn(at.y, at.size),
-      size: at.size,
-      weight: 700,
-      colour: 'theme.judgement.miss',
-    }),
-  );
+const failedWords = failedWordsIn(700);
 
 /** The mods of a play that failed, drawn dim like its picture. */
 const dimmedMods = (node: StyleNode): StyleNode => ({

@@ -70,20 +70,21 @@ export function cursorPathFrom(path: PreviewCursorPath): CursorPath {
   };
 }
 
-const readsCursorOf = new WeakMap<StylePackManifest, boolean>();
+const readsOf = new WeakMap<StylePackManifest, { cursor: boolean; failTime: boolean }>();
 
-/** Whether `manifest` reads the cursor; a pack that cannot be compiled reads nothing. */
-function readsCursor(manifest: StylePackManifest): boolean {
-  let reads = readsCursorOf.get(manifest);
-  if (reads === undefined) {
+/** What `manifest` reads that few do; a pack that cannot be compiled reads nothing. */
+function reads(manifest: StylePackManifest): { cursor: boolean; failTime: boolean } {
+  let known = readsOf.get(manifest);
+  if (known === undefined) {
     try {
-      reads = compilePack(manifest).readsCursor;
+      const { readsCursor, values } = compilePack(manifest);
+      known = { cursor: readsCursor, failTime: values.includes('failed.time') };
     } catch {
-      reads = false;
+      known = { cursor: false, failTime: false };
     }
-    readsCursorOf.set(manifest, reads);
+    readsOf.set(manifest, known);
   }
-  return reads;
+  return known;
 }
 
 /**
@@ -143,7 +144,7 @@ export interface PackState {
   readonly name: string;
   /** The element types the state is for; every pack when left out. */
   readonly only?: readonly string[];
-  /** Set for a state only a style for a video of two plays can be in. */
+  /** Set for a state only a style that tells of two plays can be in. */
   readonly twoPlays?: true;
   /** Values that replace the middle of a play's. */
   readonly values?: Record<string, Value>;
@@ -474,8 +475,10 @@ export const PACK_STATES: readonly PackState[] = [
  */
 export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
   if (state.only !== undefined && !state.only.includes(manifest.type)) return false;
-  if (state.twoPlays === true && !isForTwoPlays(manifest.id)) return false;
-  if (state.cursor === true && !readsCursor(manifest)) return false;
+  if (state.twoPlays === true && !isForTwoPlays(manifest.id) && !reads(manifest).failTime) {
+    return false;
+  }
+  if (state.cursor === true && !reads(manifest).cursor) return false;
   const keys = new Set((manifest.params ?? []).map((param) => param.key));
   return Object.keys(state.params ?? {}).every((key) => keys.has(key));
 }

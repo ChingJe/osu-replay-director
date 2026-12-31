@@ -15,7 +15,8 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { placed } from './card-fixtures.ts';
 import { colourAt, contrast, over, paintedOf, textPoints, toFrame } from './painted-frame.ts';
 import type { Rgb } from './painted-frame.ts';
-import { frameIn } from './set-pack-states.ts';
+import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
+import { packWith } from './style-pack-run-fixtures.ts';
 import { TIME } from '../src/style-folders/hud-states.ts';
 
 type Side = 'left' | 'right';
@@ -299,6 +300,8 @@ describe('the row of a name in a vertical video', () => {
       expect(failedText(failed)).toEqual(['failed 1:24']);
       // Without the mods there is room for more of it.
       expect(name(failed).shrink ?? 1).toBeGreaterThan(name(playing).shrink ?? 1);
+      // The name gives way to the line, so the row is not drawn smaller as a whole.
+      expect(nodes(failed).filter((node) => node.scaleX !== 1)).toEqual([]);
     }
   });
 
@@ -306,5 +309,25 @@ describe('the row of a name in a vertical video', () => {
     const failed = element(look, 'playerInfo', { failed: 'left', name: 'Vey' }, 'left').frame;
     expect(mods(failed)).toHaveLength(1);
     expect(failedText(failed)).toEqual(['failed 1:24']);
+  });
+});
+
+describe('the preview of a style with a failed play', () => {
+  const states = (manifest: StylePackManifest) =>
+    PACK_STATES.filter((state) => state.twoPlays === true && appliesTo(manifest, state)).map(
+      (state) => state.name,
+    );
+  const own = (text: string) =>
+    packWith(
+      {
+        formatVersion: 6,
+        root: [{ type: 'text', id: 'words', x: 0, y: 0, font: 'inter', size: 20, text }],
+      },
+      'playerInfo',
+    );
+
+  it('is offered to any style that says when the play failed', () => {
+    expect(states(own('{failed.time}'))).toEqual(['failed']);
+    expect(states(own('{player.name}'))).toEqual([]);
   });
 });

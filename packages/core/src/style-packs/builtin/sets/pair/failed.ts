@@ -4,7 +4,13 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { setText } from '../tokens.ts';
+import type { SetTokens } from '../token-types.ts';
+import { onBaseline } from '../vertical/geometry.ts';
 import type { Side } from './compare-vars.ts';
+import type { FailedAt } from './drawing.ts';
+import { centredOn } from './geometry.ts';
+import { EDGE } from './parts.ts';
 
 export const FAILED = 'failed.time != null';
 
@@ -15,6 +21,24 @@ export const sideFailed = (side: Side): string => `${side}.failed.time != null`;
  * the line of a failed play, which the mods give way to, and `mods` until then.
  */
 export const beside = (line: number, mods: string): string => `${FAILED} ? ${line} : ${mods}`;
+
+/** The words of the line of a failed play, with an outline of `edge` px when one is named. */
+export const failedWordsIn =
+  (weight: number, edge?: number) =>
+  (tokens: SetTokens, at: FailedAt): StyleNode => {
+    const words = onBaseline(
+      setText(tokens, {
+        id: 'failed',
+        text: '',
+        x: at.x,
+        y: centredOn(at.y, at.size),
+        size: at.size,
+        weight,
+        colour: 'theme.judgement.miss',
+      }),
+    );
+    return edge === undefined ? words : { ...words, outline: { width: edge, colour: EDGE } };
+  };
 
 /** `node` saying when the play failed, drawn once it has; `time` names that moment. */
 export const failedLine = (node: StyleNode, time = 'failed.time'): StyleNode => ({

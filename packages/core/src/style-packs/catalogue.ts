@@ -124,7 +124,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'failed.time': {
     ...general(
       'number',
-      'The time in the beatmap at which the play failed and stopped, from then on. No value before, for a play that did not stop, and for one that goes on after failing.',
+      'The time in the beatmap at which the play failed and stopped, from then on: compare it with `beatmapTime`. No value before, for a play that did not stop, and for one that goes on after failing.',
       { unit: 'ms' },
     ),
     since: FORMAT_VERSION_6,

@@ -20,8 +20,8 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
-import { FAILED, beside, failedLine } from './failed.ts';
+import type { FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { EDGE, cap, modPlates, modsRoom, SMALLEST } from './parts.ts';
@@ -175,23 +175,10 @@ function slantCornerPlayer(tokens: SetTokens): StyleNode[] {
 const EDGED = 2;
 
 /** As wide as the edge of the line under the figures of a horizontal video. */
-const EDGE_WIDTH = 3;
+const FAILED_EDGE = 3;
 
-const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode => ({
-  ...onBaseline(
-    setText(tokens, {
-      id: 'failed',
-      text: '',
-      x: at.x,
-      y: centredOn(at.y, at.size),
-      size: at.size,
-      weight: WEIGHT,
-      colour: 'theme.judgement.miss',
-    }),
-  ),
-  // The only writing of the player that lies on the picture; the others stand on slabs.
-  outline: { width: EDGE_WIDTH, colour: EDGE },
-});
+// The only writing of the player that lies on the picture; the others stand on slabs.
+const failedWords = failedWordsIn(WEIGHT, FAILED_EDGE);
 
 const LINE = {
   picture: { side: 50, initial: SMALLEST },

@@ -2,10 +2,9 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { cutEdge, cutPlate } from '../../cut-draw.ts';
-import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairGems } from '../variant-token-types.ts';
-import { fittedRow, onBaseline } from '../vertical/geometry.ts';
+import { fittedRow } from '../vertical/geometry.ts';
 import {
   DIFFICULTY_SHOWN,
   STARS_SHOWN,
@@ -17,7 +16,7 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer, onSide } from './around.ts';
-import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
+import type { FigureRow, PairDrawing } from './drawing.ts';
 import {
   COMPARISON_BOXES,
   INK,
@@ -29,10 +28,10 @@ import {
   words,
 } from './gem-comparison.ts';
 import { huggingPlate } from './gem-plates.ts';
-import { FAILED, beside, failedLine } from './failed.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { EDGE, EDGE_WIDTH, modPlates, modsRoom, SMALLEST } from './parts.ts';
+import { EDGE_WIDTH, modPlates, modsRoom, SMALLEST } from './parts.ts';
 
 const FAILED_SIZE = { horizontal: 32, vertical: 30 } as const;
 
@@ -225,20 +224,7 @@ function platedCornerPlayer(tokens: SetTokens, shape: PairGems): StyleNode[] {
   });
 }
 
-const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode => ({
-  ...onBaseline(
-    setText(tokens, {
-      id: 'failed',
-      text: '',
-      x: at.x,
-      y: centredOn(at.y, at.size),
-      size: at.size,
-      weight: 700,
-      colour: 'theme.judgement.miss',
-    }),
-  ),
-  outline: { width: EDGE_WIDTH, colour: EDGE },
-});
+const failedWords = failedWordsIn(700, EDGE_WIDTH);
 
 const LINE = {
   gap: 10,

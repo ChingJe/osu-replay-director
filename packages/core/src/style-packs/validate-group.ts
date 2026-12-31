@@ -3,7 +3,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import type { ExprScope } from './check-scope.ts';
 import type { PackContext } from './pack-context.ts';
-import { checkValue } from './properties.ts';
+import { checkValue, isShare } from './properties.ts';
 import { FORMAT_VERSION_6 } from './types.ts';
 
 /** `padding` of a group that hugs: `[top, right, bottom, left]`, none of them below 0. */
@@ -101,6 +101,11 @@ export function checkOptional(
   if (!context.has(at, FORMAT_VERSION_6)) return;
   if (place.optional !== true) {
     context.report(at, 'is only used on a child of a row of a group with hug and fitWidth');
+  } else if (['x', 'y', 'width', 'height'].some((name) => isShare(node[name]))) {
+    context.report(
+      at,
+      'is not used on a child with a share of the group’s box in its place or size',
+    );
   }
   checkValue(context, at, node.optional, 'boolean', place.scope);
 }

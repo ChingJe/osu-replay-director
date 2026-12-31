@@ -332,5 +332,15 @@ describe('an optional child of a row that is fitted to a width', () => {
       `root[0].children[0].optional: ${elsewhere}`,
     ]);
     expect(found([rect(10, 10, { optional: true })])).toEqual([`root[0].optional: ${elsewhere}`]);
+    // Such a child is made once the row has its box, so nothing could leave it out to fit.
+    for (const name of ['x', 'y', 'width', 'height']) {
+      const shared = {
+        ...fitting,
+        children: [{ ...rect(10, 10, { optional: true }), [name]: '50%' }],
+      };
+      expect(found([shared]), name).toEqual([
+        'root[0].children[0].optional: is not used on a child with a share of the group’s box in its place or size',
+      ]);
+    }
   });
 });
