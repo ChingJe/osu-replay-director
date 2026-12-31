@@ -317,7 +317,7 @@ export interface ProjectImportResult {
   assets: { added: number; missing: number };
   /** The kinds of library lists the import changed (the replay, the beatmap set). */
   changed: LibraryKind[];
-  /** The replays in the file that the library did not take, and why each. */
+  /** The replays in the file that the library did not take, each by its play’s hash, and why. */
   refused: { hash: string; reason: string }[];
   /** What else the user is told: a beatmap set that could not be imported. */
   notices: string[];

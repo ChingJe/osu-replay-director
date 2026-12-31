@@ -601,9 +601,11 @@ export class ProjectTransfer {
           return null;
         };
         const refused: ProjectImportResult['refused'] = [];
+        const plays = replayPlays(archive.meta);
         for (const { hash, file: from } of replayFiles) {
           const reason = await importFile(from, 'replays');
-          if (reason !== null) refused.push({ hash, reason });
+          const play = plays.length === 1 ? plays[0]!.hash : hash;
+          if (reason !== null) refused.push({ hash: play, reason });
         }
         const md5 = await this.#md5Of(archive.meta.plays[0]!, archive.meta);
         if (archive.beatmapSet !== null) {

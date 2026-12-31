@@ -684,6 +684,23 @@ describe('a project that cannot be written to this computer', () => {
   );
 });
 
+describe('a replay in the file that the library does not take', () => {
+  it('is told by the hash of its play, whatever the file holds by now', async () => {
+    const changed = Buffer.from('cut short');
+    const archive = sampleProjectArchive(`replay:${'b'.repeat(32)}`, {
+      replay: { bytes: changed.length, sha256: sha256Hex(changed) },
+    });
+    const file = path.join(root, 'changed.ordproject');
+    await writeFile(file, projectArchiveBytes(archive, { replay: changed }));
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    const result = await b.projects.import(file, preview.sha256);
+    expect(result.refused).toEqual([{ hash: 'b'.repeat(32), reason: expect.any(String) }]);
+    expect(preview.replays.map(({ hash }) => hash)).toEqual(['b'.repeat(32)]);
+    expect(await b.library.listReplays()).toEqual([]);
+  });
+});
+
 describe('a project that cannot be saved while it is imported', () => {
   it('changes and removes nothing that the computer had before', async () => {
     const a = await start('a');

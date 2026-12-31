@@ -336,6 +336,16 @@ describe('the import dialog of a project of two plays', () => {
     );
   });
 
+  it('tells of a refused replay of a project of one as before', async () => {
+    const dialog = await importLines(
+      [{ ...replayOf(FIRST, 'Nobody Alpha'), state: 'included' }],
+      [{ hash: FIRST, reason: 'Full.' }],
+    );
+    expect(await dialog.importIt()).toContainEqual(
+      expect.stringContaining('The replay in the file could not be imported (Full.).'),
+    );
+  });
+
   it('keeps the lines of a project of one as they were', async () => {
     const { text, lines } = await importLines([{ ...replayOf(FIRST, ''), state: 'included' }]);
     expect(text).toContain('Replay by Nobody Alpha');
