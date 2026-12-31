@@ -4,6 +4,7 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { packIdOf, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import type { TwoPlayLook } from '../../../test-support/two-play-looks.ts';
+import { arrangeTwoPlays } from '../src/edit/two-plays-arrangement.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -12,7 +13,10 @@ import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { placed } from './card-fixtures.ts';
+import { colourAt, contrast, over, paintedOf, textPoints, toFrame } from './painted-frame.ts';
+import type { Rgb } from './painted-frame.ts';
 import { frameIn } from './set-pack-states.ts';
+import { TIME } from '../src/style-folders/hud-states.ts';
 
 type Side = 'left' | 'right';
 
@@ -29,6 +33,13 @@ const SIDES = ['left', 'right'] as const;
 const MANY_MODS = ['HD', 'HR', 'DT', 'FL', 'SD'];
 /** The mods of a player, whole; the looks that mirror a row name it by its side. */
 const MODS = /(?:^|-)mods$/u;
+
+/** What the picture can be behind a writing that lies on it. */
+const GROUNDS: readonly Rgb[] = [
+  [255, 255, 255],
+  [128, 128, 128],
+  [0, 0, 0],
+];
 
 const themeOf = ({ look }: TwoPlayLook) => BUILTIN_THEMES[themeIdOfLook(look)];
 
@@ -53,22 +64,17 @@ function valuesOf(told: Told, side: Side): Record<string, Value> {
   };
 }
 
-/** The frame of the element of `type` that stands on `side`, and the box it is drawn in. */
+/** The frame of the element of `type` that reads the play of `side`, and the box it is drawn in. */
 function element(look: TwoPlayLook, type: string, told: Told, side: Side) {
   const manifest = manifestOf(type, look);
   const theme = themeOf(look);
   const params = (manifest.params ?? []).some((param) => param.key === 'side') ? { side } : {};
   const frame = frameIn(
     manifest,
-    {
-      name: 'told',
-      values: valuesOf(told, side),
-      params,
-      measurer: fontMeasurer(theme.fonts),
-    },
+    { name: 'told', values: valuesOf(told, side), params, measurer: fontMeasurer(theme.fonts) },
     theme,
   );
-  return { frame, box: manifest.box!, place: manifest.place! };
+  return { frame, box: manifest.box! };
 }
 
 const nodes = (frame: readonly FrameNode[]) => placed(frame).map(({ node }) => node);
@@ -95,23 +101,13 @@ function opacities(frame: readonly FrameNode[], round = 1): Map<string, number> 
   return found;
 }
 
-/** The elements of a side, each in its place in the frame: everything that stands on the picture. */
+/** Every element of the two plays where the application puts it. */
 function whole(look: TwoPlayLook, told: Told): FrameNode[] {
-  const sided = SIDES.flatMap((side) =>
-    ['playerInfo', 'accuracy'].map((type) => ({ type, side })),
-  ).filter(
-    // Where an accuracy style has no side, the one element holds the line of each play by turns.
-    ({ type, side }) =>
-      side === 'left' ||
-      (manifestOf(type, look).params ?? []).some((param) => param.key === 'side'),
-  );
-  return [...sided, { type: 'comparison', side: 'left' as const }].flatMap(({ type, side }) => {
-    const { frame, box, place } = element(look, type, told, side);
-    const across =
-      side === 'right' && look.shape === 'horizontal'
-        ? REFERENCE_FRAMES.horizontal.width - place.x - box.width
-        : place.x;
-    return frame.map((node) => ({ ...node, x: node.x + across, y: node.y + place.y }));
+  return arrangeTwoPlays(look.shape, 1, look.look).elements.flatMap(({ type, play, rect }) => {
+    // The beatmap says nothing of either play.
+    if (type === 'mapInfo') return [];
+    const { frame } = element(look, type, told, play === 2 ? 'right' : 'left');
+    return frame.map((node) => ({ ...node, x: node.x + rect.x, y: node.y + rect.y }));
   });
 }
 
@@ -142,6 +138,38 @@ describe.each(CASES)('a play that failed, %s', (_name, look) => {
       if (horizontal) {
         const [line] = placed(figures.frame).filter(({ node }) => node.id!.endsWith('failed'));
         expect(line!.x < figures.box.width / 2).toBe(side === 'left');
+      }
+    }
+  });
+
+  it('says nothing of a failure where neither play has failed', () => {
+    for (const side of SIDES) {
+      for (const type of ['accuracy', 'playerInfo'] as const) {
+        const written = texts(element(look, type, {}, side).frame).map((node) => node.text);
+        expect(written.filter((text) => /failed/iu.test(text))).toEqual([]);
+      }
+    }
+  });
+
+  it('writes the line of the failure so that it reads on any picture', () => {
+    for (const side of SIDES) {
+      const type = horizontal ? 'accuracy' : 'playerInfo';
+      const painted = paintedOf(element(look, type, { failed: side }, side).frame);
+      const shapes = painted.filter(({ node }) => node.type !== 'text');
+      const line = painted.find(
+        ({ node }) => node.type === 'text' && /^failed /iu.test(node.text),
+      )!;
+      const node = line.node as TextFrame;
+      for (const ground of GROUNDS) {
+        // A letter with a dark edge stands on its edge, any other on what is behind it.
+        const behind =
+          node.outline === undefined
+            ? textPoints(node).map((point) => colourAt(shapes, ground, toFrame(line.map, point)))
+            : [over(ground, node.outline.colour, line.opacity)];
+        for (const under of behind) {
+          const read = contrast(under, over(under, node.colour, line.opacity));
+          expect(read, `${side} on ${ground.join()}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });
@@ -191,6 +219,31 @@ describe.each(CASES)('a play that failed, %s', (_name, look) => {
         }
       }
     }
+  });
+
+  it('shows nothing of a miss once it has failed, whose time stands still', () => {
+    const manifest = manifestOf('playerInfo', look);
+    const theme = themeOf(look);
+    // Half way through the shake and the red flash of a miss.
+    const miss = { miss: [{ time: TIME - 60, data: {} }] };
+    const drawn = (told: Told) => {
+      const frame = frameIn(
+        manifest,
+        { name: 'missed', values: valuesOf(told, 'left'), measurer: fontMeasurer(theme.fonts) },
+        theme,
+        TIME,
+        miss,
+      );
+      const found = placed(frame).map(({ node }) => node);
+      return {
+        flash: found.filter((node) => /(?:^|-)hurt$/u.test(node.id!) && node.opacity > 0).length,
+        turned: found.filter((node) => node.rotation !== 0 && /avatar|framed/u.test(node.id!)),
+      };
+    };
+    expect(drawn({}).flash).toBe(1);
+    expect(drawn({}).turned).toHaveLength(1);
+    expect(drawn({ failed: 'left' }).flash).toBe(0);
+    expect(drawn({ failed: 'left' }).turned).toEqual([]);
   });
 
   it('keeps its figures written and the difference as it was, though it leads', () => {

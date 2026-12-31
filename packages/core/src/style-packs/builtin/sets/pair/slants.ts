@@ -174,8 +174,11 @@ function slantCornerPlayer(tokens: SetTokens): StyleNode[] {
 /** The room the dark edge round the ends of a row takes, px. */
 const EDGED = 2;
 
-const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode =>
-  onBaseline(
+/** As wide as the edge of the line under the figures of a horizontal video. */
+const EDGE_WIDTH = 3;
+
+const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode => ({
+  ...onBaseline(
     setText(tokens, {
       id: 'failed',
       text: '',
@@ -185,7 +188,10 @@ const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode =>
       weight: WEIGHT,
       colour: 'theme.judgement.miss',
     }),
-  );
+  ),
+  // The only writing of the player that lies on the picture; the others stand on slabs.
+  outline: { width: EDGE_WIDTH, colour: EDGE },
+});
 
 const LINE = {
   picture: { side: 50, initial: SMALLEST },

@@ -36,14 +36,17 @@ export function known(children: StyleNode[]): StyleNode[] {
 }
 
 /** How a picture of a player shakes and is framed on a miss (`playerPicture`). */
-export const MISS_KEYFRAMES = {
-  shake: {
-    '20%': { rotate: 'var(--shake) ? -8 : 0' },
-    '50%': { rotate: 'var(--shake) ? 6 : 0' },
-    '80%': { rotate: 'var(--shake) ? -3 : 0' },
-  },
-  hurt: { '0%': { opacity: 'var(--shake) ? 1 : 0' }, '100%': { opacity: 0 } },
-} as const;
+export const missKeyframes = (on: string) =>
+  ({
+    shake: {
+      '20%': { rotate: `${on} ? -8 : 0` },
+      '50%': { rotate: `${on} ? 6 : 0` },
+      '80%': { rotate: `${on} ? -3 : 0` },
+    },
+    hurt: { '0%': { opacity: `${on} ? 1 : 0` }, '100%': { opacity: 0 } },
+  }) as const;
+
+const MISS_KEYFRAMES = missKeyframes('var(--shake)');
 
 function songStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(

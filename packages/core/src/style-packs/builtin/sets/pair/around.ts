@@ -7,7 +7,7 @@ import { setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { LineEdge } from '../../line-edges.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { MISS_KEYFRAMES, known } from '../vertical/manifests.ts';
+import { known, missKeyframes } from '../vertical/manifests.ts';
 import { SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { PairDrawing } from './drawing.ts';
@@ -156,7 +156,8 @@ export function pairPlayer(
       description: drawing.describes[shape].playerInfo,
       ...pairPlace(drawing.boxes[shape].playerInfo, shape),
       params: [...(sided ? [SIDE_PARAM] : []), ...PLAYER_PARAMS],
-      keyframes: MISS_KEYFRAMES,
+      // The time of the events of a failed play stands still: a miss would stay half shown.
+      keyframes: missKeyframes(`var(--shake) and failed.time == null`),
       root: known(
         drawing
           .player(tokens, shape)
