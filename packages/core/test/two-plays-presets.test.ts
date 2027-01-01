@@ -167,6 +167,19 @@ describe('the tracks of two plays in a layout preset', () => {
       for (const name of PLAYERS) expect(text).not.toContain(name);
     });
 
+    it('keep no name in a layout preset of a video laid out by one that was laid out so', () => {
+      let saved: LayoutPresetTracks | undefined;
+      for (const ids of [['-fail'], ['-fail', '-fail-2'], ['-fail', '-fail-2', '-fail-2-2']]) {
+        const made = failing(FAILED, PASSED, PLAYERS, saved);
+        const sounds = made.audio.filter(({ id }) => id.startsWith('gameplay-audio-fail'));
+        const found = sounds.map(({ id }) => id.slice('gameplay-audio'.length));
+        expect(found.toSorted()).toEqual(ids);
+        for (const track of sounds) track.clips = [];
+        saved = fromOf(made, PLAYERS);
+        for (const name of PLAYERS) expect(JSON.stringify(saved), ids.at(-1)).not.toContain(name);
+      }
+    });
+
     it('keep the name that a user gave the track', () => {
       for (const name of ['', 'Fail sound', 'Boo, Made Up']) {
         const made = emptied(failing(FAILED, PASSED, PLAYERS));
