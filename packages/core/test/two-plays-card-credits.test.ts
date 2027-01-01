@@ -80,6 +80,22 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     expect(texts.has('mapper-below')).toBe(false);
   });
 
+  it.each([
+    ['Undertow', 'WWWWWWWWWWWWWWW'],
+    ['Ex', 'WWWWWWWWWWWWWWW'],
+    ['Thirteen Deep', 'MAGNOMAMMOTH'],
+    ['Undertow', 'WWWWWW'],
+    ['', 'WWWWWWWWWWWWWWW'],
+    ['', 'MAGNOMAMMOTH'],
+  ])('writes the difficulty “%s” by %s whole and no smaller than it may be', (version, creator) => {
+    const texts = written(manifest, { version, creator });
+    expect(texts.get('version')?.text).toBe(version === '' ? undefined : `[${version}]`);
+    expect(mapperOf(texts).text).toBe(`mapped by ${creator}`);
+    for (const key of ['version', 'mapper', 'mapper-below', 'stars-number']) {
+      expect(texts.get(key)?.size ?? least, key).toBeGreaterThanOrEqual(least - 1e-6);
+    }
+  });
+
   it('gives a mapper of 15 letters a line of its own where the difficulty has no room beside', () => {
     const texts = written(manifest, { creator: 'Quenbyofcopper7' });
     const beside = id === 'builtin:beatmapCard.arc-pair';

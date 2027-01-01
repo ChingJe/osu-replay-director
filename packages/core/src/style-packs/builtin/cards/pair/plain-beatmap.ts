@@ -45,6 +45,7 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
     size: at.line,
     least: at.line * floorOf(at.line).minShrink,
     gap,
+    capitals: at.least !== undefined,
   });
   /** A height on the banner, and the one where the mapper has a line under the others. */
   const shares = (share: number, above: number): string =>

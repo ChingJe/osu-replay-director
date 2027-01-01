@@ -71,6 +71,8 @@ export function starChip(context: PartContext, height: number): StyleNode {
 
 /** The width of a letter as a share of its size. */
 const LETTER = 0.58;
+/** The same of the widest capitals. */
+const CAPITAL = 0.95;
 /** With room for fewer letters of the difficulty, its brackets and “…” included, the mapper stands under it. */
 const LEAST_LETTERS = 12;
 const MAPPED_BY = 'mapped by ';
@@ -87,19 +89,28 @@ export function creditRooms(
     /** The least the difficulty is written at, px. */
     readonly least: number;
     readonly gap: number;
+    /** The mapper's name has room in capitals too: the line may get no smaller for it. */
+    readonly capitals?: boolean;
+    /** The line has more than the two, which a long name leaves to it without a difficulty too. */
+    readonly shared?: boolean;
   },
 ): { readonly mapperBelow: string; readonly version: string } {
   const { tests } = context;
   const alone = tests.named('versionAlone', `${at.room}`);
-  const mapper = `(${MAPPED_BY.length} + length(beatmap.creator.text)) * ${num(LETTER * at.size)}`;
+  const named = num((at.capitals === true ? CAPITAL : LETTER) * at.size);
+  const mapper = `${num(MAPPED_BY.length * LETTER * at.size)} + length(beatmap.creator.text) * ${named}`;
   const beside = tests.named(
     'versionBeside',
-    `${present('beatmap.creator.text')} ? ${alone} - ${at.gap} - ${mapper} : ${alone}`,
+    `${present('beatmap.creator.text')} ? ${alone} - ${at.gap} - (${mapper}) : ${alone}`,
   );
+  const version = present('beatmap.version.text');
   const letters = `min(${LEAST_LETTERS}, length(beatmap.version.text ?? '') + 2)`;
+  const needed = `${letters} * ${num(LETTER * at.least)}`;
   const mapperBelow = tests.named(
     'mapperBelow',
-    `${present('beatmap.version.text')} and ${beside} < ${letters} * ${num(LETTER * at.least)}`,
+    at.shared === true
+      ? `${beside} < (${version} ? ${needed} : 0)`
+      : `${version} and ${beside} < ${needed}`,
   );
   return { mapperBelow, version: `${mapperBelow} ? ${alone} : ${beside}` };
 }
@@ -115,20 +126,24 @@ export function songHead(
     readonly lineRoom: number;
     readonly chip: number;
     readonly weight: number;
-    /** The least the difficulty is written at, px. */
+    /** The least the line under the title is written at, px; it is drawn smaller as a whole down to that. */
     readonly least?: number;
   },
 ): StyleNode {
   const { width, size, room, chip, lineRoom } = at;
   const small = Math.round(size * 0.6);
   const gap = 18;
-  const { minShrink } = at.least === undefined ? cutFloor(small) : { minShrink: at.least / small };
+  const whole = at.least !== undefined;
+  const { minShrink } = whole ? { minShrink: 1 } : cutFloor(small);
+  const written = at.least === undefined ? lineRoom : (lineRoom * small) / at.least;
   const stars = `${num(chip)} + ${lengthOf('beatmap.stars.text')} * ${num(chip * 0.44)}`;
   const { mapperBelow, version } = creditRooms(context, {
-    room: `${lineRoom - gap} - (${stars})`,
+    room: `${num(written - gap)} - (${stars})`,
     size: small,
     least: small * minShrink,
     gap,
+    capitals: whole,
+    shared: whole,
   });
   const word = (
     id: string,

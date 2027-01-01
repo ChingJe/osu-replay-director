@@ -646,14 +646,14 @@ group#card 0,0 1080x1920
 ## long names and many mods, settled (1700 ms)
 group#card 0,0 1080x1920
   group#stack 0,236 1080x1280
-    group#song-at 201.76,15.38 676.48x200.24
-      group#song -201.76,0 1080x0
+    group#song-at 171,15.38 738x200.24
+      group#song -171,0 1080x0
         group#title-lines 230,0 620x96.44
           text#title 0,0 620x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 57 w900 center/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         group#song-line 0,103.44 1080x52
-          group#song-line-fit 201.76,0 676.48x52
+          group#song-line-fit 171,0 738x52 scale 0.92,0.92 origin 369,26
             text#version 0,38 0x0 "[Undertow of the Thousandth Night]" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-            group#stars 536.48,0 140x52
+            group#stars 598,0 140x52
               rect#stars-plate 0,0 140x52 fill #835ad2
               rect#stars-strut 0,0 1x52 fill none
               polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
