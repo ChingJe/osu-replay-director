@@ -300,9 +300,14 @@ describe('the row of a name in a vertical video', () => {
       expect(failedText(failed)).toEqual(['failed 1:24']);
       // Without the mods there is room for more of it.
       expect(name(failed).shrink ?? 1).toBeGreaterThan(name(playing).shrink ?? 1);
-      // The name gives way to the line, so the row is not drawn smaller as a whole.
-      expect(nodes(failed).filter((node) => node.scaleX !== 1)).toEqual([]);
     }
+  });
+
+  it.each(VERTICALS)('draws the widest name smaller, not the whole row, %s', (_name, look) => {
+    const widest = { name: 'W'.repeat(18), mods: MANY_MODS, failed: 'left' } as const;
+    const failed = element(look, 'playerInfo', widest, 'left').frame;
+    expect(failedText(failed)).toEqual(['failed 1:24']);
+    expect(nodes(failed).filter((node) => node.scaleX !== 1)).toEqual([]);
   });
 
   it.each(VERTICALS)('keeps them where all of it fits, %s', (_name, look) => {
