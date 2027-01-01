@@ -2,10 +2,8 @@ import type { FrameShape } from '../styles/reference-frame.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { shapeOf } from './frame-shape.ts';
 
-/** What decides which layout presets fit a video. */
 export interface VideoKind {
   readonly shape: FrameShape;
-  /** How many plays stand side by side in it. */
   readonly plays: 1 | 2;
 }
 

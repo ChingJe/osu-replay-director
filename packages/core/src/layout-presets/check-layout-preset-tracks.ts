@@ -47,7 +47,6 @@ const ROLES = {
 
 const OF_THE_PLAY: readonly unknown[] = ['gameplayStart', 'gameplayEnd', 'playEnd'];
 
-/** The fields that name a play where a layout preset of `plays` may have them. */
 const playKeys = (plays: VideoKind['plays'], may = true): string[] =>
   plays === 2 && may ? ['play'] : [];
 

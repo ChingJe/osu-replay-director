@@ -5,7 +5,6 @@ import type { EditTimeline } from '@ord/core/edit';
 
 type Kinded = Pick<LayoutPreset, 'shape' | 'plays'>;
 
-/** The parts of a layout preset, with what says which videos they are for. */
 export type PartsOfKind = Kinded & Pick<LayoutPreset, 'parts'>;
 
 /** Why `preset` cannot be applied to a project of `timeline`; null when it can. */

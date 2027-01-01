@@ -77,7 +77,6 @@ export interface LayoutPresetImportPreview {
   layoutPreset: LayoutPreset;
   /** The SHA-256 of the whole file, hex: the import checks the file is still this one. */
   sha256: string;
-  /** The skins the layout preset names that the library has none of. */
   missingSkins: string[];
   /** Whether ffmpeg is set up (the layout preset's export settings may ask for it). */
   ffmpegReady: boolean;

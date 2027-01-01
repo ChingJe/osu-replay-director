@@ -26,7 +26,6 @@ export interface DrawnBoxes {
   element(clip: Readonly<ElementClip>): Readonly<LayoutRect> | undefined;
 }
 
-/** The boxes of `rects`, by look key (`PlanInput.resolvedRects`). */
 export function drawnBoxes(rects: ReadonlyMap<string, LayoutRect>): DrawnBoxes {
   return { playfield: rects.get('playfield'), element: (clip) => rects.get(lookKey(clip)) };
 }
@@ -41,7 +40,6 @@ export interface OtherSide {
 
 const OTHER: Readonly<Record<string, string>> = { left: 'right', right: 'left' };
 
-/** How the clips of `timeline`, of two plays, go to each other's side. */
 export function otherSideOf(
   timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
   boxes: DrawnBoxes,

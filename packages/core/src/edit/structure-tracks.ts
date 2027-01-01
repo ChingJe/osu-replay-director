@@ -32,7 +32,6 @@ export interface StructureTracks {
   cards: string | null;
   gameplayAudio: string | null;
   cardMusic: string | null;
-  /** Of the second of two plays. */
   secondPlayfield: string | null;
   secondGameplayAudio: string | null;
 }

@@ -38,7 +38,6 @@ export function folderOf(play: PlayNumber, player: string): Named {
   return { id: `player-${play}`, name: named('', player, NAME_LIMITS.group) };
 }
 
-/** The ids of the folders of `folderOf`. */
 export const PLAYER_FOLDERS: readonly string[] = ([1, 2] as const).map(
   (play) => folderOf(play, '').id,
 );

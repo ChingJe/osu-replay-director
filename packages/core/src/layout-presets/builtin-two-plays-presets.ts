@@ -25,7 +25,6 @@ const SOME_PLAY: PlayFacts = {
 };
 const SOME_PLAYERS: PlayNames = ['1', '2'];
 
-/** What a new video of two plays in `look` has. */
 function tracksOf(look: LookId, shape: FrameShape): LayoutPresetTracks {
   const made = buildTwoPlaysTimeline({
     rules: DEFAULT_TIMELINE_RULES,

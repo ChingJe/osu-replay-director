@@ -96,7 +96,6 @@ function withMix(
   });
 }
 
-/** The earliest game sound clip of `play`, on whichever audio track it is. */
 function firstGameSound(
   timeline: Readonly<EditTimeline>,
   play: PlayNumber,

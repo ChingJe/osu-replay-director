@@ -281,7 +281,6 @@ export function skinByName<T extends Pick<SkinInfo, 'id' | 'name'>>(
   );
 }
 
-/** The names of `part` that none of `skins` has, each once. */
 export function missingSkinsOf(
   part: Readonly<NonNullable<LayoutPresetParts['skin']>>,
   skins: readonly SkinInfo[],

@@ -104,7 +104,6 @@ export interface LayoutPresetTracks {
   links: Link[];
 }
 
-/** The place of the playfield of `play` in saved `tracks`. */
 export function playfieldPlaceOf(
   tracks: Readonly<LayoutPresetTracks>,
   play: PlayNumber,

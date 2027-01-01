@@ -50,9 +50,7 @@ import { replaceableTrack, structureTracks } from './structure-tracks.ts';
 import { withPlayerNames } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
 
-/** What applying tracks needs to know of a video of two plays besides what it does of the first. */
 export interface TwoPlaysContext {
-  /** What the folders with the names of the players are called. */
   players: PlayNames;
   /** `appears` and `skinFallback` of the second. */
   appears: Appearances;
@@ -62,7 +60,6 @@ export interface TwoPlaysContext {
 /** What applying tracks needs to know of the play. */
 export interface ApplyTracksContext {
   appears: Appearances;
-  /** Of two plays. */
   two?: TwoPlaysContext | undefined;
   /** Where the clips of the project that have no place of their own are drawn. */
   boxes?: DrawnBoxes | undefined;
@@ -248,7 +245,6 @@ function prepared(
   );
 }
 
-/** The playfield of its play that the failure effect `fail` comes after. */
 function playfieldBefore(
   timeline: Readonly<EditTimeline>,
   fail: Readonly<FailClip>,
