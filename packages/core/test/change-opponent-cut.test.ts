@@ -66,6 +66,17 @@ const overOf = (timeline: EditTimeline): number => {
     (results?.start ?? lastOf(spansOf(timeline, ['background'])))
   );
 };
+/** How far the song of the results starts from where the song of the plays stops, beatmap ms. */
+const jumpOf = (timeline: EditTimeline): number => {
+  const clips = timeline.audio.flatMap(({ clips }) => [...clips]).filter((clip) => !clip.disabled);
+  const [last] = clips
+    .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play')
+    .filter((clip) => playOf(clip) === 1)
+    .toSorted((a, b) => clipEnd(b, timeline.clockRate) - clipEnd(a, timeline.clockRate));
+  const song = clips.find((clip) => clip.kind === 'song' && clip.id === 'results-music');
+  if (song?.kind !== 'song' || last === undefined || !('outPoint' in last)) return 0;
+  return Math.abs(song.inPoint - last.outPoint);
+};
 /** How long what is of a play goes on over the results: a picture only where it is on before them. */
 const overResultsOf = (timeline: EditTimeline): number => {
   const over = clipPlaces(timeline).get('results')?.clip.start ?? Infinity;
@@ -151,6 +162,30 @@ describe('another opponent after the last picture of the one before was cut', ()
     const fails = facts({ start: 1000, end: 61_000, failTime: 61_000 });
     const places = clipPlaces(changed(later, WAS, fails));
     expect(places.get('results')!.clip.start).toBe(clipEnd(places.get('fail-2')!.clip, 1));
+  });
+
+  it('goes on with the song of the plays under the results, and not after a failure', () => {
+    const first = facts({ start: 2500, end: 47_000, failTime: 47_000 });
+    const context = { ...CTX, facts: twoPlays(first, WAS) };
+    const cut = ok(newVideo(first, WAS, { cards: CARDS }), CUT, context).timeline;
+    expect(clipPlaces(cut).get('results-music')!.clip).toMatchObject({ inPoint: 61_000 });
+    for (const now of [LONGER, facts({ start: 1000, end: 30_000 })]) {
+      const places = clipPlaces(changed(cut, WAS, now, first));
+      const over = clipEnd(places.get('fail')!.clip, 1);
+      expect(places.get('results')!.clip.start).toBe(over);
+      expect(places.has('results-music')).toBe(false);
+    }
+
+    const fails = facts({ start: 1000, end: 40_000, failTime: 40_000 });
+    const ended = ok(
+      newVideo(LONGER, fails, { cards: CARDS }),
+      { ...CUT, clips: ['playfield-1'], to: 30_000 },
+      { ...CTX, facts: twoPlays(LONGER, fails) },
+    ).timeline;
+    const after = changed(ended, fails, facts({ start: 1000, end: 50_000 }), LONGER);
+    const last = clipPlaces(after).get('playfield-2')!.clip as PlayfieldClip;
+    expect(clipPlaces(after).get('results')!.clip.start).toBe(clipEnd(last, 1));
+    expect(clipPlaces(after).get('results-music')!.clip).toMatchObject({ inPoint: last.outPoint });
   });
 
   it('has the background under the failure of the first play, which is the last picture', () => {
@@ -313,7 +348,7 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(changes).toBe(1500);
   });
 
-  it('leaves no black, nothing of the plays over the results and no two songs at once, whatever was cut', () => {
+  it('leaves no black, nothing of the plays over the results, and one song that goes on, whatever was cut', () => {
     const next = random(20);
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
     const play = (clockRate: number): PlayFacts => {
@@ -353,6 +388,7 @@ describe('another opponent after the last picture of the one before was cut', ()
         if (blackOf(video) <= 0.01) expect(blackOf(after), what).toBeLessThanOrEqual(0.01);
         if (overOf(video) <= 0.01) expect(overOf(after), what).toBeLessThanOrEqual(0.01);
         if (doubledOf(video) <= 0.01) expect(doubledOf(after), what).toBeLessThanOrEqual(0.01);
+        if (jumpOf(video) <= 0.01) expect(jumpOf(after), what).toBeLessThanOrEqual(0.01);
         changes++;
         [video, other] = [after, now];
       }

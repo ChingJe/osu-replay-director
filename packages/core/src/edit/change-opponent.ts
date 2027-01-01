@@ -233,9 +233,9 @@ function endAsBefore(
 }
 
 /**
- * The results, with all that comes with them or later, start where the plays are over, or later, as
- * they did in `before`: the fit knows nothing of a failure effect that came or went. The song runs on under
- * them from a play that was passed, and not after a failure effect, as in a new video.
+ * The results, with all that comes with them or later, stay where the plays are over, or after it:
+ * the fit knows nothing of a failure effect that came or went. The song goes on under them from a
+ * play that was passed, and not after a failure effect.
  */
 function followEnd(
   before: Readonly<EditTimeline>,
@@ -258,25 +258,35 @@ function followEnd(
     return covers ? Math.max(clip.start + MIN_CLIP_MS, now.end) : clipEnd(clip, after.clockRate);
   });
 
-  const song = songToTheEnd(before);
-  const shortened = song && (clipPlaces(after).get(song.id)?.clip as PlaySound | undefined);
-  const overAt = {
-    was: extentOfAll(before).end,
-    now: shortened?.outPoint ?? extentOfAll(after).end,
-  };
-  const passed = (shown: { playsEnd: number; end: number }): boolean =>
-    shown.end - shown.playsEnd <= TIME_EPSILON;
+  const [heard, hears] = [songOver(before), songOver(after)];
   const songs = after.audio.flatMap(({ clips }) => clips).filter((clip) => clip.kind === 'song');
-  const underCard = songs.filter(({ start }) => Math.abs(start - card.start) <= TIME_EPSILON);
-  const on = underCard.find(
-    ({ speed, inPoint }) => speed === 'play' && Math.abs(inPoint - overAt.was) <= TIME_EPSILON,
-  );
-  if (on !== undefined && passed(was)) {
-    if (passed(now)) on.inPoint = overAt.now;
-    else dropSong(after, on);
-  } else if (!passed(was) && passed(now) && underCard.length === 0) {
-    if (rules.outro.music === 'continue') addSong(after, card, overAt.now, rules);
+  const underCard = songs.filter((clip) => at(clip.start, card.start));
+  const goesOnFrom = (beatmapTime: number): SongClip | undefined =>
+    underCard.find(({ speed, inPoint }) => speed === 'play' && at(inPoint, beatmapTime));
+  const passed = now.end - now.playsEnd <= TIME_EPSILON;
+  const wentOn = was.end - was.playsEnd <= TIME_EPSILON || heard.end > was.end + TIME_EPSILON;
+  if (wentOn) {
+    const fromSong = goesOnFrom(heard.beatmapTime);
+    const on = fromSong ?? goesOnFrom(extentOfAll(before).end);
+    if (on === undefined) return;
+    if (!passed) dropSong(after, on);
+    else on.inPoint = fromSong === undefined ? extentOfAll(after).end : hears.beatmapTime;
+  } else if (passed && underCard.length === 0 && rules.outro.music === 'continue') {
+    addSong(after, card, hears.beatmapTime, rules);
   }
+}
+
+/** Where the song of the plays stops: `end` in the video, or the end of the plays where it is not heard. */
+function songOver(timeline: Readonly<EditTimeline>): { end: number; beatmapTime: number } {
+  const rate = timeline.clockRate;
+  const last = timeline.audio
+    .flatMap(({ clips }) => clips)
+    .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play')
+    .filter((clip) => playOf(clip) === 1 && !clip.disabled)
+    .toSorted((a, b) => clipEnd(b, rate) - clipEnd(a, rate))[0] as PlaySound | undefined;
+  return last === undefined
+    ? { end: 0, beatmapTime: extentOfAll(timeline).end }
+    : { end: clipEnd(last, rate), beatmapTime: last.outPoint };
 }
 
 /**
