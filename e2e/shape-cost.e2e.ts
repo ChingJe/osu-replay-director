@@ -35,6 +35,7 @@ const percentile = (sorted: readonly number[], share: number): number =>
   sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * share) - 1)]!;
 
 const summary = (cost: Cost) => ({
+  pictures: cost.pictures,
   canvases: cost.canvases,
   update: { median: percentile(cost.update, 0.5), p95: percentile(cost.update, 0.95) },
   frame: { median: percentile(cost.frame, 0.5), p95: percentile(cost.frame, 0.95) },
@@ -67,13 +68,16 @@ describe('the cost of the smooth shapes of a style pack', () => {
       };
       console.info(`${name}: ${JSON.stringify(results[name])}`);
       // The bar's widths are all above the nine-slice's smallest size: one picture for all frames.
-      expect(cost.bar.canvases).toBeLessThanOrEqual(2);
+      expect(cost.bar.pictures).toBeLessThanOrEqual(2);
       // The others are a new picture each frame (the ellipse's width repeats every 50 frames).
-      expect(cost.gradient.canvases).toBeGreaterThan(RUNS * 0.9);
+      expect(cost.gradient.pictures).toBeGreaterThan(RUNS * 0.9);
       // A large panel whose gradient turns is a new, large picture each frame.
-      expect(cost.panel.canvases).toBe(RUNS);
-      expect(cost.polygon.canvases).toBe(RUNS);
-      expect(cost.ellipse.canvases).toBeGreaterThanOrEqual(50);
+      expect(cost.panel.pictures).toBe(RUNS);
+      expect(cost.polygon.pictures).toBe(RUNS);
+      // Their size stays: each is drawn into the texture of the picture before the last.
+      expect(cost.panel.canvases).toBe(2);
+      expect(cost.polygon.canvases).toBe(2);
+      expect(cost.ellipse.pictures).toBeGreaterThanOrEqual(50);
       // Nothing is held after the shapes are gone but the pictures, within the share of the memory.
       expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
     });
@@ -92,12 +96,12 @@ describe('the cost of the smooth shapes of a style pack', () => {
       };
       console.info(`${name} masks: ${JSON.stringify(results[`${name} masks`])}`);
       // One picture of the rounded square for every avatar in every frame (they only move).
-      expect(cost.avatars.canvases).toBe(1);
+      expect(cost.avatars.pictures).toBe(1);
       // A clip whose width changes is a new picture each frame.
-      expect(cost.clip.canvases).toBe(RUNS);
+      expect(cost.clip.pictures).toBe(RUNS);
       // Square corners cut with the stencil: no picture at all.
-      expect(cost.squareAvatars.canvases).toBe(0);
-      expect(cost.squareClip.canvases).toBe(0);
+      expect(cost.squareAvatars.pictures).toBe(0);
+      expect(cost.squareClip.pictures).toBe(0);
       expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
     });
   }
@@ -120,8 +124,8 @@ describe('the cost of the smooth shapes of a style pack', () => {
       console.info(`${name} rules: ${JSON.stringify(results[`${name} rules`])}`);
       // One picture of a rule for all 50 rows (at 720p; whole at 1080p and 4K, a Graphics) and
       // one of the bar for every width it takes.
-      expect(cost.rules.canvases).toBeLessThanOrEqual(2);
-      expect(cost.wholeRules.canvases).toBe(0);
+      expect(cost.rules.pictures).toBeLessThanOrEqual(2);
+      expect(cost.wholeRules.pictures).toBe(0);
       expect(cost.bytes).toBeLessThan(1024 * 1024);
     });
   }

@@ -172,7 +172,7 @@ describe('the pictures of a card while its elements enter', () => {
           where: found.where,
           frames: moments.length,
           // Pictures drawn over the whole entrance, and the most the cache held at a moment.
-          made: last.shapes.made,
+          drawn: last.shapes.drawn,
           peakBytes: Math.max(...moments.map((moment) => moment.shapes.bytes)),
           peakCount: Math.max(...moments.map((moment) => moment.shapes.count)),
           largest: moments.reduce((most, moment) =>
@@ -189,13 +189,13 @@ describe('the pictures of a card while its elements enter', () => {
         `${name}: ${rows
           .map(
             (row) =>
-              `${row.look} (${row.where}) ${row.made} pictures in ${row.frames} frames, peak ${(row.peakBytes / 1024 / 1024).toFixed(1)} MiB`,
+              `${row.look} (${row.where}) ${row.drawn} pictures in ${row.frames} frames, peak ${(row.peakBytes / 1024 / 1024).toFixed(1)} MiB`,
           )
           .join('; ')}`,
       );
       expect(rows.map((row) => row.look)).toEqual(expect.arrayContaining([...GEM_CARDS]));
       expect(
-        rows.filter((row) => row.made === 0).map((row) => `${row.look} (${row.where})`),
+        rows.filter((row) => row.drawn === 0).map((row) => `${row.look} (${row.where})`),
         'looks whose entrance draws no picture',
       ).toEqual([]);
       // A card draws the pictures of its distinct shapes once and a few more for the sizes a
@@ -205,10 +205,10 @@ describe('the pictures of a card while its elements enter', () => {
       // now), so the bound sits between the two.
       expect(
         rows
-          .filter((row) => row.made > mostPicturesOf(row.look))
+          .filter((row) => row.drawn > mostPicturesOf(row.look))
           .map(
             (row) =>
-              `${row.look} (${row.where}): ${row.made} pictures over ${row.frames} frames, at most ${mostPicturesOf(row.look)}`,
+              `${row.look} (${row.where}): ${row.drawn} pictures over ${row.frames} frames, at most ${mostPicturesOf(row.look)}`,
           ),
         'looks drawing too many pictures over their entrance',
       ).toEqual([]);

@@ -189,11 +189,11 @@ describe('a rounded clip of a group', () => {
   it('is not drawn again for the same frame, nor when the group moves or fades', () => {
     const shown = view();
     shown.update([group()], CONTEXT);
-    const made = shapeTextures.made;
+    const drawn = shapeTextures.drawn;
     const mask = groupMask(shown);
     shown.update([group()], CONTEXT);
     shown.update([group({ x: 40.5, y: 3, opacity: 0.4, rotation: 12 })], CONTEXT);
-    expect(shapeTextures.made).toBe(made);
+    expect(shapeTextures.drawn).toBe(drawn);
     expect(recording.made).toHaveLength(1);
     expect(groupMask(shown)).toBe(mask);
   });
