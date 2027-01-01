@@ -1,6 +1,12 @@
 /** Opening a project of two plays in the studio, reading either half of its preview, and making its video. */
-import { newProjectId, parseLibraryId } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { builtinLayoutPresetById, newProjectId, parseLibraryId } from '@ord/core';
+import type { LookId } from '@ord/core';
+import {
+  DEFAULT_TIMELINE_RULES,
+  buildTwoPlaysTimeline,
+  firstLooksOf,
+  timelineEnd,
+} from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import {
@@ -22,6 +28,32 @@ export const hashOf = ({ replayId }: Pick<PairedPlay, 'replayId'>): string =>
 /** The last moment of the frame grid in the video of `timeline`, where its Out mark stands. */
 export const lastOnGrid = (timeline: EditTimeline): number =>
   onFrameGrid(timelineEnd(timeline) - FRAME_MS);
+
+/** The length of each card of `newVideoOfTwo`, ms. */
+export const SHORT_CARDS = { opening: 1600, results: 2400 } as const;
+
+/** The time line of a new video of the two `plays`, with its cards, which last a short while. */
+export function newVideoOfTwo(
+  [first, second]: readonly [PairedPlay, PairedPlay],
+  players: readonly [string, string],
+  { look = 'arc', shape = 'horizontal' }: { look?: LookId; shape?: 'horizontal' | 'vertical' } = {},
+): EditTimeline {
+  const { intro, outro, ...rules } = DEFAULT_TIMELINE_RULES;
+  const preset = `builtin:${look}-of-two${shape === 'vertical' ? '-vertical' : ''}`;
+  return buildTwoPlaysTimeline({
+    rules: {
+      ...rules,
+      intro: { ...intro, beatmapCard: { enabled: true, duration: SHORT_CARDS.opening } },
+      outro: { ...outro, results: { enabled: true, duration: SHORT_CARDS.results } },
+    },
+    facts: { first: first.facts, others: [{ play: 2, facts: second.facts }] },
+    second: { kind: 'replay', hash: hashOf(second) },
+    players,
+    look,
+    shape,
+    cards: firstLooksOf(builtinLayoutPresetById(preset)!.parts.scenes),
+  });
+}
 
 /**
  * Stores a project of the two `plays` with `timeline`, all else as in `base`, and opens it: always

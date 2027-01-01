@@ -2,6 +2,7 @@
 // two replays, and that the video made there is the one made here.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { watchRenderWindow } from './export-run.ts';
@@ -13,9 +14,8 @@ import { newestStoredProject, savedProject } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { importPlays } from './two-plays-library.ts';
-import { openProjectOfTwo, videoOfOpenProject } from './two-plays-project.ts';
+import { newVideoOfTwo, openProjectOfTwo, videoOfOpenProject } from './two-plays-project.ts';
 import type { MadeVideo } from './two-plays-project.ts';
-import { pairJobs } from './two-plays-rig.ts';
 
 const PLAYERS = ['Fake Stable', 'Fake Lazer'] as const;
 const SIZES = [
@@ -92,8 +92,9 @@ beforeAll(async () => {
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   const base = await savedProject(page);
   const pair = [plays.stable, plays.lazer] as const;
-  const { both } = pairJobs(path.join(here.tempDir, 'out'), 'both', ...pair);
-  const id = await openProjectOfTwo(page, base, pair, both.timeline, PLAYERS);
+  const timeline = newVideoOfTwo(pair, PLAYERS);
+  for (const card of cardClipsOf(timeline)) card.secondPlayer = { name: 'Typed Name' };
+  const id = await openProjectOfTwo(page, base, pair, timeline, PLAYERS);
   const video = await videoOfOpenProject(page);
   expect(render.errors).toEqual([]);
   await projectsTab(page);
