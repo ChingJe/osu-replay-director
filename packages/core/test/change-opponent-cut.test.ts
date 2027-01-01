@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
 import { withOpponent } from '../src/edit/change-opponent.ts';
 import { clipDuration, clipEnd, clipPlaces } from '../src/edit/clips.ts';
-import type { EditTimeline, PlayfieldClip, SongClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  PlayfieldClip,
+  SongClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
 import { firstLooksOf } from '../src/edit/card-look.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -77,11 +83,37 @@ const jumpOf = (timeline: EditTimeline): number => {
   if (song?.kind !== 'song' || last === undefined || !('outPoint' in last)) return 0;
   return Math.abs(song.inPoint - last.outPoint);
 };
-/** How long what is of a play goes on over the results: a picture only where it is on before them. */
+/** How long what is of a play goes on over the results. */
 const overResultsOf = (timeline: EditTimeline): number => {
   const over = clipPlaces(timeline).get('results')?.clip.start ?? Infinity;
-  const pictures = spansOf(timeline, ['playfield', 'fail']).filter(({ start }) => start < over);
-  return lastOf([...spansOf(timeline, ['element']), ...pictures]) - over;
+  return lastOf(spansOf(timeline, ['element', 'playfield', 'fail'])) - over;
+};
+/**
+ * How much longer the last picture of a play lasts than its sound or element on each track, by the
+ * track's id; null where the two are out of step, or the last of it is switched off.
+ */
+const shortOf = (timeline: EditTimeline): Map<string, number | null> => {
+  type Clip = VideoClip | AudioClip;
+  const over = (clip: Clip): number => clipEnd(clip, timeline.clockRate);
+  const originOf = (clip: Clip): number => {
+    const from = 'inPoint' in clip ? clip.inPoint : clip.kind === 'element' && clip.replay?.inPoint;
+    return clip.start - Number(from) / timeline.clockRate;
+  };
+  const follows = (clip: Clip): boolean =>
+    (clip.kind === 'element' && clip.replay !== undefined) ||
+    (clip.kind === 'gameplayAudio' && clip.part === 'play');
+  const pictures = timeline.video
+    .flatMap(({ clips }) => clips)
+    .filter(({ kind, disabled }) => kind === 'playfield' && !disabled);
+  const shorts = [...timeline.video, ...timeline.audio].map(({ id, clips }) => {
+    const last = (clips as readonly Clip[]).filter(follows).at(-1);
+    const own = pictures
+      .filter((clip) => last !== undefined && playOf(clip) === playOf(last))
+      .toSorted((a, b) => over(b) - over(a))[0];
+    const inStep = last && own && Math.abs(originOf(last) - originOf(own)) <= 0.01;
+    return [id, inStep === true && !last!.disabled ? over(own!) - over(last!) : null] as const;
+  });
+  return new Map(shorts);
 };
 const doubledOf = (timeline: EditTimeline): number => {
   const songs = songsOf(timeline).sort((a, b) => a.start - b.start);
@@ -161,7 +193,7 @@ describe('another opponent after the last picture of the one before was cut', ()
     const later = edited({ op: 'move', clips: ['results'], delta: 800, alone: false });
     const fails = facts({ start: 1000, end: 61_000, failTime: 61_000 });
     const places = clipPlaces(changed(later, WAS, fails));
-    expect(places.get('results')!.clip.start).toBe(clipEnd(places.get('fail-2')!.clip, 1));
+    expect(places.get('results')!.clip.start).toBe(clipEnd(places.get('fail-2')!.clip, 1) + 800);
   });
 
   it('goes on with the song of the plays under the results, and not after a failure', () => {
@@ -186,6 +218,91 @@ describe('another opponent after the last picture of the one before was cut', ()
     const last = clipPlaces(after).get('playfield-2')!.clip as PlayfieldClip;
     expect(clipPlaces(after).get('results')!.clip.start).toBe(clipEnd(last, 1));
     expect(clipPlaces(after).get('results-music')!.clip).toMatchObject({ inPoint: last.outPoint });
+  });
+
+  const PASSED = (start: number, end: number): PlayFacts => facts({ start, end });
+  const FAILED = (start: number, end: number): PlayFacts => facts({ start, end, failTime: end });
+  const move = (id: string, delta: number): TimelineEdit => {
+    return { op: 'move', clips: [id], delta, alone: false };
+  };
+  const WITHOUT_RESULTS: TimelineEdit = { op: 'rippleDelete', clips: ['results'], alone: false };
+
+  interface Case {
+    readonly plays: readonly [first: PlayFacts, was: PlayFacts, now: PlayFacts];
+    readonly edits: readonly TimelineEdit[];
+    /** Without the two cards. */
+    readonly plain?: boolean;
+    /** When some of the clips are over after the change. */
+    readonly over: Readonly<Record<string, number>>;
+    readonly results?: number;
+  }
+  const LONG_FAIL = FAILED(2500, 75_000);
+  const CASES: Record<string, Case> = {
+    'the second play moved later over the results': {
+      plays: [LONG_FAIL, PASSED(1000, 75_000), PASSED(2500, 12_000)],
+      edits: [move('playfield-2', 4000)],
+      over: { 'gameplay-audio-1': 75_500, 'accuracy-1-clip': 75_500, fail: 77_000 },
+      results: 77_000,
+    },
+    'the second play moved later, without results': {
+      plays: [LONG_FAIL, PASSED(1000, 75_000), PASSED(2500, 12_000)],
+      edits: [WITHOUT_RESULTS, move('playfield-2', 2000)],
+      over: {
+        'gameplay-audio-1': 75_500,
+        'accuracy-1-clip': 75_500,
+        fail: 77_000,
+        'background-gameplay': 77_000,
+      },
+    },
+    'the first play moved a little later, without cards': {
+      plays: [PASSED(1000, 30_000), PASSED(1000, 12_000), PASSED(1000, 75_000)],
+      edits: [move('playfield-1', 200)],
+      plain: true,
+      over: { 'gameplay-audio-2': 74_000, 'playfield-2': 74_000 },
+    },
+    'the background cut, without results': {
+      plays: [PASSED(1000, 61_000), PASSED(1000, 30_000), PASSED(1000, 75_000)],
+      edits: [
+        WITHOUT_RESULTS,
+        { op: 'trim', clips: ['background-gameplay'], edge: 'end', to: 40_000, alone: false },
+      ],
+      over: { 'gameplay-audio-2': 77_000, 'background-gameplay': 40_000 },
+    },
+    'the first play moved a little later': {
+      plays: [PASSED(1000, 61_000), PASSED(1000, 30_000), PASSED(1000, 75_000)],
+      edits: [move('playfield-1', 200)],
+      over: { 'playfield-2': 77_000, 'gameplay-audio-2': 77_000, 'background-gameplay': 77_000 },
+      results: 77_000,
+    },
+    'a failure, the second play moved later': {
+      plays: [FAILED(1000, 47_000), PASSED(1000, 47_000), PASSED(1000, 30_000)],
+      edits: [move('playfield-2', 2000)],
+      over: { fail: 50_500, 'background-gameplay': 50_500 },
+      results: 50_500,
+    },
+    'the first play moved earlier, and a new failure': {
+      plays: [PASSED(1000, 47_000), PASSED(1000, 30_000), FAILED(1000, 47_000)],
+      edits: [move('playfield-1', -3000)],
+      over: { 'fail-2': 50_500, 'background-gameplay': 53_500 },
+      results: 53_500,
+    },
+    'the picture of the play that failed cut': {
+      plays: [FAILED(1000, 61_000), PASSED(1000, 30_000), PASSED(1000, 47_000)],
+      edits: [{ op: 'trim', clips: ['playfield-1'], edge: 'end', to: 20_000, alone: false }],
+      over: { fail: 64_500, 'accuracy-1-clip': 63_000, 'player-info-2-clip': 63_000 },
+      results: 64_500,
+    },
+  };
+  it.each(Object.entries(CASES))('ends each thing in its place with %s', (_name, one) => {
+    const [first, was, now] = one.plays;
+    const video = one.edits.reduce(
+      (timeline, edit) => ok(timeline, edit, { ...CTX, facts: twoPlays(first, was) }).timeline,
+      newVideo(first, was, { ...(one.plain !== true && { cards: CARDS }) }),
+    );
+    const places = clipPlaces(changed(video, was, now, first));
+    const over = Object.keys(one.over).map((id) => [id, clipEnd(places.get(id)!.clip, 1)]);
+    expect(Object.fromEntries(over)).toEqual(one.over);
+    expect(places.get('results')?.clip.start).toBe(one.results);
   });
 
   it('has the background under the failure of the first play, which is the last picture', () => {
@@ -340,7 +457,13 @@ describe('another opponent after the last picture of the one before was cut', ()
       const after = changed(video, was, now, first);
       const what = `round ${round}`;
       expect(problemOf(after), what).toBeNull();
-      if (overResultsOf(video) <= 0.01) {
+      for (const [track, short] of shortOf(video)) {
+        // What the user cut, or held longer, keeps its own length.
+        if (short === null || Math.abs(short) > 0.01) continue;
+        expect(shortOf(after).get(track) ?? 0, `${what}, ${track}`).toBeLessThanOrEqual(0.01);
+      }
+      const hasPicture = spansOf(after, ['playfield']).length > 0;
+      if (overResultsOf(video) <= 0.01 && hasPicture) {
         expect(overResultsOf(after), what).toBeLessThanOrEqual(0.01);
       }
       changes++;
