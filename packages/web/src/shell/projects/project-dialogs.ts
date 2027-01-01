@@ -11,6 +11,7 @@ import { formatBytes } from '../../text-format.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
+import { replayLabels, replaySubjects } from './project-names.ts';
 
 function button(
   label: (Node | string)[],
@@ -35,16 +36,17 @@ const BEATMAP_LINES: Readonly<Record<ProjectBeatmapState, string>> = {
   missing: 'The beatmap is not in the library. Import its set, then open the project.',
 };
 
-function replayLine(replay: ProjectImportPreview['replay']): string | null {
-  switch (replay) {
+function replayLine(
+  state: ProjectImportPreview['replays'][number]['state'],
+  subject: string,
+): string {
+  switch (state) {
     case 'included':
-      return 'The replay is in the file and is imported with it.';
+      return `${subject} is in the file and is imported with it.`;
     case 'in-library':
-      return 'The replay is in the library.';
+      return `${subject} is in the library.`;
     case 'missing':
-      return 'The replay is not in the file or the library. Import it, then open the project.';
-    case 'none':
-      return null;
+      return `${subject} is not in the file or the library. Import it, then open the project.`;
   }
 }
 
@@ -86,8 +88,10 @@ function showImportDialog(
     name: 'import-project',
     size: 'sm',
   });
+  const two = preview.replays.length > 1;
+  const subject = replaySubjects(preview.replays);
   const lines = [
-    replayLine(preview.replay),
+    ...preview.replays.map(({ hash, state }) => replayLine(state, subject(hash))),
     BEATMAP_LINES[preview.beatmap],
     assetsLine(preview.assets),
   ].filter((line): line is string => line !== null);
@@ -95,7 +99,7 @@ function showImportDialog(
     el('p', {}, [
       el('b', { text: preview.meta.title }),
       el('br'),
-      preview.meta.subtitle,
+      two ? replayLabels(preview.replays).join(' vs ') : preview.meta.subtitle,
       el('span', {
         class: 'faint',
         text: ` · ${preview.fileName} (${formatBytes(preview.bytes)})`,
@@ -124,6 +128,9 @@ function showImportDialog(
       (result) => {
         close();
         showToast(importedText(result), result.beatmap === 'missing' ? 'warning' : 'success');
+        for (const { hash, reason } of result.refused) {
+          showToast(`${subject(hash)} in the file could not be imported (${reason}).`, 'warning');
+        }
         for (const notice of result.notices) showToast(notice, 'warning');
         onImported();
       },

@@ -14,24 +14,32 @@
  * target's place at once; nothing is left behind on a failure.
  */
 
-import { rename } from 'node:fs/promises';
+import { rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
-  PROJECT_ARCHIVE_VERSION,
+  PROJECT_ARCHIVE_PAIR_VERSION,
   PROJECT_BEATMAP_SET_NAME,
   PROJECT_JSON_NAME,
-  PROJECT_REPLAY_NAME,
+  ReplayParseError,
+  archivedReplays,
   assetEntryName,
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
+  readOsrHeader,
   shownName,
   websiteEntryName,
 } from '@ord/core';
-import type { ArchivedPicture, LayoutPresetAsset, ProjectArchive } from '@ord/core';
+import type {
+  ArchivedFile,
+  ArchivedPicture,
+  LayoutPresetAsset,
+  ProjectArchive,
+  ReplayHeader,
+} from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
@@ -48,6 +56,7 @@ import {
   openArchive,
   readDirectory,
   readEntryBytes,
+  streamEntry,
   streamEntryToFile,
   utf8Strict,
 } from '../fs/zip.ts';
@@ -64,8 +73,10 @@ function refused(problem: string, cause?: unknown): OrdError {
 export interface ProjectArchiveTargets {
   /** Where to write the packed asset (a file that does not exist yet). */
   asset(asset: LayoutPresetAsset): string | null;
-  /** Where to write the replay (`replay.osr`). */
-  replay: string | null;
+  /** Where to write a replay the archive lists. */
+  replay(file: ArchivedFile): string | null;
+  /** Told what each replay of a project of two says of itself. */
+  replayRead?(file: ArchivedFile, header: ReplayHeader): void;
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
   beatmapSet: string | null;
   /** Where to write a website picture that passed its check. */
@@ -76,13 +87,14 @@ const PROJECT_ENTRY = {
   name: PROJECT_JSON_NAME,
   limit: PROJECT_ARCHIVE_LIMITS.jsonBytes,
   format: PROJECT_ARCHIVE_FORMAT,
-  version: PROJECT_ARCHIVE_VERSION,
+  version: PROJECT_ARCHIVE_PAIR_VERSION,
   what: 'This project',
 };
 
-const NO_TARGETS: ProjectArchiveTargets = {
+/** Writes nothing. */
+export const NO_TARGETS: ProjectArchiveTargets = {
   asset: () => null,
-  replay: null,
+  replay: () => null,
   beatmapSet: null,
   website: () => null,
 };
@@ -99,6 +111,41 @@ async function readPlainFile(
   if (streamed.length !== described.bytes) throw refused(`the ${what} is not the size listed`);
   if (streamed.sha256 !== described.sha256) throw refused(`the ${what} is not the file listed`);
   return streamed.length;
+}
+
+/**
+ * Reads the replays of a project of two as {@link readPlainFile} does, and refuses one that is not a
+ * replay or is of another beatmap than the project or the other.
+ */
+async function readPairReplays(
+  zip: yauzl.ZipFile,
+  byName: ReadonlyMap<string, yauzl.Entry>,
+  archive: ProjectArchive,
+  targets: ProjectArchiveTargets,
+): Promise<void> {
+  let beatmap = archive.meta.beatmapMd5;
+  for (const { entry, file } of archivedReplays(archive)) {
+    const chunks: Buffer[] = [];
+    const streamed = await streamEntry(zip, byName.get(entry)!, file.bytes, null, chunks, refused);
+    if (streamed.length !== file.bytes) throw refused('a replay is not the size listed');
+    if (streamed.sha256 !== file.sha256) throw refused('a replay is not the file listed');
+    const bytes = Buffer.concat(chunks, streamed.length);
+    let header: ReplayHeader;
+    try {
+      header = readOsrHeader(bytes);
+    } catch (error) {
+      if (!(error instanceof ReplayParseError)) throw error;
+      throw refused('a replay in it cannot be read', error);
+    }
+    const md5 = header.beatmapMd5?.toLowerCase() ?? null;
+    if (md5 === null || (beatmap !== null && md5 !== beatmap)) {
+      throw refused('a replay in it is of another beatmap');
+    }
+    beatmap = md5;
+    targets.replayRead?.(file, header);
+    const place = targets.replay(file);
+    if (place !== null) await writeFile(place, bytes, { flag: 'wx' });
+  }
 }
 
 /**
@@ -153,14 +200,12 @@ export async function readProjectArchive(
         throw refused('its files are larger than they may be');
       }
     }
-    if (archive.replay !== null) {
-      await readPlainFile(
-        zip,
-        byName.get(PROJECT_REPLAY_NAME)!,
-        archive.replay,
-        'replay',
-        targets.replay,
-      );
+    if (archive.version === PROJECT_ARCHIVE_PAIR_VERSION) {
+      await readPairReplays(zip, byName, archive, targets);
+    } else {
+      for (const { entry, file: listed } of archivedReplays(archive)) {
+        await readPlainFile(zip, byName.get(entry)!, listed, 'replay', targets.replay(listed));
+      }
     }
     if (archive.beatmapSet !== null) {
       await readPlainFile(
@@ -187,7 +232,8 @@ export async function readProjectArchive(
 export interface ProjectArchiveSources {
   /** The file of a packed asset. */
   asset(asset: LayoutPresetAsset): string;
-  replay: string | null;
+  /** The file of a replay the archive lists. */
+  replay(file: ArchivedFile): string | null;
   beatmapSet: string | null;
   /** The file of a website picture the archive lists. */
   website(picture: ArchivedPicture): string | null;
@@ -223,7 +269,9 @@ export async function writeProjectArchive(
     for (const asset of archive.assets.filter((listed) => listed.packed)) {
       await add(assetEntryName(asset), sources.asset(asset), `file ${shownName(asset.name)}`);
     }
-    if (archive.replay !== null) await add(PROJECT_REPLAY_NAME, sources.replay, 'replay');
+    for (const { entry, file: listed } of archivedReplays(archive)) {
+      await add(entry, sources.replay(listed), 'replay');
+    }
     if (archive.beatmapSet !== null) {
       await add(PROJECT_BEATMAP_SET_NAME, sources.beatmapSet, 'beatmap set');
     }

@@ -18,7 +18,7 @@ import { whyNotSaved } from '../../save-problems.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
-import { nameOfProject, problemList, projectNames } from './project-names.ts';
+import { nameOfProject, problemList, projectNames, unreadLines } from './project-names.ts';
 import type { ProjectProblem } from './project-names.ts';
 
 interface Taken {
@@ -28,10 +28,18 @@ interface Taken {
   readonly website: boolean;
 }
 
+function readableReplays({ replays }: ProjectExportPlan): { hash: string; bytes: number }[] {
+  return replays.flatMap(({ hash, bytes }) => (bytes === null ? [] : [{ hash, bytes }]));
+}
+
 function packOf(plan: ProjectExportPlan, taken: Taken): ProjectPack {
   return {
     assets: taken.media ? [...planPacking(plan.assets).packed] : [],
-    replay: taken.replays && plan.replay !== null && replayBlock(plan.replay.bytes) === null,
+    replays: taken.replays
+      ? readableReplays(plan).flatMap(({ hash, bytes }) =>
+          replayBlock(bytes) === null ? [hash] : [],
+        )
+      : [],
     beatmapSet:
       taken.beatmapSets &&
       plan.beatmapSet !== null &&
@@ -45,7 +53,10 @@ function bytesOf(plan: ProjectExportPlan, taken: Taken): number {
   const packed = new Set(pack.assets);
   return (
     plan.assets.reduce((sum, asset) => sum + (packed.has(asset.sha256) ? asset.bytes : 0), 0) +
-    (pack.replay ? plan.replay!.bytes : 0) +
+    readableReplays(plan).reduce(
+      (sum, { hash, bytes }) => sum + (pack.replays.includes(hash) ? bytes : 0),
+      0,
+    ) +
     (pack.beatmapSet ? plan.beatmapSet!.bytes : 0) +
     (pack.website ? plan.website!.bytes : 0)
   );
@@ -140,7 +151,7 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
   const takeAlong = el('div', { class: 'pack-section' }, [
     el('b', { text: 'Take along, in each file' }),
     takeRow('media', 'Media files', counted('file'), (plan) => plan.assets.length),
-    takeRow('replays', 'Replays', counted('replay'), (plan) => (plan.replay === null ? 0 : 1)),
+    takeRow('replays', 'Replays', counted('replay'), (plan) => readableReplays(plan).length),
     takeRow('beatmapSets', 'Beatmap sets', counted('set'), (plan) =>
       plan.beatmapSet === null ? 0 : 1,
     ),
@@ -249,13 +260,15 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       if (stopping) break;
       progress.textContent = `Exporting ${at + 1} of ${going.length}: ${nameOfProject(project)}`;
       try {
-        const { notices } = await call('projects.exportInto', {
+        const plan = plans.get(project.id)!;
+        const { unread, notices } = await call('projects.exportInto', {
           id: project.id,
-          pack: packOf(plans.get(project.id)!, taken),
+          pack: packOf(plan, taken),
           folder: folder.token,
         });
         written++;
-        if (notices.length > 0) noticed.push({ project, why: notices.join(' ') });
+        const told = [...unreadLines(plan.replays, unread), ...notices];
+        if (told.length > 0) noticed.push({ project, why: told.join(' ') });
       } catch (error) {
         failed.push({ project, why: describeError(error) });
       }

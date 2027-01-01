@@ -429,7 +429,7 @@ async function keeping(website: unknown = ROWS) {
 
 const pack = (website: boolean): ProjectPack => ({
   assets: [LOGO_SHA],
-  replay: false,
+  replays: [],
   beatmapSet: false,
   website,
 });

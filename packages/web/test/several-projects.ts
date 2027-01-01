@@ -33,10 +33,17 @@ export const LISTED = ['a1', 'a2', 'a3', 'b1', 'x1'];
 
 export const PLAN: ProjectExportPlan = {
   assets: [],
-  replay: { bytes: 100 },
+  replays: [{ hash: HASHES.b, player: '', replay: null, bytes: 100 }],
   beatmapSet: null,
   website: null,
 };
+
+/** What an export answers. */
+const written = (id: unknown) => ({
+  fileName: `${String(id)}.ordproject`,
+  unread: [],
+  notices: [],
+});
 
 /** `plans`: what a project can take along where it is not {@link PLAN}, by its id. */
 export async function openProjects(
@@ -55,6 +62,8 @@ export async function openProjects(
   let changed = (): void => {};
   /** What a call with this key ("projects.delete a1") fails with. */
   const failures = new Map<string, [ApiErrorCode, string]>();
+  /** What an export with this key ("projects.exportFile a1") answers beside the usual. */
+  const answers = new Map<string, { unread?: string[]; notices?: string[] }>();
   /** While set, the list fails as it does without the library folder. */
   const unreachable = { list: !reachable };
   /** What the tab gave to be told as an error. */
@@ -80,12 +89,13 @@ export async function openProjects(
     }
     if (channel === 'projects.exportPlan')
       return { ok: true, value: plans[String(request.id)] ?? PLAN };
+    const answer = answers.get(`${channel} ${String(request.id)}`);
     if (channel === 'projects.exportFile')
-      return { ok: true, value: { fileName: `${String(request.id)}.ordproject`, notices: [] } };
+      return { ok: true, value: { ...written(request.id), ...answer } };
     if (channel === 'projects.pickExportFolder')
       return { ok: true, value: { token: 'folder', path: '/out' } };
     if (channel === 'projects.exportInto')
-      return { ok: true, value: { fileName: `${String(request.id)}.ordproject`, notices: [] } };
+      return { ok: true, value: { ...written(request.id), ...answer } };
     throw new Error(`An unexpected call: ${channel}`);
   });
   vi.stubGlobal('window', {
@@ -140,6 +150,7 @@ export async function openProjects(
     listed,
     settings,
     failures,
+    answers,
     unreachable,
     errors,
     state: told,

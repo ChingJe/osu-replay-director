@@ -16,7 +16,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
-import type { LibraryKind } from './api-library.ts';
+import type { LibraryKind, ReplayInfo } from './api-library.ts';
 import type { PictureAnswer } from './api-osu.ts';
 import type { PickedFolder } from './api-operations.ts';
 import type { AssetType } from './asset-refs.ts';
@@ -153,19 +153,18 @@ export interface ProjectChannels {
   'projects.delete': { request: { id: string }; response: null };
   /**
    * What the project `id` can take along in a `.ordproject` file, for the export dialog: its asset
-   * files (each with where it is used), its replay and the beatmap set, with their sizes.
+   * files (each with where it is used), its replays and the beatmap set, with their sizes.
    */
   'projects.exportPlan': { request: { id: string }; response: ProjectExportPlan };
   /**
    * Shows the save dialog and writes the project `id` as a `.ordproject` file with what `pack`
-   * says: the asset files whose hashes it lists, the replay it was made for, the whole beatmap set
-   * (read from the library or the osu! folders, never written), and the website data it keeps.
-   * An asset file not packed is only named and shows as missing where the project is opened; the
-   * replay is then looked for by its hash and the beatmap by its MD5; website data not packed is
-   * not in the file. BAD_REQUEST for a file that cannot be packed (over the limit of one file,
-   * or past the total) or that the project does not use. Resolves to what was written, or null when
-   * the dialog was cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project
-   * file that cannot be read, or a beatmap set larger than a file may hold.
+   * says: the asset files and replays whose hashes it lists, the whole beatmap set (read from the
+   * library or the osu! folders, never written) and the website data it keeps. What is not packed
+   * is only named: an asset file shows as missing where the project is opened, a replay is looked
+   * for by its hash and the beatmap by its MD5. BAD_REQUEST for a file that cannot be packed
+   * (over the limit of one file, or past the total) or that the project does not use. Resolves to
+   * what was written, or null when the dialog was cancelled. NOT_FOUND when the project is not
+   * there; BAD_REQUEST for an unreadable project file, or a beatmap set too large for the file.
    */
   'projects.exportFile': {
     request: { id: string; pack: ProjectPack };
@@ -203,7 +202,7 @@ export interface ProjectChannels {
   'projects.previewImport': { request: { token: string }; response: ProjectImportPreview };
   /**
    * Reads and checks the file again, then adds what it holds: its asset files to the asset
-   * folder, its replay and beatmap set to the library (through the checks of an import), and
+   * folder, its replays and beatmap set to the library (through the checks of an import), and
    * the project, always as a new version (with a new id, and the next free name when the play
    * already has a version of that name). BAD_REQUEST, writing nothing, when the file is no
    * longer the one previewed (`sha256` is the preview's).
@@ -218,10 +217,24 @@ export interface ProjectChannels {
 export interface ProjectPack {
   /** The SHA-256 of each asset file to pack (the others are only named). */
   assets: string[];
-  replay: boolean;
+  /** The hash of each replay to pack, as the project's plays name them. */
+  replays: string[];
   beatmapSet: boolean;
   /** The website data the project keeps, with its pictures. */
   website: boolean;
+}
+
+/** One replay of a project, as the export and the import tell of it. */
+export interface ProjectReplayNamed {
+  /** As the project's play names it. */
+  hash: string;
+  /** Who played it, as the project keeps it (`ProjectMeta.players`); empty for a project of one. */
+  player: string;
+  /** What tells two replays of one player apart; null where the replay is not at hand. */
+  replay: Pick<
+    ReplayInfo,
+    'playerName' | 'mods' | 'client' | 'counts' | 'accuracy' | 'timestamp'
+  > | null;
 }
 
 /** A file the project could take along. */
@@ -235,8 +248,8 @@ export interface ProjectExportPlan {
     /** Where the project uses it ("Element Banner", "Clip Long sound"), at most a few. */
     usedBy: string[];
   }[];
-  /** The replay file; null for the project of Auto, or when it cannot be read. */
-  replay: { bytes: number } | null;
+  /** The replays of the project, the first play's first; none for Auto. `bytes` is null where the file cannot be read. */
+  replays: (ProjectReplayNamed & { bytes: number | null })[];
   /** The whole beatmap set; null when the library has none for the project. */
   beatmapSet: { bytes: number } | null;
   /** The website data the project keeps; null when it keeps none. */
@@ -257,11 +270,13 @@ export interface ProjectExportResult {
   fileName: string;
   /** The asset files packed, and those only named (too large to pack). */
   assets: { packed: number; named: number };
-  /** Whether the replay is in the file (a project made for Auto has none to be in it). */
-  replay: boolean;
+  /** How many replay files are in the file. */
+  replays: number;
+  /** The hashes of the replays chosen that could not be read, so they are not in it. */
+  unread: string[];
   /** Whether the beatmap set is in the file. */
   beatmapSet: boolean;
-  /** What the user is told: a replay or beatmap set that could not be included. */
+  /** What else the user is told: a beatmap set or website data that could not be included. */
   notices: string[];
 }
 
@@ -281,8 +296,12 @@ export interface ProjectImportPreview {
   versions: number;
   /** The asset files it lists: how many, how many are in the file, how many are only named. */
   assets: { total: number; packed: number; named: number };
-  /** The replay: in the file, or already in the library (or neither: not for Auto). */
-  replay: 'included' | 'in-library' | 'missing' | 'none';
+  /**
+   * The replays of the project, the first play's first; none for Auto. Each is in the file
+   * (`included`), only in the library, or in neither. A project of two says `in-library` also of
+   * one the file has too.
+   */
+  replays: (ProjectReplayNamed & { state: 'included' | 'in-library' | 'missing' })[];
   /** The beatmap: in the library or the osu! folders (by MD5), in the file, or neither. */
   beatmap: ProjectBeatmapState;
 }
@@ -298,7 +317,9 @@ export interface ProjectImportResult {
   assets: { added: number; missing: number };
   /** The kinds of library lists the import changed (the replay, the beatmap set). */
   changed: LibraryKind[];
-  /** What the user is told: a replay or beatmap set that could not be imported. */
+  /** The replays in the file that the library did not take, each by its play’s hash, and why. */
+  refused: { hash: string; reason: string }[];
+  /** What else the user is told: a beatmap set that could not be imported. */
   notices: string[];
 }
 

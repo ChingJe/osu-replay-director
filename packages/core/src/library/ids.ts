@@ -23,6 +23,11 @@ export function parseLibraryId(value: string): LibraryRef | null {
   return { source: source as LibrarySource, id: value.slice(colon + 1) };
 }
 
+/** The id of the replay whose file has the SHA-256 `sha256` (lower-case hex), in every source. */
+export function replayHashOf(sha256: string): string {
+  return sha256.slice(0, 32);
+}
+
 /** The library id of the built-in skin stored in the folder `name`: `builtin:<name>`. */
 export function builtinSkinId(name: string): string {
   return formatLibraryId({ source: 'builtin', id: name });

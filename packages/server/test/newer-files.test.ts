@@ -47,7 +47,7 @@ async function put(name: string, text: string | Uint8Array) {
 
 describe('a file to import that a newer version made', () => {
   it.each([[[]], [ADDED]])('is told as such for a project, with %o more', async (extra) => {
-    const newer = { ...sampleProjectArchive(`auto:${'b'.repeat(32)}`), version: 3, look: {} };
+    const newer = { ...sampleProjectArchive(`auto:${'b'.repeat(32)}`), version: 4, look: {} };
     const { file } = await put('a.ordproject', projectArchiveBytes(newer, {}, extra));
     await expect(readProjectArchive(file)).rejects.toMatchObject({
       code: 'INVALID_ARCHIVE',

@@ -20,6 +20,7 @@ import { websiteDay } from '../../project/website-hint.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
+import { replayLabels, replaySubjects, unreadLines } from './project-names.ts';
 import {
   WEBSITE_NOTE,
   beatmapSetBlock,
@@ -103,12 +104,14 @@ function openExportProjectDialog(
     return node;
   });
 
-  let replayOn = plan.replay !== null && replayBlock(plan.replay.bytes) === null;
-  const replayBox = el('input', { attrs: { type: 'checkbox', 'data-pack-replay': '' } });
-  replayBox.addEventListener('change', () => {
-    replayOn = replayBox.checked;
-    changed();
-  });
+  const two = plan.replays.length > 1;
+  const subject = replaySubjects(plan.replays);
+  const replays = plan.replays.flatMap(({ hash, bytes }) =>
+    bytes === null ? [] : [{ hash, bytes, name: subject(hash) }],
+  );
+  const packedReplays = new Set(
+    replays.filter(({ bytes }) => replayBlock(bytes) === null).map(({ hash }) => hash),
+  );
   let setOn = false;
   const setBox = el('input', { attrs: { type: 'checkbox', 'data-field': 'include-beatmap-set' } });
   setBox.addEventListener('change', () => {
@@ -132,19 +135,25 @@ function openExportProjectDialog(
     );
   }
   const others: HTMLElement[] = [];
-  if (plan.replay !== null || plan.beatmapSet !== null || plan.website !== null) {
-    if (plan.replay !== null) {
+  if (replays.length > 0 || plan.beatmapSet !== null || plan.website !== null) {
+    for (const { hash, bytes, name } of replays) {
+      const box = el('input', { attrs: { type: 'checkbox', 'data-pack-replay': hash } });
+      box.addEventListener('change', () => {
+        if (box.checked) packedReplays.add(hash);
+        else packedReplays.delete(hash);
+        changed();
+      });
       const node = row(
-        replayBox,
-        'The replay',
-        plan.replay.bytes,
+        box,
+        name,
+        bytes,
         'Without it, the other computer looks for it by its hash, and tells you if it has none',
       );
       const note = node.querySelector<HTMLElement>('[data-pack-note]')!;
       redraw.push(() => {
-        const block = replayBlock(plan.replay!.bytes);
-        replayBox.checked = replayOn;
-        replayBox.disabled = block !== null;
+        const block = replayBlock(bytes);
+        box.checked = packedReplays.has(hash);
+        box.disabled = block !== null;
         if (block !== null) note.textContent = block;
       });
       others.push(node);
@@ -193,7 +202,7 @@ function openExportProjectDialog(
   redraw.push(() => {
     const bytes =
       plan.assets.reduce((sum, a) => sum + (packedAssets.has(a.sha256) ? a.bytes : 0), 0) +
-      (replayOn && plan.replay !== null ? plan.replay.bytes : 0) +
+      replays.reduce((sum, r) => sum + (packedReplays.has(r.hash) ? r.bytes : 0), 0) +
       (setOn && plan.beatmapSet !== null ? plan.beatmapSet.bytes : 0) +
       (websiteOn && plan.website !== null ? plan.website.bytes : 0);
     total.textContent = `Total: ${formatBytes(bytes)} (and the project)`;
@@ -202,7 +211,7 @@ function openExportProjectDialog(
     el('p', {}, [
       el('b', { text: project.meta?.title ?? '' }),
       el('br'),
-      project.meta?.subtitle ?? '',
+      two ? replayLabels(plan.replays).join(' vs ') : (project.meta?.subtitle ?? ''),
     ]),
     el('p', {
       class: 'faint',
@@ -226,7 +235,7 @@ function openExportProjectDialog(
       id: project.id,
       pack: {
         assets: [...packedAssets],
-        replay: replayOn && plan.replay !== null,
+        replays: [...packedReplays],
         beatmapSet: setOn && plan.beatmapSet !== null,
         website: websiteOn,
       },
@@ -238,7 +247,9 @@ function openExportProjectDialog(
         }
         close();
         showToast(`Exported ${result.fileName}.`, 'success');
-        for (const notice of result.notices) showToast(notice, 'warning');
+        for (const notice of [...unreadLines(plan.replays, result.unread), ...result.notices]) {
+          showToast(notice, 'warning');
+        }
       },
       (error: unknown) => {
         exportButton.disabled = false;

@@ -10,6 +10,7 @@ import {
   isSettingValue,
   readOsrHeader,
   replayContinuesAfterFail,
+  replayHashOf,
 } from '@ord/core';
 import type {
   AppliedMod,
@@ -41,9 +42,9 @@ interface IndexFile {
   replays: ({ id: string } & StoredReplay)[];
 }
 
-/** The id of the replay stored from `bytes`: the start of their SHA-256, lower-case hex. */
+/** The id of the replay stored from `bytes`. */
 export function replayIdOf(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex').slice(0, ID_LENGTH);
+  return replayHashOf(createHash('sha256').update(bytes).digest('hex'));
 }
 
 export function isReplayId(value: string): boolean {

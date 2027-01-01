@@ -117,4 +117,32 @@ describe('a .ordproject file', () => {
     expect(checkProjectArchive(archive([FIRST, SECOND], {}))).toEqual(refused);
     expect(checkProjectArchive(archive([FIRST], { others: [other(SECOND)] }))).toEqual(refused);
   });
+
+  it('holds a project with two plays as version 3, with a list of replays', () => {
+    const pair = (plays: ProjectPlay[], timeline: unknown, replays: unknown = []) => {
+      const { replay: _, ...rest } = archive(plays, timeline);
+      return { ...rest, version: 3, replays };
+    };
+    const two = { others: [other(SECOND)] };
+    const file = (hash: string) => ({ bytes: 9, sha256: hash.repeat(64) });
+    expect(checkProjectArchive(pair([FIRST, SECOND], two))).not.toHaveProperty('problem');
+    expect(
+      checkProjectArchive(pair([FIRST, SECOND], two, [file('b'), file('a')])),
+    ).not.toHaveProperty('problem');
+    expect(
+      checkProjectArchive(pair([FIRST, SECOND], two, [file('a'), file('b'), file('a')])),
+    ).toEqual({ problem: 'replays must be a list of at most 2 entries' });
+    for (const [plays, timeline] of [
+      [[FIRST], {}],
+      [[FIRST, SECOND], {}],
+      [[SECOND, FIRST], two],
+    ] as const) {
+      expect(checkProjectArchive(pair([...plays], timeline))).toEqual({
+        problem: 'project must be one with the two plays the file names',
+      });
+    }
+    expect(checkProjectArchive({ ...pair([FIRST, SECOND], two), replay: null })).toHaveProperty(
+      'problem',
+    );
+  });
 });

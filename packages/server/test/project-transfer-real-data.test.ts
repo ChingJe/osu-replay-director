@@ -105,14 +105,14 @@ describeWithLocalData(
           const file = path.join(root, `${origin}.ordproject`);
           const result = await source.projects.exportFile(
             id,
-            { assets: [], replay: true, beatmapSet: true, website: false },
+            { assets: [], replays: [hash], beatmapSet: true, website: false },
             file,
           );
-          expect(result).toMatchObject({ replay: true, beatmapSet: true, notices: [] });
+          expect(result).toMatchObject({ replays: 1, beatmapSet: true, notices: [] });
 
           const target = await start(`target-${origin}`, null);
           const preview = await target.projects.previewImport(file);
-          expect(preview).toMatchObject({ replay: 'included', beatmap: 'included' });
+          expect(preview).toMatchObject({ replays: [{ state: 'included' }], beatmap: 'included' });
           const imported = await target.projects.import(file, preview.sha256);
           expect(imported).toMatchObject({ name: 'Real play', beatmap: 'in-library', notices: [] });
           // The same replay file: the hash in the id is the file's.
