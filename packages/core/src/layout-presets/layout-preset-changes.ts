@@ -10,6 +10,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { builtInEncoder } from '../export/job.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { ofPlayer } from '../edit/two-plays-names.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { behindField } from '../scenes/card-behind.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
@@ -173,6 +174,9 @@ function compare(
     if (sameData(from, to) || memory.has(key, () => to)) return;
     changes.push({ part, label, from: show(from), to: show(to) });
   };
+  const ofTwo = now.timeline?.mix.others !== undefined || now.skin?.others !== undefined;
+  const ofPlay = (of: '' | '2:', label: string): string =>
+    ofTwo ? ofPlayer(tracks.players, of === '' ? 1 : 2, label) : label;
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
   /**
    * A choice and the options under it, each remembered on its own: the options are told of a
@@ -299,11 +303,16 @@ function compare(
     const pushLevel = (item: LevelKey, label: string, from: number, to: number): void =>
       push('timeline', `timeline:${item}`, label, from, to, level);
     const pushFader = (of: '' | '2:', was: GameplayMix, is: GameplayMix): void =>
-      pushLevel(`${of}gameplayVolume`, 'Game sound level', was.volumeDb, is.volumeDb);
+      pushLevel(`${of}gameplayVolume`, ofPlay(of, 'Game sound level'), was.volumeDb, is.volumeDb);
     const pushStems = (of: '' | '2:', { stems: was }: GameplayMix, { stems: is }: GameplayMix) => {
-      pushLevel(`${of}musicVolume`, 'Music level', was.musicDb, is.musicDb);
-      pushLevel(`${of}hitSoundsVolume`, 'Hit sounds level', was.hitsoundsDb, is.hitsoundsDb);
-      pushLevel(`${of}effectsVolume`, 'Effects level', was.effectsDb, is.effectsDb);
+      pushLevel(`${of}musicVolume`, ofPlay(of, 'Music level'), was.musicDb, is.musicDb);
+      pushLevel(
+        `${of}hitSoundsVolume`,
+        ofPlay(of, 'Hit sounds level'),
+        was.hitsoundsDb,
+        is.hitsoundsDb,
+      );
+      pushLevel(`${of}effectsVolume`, ofPlay(of, 'Effects level'), was.effectsDb, is.effectsDb);
     };
     pushFader('', before.mix.gameplay, after.mix.gameplay);
     const [cards, cardsNow] = [before.mix.cardMusic.volumeDb, after.mix.cardMusic.volumeDb];
@@ -343,11 +352,13 @@ function compare(
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
     const pushSkin = (of: '' | '2:', had: Readonly<SkinPart>, has: Readonly<SkinPart>): void => {
-      push('skin', `skin:${of}name`, 'Skin', had.name, has.name);
+      push('skin', `skin:${of}name`, ofPlay(of, 'Skin'), had.name, has.name);
       for (const key of Object.keys(GAMEPLAY_NAMES) as (keyof GameplayLook)[]) {
         // The intro is the video's, not a play's.
         if (of !== '' && key === 'skipIntro') continue;
-        push('skin', `skin:${of}${key}`, GAMEPLAY_NAMES[key], had.gameplay[key], has.gameplay[key]);
+        const label = GAMEPLAY_NAMES[key];
+        const own = key === 'skipIntro' ? label : ofPlay(of, label);
+        push('skin', `skin:${of}${key}`, own, had.gameplay[key], has.gameplay[key]);
       }
     };
     pushSkin('', saved.skin, now.skin);

@@ -20,6 +20,11 @@ function named(what: string, player: string, limit: number): string {
 /** What the first play and the second are called in the names of folders and tracks. */
 export type PlayNames = readonly [string, string];
 
+/** `what` with whose it is, where that is known. */
+export function ofPlayer(players: PlayNames | undefined, play: PlayNumber, what: string): string {
+  return players === undefined ? what : `${players[play - 1]!}: ${what}`;
+}
+
 type TrackOfPlay = 'playfield' | 'gameplayAudio' | 'failSound';
 
 const TRACKS: Readonly<Record<TrackOfPlay, { readonly id: string; readonly name: string }>> = {

@@ -57,6 +57,7 @@ interface Tab {
   saveAsNew(): Promise<void>;
   render(): FakeElement[];
   status(): { name: string | null; modified: boolean };
+  readonly look: { applied(): { changes: { label: string }[] } | null };
 }
 
 /** `timeline` with a skin and a sound of its own for each play. */
@@ -216,6 +217,8 @@ describe('a layout preset saved from two plays', () => {
       field.look.cursorSize = 2;
       expect(state.commit({ timeline }, 'Change')).toMatchObject({ ok: true });
       expect(tab.status().modified).toBe(true);
+      const labels = tab.look.applied()!.changes.map(({ label }) => label);
+      expect(labels).toEqual([`${HERE[play - 1]!}: Cursor size`]);
       await tab.revertLayoutPreset(stored);
       await vi.waitFor(() => expect(tab.status().modified).toBe(false));
       expect(state.project.timeline).toEqual(applied);

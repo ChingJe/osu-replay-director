@@ -224,7 +224,7 @@ export { verticalTwoPlays } from './vertical-two-plays.ts';
 export { buildTwoPlaysTimeline } from './build-two-plays.ts';
 export { drawnBoxes } from './other-side.ts';
 export { onSidesOf } from './preset-tracks-sides.ts';
-export { withoutPlayerNames } from './two-plays-names.ts';
+export { ofPlayer, withoutPlayerNames } from './two-plays-names.ts';
 export type { PlayNames } from './two-plays-names.ts';
 export { hasOptionsToReset } from './ops/set-look.ts';
 export { isOfOnePlay, leftPlayOf, lookOfTwoPlays } from './two-plays-sides.ts';

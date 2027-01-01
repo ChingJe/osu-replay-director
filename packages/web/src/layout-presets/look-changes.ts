@@ -83,6 +83,7 @@ function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
       secondSkinFallback:
         timeline.others === undefined ? undefined : savedSkinFallback(saved, timeline, skins, 2),
       styles: context.styles,
+      players: context.players,
     },
     context.styles,
   ] as const;

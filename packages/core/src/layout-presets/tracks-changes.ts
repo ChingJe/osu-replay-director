@@ -25,6 +25,7 @@ import type {
 import { primaryPlayfieldLook } from '../edit/playfield-look.ts';
 import { withSkinFallback } from '../edit/preset-tracks-skins.ts';
 import type { SkinFallback } from '../edit/preset-tracks-skins.ts';
+import type { PlayNames } from '../edit/two-plays-names.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
@@ -54,6 +55,8 @@ export interface TracksContext {
   secondSkinFallback?: Readonly<SkinFallback> | undefined;
   /** The styles the clips are drawn in; absent: the application's own. */
   styles?: StyleRegistry;
+  /** Of a video of two plays: a change of one of them is told with whose it is. */
+  players?: PlayNames | undefined;
 }
 
 type SavedTrack = LayoutPresetVideoTrack | LayoutPresetAudioTrack;

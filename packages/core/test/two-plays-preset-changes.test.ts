@@ -7,6 +7,7 @@ import type { PlayNumber } from '../src/edit/plays.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { withoutPlayerNames } from '../src/edit/two-plays-names.ts';
+import type { PlayNames } from '../src/edit/two-plays-names.ts';
 import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout-preset-changes.ts';
 import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import { samplePairPreset } from '../../../test-support/layout-presets.ts';
@@ -83,8 +84,11 @@ describe('what a video of two plays changed of its layout preset', () => {
       mix.stems.effectsDb = -21;
       look.name = 'Another Skin';
       look.gameplay.cursorSize = 1.7;
-      const labels = layoutPresetChanges(was, is, context).map(({ label }) => label);
-      expect(labels).toEqual(['Game sound level', 'Effects level', 'Skin', 'Cursor size']);
+      const labels = (players?: PlayNames) =>
+        layoutPresetChanges(was, is, { ...context, players }).map(({ label }) => label);
+      const plain = ['Game sound level', 'Effects level', 'Skin', 'Cursor size'];
+      expect(labels()).toEqual(plain);
+      expect(labels(PLAYERS)).toEqual(plain.map((label) => `${PLAYERS[play - 1]!}: ${label}`));
       const of = play === 1 ? '' : '2:';
       const made = madeChangesOf(was, is, context);
       expect(Object.keys(made).toSorted()).toEqual(
@@ -97,5 +101,17 @@ describe('what a video of two plays changed of its layout preset', () => {
       );
       expect(layoutPresetChanges(was, is, context, undefined, made)).toEqual([]);
     }
+  });
+
+  it('is told without a name of what is of both plays', () => {
+    const { timeline, skin } = samplePairPreset().parts;
+    const was: LayoutPresetParts = { timeline: timeline!, skin: skin! };
+    const is = structuredClone(was);
+    is.skin!.gameplay.skipIntro = !is.skin!.gameplay.skipIntro;
+    is.timeline!.mix.master.volumeDb -= 3;
+    is.timeline!.mix.cardMusic.volumeDb -= 3;
+    const context = { ...contextOf(video()), players: PLAYERS };
+    const labels = layoutPresetChanges(was, is, context).map(({ label }) => label);
+    expect(labels).toEqual(['Card music level', 'Master volume', 'Skip the intro']);
   });
 });
