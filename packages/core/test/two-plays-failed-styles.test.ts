@@ -322,17 +322,19 @@ describe('the preview of a style with a failed play', () => {
     PACK_STATES.filter((state) => state.twoPlays === true && appliesTo(manifest, state)).map(
       (state) => state.name,
     );
-  const own = (text: string) =>
+  const own = (text: string, type = 'playerInfo') =>
     packWith(
       {
         formatVersion: 6,
         root: [{ type: 'text', id: 'words', x: 0, y: 0, font: 'inter', size: 20, text }],
       },
-      'playerInfo',
+      type,
     );
 
-  it('is offered to any style that says when the play failed', () => {
-    expect(states(own('{failed.time}'))).toEqual(['failed']);
+  it('is offered to a style of a player that says when the play failed', () => {
+    for (const type of ['playerInfo', 'accuracy', 'score']) {
+      expect(states(own('{failed.time}', type)), type).toEqual(['failed']);
+    }
     expect(states(own('{player.name}'))).toEqual([]);
   });
 });

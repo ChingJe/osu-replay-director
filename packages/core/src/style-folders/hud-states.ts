@@ -275,7 +275,7 @@ function barMods(icons: boolean): Record<string, Value> {
 const FAILED_AT = 84_000;
 const FAILED_VALUES: Record<string, Value> = { failed: true, 'failed.time': FAILED_AT };
 /** The elements of one play that say who played and how, as two plays share a frame. */
-const OF_A_PLAY = { only: ['playerInfo', 'accuracy'], twoPlays: true } as const;
+const OF_A_PLAY = { only: ['playerInfo', 'accuracy', 'score'], twoPlays: true } as const;
 
 /** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [

@@ -24,6 +24,9 @@ const PERCENT = /^-?\d+(?:\.\d+)?%$/;
 export const isShare = (value: unknown): boolean =>
   typeof value === 'string' && PERCENT.test(value);
 
+/** The properties of a node that may be written as a share of the parent’s box. */
+export const SHARE_PROPERTIES = ['x', 'y', 'width', 'height'] as const;
+
 /** What a whole share of a geometry property is of: the parent's box, or the node's own (`origin`). */
 type ShareKind = 'place' | 'size' | 'origin';
 
