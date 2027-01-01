@@ -30,7 +30,7 @@ import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEME_IDS } from '../src/theme/theme.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
-import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { PAIR_CARD_LOOKS, VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => fittingNodes(manifest.root).length > 0,
@@ -50,7 +50,7 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
 };
 /** The results card; the beatmap card for vertical videos has no spaced label. */
 const VERTICAL_CARDS = VERTICAL_LOOKS.length;
-const RESULTS_OF_TWO = 2;
+const RESULTS_OF_TWO = 2 * PAIR_CARD_LOOKS.length;
 const SETS_BY_LOOK: Record<LookId, number> = {
   // With its optional Rank chase, Combo track, Histogram and Difficulty badge, the vertical combo
   // and pp of the looks that have them, the vertical counts and hit error, and what some looks

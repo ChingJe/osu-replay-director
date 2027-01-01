@@ -4,6 +4,7 @@ import { statesOf } from '../src/style-folders/card-states.ts';
 import type { CardState } from '../src/style-folders/card-states.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, GroupFrame } from '../src/style-packs/run/frame-types.ts';
+import type { Colour, Gradient } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { byId, cardFrame, lookOfCard, placed } from './card-fixtures.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -113,4 +114,96 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
       manifest.orientation === 'vertical' ? 472.01 : 760.01,
     );
   });
+});
+
+/** The looks that break a title of two lines into lines of about the same length. */
+const BALANCED = PAIRS.filter(({ id }) =>
+  /\.(block|hairline|arcade|riso|visor|facet)-pair/.test(id),
+);
+
+describe.each(BALANCED.map((manifest) => [manifest.id, manifest] as const))(
+  '%s',
+  (_id, manifest) => {
+    it('breaks a long title into lines about as long as each other', () => {
+      const state = statesOf(manifest).find((one) => one.name === 'two plays, settle')!;
+      const title = 'Copper Tide (The Lighthouse Keeper’s Extended Cut)';
+      const data = { ...state.data, beatmap: { ...state.data.beatmap!, title } };
+      const { theme } = lookOfCard(manifest.id);
+      const frame = cardFrame(
+        manifest,
+        { ...state, data },
+        state.options,
+        manifest.scene!.settle!,
+        theme,
+        fontMeasurer(theme.fonts),
+      );
+      const node = byId(frame, 'title')!.node;
+      const widths = node.type === 'text' ? node.lines.map((line) => line.width) : [];
+      expect(widths).toHaveLength(2);
+      expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
+    });
+  },
+);
+
+type Rgb = readonly [number, number, number];
+
+const over = (under: Rgb, { r, g, b, a }: Colour): Rgb => [
+  under[0] + (r - under[0]) * a,
+  under[1] + (g - under[1]) * a,
+  under[2] + (b - under[2]) * a,
+];
+
+/** The colour of a gradient from top to bottom at `share` of the way down. */
+function colourAt({ stops }: Gradient, share: number): Colour {
+  const next = stops.findIndex((stop) => stop.at! >= share);
+  if (next <= 0) return stops[next === 0 ? 0 : stops.length - 1]!.colour;
+  const [from, to] = [stops[next - 1]!, stops[next]!];
+  const t = (share - from.at!) / (to.at! - from.at!);
+  return { ...from.colour, a: from.colour.a + (to.colour.a - from.colour.a) * t };
+}
+
+/** The relative luminance of an sRGB colour, as WCAG counts it. */
+function luminance(colour: Rgb): number {
+  const [r, g, b] = colour.map((part) => {
+    const share = part / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** The banner's colour `y` px down the frame, over a picture that is white. */
+function bannerAt(frame: readonly FrameNode[], y: number): Rgb {
+  let colour: Rgb = [255, 255, 255];
+  for (const id of ['banner-tint', 'banner-shade']) {
+    const found = byId(frame, id);
+    if (found === undefined || found.node.type !== 'rect') continue;
+    const fill = found.node.fill!;
+    const share = (y - found.y) / found.node.height;
+    colour = over(colour, fill.kind === 'gradient' ? colourAt(fill, share) : fill);
+  }
+  return colour;
+}
+
+/** The contrast of the text `id` with the banner behind the top of its letters. */
+function onWhite(frame: readonly FrameNode[], id: string): number {
+  const { node, y } = byId(frame, id)!;
+  if (node.type !== 'text' || node.colour.kind !== 'colour') throw new Error(id);
+  const top = node.lines.length > 0 ? y + node.lines[0]!.y : y - node.size * 0.36;
+  const behind = bannerAt(frame, top);
+  const [light, dark] = [luminance(over(behind, node.colour)), luminance(behind)];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe.each(
+  PAIRS.filter(({ id }) => !id.includes('.arc-pair')).map((one) => [one.id, one] as const),
+)('%s', (_id, manifest) => {
+  it.each(['two plays, settle', 'long names and many mods, settled'])(
+    'can be read on a white picture (%s)',
+    (name) => {
+      const frame = settled(manifest, name);
+      expect(onWhite(frame, 'title')).toBeGreaterThanOrEqual(3);
+      expect(onWhite(frame, 'artist')).toBeGreaterThanOrEqual(4.5);
+      expect(onWhite(frame, 'version')).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

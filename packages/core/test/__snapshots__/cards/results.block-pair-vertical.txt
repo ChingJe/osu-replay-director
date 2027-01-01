@@ -1,0 +1,2889 @@
+## two plays, 0 (0 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85 translate 0,26 opacity 0
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144 translate 0,26 opacity 0
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164 translate 0,26 opacity 0
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9 scale 1.5,1.5 opacity 0 origin 0,0
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 189.28,25.26 129.44x132
+            text#left-figure 0,105.6 0x0 "0" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 74,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252 translate 0,26 opacity 0
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 59.88,8 560.24x236
+          group#accuracy-column 0,0 150x236
+            group#left-accuracy-value 0,0 150x96
+              rect#left-accuracy-strut 75,0 1x96 fill none
+              text#left-accuracy 75,69 0x0 "0.00%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 75,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 150x96
+              rect#right-accuracy-strut 75,0 1x96 fill none
+              text#right-accuracy 75,69 0x0 "0.00%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 196,0 247.52x236
+            group#left-combo-value 93.76,0 60x96
+              rect#left-combo-strut 30,0 1x96 fill none
+              text#left-combo 30,69 0x0 "0x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 93.76,140 60x96
+              rect#right-combo-strut 30,0 1x96 fill none
+              text#right-combo 30,69 0x0 "0x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 489.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "0" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164 translate 0,26 opacity 0
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9 scale 1.5,1.5 opacity 0 origin 0,0
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 147.92,25.26 212.16x132
+            text#right-figure 0,105.6 0x0 "0" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 74,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 137.44,57.02 74.72x60.72
+              text#right-figure-lead 14,48.58 0x0 "+0" numbers 60.72 w800 left/baseline #0b0b0c opacity 0
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144 translate 0,26 opacity 0
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+
+## two plays, 400 (400 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85 translate 0,0.96 opacity 0.96
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144 translate 0,4.46 opacity 0.83
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164 translate 0,12.23 opacity 0.53
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9 scale 1.29,1.29 opacity 0.42 origin 0,0
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 189.28,25.26 129.44x132
+            text#left-figure 0,105.6 0x0 "0" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 74,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252 translate 0,26 opacity 0
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 59.88,8 560.24x236
+          group#accuracy-column 0,0 150x236
+            group#left-accuracy-value 0,0 150x96
+              rect#left-accuracy-strut 75,0 1x96 fill none
+              text#left-accuracy 75,69 0x0 "0.00%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 75,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 150x96
+              rect#right-accuracy-strut 75,0 1x96 fill none
+              text#right-accuracy 75,69 0x0 "0.00%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 196,0 247.52x236
+            group#left-combo-value 93.76,0 60x96
+              rect#left-combo-strut 30,0 1x96 fill none
+              text#left-combo 30,69 0x0 "0x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 93.76,140 60x96
+              rect#right-combo-strut 30,0 1x96 fill none
+              text#right-combo 30,69 0x0 "0x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 489.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "0" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164 translate 0,26 opacity 0
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9 scale 1.29,1.29 opacity 0.42 origin 0,0
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 147.92,25.26 212.16x132
+            text#right-figure 0,105.6 0x0 "0" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 74,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 137.44,57.02 74.72x60.72
+              text#right-figure-lead 14,48.58 0x0 "+0" numbers 60.72 w800 left/baseline #0b0b0c opacity 0
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144 translate 0,26 opacity 0
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+
+## two plays, 1000 (1000 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "335" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "80.32%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "80.91%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 63.76,0 120x96
+              rect#left-combo-strut 60,0 1x96 fill none
+              text#left-combo 60,69 0x0 "979x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,246x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164 translate 0,0.04 opacity 1
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "381" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+46" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144 translate 0,0.96 opacity 0.96
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+
+## two plays, settle (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## two plays, exit (6180 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## long names and many mods, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,25.88 1080x214.24
+      rect#title-plate 200,0 680x214.24 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x96.44
+          text#title 0,0 620x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 57 w800 center/top #f4f4f0
+        group#song-line 0,103.44 1080x52
+          group#song-line-fit 154,0 772x52 scale 0.88,0.88 origin 386,26
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow of the Thousandth Night]" body 34 w700 left/baseline #8d8d93
+            group#stars 614,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            rect#song-clear-right 772,0 0x52 fill none
+        group#mapper-line 0,162.44 1080x37
+          group#mapper-line-fit 242.5,3.8 595x34
+            text#mapper-below 0,27.2 0x0 "mapped by Quenby of the Copper Tide" body 34 w700 left/baseline #8d8d93
+    rect#song-strut 0,240.12 1x8 fill none
+    group#left-player-row 0,248.12 1080x173
+      rect#left-head-plate 200,0 680x173 fill #0b0b0c
+      group#left-rows 0,10 1080x153
+        group#left-row 0,0 1080x100
+          group#left-row-inside 260,0 560x100
+            group#left-row-picture-at 0,0 90x90
+              group#left-row-avatar-framed 6,6 78x78
+                rect#left-row-avatar-frame -6,-6 90x90 fill #0b0b0c
+                image#left-row-avatar-picture 0,0 78x78 avatar:4200000011 cover
+                rect#left-row-avatar-bar -6,84 90x10 fill #ffd200
+            group#left-row-beside 110,0 450x90
+              rect#left-row-strut 0,0 1x90 fill none
+              group#left-row-name-at 0,24 450x42
+                group#left-row-name-fit 0,0 450x42
+                  text#left-row-name 0,21 0x0 "Quillfeatherbay" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                  text#left-row-name-other 0,21 0x0 "Wanderingmoss_7" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+        group#left-row-played-line 220,110 640x43
+          group#left-row-played-line-fit 74,-0.2 492x43.4
+            group#left-row-played-mods 0,0 299x43.4
+              group#left-row-played-fit 0,0 299x43.4
+                group#left-row-played 0,0.2 640x43
+                  group#left-row-played-chip 0,-0.2 55.8x43.4
+                    rect#left-row-played-plate 0,0 55.8x43.4 fill #ffd36e
+                    rect#left-row-played-strut 12.4,0 0x43.4 fill none
+                    text#left-row-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                  group#left-row-played-chip 60.8,-0.2 55.8x43.4
+                    rect#left-row-played-plate 0,0 55.8x43.4 fill #c79cff
+                    rect#left-row-played-strut 12.4,0 0x43.4 fill none
+                    text#left-row-played-text 12.4,21.7 0x0 "DT" body 31 w900 left/middle #141414
+                  group#left-row-played-chip 121.6,-0.2 55.8x43.4
+                    rect#left-row-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                    rect#left-row-played-strut 12.4,0 0x43.4 fill none
+                    text#left-row-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                  group#left-row-played-chip 182.4,-0.2 55.8x43.4
+                    rect#left-row-played-plate 0,0 55.8x43.4 fill #ffd36e
+                    rect#left-row-played-strut 12.4,0 0x43.4 fill none
+                    text#left-row-played-text 12.4,21.7 0x0 "FL" body 31 w900 left/middle #141414
+                  group#left-row-played-chip 243.2,-0.2 55.8x43.4
+                    rect#left-row-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                    rect#left-row-played-strut 12.4,0 0x43.4 fill none
+                    text#left-row-played-text 12.4,21.7 0x0 "SD" body 31 w900 left/middle #141414
+            text#left-row-played-date 317,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,421.12 1x8 fill none
+    group#left-result 200,429.12 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,593.12 1x8 fill none
+    group#middle-table 200,601.12 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,853.12 1x8 fill none
+    group#right-result 200,861.12 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,1025.12 1x8 fill none
+    group#right-player-row 0,1033.12 1080x173
+      rect#right-head-plate 200,0 680x173 fill #0b0b0c
+      group#right-rows 0,10 1080x153
+        group#right-row 0,0 1080x100
+          group#right-row-inside 260,0 560x100
+            group#right-row-picture-at 0,0 90x90
+              group#right-row-avatar-framed 6,6 78x78
+                rect#right-row-avatar-frame -6,-6 90x90 fill #0b0b0c
+                image#right-row-avatar-picture 0,0 78x78 avatar:4200000012 cover
+                rect#right-row-avatar-bar -6,84 90x10 fill #ffd200
+            group#right-row-beside 110,0 450x90
+              rect#right-row-strut 0,0 1x90 fill none
+              group#right-row-name-at 0,24 450x42
+                group#right-row-name-fit 0,0 450x42
+                  text#right-row-name 0,21 0x0 "Wanderingmoss_7" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                  text#right-row-name-other 0,21 0x0 "Quillfeatherbay" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+        group#right-row-played-line 220,110 640x43
+          group#right-row-played-line-fit 74,-0.2 492x43.4
+            group#right-row-played-mods 0,0 299x43.4
+              group#right-row-played-fit 0,0 299x43.4
+                group#right-row-played 0,0.2 640x43
+                  group#right-row-played-chip 0,-0.2 55.8x43.4
+                    rect#right-row-played-plate 0,0 55.8x43.4 fill #ffd36e
+                    rect#right-row-played-strut 12.4,0 0x43.4 fill none
+                    text#right-row-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                  group#right-row-played-chip 60.8,-0.2 55.8x43.4
+                    rect#right-row-played-plate 0,0 55.8x43.4 fill #c79cff
+                    rect#right-row-played-strut 12.4,0 0x43.4 fill none
+                    text#right-row-played-text 12.4,21.7 0x0 "DT" body 31 w900 left/middle #141414
+                  group#right-row-played-chip 121.6,-0.2 55.8x43.4
+                    rect#right-row-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                    rect#right-row-played-strut 12.4,0 0x43.4 fill none
+                    text#right-row-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                  group#right-row-played-chip 182.4,-0.2 55.8x43.4
+                    rect#right-row-played-plate 0,0 55.8x43.4 fill #ffd36e
+                    rect#right-row-played-strut 12.4,0 0x43.4 fill none
+                    text#right-row-played-text 12.4,21.7 0x0 "FL" body 31 w900 left/middle #141414
+                  group#right-row-played-chip 243.2,-0.2 55.8x43.4
+                    rect#right-row-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                    rect#right-row-played-strut 12.4,0 0x43.4 fill none
+                    text#right-row-played-text 12.4,21.7 0x0 "SD" body 31 w900 left/middle #141414
+            text#right-row-played-date 317,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1206.12 1x8 fill none
+    group#credit-at 0,1214.12 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## without the osu! API, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              rect#left-head-avatar-standin 0,0 118x118 fill #5a8580
+              text#left-head-avatar-initial 59,59 0x0 "O" display 59 w800 center/middle #ffffff
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              rect#right-head-avatar-standin 0,0 118x118 fill #8a6a4f
+              text#right-head-avatar-initial 59,59 0x0 "M" display 59 w800 center/middle #ffffff
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## no mods, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #8d93a0
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "NM" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #8d93a0
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "NM" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## the mods off, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,9.25 175x24.5
+                text#left-played-date 0,12.25 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,9.25 175x24.5
+                text#right-played-date 0,12.25 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## a custom accent, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## failed, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #ffd200
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-plate 0,0 508x164 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #0b0b0c
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w800 center/baseline #f4f4f0
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "96.31%" numbers 60 w600 center/baseline #8d8d93
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w800 center/baseline #f4f4f0
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 63.76,140 120x96
+              rect#right-combo-strut 60,0 1x96 fill none
+              text#right-combo 60,69 0x0 "612x" numbers 60 w600 center/baseline #8d8d93
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w800 center/baseline #f4f4f0
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "9" numbers 60 w600 center/baseline #8d8d93
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #3c080c@0.75
+        rect#right-grade-bar 4.5,155 155x9 fill #ff6b6b
+        text#right-grade-letter 82,77.5 0x0 "F" display 118 w800 center/middle #ff6b78 cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-edge 0,0 508x5 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 163.58,16.35 180.84x88.56
+            text#right-figure 0,70.85 0x0 "188" numbers 88.56 w800 left/baseline #f4f4f0 opacity 0.55
+            text#right-figure-unit 140.84,70.85 0x0 "pp" numbers 40 w800 left/baseline #ffd200 opacity 0.55
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 144,113 220x40
+            text#right-failed 0,32 0x0 "Failed 1:24" body 40 w800 left/baseline #ff6b6b
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## the first failed, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #3c080c@0.75
+        rect#left-grade-bar 4.5,155 155x9 fill #ff6b6b
+        text#left-grade-letter 82,77.5 0x0 "F" display 118 w800 center/middle #ff6b78 cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 185.72,16.35 136.56x88.56
+            text#left-figure 0,70.85 0x0 "96" numbers 88.56 w800 left/baseline #f4f4f0 opacity 0.55
+            text#left-figure-unit 96.56,70.85 0x0 "pp" numbers 40 w800 left/baseline #ffd200 opacity 0.55
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 144,113 220x40
+            text#left-failed 0,32 0x0 "Failed 0:41" body 40 w800 left/baseline #ff6b6b
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0 opacity 0.6
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 123.28,25.26 261.44x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## both failed, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #3c080c@0.75
+        rect#left-grade-bar 4.5,155 155x9 fill #ff6b6b
+        text#left-grade-letter 82,77.5 0x0 "F" display 118 w800 center/middle #ff6b78 cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 185.72,16.35 136.56x88.56
+            text#left-figure 0,70.85 0x0 "96" numbers 88.56 w800 left/baseline #f4f4f0 opacity 0.55
+            text#left-figure-unit 96.56,70.85 0x0 "pp" numbers 40 w800 left/baseline #ffd200 opacity 0.55
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 144,113 220x40
+            text#left-failed 0,32 0x0 "Failed 0:41" body 40 w800 left/baseline #ff6b6b
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "96.31%" numbers 60 w600 center/baseline #8d8d93
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 63.76,140 120x96
+              rect#right-combo-strut 60,0 1x96 fill none
+              text#right-combo 60,69 0x0 "612x" numbers 60 w600 center/baseline #8d8d93
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "0" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "9" numbers 60 w600 center/baseline #8d8d93
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #3c080c@0.75
+        rect#right-grade-bar 4.5,155 155x9 fill #ff6b6b
+        text#right-grade-letter 82,77.5 0x0 "F" display 118 w800 center/middle #ff6b78 cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-edge 0,0 508x5 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 163.58,16.35 180.84x88.56
+            text#right-figure 0,70.85 0x0 "188" numbers 88.56 w800 left/baseline #f4f4f0 opacity 0.55
+            text#right-figure-unit 140.84,70.85 0x0 "pp" numbers 40 w800 left/baseline #ffd200 opacity 0.55
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 144,113 220x40
+            text#right-failed 0,32 0x0 "Failed 1:24" body 40 w800 left/baseline #ff6b6b
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## level, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "440" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #515150
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-edge 0,0 508x5 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "440" numbers 132 w800 left/baseline #f4f4f0
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "Tie" numbers 60.72 w800 left/baseline #f4f4f0
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## by score, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 104.76,12.89 298.48x85.28
+            text#left-figure 0,68.22 0x0 "884,210" numbers 85.28 w800 left/baseline #f4f4f0
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 204,113 100x40
+            text#left-figure-pp 0,32 0x0 "412pp" numbers 40 w800 left/baseline #8d8d93
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 104.76,12.89 298.48x85.28
+            text#right-figure 0,68.22 0x0 "968,540" numbers 85.28 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 117.5,111.4 273x42
+            text#right-figure-pp 0,33.6 0x0 "468pp" numbers 40 w800 left/baseline #0b0b0c
+            text#right-score-lead 126,33.6 0x0 "+84,330" numbers 42 w800 left/baseline #0b0b0c
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## close, by score, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 104.76,12.89 298.48x85.28
+            text#left-figure 0,68.22 0x0 "968,100" numbers 85.28 w800 left/baseline #f4f4f0
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 204,113 100x40
+            text#left-figure-pp 0,32 0x0 "412pp" numbers 40 w800 left/baseline #8d8d93
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w800 center/baseline #f4f4f0
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "98.74%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 104.76,12.89 298.48x85.28
+            text#right-figure 0,68.22 0x0 "968,540" numbers 85.28 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 149,111.4 210x42
+            text#right-figure-pp 0,33.6 0x0 "468pp" numbers 40 w800 left/baseline #0b0b0c
+            text#right-score-lead 126,33.6 0x0 "+440" numbers 42 w800 left/baseline #0b0b0c
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## failed, by score, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #ffd200
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-plate 0,0 508x164 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 104.76,12.89 298.48x85.28
+            text#left-figure 0,68.22 0x0 "884,210" numbers 85.28 w800 left/baseline #0b0b0c
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 204,113 100x40
+            text#left-figure-pp 0,32 0x0 "412pp" numbers 40 w800 left/baseline #0b0b0c
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w800 center/baseline #f4f4f0
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "96.31%" numbers 60 w600 center/baseline #8d8d93
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w800 center/baseline #f4f4f0
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 63.76,140 120x96
+              rect#right-combo-strut 60,0 1x96 fill none
+              text#right-combo 60,69 0x0 "612x" numbers 60 w600 center/baseline #8d8d93
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w800 center/baseline #f4f4f0
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "9" numbers 60 w600 center/baseline #8d8d93
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #3c080c@0.75
+        rect#right-grade-bar 4.5,155 155x9 fill #ff6b6b
+        text#right-grade-letter 82,77.5 0x0 "F" display 118 w800 center/middle #ff6b78 cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-edge 0,0 508x5 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 99.02,16.35 309.96x88.56
+            text#right-figure 0,70.85 0x0 "312,400" numbers 88.56 w800 left/baseline #f4f4f0 opacity 0.55
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 144,113 220x40
+            text#right-failed 0,32 0x0 "Failed 1:24" body 40 w800 left/baseline #ff6b6b
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## a pp of four digits, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 104,39.5 300x100
+            text#left-figure 0,80 0x0 "1,102" numbers 100 w800 left/baseline #f4f4f0
+            text#left-figure-unit 258,80 0x0 "pp" numbers 42 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 47,39.5 414x100
+            text#right-figure 0,80 0x0 "1,284" numbers 100 w800 left/baseline #0b0b0c
+            text#right-figure-unit 258,80 0x0 "pp" numbers 42 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 308,43.2 106x46
+              text#right-figure-lead 14,36.8 0x0 "+182" numbers 46 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## without the pp calculation, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,95.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,228.43 1x8 fill none
+    group#left-player-row 0,236.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,380.43 1x8 fill none
+    group#left-result 200,388.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 221,25.26 66x132
+            text#left-figure 0,105.6 0x0 "—" numbers 132 w800 left/baseline #f4f4f0
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,552.43 1x8 fill none
+    group#middle-table 200,560.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,812.43 1x8 fill none
+    group#right-result 200,820.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #515150
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-edge 0,0 508x5 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 221,25.26 66x132
+            text#right-figure 0,105.6 0x0 "—" numbers 132 w800 left/baseline #f4f4f0
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,984.43 1x8 fill none
+    group#right-player-row 0,992.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#last-strut 0,1136.43 1x8 fill none
+    group#credit-at 0,1144.43 1080x40
+      rect#credit-plate 200,0 680x40 fill #0b0b0c
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
+
+## the credit off, settled (1700 ms)
+group#card 0,0 1080x1920
+  group#stack 0,236 1080x1280
+    group#song-at 0,119.58 1080x132.85
+      rect#title-plate 200,0 680x132.85 fill #0b0b0c
+      rect#song-span 0,7 1080x0 fill none
+      group#song 0,7 1080x0
+        group#title-lines 230,0 620x59.85
+          text#title 0,0 620x0 "Copper Tide" display 57 w800 center/top #f4f4f0
+        group#song-line 0,66.85 1080x52
+          group#song-line-fit 213,0 654x52
+            rect#song-clear-left 0,0 0x52 fill none
+            text#version 18,38 0x0 "[Undertow]" body 34 w700 left/baseline #8d8d93
+            group#stars 206,0 140x52
+              rect#stars-plate 0,0 140x52 fill #835ad2
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
+            text#mapper 364,38 0x0 "mapped by Quenby" body 34 w700 left/baseline #8d8d93
+            rect#song-clear-right 654,0 0x52 fill none
+    rect#song-strut 0,252.43 1x8 fill none
+    group#left-player-row 0,260.43 1080x144
+      rect#left-head-plate 200,0 680x144 fill #0b0b0c
+      group#left-head 0,2 1080x140
+        group#left-head-inside 330,0 420x140
+          group#left-head-picture-at 0,0 130x130
+            group#left-head-avatar-framed 6,6 118x118
+              rect#left-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#left-head-avatar-picture 0,0 118x118 avatar:4200000011 cover
+              rect#left-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#left-head-beside 150,0 270x130
+            rect#left-head-strut 0,0 1x130 fill none
+            group#left-name-at 0,14 270x42
+              group#left-name-fit 0,0 270x42
+                text#left-name 0,21 0x0 "Ostrelle" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#left-name-other 0,21 0x0 "Marlowick" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#left-played-line 0,81 490x43
+              group#left-played-line-fit 0,-0.2 248.8x43.4
+                group#left-played-mods 0,0 55.8x43.4
+                  group#left-played-fit 0,0 55.8x43.4
+                    group#left-played 0,0.2 490x43
+                      group#left-played-chip 0,-0.2 55.8x43.4
+                        rect#left-played-plate 0,0 55.8x43.4 fill #ffd36e
+                        rect#left-played-strut 12.4,0 0x43.4 fill none
+                        text#left-played-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
+                text#left-played-date 73.8,21.7 0x0 "2026-12-21" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
+    rect#first-strut 0,404.43 1x8 fill none
+    group#left-result 200,412.43 680x164
+      group#left-grade 0,0 164x164
+        rect#left-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#left-grade-inside 11.5,7 141x141 clip
+          rect#left-grade-base 0,0 141x141 fill #0b0b0c
+          rect#left-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#left-grade-bar 4.5,155 155x9 fill #515150
+        text#left-grade-letter 82,77.5 0x0 "A" display 118 w800 center/middle #5fd38a cap 82.6 shift 0,5.9
+      group#left-figure-block 172,0 508x164
+        rect#left-figure-base 0,0 508x164 fill #0b0b0c
+        rect#left-figure-edge 0,0 508x5 fill #ffd200
+        group#left-figure-row 0,0 508x164
+          group#left-figure-row-fit 123.28,25.26 261.44x132
+            text#left-figure 0,105.6 0x0 "412" numbers 132 w800 left/baseline #f4f4f0
+            text#left-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #ffd200
+        group#left-under-figure 0,0 508x164
+          group#left-under-figure-fit 254,0 0x164
+    rect#second-strut 0,576.43 1x8 fill none
+    group#middle-table 200,584.43 680x252
+      rect#table-plate 0,0 680x252 fill #0b0b0c
+      group#table-columns 0,0 680x252
+        group#table-fit 44.88,8 590.24x236
+          group#accuracy-column 0,0 180x236
+            group#left-accuracy-value 0,0 180x96
+              rect#left-accuracy-strut 90,0 1x96 fill none
+              text#left-accuracy 90,69 0x0 "98.74%" numbers 60 w600 center/baseline #8d8d93
+            text#accuracy-label 90,130 0x0 "ACCURACY" body 34 w800 center/baseline #8d8d93
+            group#right-accuracy-value 0,140 180x96
+              rect#right-accuracy-strut 90,0 1x96 fill none
+              text#right-accuracy 90,69 0x0 "99.47%" numbers 60 w800 center/baseline #f4f4f0
+          group#combo-column 226,0 247.52x236
+            group#left-combo-value 33.76,0 180x96
+              rect#left-combo-strut 90,0 1x96 fill none
+              text#left-combo 90,69 0x0 "1,204x" numbers 60 w600 center/baseline #8d8d93
+            text#combo-label 123.76,130 0x0 "COMBO / 1,538X" body 34 w800 center/baseline #8d8d93
+            group#right-combo-value 33.76,140 180x96
+              rect#right-combo-strut 90,0 1x96 fill none
+              text#right-combo 90,69 0x0 "1,532x" numbers 60 w800 center/baseline #f4f4f0
+          group#miss-column 519.52,0 70.72x236
+            group#left-miss-value 20.36,0 30x96
+              rect#left-miss-strut 15,0 1x96 fill none
+              text#left-miss 15,69 0x0 "1" numbers 60 w600 center/baseline #8d8d93
+            text#miss-label 35.36,130 0x0 "MISS" body 34 w800 center/baseline #ff6b6b
+            group#right-miss-value 20.36,140 30x96
+              rect#right-miss-strut 15,0 1x96 fill none
+              text#right-miss 15,69 0x0 "0" numbers 60 w800 center/baseline #f4f4f0
+    rect#third-strut 0,836.43 1x8 fill none
+    group#right-result 200,844.43 680x164
+      group#right-grade 0,0 164x164
+        rect#right-grade-frame 4.5,0 155x155 fill #0b0b0c
+        group#right-grade-inside 11.5,7 141x141 clip
+          rect#right-grade-base 0,0 141x141 fill #0b0b0c
+          rect#right-grade-cover 0,0 141x141 fill #080a10@0.58
+        rect#right-grade-bar 4.5,155 155x9 fill #ffd200
+        text#right-grade-letter 82,77.5 0x0 "S" display 118 w800 center/middle #f2c94c cap 82.6 shift 0,5.9
+      group#right-figure-block 172,0 508x164
+        rect#right-figure-base 0,0 508x164 fill #0b0b0c
+        rect#right-figure-plate 0,0 508x164 fill #ffd200
+        group#right-figure-row 0,0 508x164
+          group#right-figure-row-fit 66.74,25.26 374.52x132
+            text#right-figure 0,105.6 0x0 "468" numbers 132 w800 left/baseline #0b0b0c
+            text#right-figure-unit 206,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #0b0b0c
+            group#right-figure-lead-at 269.44,57.02 105.08x60.72
+              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w800 left/baseline #0b0b0c
+        group#right-under-figure 0,0 508x164
+          group#right-under-figure-fit 254,0 0x164
+    rect#fourth-strut 0,1008.43 1x8 fill none
+    group#right-player-row 0,1016.43 1080x144
+      rect#right-head-plate 200,0 680x144 fill #0b0b0c
+      group#right-head 0,2 1080x140
+        group#right-head-inside 330,0 420x140
+          group#right-head-picture-at 0,0 130x130
+            group#right-head-avatar-framed 6,6 118x118
+              rect#right-head-avatar-frame -6,-6 130x130 fill #0b0b0c
+              image#right-head-avatar-picture 0,0 118x118 avatar:4200000012 cover
+              rect#right-head-avatar-bar -6,124 130x10 fill #ffd200
+          group#right-head-beside 150,0 270x130
+            rect#right-head-strut 0,0 1x130 fill none
+            group#right-name-at 0,14 270x42
+              group#right-name-fit 0,0 270x42
+                text#right-name 0,21 0x0 "Marlowick" display 60 w800 left/middle #f4f4f0 cap 42 shift 0,3
+                text#right-name-other 0,21 0x0 "Ostrelle" display 60 w800 left/middle #000000@0 cap 42 shift 0,3
+            group#right-played-line 0,81 490x43
+              group#right-played-line-fit 0,-0.2 248.8x43.4
+                group#right-played-mods 0,0 55.8x43.4
+                  group#right-played-fit 0,0 55.8x43.4
+                    group#right-played 0,0.2 490x43
+                      group#right-played-chip 0,-0.2 55.8x43.4
+                        rect#right-played-plate 0,0 55.8x43.4 fill #ff7a6e
+                        rect#right-played-strut 12.4,0 0x43.4 fill none
+                        text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
+                text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75

@@ -1,0 +1,843 @@
+## two plays, 0 (0 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0 opacity 0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 0x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0 translate -44,0 opacity 0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x0 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88 opacity 0
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0 translate -44,0 opacity 0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0 translate 44,0 opacity 0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,780 8x0 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,780 8x0 fill #2a55e6
+    rect#middle-divider-line 956.5,780 7x0 fill #e0e4e8
+
+## two plays, 700 (700 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x85.62 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88 opacity 0.58
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0 translate -8.45,0 opacity 0.81
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0 translate 8.45,0 opacity 0.81
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,689.34 8x181.32 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,689.34 8x181.32 fill #2a55e6
+    rect#middle-divider-line 956.5,689.34 7x181.32 fill #e0e4e8
+
+## two plays, settle (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## two plays, exit (3980 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## long names and many mods, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 235.7,104 848.6x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 99.5,4.8 1121x22.4
+          text#version 0,11.2 0x0 "[Undertow of the Thousandth Night]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 561,11.2 0x0 "mapped by Quenby of the Copper Tide" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -262.5,277.5 525x49
+      group#left-name-fit 0,0 525x49
+        text#left-name-ink 262.5,24.5 0x0 "Quillfeatherbay" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 262.5,24.5 0x0 "Quillfeatherbay" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 262.5,24.5 0x0 "Wanderingmoss_7" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -163,442.2 326x47.6
+      group#left-mods-fit 0,0 326x47.6
+        group#left-mods -217,-0.2 760x48
+          group#left-mods-chip 217,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+          group#left-mods-chip 283.2,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #c79cff
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "DT" body 34 w900 left/middle #141414
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+          group#left-mods-chip 415.6,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "FL" body 34 w900 left/middle #141414
+          group#left-mods-chip 481.8,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "SD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -262.5,277.5 525x49
+      group#right-name-fit 0,0 525x49
+        text#right-name-ink 262.5,24.5 0x0 "Wanderingmoss_7" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 262.5,24.5 0x0 "Wanderingmoss_7" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 262.5,24.5 0x0 "Quillfeatherbay" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -163,442.2 326x47.6
+      group#right-mods-fit 0,0 326x47.6
+        group#right-mods -217,-0.2 760x48
+          group#right-mods-chip 217,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+          group#right-mods-chip 283.2,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #c79cff
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "DT" body 34 w900 left/middle #141414
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+          group#right-mods-chip 415.6,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "FL" body 34 w900 left/middle #141414
+          group#right-mods-chip 481.8,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "SD" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## without the osu! API, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        rect#left-avatar-standin 0,0 226x226 fill #5a8580
+        text#left-avatar-initial 113,113 0x0 "O" display 113 w800 center/middle #ffffff
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 210,14 340x28
+        text#left-played 0,14 0x0 "played 2026-12-21" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        rect#right-avatar-standin 0,0 226x226 fill #8a6a4f
+        text#right-avatar-initial 113,113 0x0 "M" display 113 w800 center/middle #ffffff
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 210,14 340x28
+        text#right-played 0,14 0x0 "played 2026-12-23" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## no mods, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #8d93a0
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "NM" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #8d93a0
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "NM" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## the mods off, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8
+
+## a custom accent, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-sheet 300,80 0x0
+    rect#banner-sheet-ink -14,4 1320x408 fill #ff3d8b
+    rect#banner-sheet-second-ink 14,14 1320x408 fill #2a55e6
+    rect#banner-sheet-paper 0,0 1320x408 fill #e0e4e8
+  group#banner-box 300,80 1320x320
+    group#banner 10,10 1300x310 clip
+      rect#banner-base 0,0 1300x310 fill #e0e4e8
+      rect#banner-tint 0,0 1300x310 fill #0f2236@0.74
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w800 center/middle #e9ecee
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #e9ecee cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w700 left/middle #e9ecee cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel-clip 300,400 1320x88 clip
+    group#panel 0,0 1320x88
+      rect#panel-plate 0,0 1320x88 fill #e0e4e8
+      group#facts-row 0,0 1320x88
+        rect#facts-row-strut 0,0 1320x88 fill none
+        group#facts 0,0 1320x88
+          group#facts-fit 436,18 448x52
+            group#stars 0,0 140x52
+              rect#stars-plate 0,0 140x52 fill #ff3d8b
+              rect#stars-strut 0,0 1x52 fill none
+              polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #15181d
+              text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #15181d
+            text#bpm 184,26 0x0 "186 bpm" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+            text#length 368,26 0x0 "3:12" numbers 40 w800 left/middle #15181d cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 7,7 226x226
+        rect#left-avatar-ink -17,3 240x240 fill #ff3d8b
+        rect#left-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#left-avatar-picture 0,0 226x226 avatar:4200000011 cover
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name-ink 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate -7,7
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 281.33,4 197.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#left-flag-unit 138,0 59.33x48
+          rect#left-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#left-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#left-flag 4,4 45.33x34 flag:NL fill
+          rect#left-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#left-mods-plate 0,0 61.2x47.6 fill #ffd36e
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w900 left/middle #141414
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 7,7 226x226
+        rect#right-avatar-ink 3,3 240x240 fill #2a55e6
+        rect#right-avatar-frame -7,-7 240x240 fill #e0e4e8
+        image#right-avatar-picture 0,0 226x226 avatar:4200000012 cover
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name-ink 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5 translate 7,7
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w800 center/middle #15181d cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w800 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 281.33,4 197.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w800 left/middle #babec2 cap 28 shift 0,2
+        group#right-flag-unit 138,0 59.33x48
+          rect#right-flag-second 6,6 53.33x42 fill #2a55e6
+          rect#right-flag-paper 0,0 53.33x42 fill #e0e4e8
+          image#right-flag 4,4 45.33x34 flag:CA fill
+          rect#right-flag-edge 4,4 45.33x34 fill none stroke 1 #15181d
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-ink 0,0 61.2x47.6 fill #2a55e6 translate 3,3
+            rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-ink 948.5,550 8x460 fill #ff3d8b
+    rect#middle-divider-second-ink 963.5,550 8x460 fill #2a55e6
+    rect#middle-divider-line 956.5,550 7x460 fill #e0e4e8

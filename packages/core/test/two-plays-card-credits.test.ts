@@ -11,6 +11,8 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 const PAIRS = CARD_MANIFESTS.filter(({ plays }) => plays === 2);
 const DIFFICULTY = 'Undertow of the Thousandth Night';
 const TITLE = 'Copper Tide (The Lighthouse Keeper’s Extended Cut)';
+/** The cards whose design gives the mapper a line of its own. */
+const UNDER = ['arcade', 'facet', 'visor'].map((look) => `builtin:results.${look}-pair-vertical`);
 
 interface Written {
   readonly text: string;
@@ -73,11 +75,13 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     },
   );
 
-  it('keeps the mapper beside a short difficulty', () => {
+  it('keeps the mapper beside a short difficulty, or under it where the design has it there', () => {
     const texts = written(manifest, { version: 'Undertow', creator: 'Quenby' });
+    const under = UNDER.includes(id);
     expect(texts.get('version')!.text).toBe('[Undertow]');
-    expect(texts.get('mapper')!.text).toBe('mapped by Quenby');
-    expect(texts.has('mapper-below')).toBe(false);
+    expect(mapperOf(texts).text).toBe('mapped by Quenby');
+    expect(texts.has('mapper-below')).toBe(under);
+    expect(texts.has('mapper')).toBe(!under);
   });
 
   it.each([
@@ -112,7 +116,7 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
 
   it('gives a mapper of 15 letters a line of its own where the difficulty has no room beside', () => {
     const texts = written(manifest, { creator: 'Quenbyofcopper7' });
-    const beside = id === 'builtin:beatmapCard.arc-pair';
+    const beside = !tall && id.startsWith('builtin:beatmapCard.');
     expect(texts.has('mapper')).toBe(beside);
     expect(texts.has('mapper-below')).toBe(!beside);
     if (!beside) {

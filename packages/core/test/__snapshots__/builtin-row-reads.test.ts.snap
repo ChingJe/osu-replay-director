@@ -582,6 +582,54 @@ builtin:results.arc-pair
   play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.arc-pair-vertical
   play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.block-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.block-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.block-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.block-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.hairline-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.hairline-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.hairline-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.hairline-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.arcade-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.arcade-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.arcade-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.arcade-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.riso-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.riso-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.riso-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.riso-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.visor-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.visor-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.visor-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.visor-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.facet-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.facet-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.facet-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.facet-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect

@@ -590,8 +590,8 @@ describe('the list of a project of two plays', () => {
     expect(
       cardClipsOf(state.project.timeline).map(({ styleId, theme }) => [styleId, theme.baseId]),
     ).toEqual([
-      ['builtin:beatmapCard.arc-pair', 'visor'],
-      ['builtin:results.arc-pair', 'visor'],
+      ['builtin:beatmapCard.visor-pair', 'visor'],
+      ['builtin:results.visor-pair', 'visor'],
     ]);
     expect(tab.status()).toEqual({ name: 'Visor', modified: false });
     expect(selectedLayoutPreset()?.id).toBe('builtin:block');

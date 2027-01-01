@@ -29,3 +29,14 @@ export function written(nodes: readonly FrameNode[], outer = IDENTITY): [string 
     return [[node.id, { text, size: drawn }]];
   });
 }
+
+/** The looks with cards of two plays of their own, in the order of their styles. */
+export const PAIR_CARD_LOOKS = [
+  'arc',
+  'block',
+  'hairline',
+  'arcade',
+  'riso',
+  'visor',
+  'facet',
+] as const;
