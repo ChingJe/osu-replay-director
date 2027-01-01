@@ -30,7 +30,7 @@ export function drawnStyle(
   styles: StyleRegistry,
 ): { style: StyleDefinition; options: OptionValues } | null {
   const type = clip.kind === 'scene' ? clip.scene : clip.type;
-  const { style, warning } = resolveStyle(styles, type, clip.styleId);
+  const { style, warning } = resolveStyle(styles, type, clip.styleId, clip);
   if (style === null) return null;
   // A style that is not installed is drawn in the default one, with that one's own options.
   const { values } = resolveStoredOptions(style, warning === null ? clip.options : {});

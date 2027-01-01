@@ -99,6 +99,24 @@ describe('the looks of the cards of a time line', () => {
     expect(only!.look.styleId).toBe('builtin:results.arc');
     expect(only!.look.options).not.toHaveProperty('stale');
   });
+
+  it('is drawn in the plain card of two, in the shape of the video, for one of two plays', () => {
+    const base = newTimeline();
+    const [first] = cardClipsOf(base).filter((card) => card.scene === 'results');
+    first!.styleId = 'example:results.gone';
+    first!.options = { 'left-play': 'second' };
+    first!.secondPlayer = { name: 'Typed Two' };
+    for (const [video, suffix] of [
+      [base, ''],
+      [{ ...base, shape: 'vertical' }, '-vertical'],
+    ] as const) {
+      const looks = [...cardLooks(video).values()];
+      const only = looks.find((entry) => entry.kind === 'results')!;
+      expect(only.look.styleId).toBe(`builtin:results.arc-pair${suffix}`);
+      expect(only.look.options).toMatchObject({ 'left-play': 'second' });
+      expect(only.own.secondPlayer).toEqual({ name: 'Typed Two' });
+    }
+  });
 });
 
 describe('the keys of the looks', () => {

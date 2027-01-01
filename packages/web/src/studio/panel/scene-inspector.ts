@@ -41,8 +41,8 @@ function lengthTip(naturalMs: number): string {
  * clip's length is dragged on the timeline.
  */
 function lengthRow(ctx: PanelContext, clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement {
-  const timing = drawnSceneTiming(clip);
-  const timed = drawnTimedLength(ctx.state.timeline.video, clip);
+  const timing = drawnSceneTiming(clip, ctx.state.timeline);
+  const timed = drawnTimedLength(ctx.state.timeline, clip);
   const text = timing === null ? null : lengthText(clip.duration, timed, timing);
   const value = el(
     'span',

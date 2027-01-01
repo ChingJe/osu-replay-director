@@ -119,7 +119,11 @@ function beatmapProperties(shared: SharedSamples): ClipProperty[] {
     owners: shared.styledOwners,
     applies: (clip, registry) =>
       clip.kind === 'scene' &&
-      beatmapFieldsOf(registry, { type: clip.scene, styleId: clip.styleId }).includes(field),
+      beatmapFieldsOf(registry, {
+        type: clip.scene,
+        styleId: clip.styleId,
+        options: clip.options,
+      }).includes(field),
     samples: (clip) =>
       BEATMAP_SAMPLES[field].filter((value) => value !== (clip as SceneClip).beatmap?.[field]),
     edit: (target, value) => ({

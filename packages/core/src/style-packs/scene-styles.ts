@@ -15,7 +15,8 @@ import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
-import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
+import { keptByStandIn, resolveStoredOptions } from '../scenes/stored-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 
@@ -67,22 +68,26 @@ export function builtinSceneChoice(
 
 /**
  * One scene's choice resolved against `registry`: a style the registry has (a style it does not
- * have, or one of another scene, falls back to the scene's default, and then the options start
- * from their defaults), every option complete. `warning` says what the style fell back from; null
+ * have, or one of another scene, falls back to the scene's default in a video of `shape`, and then
+ * the options start from their defaults), every option complete. `warning` says what the style fell back from; null
  * when it did not.
  */
 export function resolveSceneChoice(
   kind: SceneKind,
   choice: Readonly<SceneChoice>,
   registry: StyleRegistry,
+  shape: FrameShape = 'horizontal',
 ): { choice: SceneChoice; warning: StyleWarning | null; issues: OptionIssue[] } {
-  const { style, warning } = resolveStyle(registry, kind, choice.styleId);
+  const { style, warning } = resolveStyle(registry, kind, choice.styleId, {
+    options: choice.options,
+    shape,
+  });
   // Every scene has a built-in style, so `style` is never null.
   // A style that fell back starts from its defaults: another style's values mean nothing to it.
   const resolved =
     warning === null
       ? resolveStoredOptions(style!, choice.options)
-      : resolveOptions(style!.options, keptBoardData(style!, choice.options));
+      : resolveOptions(style!.options, keptByStandIn(style!, choice.options));
   const hidden = hiddenModsOf(choice.hiddenMods);
   return {
     choice: {

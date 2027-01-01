@@ -9,7 +9,7 @@
  */
 
 import { isOfferedIn, resolveStyle } from '@ord/core';
-import { hasOptionsToReset, videoKindOf } from '@ord/core/edit';
+import { hasOptionsToReset, shapeOf, videoKindOf } from '@ord/core/edit';
 import type {
   ComponentTheme,
   InstalledStylePack,
@@ -374,7 +374,10 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   if (input.styleId === null) return parts;
   const style = styles.find((entry) => entry.id === input.styleId);
   // A style that is not installed: it is drawn in the type's default.
-  const { warning } = resolveStyle(currentStyles(), input.type, input.styleId);
+  const { warning } = resolveStyle(currentStyles(), input.type, input.styleId, {
+    options: input.options,
+    shape: shapeOf(input.state.timeline),
+  });
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
   if (style === undefined) return parts;
   parts.push(...(input.before?.(style) ?? []));

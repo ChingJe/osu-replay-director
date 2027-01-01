@@ -13,6 +13,7 @@ import {
 } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import { COMPARE_KEY, LEFT_PLAY_KEY } from '../styles/comparison-option.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
@@ -53,7 +54,7 @@ export interface BoardOwner {
  * the query here, so that they never disagree.
  */
 export function boardQueryOf(styles: StyleRegistry, owner: BoardOwner): BoardQuery {
-  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId, owner);
   const stored = isPlainObject(owner.options) ? owner.options : {};
   // A style this version does not have is drawn in the type's default, but what the clip stored
   // of its data stays what it asks for.
@@ -72,7 +73,7 @@ export function boardQueryOf(styles: StyleRegistry, owner: BoardOwner): BoardQue
  * Data options say.
  */
 export function readsBoard(styles: StyleRegistry, owner: BoardOwner): boolean {
-  const { style } = resolveStyle(styles, owner.type, owner.styleId);
+  const { style } = resolveStyle(styles, owner.type, owner.styleId, owner);
   if (style === null) return false;
   // The thumbnail's place (`{rank}`, the `#1` badge, the caption) is the play's whatever its style reads.
   if (owner.type === 'leaderboard' || owner.type === 'thumbnail') return true;
@@ -82,7 +83,7 @@ export function readsBoard(styles: StyleRegistry, owner: BoardOwner): boolean {
 
 /** Whether a text option of the clip `owner`, as the options are resolved, has the token `{token}`. */
 export function writesToken(styles: StyleRegistry, owner: BoardOwner, token: TextToken): boolean {
-  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId, owner);
   if (style === null) return false;
   const { values } = resolveStoredOptions(style, warning === null ? owner.options : {});
   return style.options.some(
@@ -100,7 +101,7 @@ export function writesToken(styles: StyleRegistry, owner: BoardOwner, token: Tex
  * does not show a value is drawn without it, whatever the clip stored.
  */
 export function playerFieldsOf(styles: StyleRegistry, owner: BoardOwner): PlayerField[] {
-  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId, owner);
   if (style === null) return [];
   const names: string[] = [];
   const { values } = resolveStoredOptions(style, warning === null ? owner.options : {});
@@ -116,9 +117,9 @@ export function playerFieldsOf(styles: StyleRegistry, owner: BoardOwner): Player
 /** The website's beatmap values the clip `owner` shows: the fields it can have of its own. */
 export function beatmapFieldsOf(
   styles: StyleRegistry,
-  owner: Readonly<Pick<BoardOwner, 'type' | 'styleId'>>,
+  owner: Readonly<Pick<BoardOwner, 'type' | 'styleId' | 'options'>>,
 ): readonly BeatmapField[] {
-  return resolveStyle(styles, owner.type, owner.styleId).style?.beatmapFields ?? [];
+  return resolveStyle(styles, owner.type, owner.styleId, owner).style?.beatmapFields ?? [];
 }
 
 /**
@@ -137,17 +138,21 @@ export function boardQueriesOf(styles: StyleRegistry, owners: Iterable<BoardOwne
 
 /**
  * What a clip drawn in a style that fell back (its own is not installed) keeps of what it stored:
- * the board data, which the fallback style has the options for. The rest is the style's defaults,
- * as it is drawn, but the place on a leaderboard is the clip's own, so that the drawing, the
- * loading of the website's data and an export job all ask for the same board.
+ * the board data, which the fallback style has the options for, and of two plays which one is on
+ * the left and what they are compared by. The rest is the style's defaults, as it is drawn, but
+ * the place on a leaderboard is the clip's own, so that the drawing, the loading of the website's
+ * data and an export job all ask for the same board.
  */
-export function keptBoardData(
+export function keptByStandIn(
   style: Pick<StyleDefinition, 'options'>,
   stored: unknown,
 ): Record<string, unknown> {
   const given = isPlainObject(stored) ? stored : {};
+  const ofPlays = style.options.some(({ key }) => key === LEFT_PLAY_KEY)
+    ? [LEFT_PLAY_KEY, COMPARE_KEY]
+    : [];
   return Object.fromEntries(
-    [...BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY]
+    [...BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY, ...ofPlays]
       .filter((key) => Object.hasOwn(given, key) && style.options.some((spec) => spec.key === key))
       .map((key) => [key, given[key]]),
   );

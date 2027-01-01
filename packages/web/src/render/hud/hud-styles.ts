@@ -11,7 +11,7 @@
  * warning too.
  */
 
-import { keptBoardData } from '@ord/core';
+import { keptByStandIn } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import {
   boxAfterStyleChange,
@@ -273,7 +273,7 @@ export function resolveHudStyle(
   if (style === null) return { warning: warning! };
   const options = resolveStoredOptions(
     style,
-    warning === null ? look.options : keptBoardData(style, look.options),
+    warning === null ? look.options : keptByStandIn(style, look.options),
   ).values;
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }

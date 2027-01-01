@@ -2,7 +2,7 @@
 
 import { cardChangesOf, resolveSceneChoice } from '@ord/core';
 import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
-import { cardClipsOf, cardLookKey } from '@ord/core/edit';
+import { cardClipsOf, cardLookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
@@ -22,7 +22,9 @@ export interface CardLook {
  * (a style this version lacks is drawn in the scene's default), and the player values and best scores the card
  * shows in place of the data's.
  */
-export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<string, CardLook> {
+export function cardLooks(
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
+): Map<string, CardLook> {
   const looks = new Map<string, CardLook>();
   const styles = currentStyles();
   for (const card of cardClipsOf(timeline)) {
@@ -32,7 +34,7 @@ export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<
     else {
       looks.set(key, {
         kind: card.scene,
-        look: resolveSceneChoice(card.scene, card, styles).choice,
+        look: resolveSceneChoice(card.scene, card, styles, shapeOf(timeline)).choice,
         own: cardChangesOf(card),
         cards: [card],
       });

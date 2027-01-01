@@ -321,7 +321,7 @@ export {
   beatmapFieldsOf,
   boardQueriesOf,
   boardQueryOf,
-  keptBoardData,
+  keptByStandIn,
   playerFieldsOf,
   writesToken,
   readsBoard,

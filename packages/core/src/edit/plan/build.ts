@@ -198,7 +198,7 @@ export function planOfSelection(
       }
       case 'scene': {
         const sceneDuration = clip.inPoint + clip.duration;
-        const timedLength = cardTimedLength(timeline.video, clip, input.styles);
+        const timedLength = cardTimedLength(timeline, clip, input.styles);
         return {
           kind: 'scene',
           clipId: clip.id,

@@ -155,7 +155,9 @@ function lacksBeatmapField(styles: StyleRegistry, card: SceneClip): boolean {
 export function topPlayNames(styles: StyleRegistry, clip: StyledClip): readonly string[] {
   if (clip.kind !== 'scene' || clip.scene !== 'results') return [];
   if (switchedOff(styles, clip).has('topPlays')) return [];
-  return resolveStyle(styles, 'results', clip.styleId).style?.reads?.items['online.topPlays'] ?? [];
+  return (
+    resolveStyle(styles, 'results', clip.styleId, clip).style?.reads?.items['online.topPlays'] ?? []
+  );
 }
 
 export function drawsTopPlays(styles: StyleRegistry, clip: StyledClip): boolean {
@@ -167,7 +169,7 @@ export function drawsBoard(styles: StyleRegistry, clip: StyledClip): boolean {
   const owner = ownerOf(clip);
   if (!readsBoard(styles, owner)) return false;
   if (owner.type === 'leaderboard' || clip.player?.place === undefined) return true;
-  const { style } = resolveStyle(styles, owner.type, clip.styleId);
+  const { style } = resolveStyle(styles, owner.type, clip.styleId, clip);
   return style?.reads?.items['leaderboard.rows'] !== undefined;
 }
 
