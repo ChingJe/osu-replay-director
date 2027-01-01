@@ -459,7 +459,10 @@ function divider(
   };
 }
 
-/** A line whose two ends come to a point, grown from its middle. */
+/**
+ * A line whose two ends come to a point, grown from its middle. Its two heads keep their shape and
+ * move apart, so that no picture of a shape is drawn again while it grows.
+ */
 function pointed(
   { width, fill }: PairOpeningLook['divider'],
   point: NonNullable<PairOpeningLook['divider']['point']>,
@@ -472,27 +475,52 @@ function pointed(
   },
 ): StyleNode {
   const { length, upright } = at;
+  const line = 2;
   const long = `${length} * ${grown}`;
-  const end = `min(${point.length}, ${long} / 2)`;
   const from = `${(upright ? at.y : at.x) + length / 2} - ${length / 2} * ${grown}`;
-  const spot = (along: number | string, across: number): (number | string)[] =>
-    upright ? [across, along] : [along, across];
+  const across = (upright ? at.x : at.y) - width / 2;
+  const place = (along: string, beside: number) => ({
+    x: upright ? across + beside : along,
+    y: upright ? along : across + beside,
+  });
+  const head = (id: string, along: string, tip: number, base: number): StyleNode => {
+    const spot = (ahead: number, beside: number): number[] =>
+      upright ? [beside, ahead] : [ahead, beside];
+    return {
+      type: 'polygon',
+      id: `middle-divider-${id}`,
+      ...place(along, 0),
+      points: [spot(tip, width / 2), spot(base, 0), spot(base, width)],
+      fill,
+      stroke: { width: line, colour: point.outline, join: 'miter' },
+    };
+  };
+  // From just inside one head to just inside the other, over the outline across its foot.
+  const between = point.length - line / 2;
+  const bar = (id: string, beside: number, thick: number, colour: string) => {
+    const along = `${from} + ${between}`;
+    const size = `max(0, ${long} - ${2 * between})`;
+    return {
+      type: 'rect',
+      id: `middle-divider-${id}`,
+      ...place(along, beside),
+      width: upright ? thick : size,
+      height: upright ? size : thick,
+      fill: colour,
+    } as const;
+  };
   return {
-    type: 'polygon',
+    type: 'group',
     id: 'middle-divider',
-    x: upright ? at.x - width / 2 : from,
-    y: upright ? from : at.y - width / 2,
-    points: [
-      spot(0, width / 2),
-      spot(end, 0),
-      spot(`${long} - ${end}`, 0),
-      spot(long, width / 2),
-      spot(`${long} - ${end}`, width),
-      spot(end, width),
-    ],
-    fill,
-    stroke: { width: 2, colour: point.outline, join: 'miter' },
+    visible: `${long} >= ${2 * point.length}`,
     opacity: grown,
+    children: [
+      head('start', from, 0, point.length),
+      head('end', `${from} + ${long} - ${point.length}`, point.length, 0),
+      bar('shaft', 0, width, fill),
+      bar('side', -line / 2, line, point.outline),
+      bar('other-side', width - line / 2, line, point.outline),
+    ],
   };
 }
 

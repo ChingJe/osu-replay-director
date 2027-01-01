@@ -85,7 +85,6 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,780 0x0 6 points 7,0..14,0 #3f81b011df closed fill #d9cbff stroke 2 #5a48a0 opacity 0
 
 ## two plays, 700 (700 ms)
 group#card 0,0 1920x1080
@@ -174,7 +173,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,689.34 0x0 6 points 7,0..14,18 #33383fa945 closed fill #d9cbff stroke 2 #5a48a0 opacity 0.39
+  group#middle-divider 0,0 0x0 opacity 0.39
+    polygon#middle-divider-start 953,689.34 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,852.66 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,706.34 14x147.32 fill #d9cbff
+    rect#middle-divider-side 952,706.34 2x147.32 fill #5a48a0
+    rect#middle-divider-other-side 966,706.34 2x147.32 fill #5a48a0
 
 ## two plays, settle (1140 ms)
 group#card 0,0 1920x1080
@@ -263,7 +267,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## two plays, exit (4020 ms)
 group#card 0,0 1920x1080
@@ -352,7 +361,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## long names and many mods, settled (1140 ms)
 group#card 0,0 1920x1080
@@ -473,7 +487,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "SD" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## without the osu! API, settled (1140 ms)
 group#card 0,0 1920x1080
@@ -558,7 +577,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## no mods, settled (1140 ms)
 group#card 0,0 1920x1080
@@ -647,7 +671,12 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #8d93a0
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "NM" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## the mods off, settled (1140 ms)
 group#card 0,0 1920x1080
@@ -722,7 +751,12 @@ group#card 0,0 1920x1080
         group#right-flag-unit 138,-1 47.33x36
           image#right-flag 1,1 45.33x34 flag:CA fill
           rect#right-flag-edge 1,1 45.33x34 fill none stroke 1 #5a48a0
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0
 
 ## a custom accent, settled (1140 ms)
 group#card 0,0 1920x1080
@@ -811,4 +845,9 @@ group#card 0,0 1920x1080
             rect#right-mods-plate 0,0 61.2x47.6 fill #ff7a6e
             rect#right-mods-strut 13.6,0 0x47.6 fill none
             text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w900 left/middle #141414
-  polygon#middle-divider 953,550 0x0 6 points 7,0..14,18 #236bf73115 closed fill #d9cbff stroke 2 #5a48a0
+  group#middle-divider 0,0 0x0
+    polygon#middle-divider-start 953,550 0x0 3 points 7,0..14,18 #646d78dc89 closed fill #d9cbff stroke 2 #5a48a0
+    polygon#middle-divider-end 953,992 0x0 3 points 7,18..14,0 #4b0a508356 closed fill #d9cbff stroke 2 #5a48a0
+    rect#middle-divider-shaft 953,567 14x426 fill #d9cbff
+    rect#middle-divider-side 952,567 2x426 fill #5a48a0
+    rect#middle-divider-other-side 966,567 2x426 fill #5a48a0

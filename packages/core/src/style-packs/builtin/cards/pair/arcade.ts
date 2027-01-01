@@ -175,15 +175,23 @@ function ring(context: PartContext, counting: Timing): StyleNode[] {
           height: 2 * disc,
           fill: `alpha(${SHADOW}, 0.72)`,
         },
+        // One notch turned round the ring, so that all of them share one picture.
         ...Array.from({ length: notches }, (_, i): StyleNode => {
-          const notch = ringNotch(i, notches, { radius, inner, centre: radius });
+          const { side, after } = ringNotch(i, notches, { radius, inner, centre: 0 });
           return {
-            type: 'polygon',
-            id: `notch-${i}`,
-            x: x - radius,
-            y: y - radius,
-            points: notch.points,
-            fill: `${leads(notch.side)} and ${lit} > ${notch.after} ? ${ACCENT} : ${OFF}`,
+            type: 'group',
+            id: `notch-${i}-at`,
+            x,
+            y,
+            rotate: (i * 360) / notches,
+            children: [
+              {
+                type: 'polygon',
+                id: `notch-${i}`,
+                points: ringNotch(0, notches, { radius, inner, centre: 0 }).points,
+                fill: `${leads(side)} and ${lit} > ${after} ? ${ACCENT} : ${OFF}`,
+              },
+            ],
           };
         }),
         word({
