@@ -15,6 +15,7 @@ import { hadJustNow } from '../test-support/website-answer.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { addFullestRow, misfits, removeFullestRows, setListWidth } from './replay-rows.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
   SYNTHETIC_REPLAY_RESULT,
@@ -563,6 +564,16 @@ describe('the osu! API in the library', () => {
     expect(rows[1]?.text).toContain('HD');
     // The website keeps no replay of the second score.
     expect(rows.map((row) => row.download)).toEqual([false, true, false]);
+    const list = '#online-leaderboard .replay-rows';
+    await addFullestRow(page, list);
+    for (const width of [300, 425, 525, 560, 605, 640, 800, 1200]) {
+      await setListWidth(page, width);
+      // From 800 px the name has room to be whole.
+      const whole = width >= 800;
+      expect(await misfits(page, list, { whole }), `${width}`).toEqual([]);
+    }
+    await setListWidth(page, null);
+    await removeFullestRows(page);
     await saveShot(page, 'online-leaderboard.png');
   });
 
@@ -695,6 +706,16 @@ describe('the osu! API in the library', () => {
     expect((await readFake()).scoreLinks).toBe(asked);
     expect(await page.getAttribute('#score-link-result', 'data-state')).toBe('preview');
     await saveShot(page, 'online-score-link-preview.png');
+    // Theme b lays them out as this grid: a makes them a flex line, c hides them.
+    const tops = await page.$$eval('#score-link-result .score-link__stats > div', (cells) => {
+      const root = document.documentElement;
+      const theme = root.dataset.theme!;
+      root.dataset.theme = 'b';
+      const found = cells.map((cell) => cell.getBoundingClientRect().top);
+      root.dataset.theme = theme;
+      return found;
+    });
+    expect(tops).toEqual(Array(4).fill(tops[0]));
 
     await dialog.locator('[data-action="score-download"]').click();
     await page.waitForSelector('#score-link-result[data-state="done"]');

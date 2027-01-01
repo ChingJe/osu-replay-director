@@ -6,23 +6,29 @@
 
 /* ---- Local replays ---- */
 
+/* The player's column keeps room for 8 of a name's letters: the other columns wrap or give way
+   first. */
 .replay-rows {
-  --replay-columns: 34px minmax(90px, 1fr) 84px 62px 70px 34px 78px auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  --replay-player-min: 5.5rem;
+  --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(4, auto)
+    fit-content(15rem);
+  display: grid;
+  grid-template-columns: var(--replay-columns);
+  gap: 2px 10px;
   padding: var(--space-2) 0;
 }
 
 .replay-rows.has-pp {
-  --replay-columns: 34px minmax(90px, 1fr) 84px 62px 70px 34px 52px 78px auto;
+  --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(5, auto)
+    fit-content(15rem);
 }
 
 .replay-row {
   display: grid;
-  grid-template-columns: var(--replay-columns);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 10px;
+  row-gap: 10px;
   padding: 5px 10px;
   border-radius: var(--radius-panel);
   transition: background var(--duration-hover-out);
@@ -48,8 +54,9 @@
 
 .replay-row__player {
   display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1-5);
   min-width: 0;
 }
 
@@ -77,6 +84,17 @@
 .replay-row .date {
   color: var(--color-text-3);
   font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.replay-row > .mods {
+  flex-wrap: wrap;
+  min-width: 3.5rem;
+}
+
+.replay-row .failed-note {
+  flex: 0 1 auto;
+  white-space: normal;
 }
 
 .replay-row__end {
@@ -86,17 +104,68 @@
   gap: var(--space-1-5);
 }
 
+.replay-row__sources {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-0-5) var(--space-1-5);
+}
+
+/* The detail panel's rows end in buttons and source labels, which leave less room than the
+   compare dialog has at the same width: the date gives way first, then the labels. */
+@container (600px < width <= 820px) {
+  .detail__body .replay-rows {
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(3, auto)
+      fit-content(15rem);
+  }
+
+  .detail__body .replay-rows.has-pp {
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(4, auto)
+      fit-content(15rem);
+  }
+
+  .detail__body .replay-row .date {
+    display: none;
+  }
+}
+
+@container (600px < width <= 720px) {
+  .detail__body .replay-row__sources {
+    display: none;
+  }
+}
+
 @container (max-width: 600px) {
   .replay-rows,
   .replay-rows.has-pp {
-    --replay-columns: 34px minmax(80px, 1fr) 74px 62px 34px auto;
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(3, auto);
+    column-gap: var(--space-1-5);
   }
 
   .replay-row .combo,
   .replay-row .date,
-  .replay-row > .r:nth-child(7),
-  .replay-row__end .src {
+  .replay-row .pp,
+  .replay-row__sources {
     display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .replay-row {
+    padding-inline: var(--space-1-5);
+  }
+
+  .replay-row__end {
+    gap: var(--space-0-5);
+  }
+
+  .replay-row__end .btn {
+    gap: 0;
+  }
+
+  /* No size rather than hidden: the word stays the button's name. */
+  .replay-row__label {
+    font-size: 0;
   }
 }
 
@@ -104,7 +173,12 @@
 @container (max-width: 420px) {
   .replay-rows,
   .replay-rows.has-pp {
-    --replay-columns: 30px minmax(60px, 1fr) 58px 28px auto;
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) repeat(3, auto);
+    column-gap: var(--space-1);
+  }
+
+  .replay-row__player {
+    column-gap: var(--space-1);
   }
 
   .replay-row > .mods {
@@ -113,6 +187,26 @@
 }
 
 /* ---- Online leaderboard (its rows are local replay rows) ---- */
+
+/* The place stands before the name, in the same column. */
+.leaderboard .replay-rows {
+  --replay-player-min: 8rem;
+}
+
+.leaderboard .replay-row__player {
+  flex-wrap: nowrap;
+}
+
+/* One line high: a country with no room beside the whole name wraps out of sight. */
+.leaderboard__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1-5);
+  min-width: 0;
+  max-height: 1lh;
+  overflow: hidden;
+}
 
 .leaderboard .api-note .spinner {
   margin-bottom: var(--space-1);
