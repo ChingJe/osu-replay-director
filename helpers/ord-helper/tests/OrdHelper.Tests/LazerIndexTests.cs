@@ -59,7 +59,7 @@ public sealed class LazerIndexTests : IDisposable
         SyntheticLazerRealm.Create(realmPath);
         var result = Write();
         Assert.Equal(
-            ["Beatmap.BeatmapSet", "Beatmap.LastPlayed", "BeatmapDifficulty.SliderMultiplier", "BeatmapSet.Status", "RealmUser.OnlineID", "Ruleset.OnlineID"],
+            ["Beatmap.BeatmapSet", "Beatmap.LastPlayed", "BeatmapDifficulty.SliderMultiplier", "BeatmapSet.OnlineOffset", "BeatmapSet.Status", "RealmUser.OnlineID", "Ruleset.OnlineID"],
             result.Schema.UnknownProperties);
     }
 
@@ -232,7 +232,7 @@ public sealed class LazerIndexTests : IDisposable
     {
         SyntheticLazerRealm.Create(realmPath);
         // lazer stores an infinite BPM for a beat length of 0; any number may be NaN.
-        using (var realm = Realm.GetInstance(new RealmConfiguration(realmPath) { IsDynamic = true, SchemaVersion = 52 }))
+        using (var realm = Realm.GetInstance(new RealmConfiguration(realmPath) { IsDynamic = true, SchemaVersion = SyntheticLazerRealm.SchemaVersion }))
         {
             realm.Write(() =>
             {
