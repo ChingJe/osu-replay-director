@@ -56,6 +56,12 @@ export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Na
   };
 }
 
+/** When a play was made is written in the time of the computer that named it, which may be another. */
+const timeless = (name: string): string =>
+  name.replace(/ · \d+-\d\d-\d\d \d\d:\d\d$/u, `${SEPARATOR}played at`);
+
+const sameName = (one: string, other: string): boolean => timeless(one) === timeless(other);
+
 type NameNow = (one: Readonly<Named>) => string;
 
 /**
@@ -75,10 +81,11 @@ function namesFor(was: PlayNames, now: PlayNames): { folder: NameNow; track: Nam
     id.startsWith(of) && /^(-\d+)+$/u.test(id.slice(of.length));
   return {
     folder: ({ id, name }) =>
-      folders.find(([from]) => from.id === id && from.name === name)?.[1].name ?? name,
+      folders.find(([from]) => from.id === id && sameName(from.name, name))?.[1].name ?? name,
     track: ({ id, name }) =>
-      tracks.find(([from]) => from.name === name && (from.id === id || numbered(id, from.id)))?.[1]
-        .name ?? name,
+      tracks.find(
+        ([from]) => sameName(from.name, name) && (from.id === id || numbered(id, from.id)),
+      )?.[1].name ?? name,
   };
 }
 
