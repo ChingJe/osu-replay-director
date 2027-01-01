@@ -56,7 +56,7 @@ describe('a file to import that a newer version made', () => {
   });
 
   it.each([[[]], [ADDED]])('is told as such for a layout preset, with %o more', async (extra) => {
-    const newer = { ...sampleLayoutPreset(), version: 3, more: 1 };
+    const newer = { ...sampleLayoutPreset(), version: 4, more: 1 };
     const { file } = await put('a.ordlayout', layoutPresetArchive(newer, new Map(), extra));
     await expect(readLayoutPresetArchive(file)).rejects.toMatchObject({
       code: 'INVALID_ARCHIVE',
@@ -169,7 +169,7 @@ describe('a project of the library that a newer version wrote', () => {
 
 describe('a layout preset of the library that a newer version wrote', () => {
   it('is told as such and not written over', async () => {
-    const newer = { ...sampleLayoutPreset(), version: 3 };
+    const newer = { ...sampleLayoutPreset(), version: 4 };
     const { untouched } = await put('presets/mine.json', JSON.stringify(newer));
     const presets = new LayoutPresetStore(
       () => path.join(root, 'presets'),
