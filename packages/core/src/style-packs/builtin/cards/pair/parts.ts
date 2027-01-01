@@ -426,11 +426,9 @@ export function pairName(
     readonly align?: 'start' | 'center' | 'end';
     readonly weight: number;
     readonly plate?: PairLook['namePlate'];
-    /** The least a name is written at, px: a longer one is cut. */
-    readonly least?: number;
   },
 ): StyleNode {
-  const { id = 'name', size, align = 'start', plate, least } = at;
+  const { id = 'name', size, align = 'start', plate } = at;
   const pad = plate === undefined ? 0 : Math.round(size * 0.32);
   const room = at.room - 2 * pad;
   const written = (own: string, player: string): StyleNode =>
@@ -443,8 +441,7 @@ export function pairName(
       weight: at.weight,
       colour: 'theme.text',
       font: 'display',
-      ...(least === undefined ? {} : { cut: num((room * size) / least) }),
-      extra: { textEdge: 'cap', ...(least === undefined ? {} : { minShrink: 1 }) },
+      extra: { textEdge: 'cap' },
     });
   /** `node` on the look's plate, with the plate in the side's ink slipped under it. */
   const plated = (node: StyleNode): StyleNode[] => {

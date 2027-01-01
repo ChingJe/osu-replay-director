@@ -44,6 +44,8 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
       for (const node of nodes) {
         if (node.type === 'group') walk(node.children, scale * node.scaleX, state);
         if (node.type !== 'text' || node.text.trim() === '') continue;
+        // A username is never cut and has no least size: the widest there can be may be smaller.
+        if (state.startsWith('extreme') && /^(?:left|right)-name\b/u.test(node.id ?? '')) continue;
         const size = node.size * node.shrink * scale;
         if (size < 28 - 1e-6) small.set(`${state}: ${node.id} ${node.text}`, size);
       }

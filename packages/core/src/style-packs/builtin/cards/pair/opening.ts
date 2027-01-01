@@ -357,7 +357,6 @@ function tallPlayer(context: PartContext, look: PairOpeningLook, side: Side): St
           room,
           weight: look.nameWeight,
           plate: look.namePlate,
-          least: TALL.least,
         }),
         {
           ...rankOrDay(own, {
