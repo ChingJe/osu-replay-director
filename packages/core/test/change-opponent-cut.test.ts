@@ -1,0 +1,168 @@
+/** Another opponent after the user cut the picture of a play: where the song, the results and the black are. */
+import { describe, expect, it } from 'vitest';
+import { random } from '../../../test-support/random.ts';
+import { withOpponent } from '../src/edit/change-opponent.ts';
+import { clipDuration, clipEnd, clipPlaces } from '../src/edit/clips.ts';
+import type { EditTimeline, PlayfieldClip, SongClip } from '../src/edit/edit-timeline.ts';
+import { firstLooksOf } from '../src/edit/card-look.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { playOf } from '../src/edit/plays.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
+import { facts } from './edit-fixtures.ts';
+import { CTX, ok, problemOf } from './edit-ops-fixtures.ts';
+import { newVideo, twoPlays } from './two-plays-fixtures.ts';
+
+const CARDS = firstLooksOf(builtinLayoutPresetById('builtin:arc-of-two')!.parts.scenes);
+const NAMES = ['Made Up', 'Invented'] as const;
+const FIRST = facts({ start: 2500, end: 47_000 });
+const WAS = facts({ start: 1000, end: 61_000 });
+const LONGER = facts({ start: 2500, end: 75_000 });
+
+const changed = (timeline: EditTimeline, was: PlayFacts, now: PlayFacts, first = FIRST) =>
+  withOpponent(timeline, {
+    replay: { kind: 'replay', hash: 'c'.repeat(32) },
+    facts: { was: twoPlays(first, was), now: twoPlays(first, now) },
+    names: { was: NAMES, now: NAMES },
+    rules: DEFAULT_TIMELINE_RULES,
+    files: { styles: CTX.styles, mediaLengths: new Map() },
+  });
+const edited = (...edits: TimelineEdit[]): EditTimeline =>
+  edits.reduce(
+    (video, edit) => ok(video, edit, { ...CTX, facts: twoPlays(FIRST, WAS) }).timeline,
+    newVideo(FIRST, WAS, { cards: CARDS }),
+  );
+const CUT: TimelineEdit = {
+  op: 'trim',
+  clips: ['playfield-2'],
+  edge: 'end',
+  to: 35_760,
+  alone: false,
+};
+
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+const spansOf = (timeline: EditTimeline, kinds: readonly string[]): Span[] =>
+  [...timeline.video, ...timeline.audio]
+    .flatMap(({ clips }) => [...clips])
+    .filter((clip) => kinds.includes(clip.kind) && !clip.disabled && playOf(clip) === 1)
+    .filter((clip) => clip.kind !== 'gameplayAudio' || clip.part === 'play')
+    .map((clip) => ({ start: clip.start, end: clipEnd(clip, timeline.clockRate) }));
+const songsOf = (timeline: EditTimeline) => spansOf(timeline, ['gameplayAudio', 'song']);
+const lastOf = (spans: readonly Span[]): number => Math.max(0, ...spans.map(({ end }) => end));
+/** How long the song goes on after every picture. */
+const blackOf = (timeline: EditTimeline): number =>
+  lastOf(songsOf(timeline)) - lastOf(spansOf(timeline, ['background', 'scene']));
+const doubledOf = (timeline: EditTimeline): number => {
+  const songs = songsOf(timeline).sort((a, b) => a.start - b.start);
+  const over = songs.slice(1).map(({ start }, n) => lastOf(songs.slice(0, n + 1)) - start);
+  return Math.max(0, ...over);
+};
+
+describe('another opponent after the last picture of the one before was cut', () => {
+  it('ends the song with the last picture there is, with the results and their song after it', () => {
+    const after = changed(edited(CUT), WAS, LONGER);
+    expect(problemOf(after)).toBeNull();
+    const clipOf = (id: string) => clipPlaces(after).get(id)!.clip;
+    const last = clipOf('playfield-1') as PlayfieldClip;
+    const over = clipEnd(last, 1);
+    expect(clipOf('playfield-2')).toMatchObject({ outPoint: expect.any(Number) });
+    for (const id of ['gameplay-audio-1', 'background-gameplay', 'map-info-clip']) {
+      expect(clipEnd(clipOf(id), 1), id).toBe(over);
+    }
+    expect(clipOf('results').start).toBe(over);
+    const song = clipOf('results-music') as SongClip;
+    expect([song.start, song.inPoint]).toEqual([over, last.outPoint]);
+    const ends = [...clipPlaces(after).values()].map(({ clip }) => clipEnd(clip, 1));
+    expect(Math.max(...ends)).toBe(clipEnd(clipOf('results'), 1));
+  });
+
+  it('has the background under the failure of the first play, which is the last picture', () => {
+    const first = facts({ start: 2500, end: 47_000, failTime: 47_000 });
+    const cut = ok(newVideo(first, WAS, { cards: CARDS }), CUT, {
+      ...CTX,
+      facts: twoPlays(first, WAS),
+    }).timeline;
+    const after = changed(cut, WAS, LONGER, first);
+    const endOf = (id: string) => clipEnd(clipPlaces(after).get(id)!.clip, 1);
+    expect(endOf('gameplay-audio-1')).toBe(endOf('playfield-1'));
+    expect(endOf('fail')).toBeGreaterThan(endOf('playfield-1'));
+    expect(endOf('background-gameplay')).toBe(endOf('fail'));
+    expect(clipPlaces(after).get('results')!.clip.start).toBe(endOf('fail'));
+  });
+
+  it('switches no song off when no picture of a play is left', () => {
+    const start = edited(
+      { op: 'setEnabled', clips: ['playfield-1'], enabled: false, alone: true },
+      { ...CUT, to: 5000, alone: true },
+    );
+    const after = changed(start, WAS, facts({ start: 8000, end: 61_000 }));
+    expect(spansOf(after, ['playfield'])).toEqual([]);
+    expect(songsOf(after)).toHaveLength(songsOf(start).length);
+  });
+
+  it.each<[string, TimelineEdit]>([
+    ['cut', { op: 'trim', clips: ['gameplay-audio-1'], edge: 'end', to: 55_000, alone: true }],
+    ['moved', { op: 'move', clips: ['gameplay-audio-1'], delta: -500, alone: true }],
+    [
+      'switched off',
+      { op: 'setEnabled', clips: ['gameplay-audio-1'], enabled: false, alone: true },
+    ],
+  ])('leaves a song the user %s as the fit has it', (_, edit) => {
+    const after = changed(edited(CUT, edit), WAS, LONGER);
+    const song = clipPlaces(after).get('gameplay-audio-1')!.clip;
+    const last = clipPlaces(after).get('playfield-1')!.clip;
+    expect(problemOf(after)).toBeNull();
+    expect(clipEnd(song, 1)).not.toBe(clipEnd(last, 1));
+  });
+
+  it('leaves no black under the song and no two songs at once, whatever was cut', () => {
+    const next = random(20);
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
+    const play = (clockRate: number): PlayFacts => {
+      const end = pick([30_000, 47_000, 61_000, 75_000]);
+      const failTime = next() < 0.3 ? end : null;
+      return facts({ start: pick([1000, 2500, 8000]), end, clockRate, failTime });
+    };
+    let changes = 0;
+    for (let round = 0; round < 800; round++) {
+      const clockRate = pick([1, 1, 1.5]);
+      const first = play(clockRate);
+      let other = play(clockRate);
+      let video = newVideo(first, other, {
+        shape: pick(['horizontal', 'vertical'] as const),
+        ...(next() < 0.8 && { cards: CARDS }),
+      });
+      for (let step = 0; step < 4; step++) {
+        const at = Math.floor(next() * 80_000);
+        const cut = clipPlaces(video).get(pick(['playfield-1', 'playfield-2']))?.clip;
+        const clips = cut === undefined ? [] : [cut.id];
+        const to = cut === undefined ? at : cut.start + next() * clipDuration(cut, clockRate);
+        const edit = pick<TimelineEdit | null>([
+          null,
+          { op: 'startVideoAt', at },
+          { op: 'endVideoAt', at },
+          { op: 'trim', clips, edge: 'start', to, alone: false },
+          { op: 'trim', clips, edge: 'end', to, alone: false },
+        ]);
+        if (edit !== null) {
+          const done = applyEdit(video, edit, { ...CTX, facts: twoPlays(first, other) });
+          if (done.ok) video = done.timeline;
+          continue;
+        }
+        const now = play(clockRate);
+        const after = changed(video, other, now, first);
+        const what = `round ${round}, step ${step}`;
+        if (blackOf(video) <= 0.01) expect(blackOf(after), what).toBeLessThanOrEqual(0.01);
+        if (doubledOf(video) <= 0.01) expect(doubledOf(after), what).toBeLessThanOrEqual(0.01);
+        changes++;
+        [video, other] = [after, now];
+      }
+    }
+    expect(changes).toBeGreaterThan(400);
+  });
+});
