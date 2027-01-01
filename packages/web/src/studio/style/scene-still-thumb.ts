@@ -22,7 +22,8 @@ import { el } from '../../dom.ts';
 import { stillPack } from '../../render/pack/still-pack.ts';
 import type { StillPictures } from '../../render/pack/still-pack.ts';
 import { scenePackOf } from '../../scenes/create-scene-view.ts';
-import { sceneFill, withoutMissingPictures } from '../../scenes/scene-pack-view.ts';
+import { withoutMissingPictures } from '../../scenes/card-play.ts';
+import { sceneFill } from '../../scenes/scene-pack-view.ts';
 
 /** The picture's size for a card of each shape, pixels: twice what the tile is shown at. */
 const SIZES = Object.freeze({

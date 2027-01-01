@@ -49,17 +49,19 @@ export function loadScenePictureRefs(
 
 /**
  * The website's parts of a play's scenes: of the difficulty `md5` (null: the library does not list
- * it, and nothing is asked), and of the player `feed` knows.
+ * it, and nothing is asked), and of the player `feed` knows, whose
+ * best scores are asked for with `bestScores`.
  */
 export async function loadSceneOnline(
   widgets: WidgetSources,
   feed: Pick<WidgetFeed, 'beatmapOf' | 'topPlays'> | null,
   md5: string | null,
+  bestScores: boolean,
 ): Promise<SceneOnline> {
   const [onlineBeatmap, topPlays] =
     feed === null || md5 === null
       ? [null, null]
-      : await Promise.all([feed.beatmapOf(md5), feed.topPlays()]);
+      : await Promise.all([feed.beatmapOf(md5), bestScores ? feed.topPlays() : null]);
   const avatar = avatarOf(widgets, widgets.player?.userId);
   return { onlineBeatmap, topPlays, avatarUrl: avatar === null ? null : pictureUrl(avatar) };
 }

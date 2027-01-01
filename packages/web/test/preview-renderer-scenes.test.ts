@@ -118,7 +118,7 @@ vi.mock('../src/render/media/media-memory.ts', () => ({ mediaMemory: { reserve: 
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
-  createSceneView: (look: { styleId: string }, data: { rank: number }) =>
+  createSceneView: (look: { styleId: string }, { data }: { data: { rank: number } }) =>
     new Promise<FakeView>((resolve, reject) => {
       const view: FakeView = {
         style: look.styleId,
@@ -465,7 +465,7 @@ describe('the cards of the preview when the scene data is made again', () => {
     expect(shown('country')?.rank).toBe(1);
     // The same plan (its playbacks and their warm-up go on) draws the failure effect from the new data.
     expect(fakes.plans.length).toBe(plans);
-    expect(fakes.plans.at(-1)?.data).toBe(scenes.data);
+    expect(fakes.plans.at(-1)?.data).toEqual([scenes.data]);
   });
 
   it('let go of a view made for a card that was taken away while it was made', async () => {

@@ -118,7 +118,7 @@ export interface PlanProject {
   /** Where what a style could not draw is kept; absent: the renderer's own. */
   readonly undrawn?: UndrawnLog | undefined;
   /** What the failure effect reads; null without it (a failure shows the play only). */
-  readonly sceneData: SceneData | null;
+  readonly sceneData: readonly SceneData[];
   /** What the elements of each play show where its result is (cards, or no play). */
   readonly results: PerPlay<Readonly<HudState>>;
 }
@@ -146,7 +146,7 @@ export class PlanRenderer {
   private readonly run: FrameRun;
   private disposed = false;
   private readonly undrawn: UndrawnLog;
-  private sceneData: SceneData | null;
+  private sceneData: readonly SceneData[];
   private readonly warmed = new WeakSet<SceneView>();
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
@@ -361,7 +361,9 @@ export class PlanRenderer {
     const { files, pictures } = mediaNeeds(
       this.mediaOf,
       layers,
-      this.setup.plays.map(({ widgets }) => websitePicturesOf(widgets.sources, this.sceneData)),
+      this.setup.plays.map(({ widgets }, play) =>
+        websitePicturesOf(widgets.sources, this.sceneData[play - 1] ?? null),
+      ),
     );
     const needs = [...files, ...pictures];
     windowAssetMedia().onScreen(needs);
@@ -383,7 +385,7 @@ export class PlanRenderer {
    */
   setScenes(
     scenes: ReadonlyMap<string, SceneView>,
-    sceneData: SceneData | null,
+    sceneData: readonly SceneData[],
     heldScenes?: HeldScenes,
   ): void {
     this.scenes = scenes;

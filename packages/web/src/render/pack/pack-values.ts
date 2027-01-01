@@ -116,7 +116,7 @@ function sideStoppedAt(side: HudSide | undefined): number | null {
 }
 
 /** The side's score out of a million where its numbers are. */
-function sideScore(side: HudSide | undefined): number | null {
+export function sideScore(side: HudSide | undefined): number | null {
   const scores = side?.state.standardisedScores;
   return side === undefined || !scores ? null : valueAt(scores(), side.glideTime, 0);
 }

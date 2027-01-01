@@ -149,6 +149,7 @@ export {
   comparesPlays,
   playsOf,
   playsRead,
+  sidesOf,
   soundExtentOf,
 } from './plays.ts';
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';

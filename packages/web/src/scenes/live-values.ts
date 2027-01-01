@@ -45,9 +45,4 @@ export class LiveValues {
     this.shown = shown;
     return this.values;
   }
-
-  /** What the values are made with changed (the icons of the mods arrived). */
-  reset(): void {
-    this.values = null;
-  }
 }

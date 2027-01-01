@@ -16,7 +16,8 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
 import type { StillPictures, StillRequest } from '../render/pack/still-pack.ts';
 import { scenePackOf } from '../scenes/create-scene-view.ts';
-import { sceneFill, withoutMissingPictures } from '../scenes/scene-pack-view.ts';
+import { withoutMissingPictures } from '../scenes/card-play.ts';
+import { sceneFill } from '../scenes/scene-pack-view.ts';
 import { API_SAMPLE } from './api-sample.ts';
 import { samplePictures } from './sample-avatar.ts';
 

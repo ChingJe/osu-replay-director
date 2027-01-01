@@ -11,6 +11,7 @@ import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leftOutLine } from '../render/pack/undrawn.ts';
 import { SkinLoans } from '../render/skin-loans.ts';
+import { sceneDataByPlay } from '../scenes/card-source.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import type { ExportFailure } from './export-failure.ts';
@@ -95,7 +96,7 @@ class ExportFrameRenderer implements FrameRenderer {
         absent: loaded.absent,
         offline: loaded.offline.names,
         scenes,
-        sceneData: loaded.scenes?.data ?? null,
+        sceneData: sceneDataByPlay(loaded.scenes),
         results: loaded.plays.map(({ play, widgets, facts }) =>
           resultHud(play.result, widgets, facts.play.end, play.standardisedScores),
         ),

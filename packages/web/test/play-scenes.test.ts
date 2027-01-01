@@ -245,6 +245,7 @@ describe('the play’s scene data', () => {
       setup: { data: null, rules: null, replay: null } as never,
       target: {} as never,
       signal: abort.signal,
+      bestScores: true,
       session: () => null,
     });
     abort.abort();

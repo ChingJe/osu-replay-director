@@ -109,6 +109,7 @@ async function scenesOf(played: Awaited<ReturnType<typeof playback>>) {
     setup: played.setup,
     target: TARGET,
     signal: new AbortController().signal,
+    bestScores: true,
     session: () => session as never,
   });
 }

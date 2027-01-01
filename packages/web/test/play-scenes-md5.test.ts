@@ -179,7 +179,13 @@ function scenesOf(current: () => Playback) {
     load: (signal) => {
       loads++;
       const { setup, target, session } = current();
-      return loadPlayScenes({ setup, target, signal, session: () => session as never });
+      return loadPlayScenes({
+        setup,
+        target,
+        signal,
+        bestScores: true,
+        session: () => session as never,
+      });
     },
     source: () => current().session,
     board: () => current().feed.boardsVersion,

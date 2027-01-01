@@ -24,7 +24,13 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
-import { PlayScenesCache, loadPlayScenes, sourcesInTime } from '../studio/preview/play-scenes.ts';
+import { listsBestScores } from '../export/job-online.ts';
+import {
+  PlayScenesCache,
+  loadPlayScenes,
+  scenesOfPlays,
+  sourcesInTime,
+} from '../studio/preview/play-scenes.ts';
 import type { PlayScenes } from '../studio/preview/play-scenes.ts';
 import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
@@ -142,15 +148,30 @@ export function mountStudio(host: StudioHost): Studio {
   const { data, range } = setup;
   const { facts } = host;
   const scenes = new PlayScenesCache({
-    load: (signal) =>
-      loadPlayScenes({
+    load: (signal) => {
+      const first = loadPlayScenes({
         setup,
         target: host.target,
         signal,
+        bestScores: listsBestScores(project.timeline),
         session: () => controller.current?.session ?? null,
-      }),
+      });
+      const others = host.others.map(({ parts, session }) =>
+        loadPlayScenes({
+          setup: parts,
+          target: host.target,
+          signal,
+          bestScores: false,
+          session: () => session,
+        }),
+      );
+      return scenesOfPlays([first, ...others]);
+    },
     source: () => controller.current?.session ?? null,
-    board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
+    board: () =>
+      [controller.current?.session, ...host.others.map(({ session }) => session)]
+        .map((session) => session?.widgetFeed?.boardsVersion ?? 0)
+        .reduce((sum, version) => sum + version),
   });
   exposeScenesHook(scenes);
   const studio: Studio = new Studio(host.timing.clock, {

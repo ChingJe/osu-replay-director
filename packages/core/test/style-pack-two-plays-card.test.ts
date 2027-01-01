@@ -2,14 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
 import { STYLE_SCHEMA_TEXT } from '../src/style-folders/style-schema-text.ts';
+import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { packPictureReads } from '../src/style-packs/picture-reads.ts';
 import { packPlayerFields } from '../src/style-packs/player-reads.ts';
+import { sceneValues, setSidedValues } from '../src/style-packs/run/scene-values.ts';
 import { COMPARED_VALUES, SIDED_SCENE_NAMES } from '../src/style-packs/sided-scene-names.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
-import { programOf } from './style-pack-run-fixtures.ts';
+import { frameOf, programOf } from './style-pack-run-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
@@ -123,5 +125,43 @@ describe('a card of two plays', () => {
     expect(programOf(checked([text('{length(left.play.modList)}')])).values).toContain(
       'play.modList',
     );
+  });
+
+  it('is drawn with the values of each side', () => {
+    const left = SAMPLE_SCENE_DATA;
+    const right = {
+      ...left,
+      player: { ...left.player, name: 'Somebody Else' },
+      play: {
+        ...left.play,
+        accuracy: 0.9512,
+        unstableRate: null,
+      },
+    };
+    const values = sceneValues(left);
+    setSidedValues(values, 'left', sceneValues(left), {
+      pp: null,
+      score: 0,
+      failedAt: null,
+    });
+    setSidedValues(values, 'right', sceneValues(right), {
+      pp: 88.4,
+      score: 412_000,
+      failedAt: 84_000,
+    });
+    const drawn = (value: string): unknown =>
+      frameOf(checked([text(value)]), { values: Object.fromEntries(values) as never });
+    const writes = (written: string): unknown => [expect.objectContaining({ text: written })];
+    expect(drawn('{left.player.name} {right.player.name}')).toEqual(
+      writes(`${left.player.name} Somebody Else`),
+    );
+    expect(drawn('{player.name}')).toEqual(writes(left.player.name));
+    expect(drawn('{right.play.accuracy.text}')).toEqual(writes('95.12%'));
+    expect(drawn('{left.play.unstableRate.text}')).toEqual(writes('98.2'));
+    expect(drawn("{right.play.unstableRate == null ? 'none' : 'some'}")).toEqual(writes('none'));
+    expect(
+      drawn('{fixed(right.pp, 1)} {fixed(right.score, 0)} {right.failed.time / 1000}'),
+    ).toEqual(writes('88.4 412000 84'));
+    expect(drawn("{left.pp == null ? 'none' : 'some'}")).toEqual(writes('none'));
   });
 });

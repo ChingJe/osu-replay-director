@@ -78,6 +78,7 @@ async function factsOf({ feed, setup, result }: Studio) {
     setup,
     target: TARGET,
     signal: new AbortController().signal,
+    bestScores: true,
     session: () => session,
   });
   const data = played!.dataFor(DEFAULT_BOARD_QUERY);

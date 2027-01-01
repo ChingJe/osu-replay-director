@@ -365,6 +365,7 @@ export {
   countryNameOf,
   playerValues,
   sceneDataForCard,
+  sceneDataForSecond,
 } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export { FILLED_PLAYER_FIELDS, filledPlayer, foundPlayerWithin } from './scenes/player-fill.ts';
@@ -470,7 +471,8 @@ export type { PackProgram } from './style-packs/run/program.ts';
 export type { PackCursor, ScopeSide } from './style-packs/run/scope.ts';
 export type { SideName } from './style-packs/sided-names.ts';
 export { scenePlayData } from './style-packs/run/scene-play.ts';
-export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
+export { movePlayValues, sceneValues, setSidedValues } from './style-packs/run/scene-values.ts';
+export type { ComparedPlay } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
 export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';

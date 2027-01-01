@@ -76,8 +76,7 @@ async function written(
   data.play.mods = [{ acronym: 'HD' }, { acronym: 'HR' }] as never;
   const views = await createCardViews({
     job,
-    scenes: { data, dataFor: () => data },
-    avatarUrl: null,
+    scenes: { data, dataFor: () => data, avatarUrl: null },
   } as never);
   const view = views.get(cardLookKey(card))!;
   view.update(100, 4000);
