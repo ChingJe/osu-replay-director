@@ -42,6 +42,7 @@ export class LayoutsLook {
     parts: LayoutPresetParts;
     skins: readonly SkinInfo[];
     prefs: string;
+    boxes: string;
     changes: LayoutPresetChange[];
   } | null = null;
 
@@ -76,29 +77,38 @@ export class LayoutsLook {
     };
   }
 
+  /** Where the elements are drawn, which tells the sides of two plays apart; empty for one play. */
+  private boxesRead(): string {
+    const { state } = this.source;
+    if (state.project.timeline.others === undefined) return '';
+    return JSON.stringify([...state.editContext().resolvedRects]);
+  }
+
   /**
    * None of a layout preset for other videos, which was never applied here. Asked for on every
    * redraw (a drag redraws each frame), so worked out again only when the project, the parts, the
-   * skins or the settings changed.
+   * skins, the settings or the boxes read changed.
    */
   changesOf(preset: PartsOfKind): LayoutPresetChange[] {
     const { project } = this.source.state;
     const prefs = JSON.stringify(this.source.prefs());
     const { parts } = preset;
+    const boxes = this.boxesRead();
     const last = this.lastChanges;
     if (
       last !== null &&
       last.project === project &&
       last.parts === parts &&
       last.skins === this.source.skins() &&
-      last.prefs === prefs
+      last.prefs === prefs &&
+      last.boxes === boxes
     ) {
       return last.changes;
     }
     if (misfitOf(preset, project.timeline) !== null) return [];
     const skins = this.source.skins();
     const changes = lookChanges(parts, this.compared());
-    this.lastChanges = { project, parts, skins, prefs, changes };
+    this.lastChanges = { project, parts, skins, prefs, boxes, changes };
     return changes;
   }
 

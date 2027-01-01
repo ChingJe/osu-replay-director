@@ -2,11 +2,15 @@ import type { EditTimeline, ElementClip, PlayfieldClip, VideoTrack } from './edi
 import { otherSideOf } from './other-side.ts';
 import type { DrawnBoxes } from './other-side.ts';
 import type { PlayNumber } from './plays.ts';
+import { savedElementClips } from './preset-tracks.ts';
+import { withSkinFallback, withSkinIds } from './preset-tracks-skins.ts';
+import type { SkinFallback } from './preset-tracks-skins.ts';
 import type {
   LayoutPresetElementClip,
   LayoutPresetTrackPlace,
   LayoutPresetTracks,
 } from './preset-tracks.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { leftPlayOf } from './two-plays-sides.ts';
 
 const playfieldOf = ({ play, transform }: Readonly<LayoutPresetTrackPlace>) =>
@@ -56,4 +60,30 @@ export function onSidesOf(
       : ({ ...entry, ...otherSide.of(playfieldOf(entry)) } as LayoutPresetTrackPlace);
   });
   return { ...tracks, video };
+}
+
+interface SkinsGiven {
+  /** The library's id of the skin of a name; null when it has none. */
+  skinIdOf(name: string): string | null;
+  readonly skinFallback: Readonly<SkinFallback>;
+  readonly secondSkinFallback: Readonly<SkinFallback> | undefined;
+  readonly styles: StyleRegistry;
+}
+
+/**
+ * `onSidesOf` for `tracks` that name their skins, as they are compared. Where a clip without a place
+ * is drawn is known by the skin it is drawn in, so that is asked with what applying gives the clip.
+ */
+export function onSidesAsApplied(
+  timeline: Readonly<EditTimeline>,
+  tracks: Readonly<LayoutPresetTracks>,
+  boxes: DrawnBoxes,
+  { skinIdOf, skinFallback, secondSkinFallback, styles }: SkinsGiven,
+): Readonly<LayoutPresetTracks> {
+  const named = withSkinIds(tracks, skinIdOf, styles).tracks;
+  const given = withSkinFallback(named, skinFallback, styles, secondSkinFallback);
+  const byId = new Map(savedElementClips(given).map((clip) => [clip.id, clip]));
+  const element = (clip: Readonly<ElementClip>) =>
+    boxes.element((byId.get(clip.id) ?? clip) as unknown as ElementClip);
+  return onSidesOf(timeline, tracks, { ...boxes, element });
 }

@@ -376,6 +376,44 @@ describe('the skin elements of two plays', () => {
     for (const clip of playfieldClipsOf(alike)) clip.look.skinId = SKIN_OF[1];
     expect(await told(alike)).toBe(`Applied Brand new · ${gone}: One Skin is used`);
   });
+
+  it.each([
+    ['named', true],
+    ['not named', false],
+  ] as const)(
+    'are no change where the plays have changed sides, and Revert gives that back (skins %s)',
+    async (_which, named) => {
+      const made = mine();
+      for (const play of [1, 2] as const) inSkin(made, play, SKIN_OF[play]);
+      const stored = await savedFrom({ timeline: made });
+      if (!named) {
+        for (const clip of savedElementClips(stored.layoutPreset.parts.tracks!)) {
+          delete clip.skinName;
+        }
+      }
+      const { state, tab, drawn } = await open({ timeline: made, presets: [stored] });
+      await tab.applyLayoutPreset(stored);
+      await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+      expect(state.edit({ op: 'swapSides' })).toMatchObject({ ok: true });
+      const swapped = state.project.timeline;
+      expect(accuracyOf(swapped, 1).transform.position.value).not.toEqual([0, 0]);
+      expect(tab.status().modified).toBe(false);
+      await tab.revertLayoutPreset(stored);
+      expect(state.project.timeline).toEqual(swapped);
+      const moved = structuredClone(swapped) as EditTimeline;
+      accuracyOf(moved, 2).transform.position.value = [5, 5];
+      state.commit({ timeline: moved }, 'Move');
+      expect(tab.status().modified).toBe(true);
+      await tab.revertLayoutPreset(stored);
+      await vi.waitFor(() => expect(tab.status().modified).toBe(false));
+      expect(state.project.timeline).toEqual(swapped);
+      // Until the preview has drawn an element, where it is drawn is not known.
+      drawn.boxes = false;
+      expect(tab.status().modified).toBe(true);
+      drawn.boxes = true;
+      expect(tab.status().modified).toBe(false);
+    },
+  );
 });
 
 describe('the list of a project of two plays', () => {

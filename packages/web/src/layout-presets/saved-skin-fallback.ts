@@ -24,5 +24,5 @@ export function savedSkinFallback(
     (play === 2 ? given?.secondSeed : given?.seed)?.look ??
     newPlayfieldSeed(timeline, DEFAULT_PLAYFIELD_SEED, play).look;
   const name = skins.find((entry) => entry.id === skinId)?.name;
-  return { ...(name === undefined ? {} : { skinName: name }), ignoreBeatmapSkin };
+  return { skinId, ...(name === undefined ? {} : { skinName: name }), ignoreBeatmapSkin };
 }

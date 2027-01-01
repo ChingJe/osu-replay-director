@@ -4,12 +4,12 @@
  */
 
 import type { LayoutPresetParts, MadeChanges, SkinInfo } from '@ord/core';
-import { layoutPresetChanges, madeChangesOf } from '@ord/core';
+import { layoutPresetChanges, madeChangesOf, skinByName } from '@ord/core';
 import {
   DEFAULT_PLAYFIELD_SEED,
   drawnBoxes,
   newPlayfieldSeed,
-  onSidesOf,
+  onSidesAsApplied,
   timelineStructure,
 } from '@ord/core/edit';
 import type { EditContext, PlayNumber } from '@ord/core/edit';
@@ -68,20 +68,27 @@ export function nowPartsOf(
 function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
   const { project, prefs, skins, context } = look;
   const { timeline } = project;
-  const { tracks } = saved;
-  const boxes = drawnBoxes(context.resolvedRects ?? new Map());
-  const fitted =
-    tracks === undefined ? saved : { ...saved, tracks: onSidesOf(timeline, tracks, boxes) };
+  const isTwo = timeline.others !== undefined;
+  const skinFallback = savedSkinFallback(saved, timeline, skins, 1);
+  const secondSkinFallback = isTwo ? savedSkinFallback(saved, timeline, skins, 2) : undefined;
+  const applied = partsAsApplied(saved, prefs);
+  const { tracks } = applied;
+  const fitted = (): LayoutPresetParts => {
+    if (tracks === undefined || !isTwo) return applied;
+    const boxes = drawnBoxes(context.resolvedRects ?? new Map());
+    const skinIdOf = (name: string) => skinByName(skins, name)?.id ?? null;
+    const given = { skinIdOf, skinFallback, secondSkinFallback, styles: context.styles };
+    return { ...applied, tracks: onSidesAsApplied(timeline, tracks, boxes, given) };
+  };
   return [
-    partsAsApplied(fitted, prefs),
+    fitted(),
     nowPartsOf(look, saved),
     {
       structure: timelineStructure(timeline),
       frameMs: context.frameMs,
       timeline,
-      skinFallback: savedSkinFallback(saved, timeline, skins, 1),
-      secondSkinFallback:
-        timeline.others === undefined ? undefined : savedSkinFallback(saved, timeline, skins, 2),
+      skinFallback,
+      secondSkinFallback,
       styles: context.styles,
       players: context.players,
     },

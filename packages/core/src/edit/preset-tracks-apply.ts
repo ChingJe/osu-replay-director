@@ -225,7 +225,7 @@ export interface PresetLook {
  */
 export type PresetLookOf = (clip: Readonly<VideoClip>, trackId: string) => PresetLook | null;
 
-/** `given` on the sides the plays of `timeline` are on, with the skin fallbacks of `context` (or those of its playfields). */
+/** `given` with the skin fallbacks of `context` (or those of its playfields), on the sides the plays of `timeline` are on. */
 function prepared(
   timeline: Readonly<EditTimeline>,
   given: Readonly<LayoutPresetTracks>,
@@ -237,12 +237,14 @@ function prepared(
   };
   const second = timeline.others === undefined ? undefined : fallbackOf(2);
   const named = context.two === undefined ? given : withPlayerNames(given, context.two.players);
-  return withSkinFallback(
-    onSidesOf(timeline, named, context.boxes),
+  const skinned = withSkinFallback(
+    named,
     context.skinFallback ?? fallbackOf(1),
     context.styles,
     context.two?.skinFallback ?? second,
   );
+  // Where a clip without a place is drawn is known by its skin too, so that is put on first.
+  return onSidesOf(timeline, skinned, context.boxes);
 }
 
 function playfieldBefore(

@@ -223,7 +223,7 @@ export { verticalTimeline } from './vertical-timeline.ts';
 export { verticalTwoPlays } from './vertical-two-plays.ts';
 export { buildTwoPlaysTimeline } from './build-two-plays.ts';
 export { drawnBoxes } from './other-side.ts';
-export { onSidesOf } from './preset-tracks-sides.ts';
+export { onSidesAsApplied } from './preset-tracks-sides.ts';
 export { ofPlayer, withoutPlayerNames } from './two-plays-names.ts';
 export type { PlayNames } from './two-plays-names.ts';
 export { hasOptionsToReset } from './ops/set-look.ts';
