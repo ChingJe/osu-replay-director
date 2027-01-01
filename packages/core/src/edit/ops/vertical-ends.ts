@@ -12,7 +12,7 @@ import type {
   VideoTrack,
 } from '../edit-timeline.ts';
 import { linkOf } from '../links.ts';
-import { cardMusicId, sceneBackgroundId } from '../build-timeline.ts';
+import { cardBackgroundId, cardMusicId } from '../card-clips.ts';
 import { SCENE_CLIP_LIMITS } from '../limits.ts';
 import { PLAY_TAIL_MS, playEnd } from '../play-facts.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
@@ -92,7 +92,7 @@ function cameWith(
     const under =
       Math.abs(clip.start - card.start) <= TIME_EPSILON &&
       Math.abs(clipEnd(clip, rate) - clipEnd(card, rate)) <= TIME_EPSILON;
-    const own = clip.kind === 'background' ? sceneBackgroundId(card.id) : cardMusicId(card.id);
+    const own = clip.kind === 'background' ? cardBackgroundId(card.id) : cardMusicId(card.id);
     return under && clip.id === own;
   });
 }
