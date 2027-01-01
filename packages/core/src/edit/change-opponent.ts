@@ -304,7 +304,12 @@ function followEnd(
     if (on === undefined) return;
     if (!passed) dropSong(after, on);
     else on.inPoint = fromSong === undefined ? extentOfAll(after).end : hears.beatmapTime;
-  } else if (passed && underCard.length === 0 && rules.outro.music === 'continue') {
+  } else if (
+    passed &&
+    underCard.length === 0 &&
+    !card.disabled &&
+    rules.outro.music === 'continue'
+  ) {
     addSong(after, card, hears.beatmapTime, rules);
   }
 }

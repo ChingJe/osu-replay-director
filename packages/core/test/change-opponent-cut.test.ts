@@ -305,6 +305,16 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(places.get('results')?.clip.start).toBe(one.results);
   });
 
+  it('adds no song under results that are switched off', () => {
+    const fails = FAILED(1000, 61_000);
+    const video = ok(
+      newVideo(FIRST, fails, { cards: CARDS }),
+      { op: 'setEnabled', clips: ['results'], enabled: false, alone: true },
+      { ...CTX, facts: twoPlays(FIRST, fails) },
+    ).timeline;
+    expect(clipPlaces(changed(video, fails, WAS)).has('results-music')).toBe(false);
+  });
+
   it('has the background under the failure of the first play, which is the last picture', () => {
     const first = facts({ start: 2500, end: 47_000, failTime: 47_000 });
     const cut = ok(newVideo(first, WAS, { cards: CARDS }), CUT, {
