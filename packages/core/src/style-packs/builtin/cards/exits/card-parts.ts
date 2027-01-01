@@ -11,7 +11,7 @@ export type CardKind = 'player' | 'beatmap' | 'results' | 'vertical-results';
 export type Side = 'top' | 'top-right' | 'left' | 'middle' | 'right';
 
 /** The groups and the item of a repeat under `node`, one level down. */
-export function childrenOf(node: StyleNode): StyleNode[] {
+function childrenOf(node: StyleNode): StyleNode[] {
   const item = node.item as StyleNode | undefined;
   return [...((node.children as StyleNode[] | undefined) ?? []), ...(item ? [item] : [])];
 }

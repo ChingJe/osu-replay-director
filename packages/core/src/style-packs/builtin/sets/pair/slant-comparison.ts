@@ -25,34 +25,57 @@ const notchFill = (shape: PairSlants, { side, after }: Notch): string =>
 
 const RING = { x: 454, y: 818, radius: 104, inner: 0.76, disc: 112, notches: 24, gap: 46 } as const;
 
+/**
+ * The `i`th of `count` leaning notches round a circle of `radius` whose middle is `centre` from
+ * the left and the top: its corners, its side and how many of that side light before it.
+ */
+export function ringNotch(
+  i: number,
+  count: number,
+  {
+    radius,
+    inner,
+    centre,
+  }: { readonly radius: number; readonly inner: number; readonly centre: number },
+): Notch & { readonly points: [number, number][] } {
+  const step = (2 * Math.PI) / count;
+  const half = step * 0.34;
+  const angle = (i + 0.5) * step - Math.PI / 2;
+  const near = radius * inner;
+  const point = (r: number, at: number): [number, number] => [
+    Math.round((centre + r * Math.cos(at)) * 100) / 100,
+    Math.round((centre + r * Math.sin(at)) * 100) / 100,
+  ];
+  return {
+    side: i < count / 2 ? 'right' : 'left',
+    after: i < count / 2 ? i : count - 1 - i,
+    points: [
+      point(near, angle - half - 0.07),
+      point(radius, angle - half + 0.07),
+      point(radius, angle + half + 0.07),
+      point(near, angle + half - 0.07),
+    ],
+  };
+}
+
 /** The notches round a disc, from the top towards the side of the leader, at most half of it. */
 function ring(tokens: SetTokens, shape: PairSlants): StyleNode[] {
   const { x, y, radius, disc, notches, gap } = RING;
   const inside = Math.floor(2 * radius * RING.inner);
   const scoreRoom = inside - 18;
-  const step = (2 * Math.PI) / notches;
-  const half = step * 0.34;
-  const point = (r: number, angle: number): [number, number] => [
-    Math.round((disc + r * Math.cos(angle)) * 100) / 100,
-    Math.round((disc + r * Math.sin(angle)) * 100) / 100,
-  ];
   const notch = (i: number): StyleNode => {
-    const angle = (i + 0.5) * step - Math.PI / 2;
-    const near = radius * RING.inner;
-    const side: Side = i < notches / 2 ? 'right' : 'left';
-    const after = i < notches / 2 ? i : notches - 1 - i;
+    const { points, ...lights } = ringNotch(i, notches, {
+      radius,
+      inner: RING.inner,
+      centre: disc,
+    });
     return {
       type: 'polygon',
       id: `notch-${i}`,
       x: x - disc,
       y: y - disc,
-      points: [
-        point(near, angle - half - 0.07),
-        point(radius, angle - half + 0.07),
-        point(radius, angle + half + 0.07),
-        point(near, angle + half - 0.07),
-      ],
-      fill: notchFill(shape, { side, after }),
+      points,
+      fill: notchFill(shape, lights),
     };
   };
   const written = (id: string, text: string, at: Omit<Words, 'id' | 'text'>): StyleNode => ({

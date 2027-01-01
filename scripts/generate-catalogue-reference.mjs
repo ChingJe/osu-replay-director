@@ -237,6 +237,7 @@ function versionAdditions() {
     'the element types `character` and `comparison`',
     '`plays` of a card for videos of two plays, and what it reads of each',
     '`play.unstableRate` of a card',
+    '`balance` of a text',
   ]);
   return added;
 }

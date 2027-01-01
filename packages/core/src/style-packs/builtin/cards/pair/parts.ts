@@ -1,32 +1,138 @@
 /** The parts of the cards of two plays that stand on their own, without a plate. */
 
-import { PP_ONLY, SCORED, leads } from '../../sets/pair/compare-vars.ts';
+import { cutChip } from '../../cut-draw.ts';
 import type { Side } from '../../sets/pair/compare-vars.ts';
 import { FLAG_FRAMES, codeShown, flagShown, flagUnit } from '../../flag-draw.ts';
-import { CLEAR, ONE_LINE_FLOOR, SECONDARY_TEXT, onChip, starPoints } from '../../shared.ts';
+import { brackets } from '../../bracket-draw.ts';
+import { CLEAR, ONE_LINE_FLOOR, READABLE_SHRINK, onChip, starPoints } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
-import { ACCENT, cornerRadius, inkOn, lengthOf, num, present } from '../expr.ts';
+import { ACCENT, cornerRadius, lengthOf, num, present } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, label, linesHeight, modChips, placed, strut } from '../parts/index.ts';
+import { drawsPlainStars } from '../parts/stars.ts';
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
-import { gradeDisc, gradeLetter } from '../vertical/results-parts.ts';
 import { cutFloor } from '../vertical/drawing.ts';
-import { APART, BOTH_FAILED, countedDifference, LEVEL, otherSide, playFailed } from './compared.ts';
+import { BOTH_FAILED, LABEL, otherSide, playFailed } from './compared.ts';
 import type { ComparedRow } from './compared.ts';
+import type { PairLook, ValueLook } from './style.ts';
 
-/** How strong the pp or score of a play that failed is, and its row in the table: they stopped. */
-const STOPPED = 0.55;
+/** How strong the row of the table of a play that failed is: it stopped. */
 const STOPPED_ROW = 0.6;
 
 /** Half the height of a capital, as a share of the size of its text. */
-const HALF_CAPITAL = 0.355;
+export const HALF_CAPITAL = 0.355;
 
 const baselineOf = (middle: number, size: number): number =>
   Math.round(middle + size * HALF_CAPITAL);
 
-/** The rating on a chip in the colour of the stars. */
-export function starChip(context: PartContext, height: number): StyleNode {
+/** The rating as a look without plates writes it: a star and the number over a line in their colour. */
+function underlinedStars(context: PartContext, height: number): StyleNode {
+  const size = Math.round(height * 0.76);
+  return {
+    type: 'group',
+    id: 'stars',
+    visible: 'beatmap.stars.text != null',
+    hug: true,
+    children: [
+      strut('stars-strut', 1, height),
+      {
+        type: 'polygon',
+        id: 'stars-star',
+        x: Math.round(height * 0.36),
+        y: height / 2,
+        points: starPoints(height * 0.3),
+        fill: 'theme.text',
+      },
+      cardText(context, {
+        id: 'stars-number',
+        text: '{beatmap.stars.text}',
+        x: Math.round(height * 0.9),
+        y: baselineOf(height / 2, size),
+        valign: 'baseline',
+        size,
+        weight: 500,
+        colour: 'theme.text',
+        font: 'numbers',
+        flat: true,
+      }),
+      {
+        type: 'rect',
+        id: 'stars-line',
+        y: height - 3,
+        width: '100%',
+        height: 3,
+        fill: 'beatmap.stars.colour',
+      },
+    ],
+  };
+}
+
+/** The rating after a diamond, on a chip with two cut corners. */
+function cutStarChip(
+  context: PartContext,
+  height: number,
+  cut: number,
+  { fill, ink }: { readonly fill: string; readonly ink: string },
+): StyleNode {
   const size = Math.round(height * 0.66);
+  const side = Math.round(size * 0.62);
+  return {
+    type: 'group',
+    id: 'stars',
+    visible: 'beatmap.stars.text != null',
+    hug: true,
+    children: [
+      cutChip('stars-plate', {
+        height,
+        cut,
+        pad: Math.round(height * 0.35),
+        fill,
+        children: [
+          {
+            type: 'polygon',
+            id: 'stars-diamond',
+            y: height / 2,
+            points: [
+              [side / 2, -side / 2],
+              [side, 0],
+              [side / 2, side / 2],
+              [0, 0],
+            ],
+            stroke: { width: Math.max(2, Math.round(size / 14)), colour: ink, join: 'miter' },
+          },
+          onChip(
+            cardText(context, {
+              id: 'stars-number',
+              text: '{beatmap.stars.text}',
+              x: side + Math.round(size * 0.3),
+              y: height / 2,
+              valign: 'middle',
+              size,
+              weight: 800,
+              colour: ink,
+              font: 'numbers',
+              flat: true,
+            }),
+          ),
+        ],
+      }),
+    ],
+  };
+}
+
+/** The rating on a chip in the colour of the stars, or over a line of it where the look has no chips. */
+export function starChip(
+  context: PartContext,
+  height: number,
+  plate?: PairLook['starPlate'],
+): StyleNode {
+  if (plate === undefined && drawsPlainStars(context.tokens)) {
+    return underlinedStars(context, height);
+  }
+  const fill = plate?.fill ?? 'beatmap.stars.colour';
+  const ink = plate?.ink ?? 'beatmap.stars.textColour';
+  const size = Math.round(height * 0.66);
+  if (plate?.cut !== undefined) return cutStarChip(context, height, plate.cut, { fill, ink });
   return {
     type: 'group',
     id: 'stars',
@@ -40,8 +146,18 @@ export function starChip(context: PartContext, height: number): StyleNode {
         width: '100%',
         height: '100%',
         radius: cornerRadius(context.tokens),
-        fill: 'beatmap.stars.colour',
+        fill,
       },
+      ...(plate?.brackets === undefined
+        ? []
+        : [
+            brackets('stars-frame', {
+              width: '100%',
+              height: '100%',
+              arm: Math.round(height * 0.2),
+              colour: plate.brackets,
+            }),
+          ]),
       strut('stars-strut', 1, height),
       {
         type: 'polygon',
@@ -49,7 +165,7 @@ export function starChip(context: PartContext, height: number): StyleNode {
         x: Math.round(height * 0.55),
         y: height / 2,
         points: starPoints(height * 0.27),
-        fill: 'beatmap.stars.textColour',
+        fill: ink,
       },
       onChip(
         cardText(context, {
@@ -60,7 +176,7 @@ export function starChip(context: PartContext, height: number): StyleNode {
           valign: 'baseline',
           size,
           weight: 800,
-          colour: 'beatmap.stars.textColour',
+          colour: ink,
           font: 'numbers',
           flat: true,
         }),
@@ -120,6 +236,9 @@ export function creditRooms(
   return { mapperBelow, version: `${mapperBelow} ? ${alone} : ${beside}` };
 }
 
+/** The least share of its size a title that is kept whole is written at: down to 28 px, and readably. */
+export const wholeFloor = (size: number): number => Math.max(READABLE_SHRINK, 28 / size);
+
 /** The song over its difficulty, stars and mapper, in the middle of `width`. */
 export function songHead(
   context: PartContext,
@@ -131,25 +250,38 @@ export function songHead(
     readonly lineRoom: number;
     readonly chip: number;
     readonly weight: number;
+    readonly colour: string;
+    /** The mapper always has a line of its own, however short the difficulty. */
+    readonly mapperBelow?: boolean;
+    readonly balanced?: boolean;
+    readonly whole?: boolean;
+    readonly starPlate?: PairLook['starPlate'];
     /** The least the line under the title is written at, px; it is drawn smaller as a whole down to that. */
     readonly least?: number;
+    /** The line under the title keeps clear of both sides of a plate as wide as it. */
+    readonly padded?: boolean;
   },
 ): StyleNode {
   const { width, size, room, chip, lineRoom } = at;
   const small = Math.round(size * 0.6);
+  const floor = at.whole === true ? wholeFloor(size) : ONE_LINE_FLOOR;
   const gap = 18;
   const whole = at.least !== undefined;
   const { minShrink } = whole ? { minShrink: 1 } : cutFloor(small);
   const written = at.least === undefined ? lineRoom : (lineRoom * small) / at.least;
   const stars = `${num(chip)} + ${lengthOf('beatmap.stars.text')} * ${num(chip * 0.44)}`;
-  const { mapperBelow, version } = creditRooms(context, {
-    room: `${num(written - gap)} - (${stars})`,
-    size: small,
-    least: small * minShrink,
-    gap,
-    capitals: whole,
-    shared: whole,
-  });
+  const beside = `${num(written - gap)} - (${stars})`;
+  const shared =
+    at.mapperBelow === true
+      ? undefined
+      : creditRooms(context, {
+          room: beside,
+          size: small,
+          least: small * minShrink,
+          gap,
+          capitals: whole,
+          shared: whole,
+        });
   const word = (
     id: string,
     text: string,
@@ -165,7 +297,7 @@ export function songHead(
       valign: 'baseline',
       size: small,
       weight: at.weight,
-      colour: SECONDARY_TEXT,
+      colour: at.colour,
       ...extra,
     });
   const mapper = (id: string, when: string, middle: number): StyleNode =>
@@ -176,6 +308,8 @@ export function songHead(
       middle,
     );
   const under = Math.round(small * 1.1);
+  // A row's gap stands beside each, however the row is scaled to its room.
+  const clear = (id: string): StyleNode[] => (at.padded === true ? [strut(id, 0, chip)] : []);
   return {
     type: 'group',
     id: 'song',
@@ -199,23 +333,28 @@ export function songHead(
             weight: 900,
             colour: 'theme.text',
             font: 'display',
-            wrapped: { floor: ONE_LINE_FLOOR, maxHeight: linesHeight(size, 2, ONE_LINE_FLOOR) },
+            wrapped: { floor, maxHeight: linesHeight(size, 2, ONE_LINE_FLOOR) },
+            ...(at.balanced === true ? { extra: { balance: true } } : {}),
           }),
         ],
       },
       centredRow('song-line', { width, height: chip, room: lineRoom, gap }, [
+        ...clear('song-clear-left'),
         word('version', '[{beatmap.version.text}]', present('beatmap.version.text'), chip / 2, {
-          cut: version,
+          cut: shared?.version ?? beside,
           extra: { minShrink },
         }),
-        starChip(context, chip),
-        mapper('mapper', `not (${mapperBelow})`, chip / 2),
+        starChip(context, chip, at.starPlate),
+        ...(shared === undefined
+          ? []
+          : [mapper('mapper', `not (${shared.mapperBelow})`, chip / 2)]),
+        ...clear('song-clear-right'),
       ]),
       {
         ...centredRow('mapper-line', { width, height: under, room: lineRoom, gap: 0 }, [
-          mapper('mapper-below', mapperBelow, under / 2),
+          mapper('mapper-below', shared?.mapperBelow ?? 'true', under / 2),
         ]),
-        visible: mapperBelow,
+        ...(shared === undefined ? {} : { visible: shared.mapperBelow }),
       },
     ],
   };
@@ -269,7 +408,7 @@ function fittedRow(
 }
 
 /** The shadow of `node`, if it has one, in another colour. */
-function shadowOf(node: StyleNode, colour: (own: string) => string): Partial<StyleNode> {
+export function shadowOf(node: StyleNode, colour: (own: string) => string): Partial<StyleNode> {
   const shadow = node.shadow as { readonly colour: string } | undefined;
   return shadow === undefined ? {} : { shadow: { ...shadow, colour: colour(shadow.colour) } };
 }
@@ -285,9 +424,15 @@ export function pairName(
     readonly size: number;
     readonly room: number;
     readonly align?: 'start' | 'center' | 'end';
+    readonly weight: number;
+    readonly plate?: PairLook['namePlate'];
+    /** The least a name is written at, px: a longer one is cut. */
+    readonly least?: number;
   },
 ): StyleNode {
-  const { id = 'name', size, room, align = 'start' } = at;
+  const { id = 'name', size, align = 'start', plate, least } = at;
+  const pad = plate === undefined ? 0 : Math.round(size * 0.32);
+  const room = at.room - 2 * pad;
   const written = (own: string, player: string): StyleNode =>
     cardText(context, {
       id: own,
@@ -295,11 +440,34 @@ export function pairName(
       ...(align === 'start' ? {} : { align: align === 'end' ? 'right' : 'center' }),
       valign: 'middle',
       size,
-      weight: 800,
+      weight: at.weight,
       colour: 'theme.text',
       font: 'display',
-      extra: { textEdge: 'cap' },
+      ...(least === undefined ? {} : { cut: num((room * size) / least) }),
+      extra: { textEdge: 'cap', ...(least === undefined ? {} : { minShrink: 1 }) },
     });
+  /** `node` on the look's plate, with the plate in the side's ink slipped under it. */
+  const plated = (node: StyleNode): StyleNode[] => {
+    if (plate === undefined) return [node];
+    const box = (fill: string) => ({
+      fill,
+      radius: 0,
+      padding: [pad, 0],
+      height: Math.round(size * 1.32),
+    });
+    const slip = side === 'left' ? -plate.slip : plate.slip;
+    const { shadow: _shadow, ...copy } = node;
+    return [
+      {
+        ...copy,
+        id: `${String(node.id)}-ink`,
+        colour: CLEAR,
+        translate: [slip, plate.slip],
+        plate: box(plate.inks[side]),
+      },
+      { ...node, plate: box(plate.fill) },
+    ];
+  };
   const other = written(`${id}-other`, `${otherSide(side)}.player`);
   const fitted: StyleNode = {
     type: 'group',
@@ -308,7 +476,7 @@ export function pairName(
     fitWidth: room,
     origin: [{ start: 0, center: '50%', end: '100%' }[align], '50%'],
     children: [
-      written(id, 'player'),
+      ...plated(written(id, 'player')),
       // Not seen: it makes the group as wide as the longer name, so both are drawn at one size.
       { ...other, colour: CLEAR, ...shadowOf(other, () => CLEAR) },
     ],
@@ -316,7 +484,9 @@ export function pairName(
   return {
     type: 'group',
     id: `${id}-at`,
-    ...(at.x === undefined ? {} : { x: at.x }),
+    ...(at.x === undefined && pad === 0
+      ? {}
+      : { x: (at.x ?? 0) + { start: pad, center: 0, end: -pad }[align] }),
     y: at.y,
     // What is drawn smaller is still as wide as before to the row it stands in.
     hug: true,
@@ -336,6 +506,7 @@ export function modsAndDate(
     readonly size: number;
     readonly dateSize: number;
     readonly align: 'center' | 'start' | 'end';
+    readonly colour: string;
   },
 ): StyleNode {
   const { id, width, size, align } = at;
@@ -356,7 +527,7 @@ export function modsAndDate(
       valign: 'middle',
       size: at.dateSize,
       weight: 700,
-      colour: SECONDARY_TEXT,
+      colour: at.colour,
       extra: { textEdge: 'cap' },
     }),
     optional: true,
@@ -379,6 +550,7 @@ export function rankOrDay(
     readonly size: number;
     readonly room: number;
     readonly align: 'center' | 'start';
+    readonly colour: string;
     /** The least the code of the country is written at. */
     readonly least?: number;
   },
@@ -396,7 +568,7 @@ export function rankOrDay(
       valign: 'middle',
       size,
       weight: 800,
-      colour: SECONDARY_TEXT,
+      colour: at.colour,
       font: 'numbers',
       extra: { textEdge: 'cap' },
     });
@@ -416,6 +588,10 @@ export function rankOrDay(
     weight: 800,
     fill: tokens.inks.country.fill,
     ink: tokens.inks.country.ink,
+    // A look with brackets writes a small label at a size of its own.
+    ...(at.least !== undefined && tokens.label.kind === 'bracket'
+      ? { brackets: { ...tokens.label.small, size: codeSize } }
+      : {}),
   });
   const row = { height, room, gap: Math.round(size * 0.45) };
   const children = [
@@ -437,159 +613,6 @@ export function rankOrDay(
     : fittedRow('standing', { ...row, origin: 0 }, children);
 }
 
-/** The grade on the beatmap's picture in a ring: the accent's for the play that leads. */
-export function ringedGrade(context: PartContext, side: Side, size: number): StyleNode[] {
-  const line = 12;
-  const quiet = 'mix(theme.surfaceSolid, theme.text, 0.3)';
-  const failed = 'mix(theme.surfaceSolid, theme.judgement.miss, 0.5)';
-  return [
-    gradeDisc(line, size / 2 - line),
-    {
-      type: 'ellipse',
-      id: 'grade-ring',
-      width: size,
-      height: size,
-      stroke: {
-        width: line,
-        colour: `${playFailed(side)} ? ${failed} : ${leads(side)} ? ${ACCENT} : ${quiet}`,
-        align: 'inside',
-      },
-    },
-    gradeLetter(context, {
-      x: size / 2,
-      y: size / 2,
-      size: Math.round(size * 0.58),
-      ssSize: Math.round(size * 0.43),
-    }),
-  ];
-}
-
-/** The pp or the score of a side, on a block of the accent for the play that leads. */
-export function figureBlock(
-  context: PartContext,
-  side: Side,
-  at: {
-    readonly width: number;
-    readonly height: number;
-    /** An expression of the size of the figure while it stands alone in the block. */
-    readonly size: string;
-    readonly smallSize: number;
-    readonly counting: Timing;
-    /** The difference is written here too: beside the figure, or under it beside the pp. */
-    readonly withDifference?: true;
-  },
-): StyleNode[] {
-  const { width, height, smallSize } = at;
-  const { tests, motions, tokens } = context;
-  const out = playFailed(side);
-  const figure = `var(--${side}Figure)`;
-  const size = tests.named(
-    'size',
-    `${out} ? ${num(height * 0.54)} : ${SCORED} ? ${num(height * 0.52)} : ${at.size}`,
-  );
-  const middle = `(${out} ? ${num(height * 0.34)} : ${SCORED} ? ${num(height * 0.31)} : ${num(height / 2 + 2)})`;
-  const baseline = `${middle} + ${size} * ${HALF_CAPITAL}`;
-  const plate = leads(side);
-  const ink = `${plate} ? ${inkOn(ACCENT)} : theme.text`;
-  const soft = `${plate} ? ${inkOn(ACCENT)} : ${SECONDARY_TEXT}`;
-  const text = (spec: Omit<CardTextSpec, 'valign'>): StyleNode => {
-    const node = cardText(context, { ...spec, valign: 'baseline' });
-    return {
-      ...node,
-      onChip: plate,
-      ...shadowOf(node, (colour) => `${plate} ? ${CLEAR} : ${colour}`),
-    };
-  };
-  const stopped = `${out} ? ${STOPPED} : 1`;
-  const ownDifference = side === 'left' ? leads(side) : `(${leads(side)} or ${LEVEL})`;
-  const counted =
-    at.withDifference === true
-      ? countedDifference(tests, motions.progress(at.counting))
-      : undefined;
-  const difference = (id: string, when: string, y: number | string, big: string): StyleNode[] =>
-    counted === undefined
-      ? []
-      : [
-          text({
-            id,
-            visible: `${APART} and ${when} and ${ownDifference}`,
-            text: counted.text,
-            y,
-            size: big,
-            weight: 900,
-            colour: ink,
-            font: 'numbers',
-            extra: { opacity: counted.opacity },
-          }),
-        ];
-  const room = width - 36;
-  const small = { y: Math.round(height * 0.8 + smallSize * HALF_CAPITAL), size: smallSize };
-  return [
-    {
-      type: 'rect',
-      id: 'figure-plate',
-      visible: plate,
-      width,
-      height,
-      radius: cornerRadius(tokens),
-      fill: ACCENT,
-    },
-    centredRow('figure-row', { width, height, room, gap: 8 }, [
-      text({
-        id: 'figure',
-        text: `{${figure} == null ? '—' : countUp(thousands(${figure}), ${motions.progress(at.counting)})}`,
-        y: baseline,
-        size,
-        weight: 900,
-        colour: ink,
-        font: 'numbers',
-        extra: { opacity: stopped },
-      }),
-      text({
-        id: 'figure-unit',
-        visible: `${PP_ONLY} and ${figure} != null`,
-        text: 'pp',
-        y: baseline,
-        size: `max(${smallSize}, ${size} * 0.42)`,
-        weight: 800,
-        colour: soft,
-        font: 'numbers',
-        extra: { opacity: stopped },
-      }),
-      ...difference('figure-lead', PP_ONLY, baseline, `max(${smallSize}, ${size} * 0.46)`).map(
-        (node): StyleNode => ({
-          type: 'group',
-          id: 'figure-lead-at',
-          visible: String(node.visible),
-          hug: true,
-          padding: [0, 0, 0, 14],
-          children: [node],
-        }),
-      ),
-    ]),
-    centredRow('under-figure', { width, height, room, gap: 26 }, [
-      text({
-        id: 'failed',
-        visible: out,
-        text: `Failed {${side}.play.failedAt.text}`,
-        ...small,
-        weight: 800,
-        colour: 'theme.judgement.miss',
-      }),
-      text({
-        id: 'figure-pp',
-        visible: `${SCORED} and not (${out}) and ${side}.pp != null`,
-        text: `{thousands(round(${side}.pp))}pp`,
-        ...small,
-        weight: 800,
-        colour: soft,
-        font: 'numbers',
-      }),
-      ...difference('score-lead', SCORED, small.y, String(smallSize + 2)),
-    ]),
-  ];
-}
-
 /**
  * What a play has of a row of the table: bright and heavy where it is the better, or level. One
  * that failed has it drawn weaker, in the quiet colour or at part of its strength and never both.
@@ -603,8 +626,9 @@ export function rowValue(
     readonly size: number;
     readonly align: 'start' | 'center' | 'end';
     readonly counting: Timing;
-    /** A line of the accent under the better value, this far below its middle. */
-    readonly line?: { readonly y: number; readonly height: number; readonly enter: Timing };
+    readonly look: ValueLook;
+    /** The look's mark under the better value, which comes in by this timing. */
+    readonly marked?: Timing;
   },
 ): StyleNode {
   const { tests, motions } = context;
@@ -612,8 +636,13 @@ export function rowValue(
   // Two plays that failed have no better one.
   const quiet = tests.use(`(${row.better(otherSide(side))}) or (${BOTH_FAILED})`);
   const value = row.text(side);
-  const { line } = at;
+  const { look, marked } = at;
+  const template = `{${value} == null ? '—' : countUp(${value}, ${motions.progress(at.counting)})}`;
   const reach = Math.round(at.size * 0.8);
+  const ink =
+    look.best === undefined
+      ? 'theme.text'
+      : `${tests.use(`(${row.better(side)}) and not (${BOTH_FAILED})`)} ? ${look.best} : theme.text`;
   return {
     type: 'group',
     id: `${id}-value`,
@@ -622,35 +651,33 @@ export function rowValue(
       { ...strut(`${id}-strut`, 1, 2 * reach), y: at.y - reach },
       cardText(context, {
         id,
-        text: `{${value} == null ? '—' : countUp(${value}, ${motions.progress(at.counting)})}`,
+        text: template,
         y: baselineOf(at.y, at.size),
         ...(at.align === 'center' ? { align: 'center' as const } : {}),
         valign: 'baseline',
         size: at.size,
-        weight: 900,
-        colour: `${quiet} ? theme.muted : theme.text`,
+        weight: look.strong,
+        colour: `${quiet} ? theme.muted : ${ink}`,
         font: 'numbers',
         flat: true,
         extra: {
-          weight: `${quiet} ? 700 : 900`,
+          weight: `${quiet} ? ${look.weak} : ${look.strong}`,
           opacity: `${playFailed(side)} and not (${quiet}) ? ${STOPPED_ROW} : 1`,
         },
       }),
-      ...(line === undefined
+      ...(marked === undefined
         ? []
-        : [
-            {
-              type: 'rect',
-              id: `${id}-better`,
-              visible: tests.use(`(${row.better(side)}) and not (${BOTH_FAILED})`),
-              // Measured from the box that the strut opens.
-              y: reach + line.y,
-              width: '100%',
-              height: line.height,
-              fill: ACCENT,
-              opacity: `${motions.progress(line.enter)} * (${playFailed(side)} ? ${STOPPED_ROW} : 1)`,
-            } satisfies StyleNode,
-          ]),
+        : look.mark(context, {
+            id: `${id}-better`,
+            side,
+            template,
+            middle: at.y,
+            reach,
+            size: at.size,
+            align: at.align,
+            visible: tests.use(`(${row.better(side)}) and not (${BOTH_FAILED})`),
+            opacity: `${motions.progress(marked)} * (${playFailed(side)} ? ${STOPPED_ROW} : 1)`,
+          })),
     ],
   };
 }
@@ -658,8 +685,18 @@ export function rowValue(
 export function rowLabel(
   context: PartContext,
   row: ComparedRow,
-  at: { readonly x?: number; readonly y: number; readonly size: number; readonly room: number },
+  at: {
+    readonly x?: number;
+    readonly y: number;
+    readonly size: number;
+    readonly room: number;
+    readonly weight: number;
+    readonly spacing?: number;
+    /** The ink of a label in a colour, which then stands on a chip of the colour. */
+    readonly chip?: string | undefined;
+  },
 ): StyleNode {
+  const chip = at.chip !== undefined && row.colour !== LABEL ? at.chip : undefined;
   return cardText(context, {
     id: `${row.id}-label`,
     text: row.label,
@@ -668,11 +705,24 @@ export function rowLabel(
     align: 'center',
     valign: 'baseline',
     size: at.size,
-    weight: 800,
-    colour: row.colour,
+    weight: at.weight,
+    colour: chip ?? row.colour,
     caption: true,
     evenFit: at.room,
     flat: true,
+    extra: {
+      ...(at.spacing === undefined ? {} : { letterSpacing: at.spacing * at.size }),
+      ...(chip === undefined
+        ? {}
+        : {
+            plate: {
+              fill: row.colour,
+              radius: 0,
+              padding: [12, 0],
+              height: Math.round(at.size * 1.36),
+            },
+          }),
+    },
   });
 }
 

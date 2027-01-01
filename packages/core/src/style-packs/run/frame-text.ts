@@ -29,7 +29,8 @@ import {
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
-import { capEdgeOf, lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
+import { balancedWidth } from './text-balance.ts';
+import { ALIGN_SHARE, capEdgeOf, lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
 import { endWithEllipsis, graphemes, largestFit } from './text-cut.ts';
 import type { Colour, Gradient, Value } from './values.ts';
 
@@ -222,6 +223,19 @@ export function textNode(
     }
     shrink = shrinkFor(metrics.width, limit, minShrink);
   }
+  // The box of a balanced text is as much narrower as its lines broke at, round the same anchor.
+  let laid = base;
+  if (wrap && values.get('balance') === true && metrics.lines.length > 1) {
+    const by = both ? shrink : 1;
+    const room = Math.max(1, base.width / by);
+    const wrapWidth = balancedWidth(measurer, line, room);
+    if (wrapWidth < room) {
+      metrics = measurer.measure({ ...line, wrapWidth });
+      const width = wrapWidth * by;
+      const moved = (base.width - width) * ALIGN_SHARE[align];
+      laid = { ...base, x: base.x + moved, originX: base.originX - moved, width };
+    }
+  }
   // The same letters, laid out at the spacing the text has: as drawn they are as wide as they
   // were at `fitSpacing`, which is as much smaller in every measure.
   let fitScale = 1;
@@ -235,7 +249,7 @@ export function textNode(
   // Shrunk in both directions, the text is that much lower and its lines closer too.
   const drawn = both ? shrunk(metrics, shrink) : metrics;
   const frame: Mutable<TextFrame> = {
-    ...base,
+    ...laid,
     type: 'text',
     text,
     font: inherited.font,
@@ -248,7 +262,7 @@ export function textNode(
     uppercase: values.get('uppercase') === true,
     tabular,
     wrap,
-    lines: wrap ? wrappedLines(drawn, align, valign, base) : [],
+    lines: wrap ? wrappedLines(drawn, align, valign, laid) : [],
     shadow,
     textWidth: metrics.width * shrink,
     ascent: drawn.ascent,
@@ -288,12 +302,12 @@ export function textNode(
   if (hasPlate || inherited.gradient !== null) {
     const asDrawn = both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) };
     if (hasPlate) {
-      const plate = plateOf(rawPlate, asDrawn, align, valign, base);
+      const plate = plateOf(rawPlate, asDrawn, align, valign, laid);
       if (plate !== null) frame.plate = plate;
     }
     if (inherited.gradient !== null) {
       frame.gradient = inherited.gradient;
-      const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
+      const box = lineUnion(wrappedLines(asDrawn, align, valign, laid));
       // The gradient follows the glyphs where the cap edge moved them.
       if (box !== null) {
         frame.colourBox = {

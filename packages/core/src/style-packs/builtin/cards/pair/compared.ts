@@ -67,7 +67,7 @@ export interface ComparedRow {
   readonly better: (side: Side) => string;
 }
 
-const LABEL = 'theme.muted';
+export const LABEL = 'theme.muted';
 
 /** The more, or the less, of `name` is better. */
 function row(

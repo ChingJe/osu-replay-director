@@ -15,9 +15,12 @@ import type { PartContext } from './common.ts';
 import type { BracketFrame } from '../card-bracket-tokens.ts';
 
 /** How far the cut frame of a picture reaches round it. */
-const CUT_FRAME = 6;
+export const CUT_FRAME = 6;
 /** The cut of a frame is this share of its side, to whole pixels: it grows with the picture. */
 const CUT_SHARE = 0.15;
+
+/** The cut of the frame round a picture of `size` px. */
+export const cutOfFrame = (size: number): number => Math.round((size + 2 * CUT_FRAME) * CUT_SHARE);
 
 /**
  * The frame of paper round a picture (see `avatar`): how far it reaches past the picture, how far
@@ -28,7 +31,7 @@ export type PaperFrame =
   | {
       readonly kind: 'paper';
       readonly frame: number;
-      readonly off: number;
+      readonly off: number | readonly [number, number];
       readonly ink: string;
     };
 
@@ -116,7 +119,7 @@ export function avatar(
     }
     case 'cut': {
       const outer = size + 2 * CUT_FRAME;
-      const cut = Math.round(outer * CUT_SHARE);
+      const cut = cutOfFrame(size);
       return [
         {
           type: 'polygon',

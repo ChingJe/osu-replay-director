@@ -516,7 +516,7 @@ export function placeTexts(
 
 export function creditLine(
   context: PartContext,
-  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'flat' | 'colour'>,
+  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'flat' | 'colour' | 'caption'>,
 ): StyleNode {
   return cardText(context, {
     id: 'credit',
