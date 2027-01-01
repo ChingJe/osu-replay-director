@@ -96,6 +96,20 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     }
   });
 
+  it.runIf(tall).each(['MASTER', 'ANOTHER', 'MAXIMUM', 'Insane'])(
+    'cuts the difficulty %s for no mapper of 6 to 15 letters',
+    (version) => {
+      for (const name of ['Quenbyofcopperx', 'MAGNOMAMMOTHIAN', 'W'.repeat(15)]) {
+        for (let length = 6; length <= name.length; length++) {
+          const creator = name.slice(0, length);
+          const texts = written(manifest, { version, creator });
+          expect(texts.get('version')!.text, creator).toBe(`[${version}]`);
+          expect(mapperOf(texts).text).toBe(`mapped by ${creator}`);
+        }
+      }
+    },
+  );
+
   it('gives a mapper of 15 letters a line of its own where the difficulty has no room beside', () => {
     const texts = written(manifest, { creator: 'Quenbyofcopper7' });
     const beside = id === 'builtin:beatmapCard.arc-pair';

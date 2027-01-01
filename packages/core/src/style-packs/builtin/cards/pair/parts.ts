@@ -71,8 +71,10 @@ export function starChip(context: PartContext, height: number): StyleNode {
 
 /** The width of a letter as a share of its size. */
 const LETTER = 0.58;
-/** The same of the widest capitals. */
+/** The same of the widest capitals, of a word in capitals, and of the two brackets of a difficulty. */
 const CAPITAL = 0.95;
+const CAPITALS = 0.85;
+const BRACKETS = 0.7;
 /** With room for fewer letters of the difficulty, its brackets and “…” included, the mapper stands under it. */
 const LEAST_LETTERS = 12;
 const MAPPED_BY = 'mapped by ';
@@ -89,7 +91,7 @@ export function creditRooms(
     /** The least the difficulty is written at, px. */
     readonly least: number;
     readonly gap: number;
-    /** The mapper's name has room in capitals too: the line may get no smaller for it. */
+    /** The names have room in capitals too: the line may get no smaller for the mapper, nor a short difficulty be cut. */
     readonly capitals?: boolean;
     /** The line has more than the two, which a long name leaves to it without a difficulty too. */
     readonly shared?: boolean;
@@ -104,8 +106,11 @@ export function creditRooms(
     `${present('beatmap.creator.text')} ? ${alone} - ${at.gap} - (${mapper}) : ${alone}`,
   );
   const version = present('beatmap.version.text');
-  const letters = `min(${LEAST_LETTERS}, length(beatmap.version.text ?? '') + 2)`;
-  const needed = `${letters} * ${num(LETTER * at.least)}`;
+  const letters = `length(beatmap.version.text ?? '')`;
+  const needed =
+    at.capitals === true
+      ? `${num(BRACKETS * at.least)} + min(${LEAST_LETTERS}, ${letters}) * ${num(CAPITALS * at.least)}`
+      : `min(${LEAST_LETTERS}, ${letters} + 2) * ${num(LETTER * at.least)}`;
   const mapperBelow = tests.named(
     'mapperBelow',
     at.shared === true
