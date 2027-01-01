@@ -173,6 +173,64 @@ group#right-line 938,664 600x200
     text#right-pp 0,92.8 0x0 "—" numbers 116 w300 left/baseline #f2efe8
     text#right-unit 70,92.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
 
+## score-far-ahead
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#bar-edge 900.5,843.5 373x9 fill none stroke 1.5 #000000
+rect#bar-end-edge 1269,843.5 6x24 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+rect#bar 902,845 370x6 fill #ff4f1f
+rect#bar-end 1270.5,845 3x21 fill #ff4f1f
+group#left-line 266,664 600x200
+  group#left-fit 300,68 300x100
+    text#left-pp 0,80 0x0 "12,040" numbers 100 w300 left/baseline #f2efe8@0.75
+group#right-line 938,664 600x200
+  group#right-fit 0,31.2 657x146 scale 0.91,0.91 origin 0,116.8
+    text#right-pp 0,116.8 0x0 "1,234,567" numbers 146 w300 left/baseline #ff4f1f
+text#gap 1212,916 0x0 "+1,222,527" display 56 w400 italic center/baseline #ff4f1f
+
+## score-level
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 266,664 600x200
+  group#left-fit 194,55.2 406x116
+    text#left-pp 0,92.8 0x0 "500,000" numbers 116 w300 left/baseline #f2efe8
+group#right-line 938,664 600x200
+  group#right-fit 0,55.2 406x116
+    text#right-pp 0,92.8 0x0 "500,999" numbers 116 w300 left/baseline #f2efe8
+
+## score-one-unknown
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 266,664 600x200
+  group#left-fit 194,55.2 406x116
+    text#left-pp 0,92.8 0x0 "968,240" numbers 116 w300 left/baseline #f2efe8
+group#right-line 938,664 600x200
+  group#right-fit 0,55.2 58x116
+    text#right-pp 0,92.8 0x0 "—" numbers 116 w300 left/baseline #f2efe8
+
+## score-left-failed
+rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#bar-edge 869.07,843.5 34.43x9 fill none stroke 1.5 #000000
+rect#bar-end-edge 867.57,843.5 6x24 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x858 fill #f2efe8
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+rect#bar 870.57,845 31.43x6 fill #ff4f1f
+rect#bar-end 869.07,845 3x21 fill #ff4f1f
+group#left-line 266,664 600x200
+  group#left-fit 185.08,53.16 414.92x118.55
+    text#left-pp 0,94.84 0x0 "968,240" numbers 118.55 w300 left/baseline #fb825f opacity 0.6
+group#right-line 938,664 600x200
+  group#right-fit 0,56.29 401.24x114.64
+    text#right-pp 0,91.71 0x0 "951,790" numbers 114.64 w300 left/baseline #f2efe8@0.83
+text#gap 870.57,916 0x0 "+16,450" display 56 w400 italic center/baseline #ff4f1f
+
 ## left-failed
 rect#divider-edge 899,0.5 6x861 fill none stroke 1.5 #000000
 rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000

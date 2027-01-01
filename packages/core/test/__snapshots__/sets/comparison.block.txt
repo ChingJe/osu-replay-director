@@ -250,6 +250,94 @@ group#plays 0,0 0x0
         text#right-pp 0,58.8 0x0 "—" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
         text#right-unit 50,58.8 0x0 "PP" numbers 35.28 w800 left/baseline #ffd200 cap 24.7 shift 0,0
 
+## score-far-ahead
+group#plays 0,0 0x0
+  rect#divider-edge 298.5,0 15x771.5 fill none stroke 1.5 #000000
+  rect#divider 300,1.5 12x768.5 fill #f4f4f0
+  group#left-column 0,852 0x0
+    rect#left-block 0,0 288x82 fill #0b0b0c
+    rect#left-fill 0,0 288x82 fill #ffd200 opacity 0
+    rect#left-top 0,0 288x5 fill #ffd200
+    group#left-line 0,0 288x144
+      group#left-fit 24.52,7.84 238.95x55.76
+        text#left-pp 0,55.76 0x0 "12,040" numbers 79.65 w900 left/baseline #f4f4f0 cap 55.76 shift 0,0
+  group#right-column 312,790 0x0
+    rect#right-block 0,0 288x144 fill #0b0b0c
+    rect#right-fill 0,0 288x144 fill #ffd200
+    rect#right-top 0,0 288x5 fill #ffd200
+    group#right-line 0,0 288x144
+      group#right-fit -45,37.06 378x58.8 scale 0.66,0.66 origin 189,29.4
+        text#right-pp 0,58.8 0x0 "1,234,567" numbers 84 w900 left/baseline #000000 cap 58.8 shift 0,0
+  group#right-ahead 312,734 288x50
+    group#right-ahead-cell 68,0 220x50
+      rect#right-ahead-strut 15,0 0x50 fill none
+      rect#right-ahead-block 0,0 220x50 fill #0b0b0c
+      rect#right-ahead-rule 0,0 220x5 fill #ffd200
+      text#right-gap 15,39.99 0x0 "+1,222,527" numbers 38 w800 left/baseline #ffd200 cap 26.6 shift 0,0
+
+## score-level
+group#plays 0,0 0x0
+  rect#divider-edge 298.5,0 15x771.5 fill none stroke 1.5 #000000
+  rect#divider 300,1.5 12x768.5 fill #f4f4f0
+  group#left-column 0,830 0x0
+    rect#left-block 0,0 288x104 fill #0b0b0c
+    rect#left-fill 0,0 288x104 fill #ffd200 opacity 0
+    rect#left-top 0,0 288x5 fill #ffd200
+    group#left-line 0,0 288x144
+      group#left-fit -3,17.06 294x58.8 scale 0.85,0.85 origin 147,29.4
+        text#left-pp 0,58.8 0x0 "500,000" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
+  group#right-column 312,830 0x0
+    rect#right-block 0,0 288x104 fill #0b0b0c
+    rect#right-fill 0,0 288x104 fill #ffd200 opacity 0
+    rect#right-top 0,0 288x5 fill #ffd200
+    group#right-line 0,0 288x144
+      group#right-fit -3,17.06 294x58.8 scale 0.85,0.85 origin 147,29.4
+        text#right-pp 0,58.8 0x0 "500,999" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
+
+## score-one-unknown
+group#plays 0,0 0x0
+  rect#divider-edge 298.5,0 15x771.5 fill none stroke 1.5 #000000
+  rect#divider 300,1.5 12x768.5 fill #f4f4f0
+  group#left-column 0,830 0x0
+    rect#left-block 0,0 288x104 fill #0b0b0c
+    rect#left-fill 0,0 288x104 fill #ffd200 opacity 0
+    rect#left-top 0,0 288x5 fill #ffd200
+    group#left-line 0,0 288x144
+      group#left-fit -3,17.06 294x58.8 scale 0.85,0.85 origin 147,29.4
+        text#left-pp 0,58.8 0x0 "968,240" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
+  group#right-column 312,830 0x0
+    rect#right-block 0,0 288x104 fill #0b0b0c
+    rect#right-fill 0,0 288x104 fill #ffd200 opacity 0
+    rect#right-top 0,0 288x5 fill #ffd200
+    group#right-line 0,0 288x144
+      group#right-fit 123,17.06 42x58.8
+        text#right-pp 0,58.8 0x0 "—" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
+
+## score-left-failed
+group#plays 0,0 0x0
+  rect#divider-edge 298.5,0 15x771.5 fill none stroke 1.5 #000000
+  rect#divider 300,1.5 12x768.5 fill #f4f4f0
+  group#left-column 0,826.6 0x0
+    rect#left-block 0,0 288x107.4 fill #0b0b0c
+    rect#left-fill 0,0 288x107.4 fill #ffd200 opacity 0.68
+    rect#left-top 0,0 288x5 fill #ffd200
+    group#left-line 0,0 288x144
+      group#left-fit -3,18.76 294x58.8 scale 0.85,0.85 origin 147,29.4
+        text#left-pp 0,58.8 0x0 "968,240" numbers 84 w900 left/baseline #000000 cap 58.8 shift 0,0 opacity 0.6
+  group#right-column 312,831.87 0x0
+    rect#right-block 0,0 288x102.13 fill #0b0b0c
+    rect#right-fill 0,0 288x102.13 fill #ffd200 opacity 0
+    rect#right-top 0,0 288x5 fill #ffd200
+    group#right-line 0,0 288x144
+      group#right-fit -3,16.13 294x58.8 scale 0.85,0.85 origin 147,29.4
+        text#right-pp 0,58.8 0x0 "951,790" numbers 84 w900 left/baseline #f4f4f0 cap 58.8 shift 0,0
+  group#left-ahead 0,770.6 288x50
+    group#left-ahead-cell 0,0 163x50
+      rect#left-ahead-strut 15,0 0x50 fill none
+      rect#left-ahead-block 0,0 163x50 fill #0b0b0c
+      rect#left-ahead-rule 0,0 163x5 fill #ffd200
+      text#left-gap 15,39.99 0x0 "+16,450" numbers 38 w800 left/baseline #ffd200 cap 26.6 shift 0,0
+
 ## left-failed
 group#plays 0,0 0x0
   rect#divider-edge 298.5,0 15x771.5 fill none stroke 1.5 #000000
