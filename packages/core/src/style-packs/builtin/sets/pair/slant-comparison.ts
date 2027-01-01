@@ -28,6 +28,7 @@ const RING = { x: 454, y: 818, radius: 104, inner: 0.76, disc: 112, notches: 24,
 /** The notches round a disc, from the top towards the side of the leader, at most half of it. */
 function ring(tokens: SetTokens, shape: PairSlants): StyleNode[] {
   const { x, y, radius, disc, notches, gap } = RING;
+  const scoreRoom = Math.floor(2 * radius * RING.inner) - 8;
   const step = (2 * Math.PI) / notches;
   const half = step * 0.34;
   const point = (r: number, angle: number): [number, number] => [
@@ -69,13 +70,18 @@ function ring(tokens: SetTokens, shape: PairSlants): StyleNode[] {
       fill: `alpha(${EDGE}, 0.72)`,
     },
     ...Array.from({ length: notches }, (_, i) => notch(i)),
-    written('gap', GAP_TEXT, {
-      x,
-      y: centredOn(y - gap * 0.18, gap),
-      size: gap,
-      align: 'center',
-      colour: ACCENT,
-    }),
+    {
+      ...written('gap', GAP_TEXT, {
+        x,
+        y: centredOn(y - gap * 0.18, gap),
+        size: gap,
+        align: 'center',
+        colour: ACCENT,
+      }),
+      // A score's gap takes the whole inside of the ring, its letters keeping their shape.
+      maxWidth: `${SCORED} ? ${scoreRoom} : ${radius * 1.3}`,
+      shrink: 'both',
+    },
     written('gap-unit', `{${SCORED} ? 'score' : '${tokens.units.pp}'}`, {
       x,
       y: centredOn(y + gap * 0.68, SMALLEST),
