@@ -1,8 +1,16 @@
-/** Opening a project of two plays in the studio, and reading either half of its preview. */
+/** Opening a project of two plays in the studio, reading either half of its preview, and making its video. */
 import { newProjectId, parseLibraryId } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
+import {
+  afterExportStart,
+  drawnFrameHashes,
+  exportEnd,
+  hashDrawnFrames,
+  mixedAudioHash,
+  rememberQueuedJobs,
+} from './export-run.ts';
 import { invoke } from './launch.ts';
 import { FRAME_MS, onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
 import type { SavedProject } from './saved.ts';
@@ -61,4 +69,27 @@ export async function previewHalves(page: Page, ms: number): Promise<Record<Side
       ),
     );
   return { left: half(0), right: half(width / 2) };
+}
+
+/** What was drawn and heard of a video. */
+export interface MadeVideo {
+  readonly frames: readonly string[];
+  readonly sound: string;
+}
+
+/** Exports the video of the project the studio has open, as the user does. */
+export async function videoOfOpenProject(page: Page): Promise<MadeVideo> {
+  await hashDrawnFrames(page);
+  await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+  await rememberQueuedJobs(page);
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await page.click('[data-segmented="export-range"] [data-value="marks"]');
+  await page.click('#export-start');
+  await afterExportStart(page);
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+  const item = await exportEnd(page, queued.id);
+  if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
+  return { frames: await drawnFrameHashes(page, item), sound: await mixedAudioHash(page, item) };
 }

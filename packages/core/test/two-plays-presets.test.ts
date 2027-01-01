@@ -173,6 +173,15 @@ describe('where a clip of two plays is anchored', () => {
     expect([other.start, clipEnd(other, 1)]).toEqual([0, clipEnd(fieldOf(made, 1), 1)]);
   });
 
+  it('is level with the other play where its own has not begun', () => {
+    const video = timeline();
+    const clip = elementOf(video, 'accuracy', 2);
+    clip.start += 400;
+    clip.duration -= 400;
+    clip.replay!.inPoint += 400;
+    expect(savedOf(save(video), 'accuracy', 2).replay).toEqual({ offset: 0 });
+  });
+
   it('keeps two halves of a clip side by side on plays of other lengths', () => {
     const cut = edit(
       timeline(),
@@ -267,10 +276,9 @@ describe('the clips of one play', () => {
     };
     const target = both('builtin:accuracy.arc-pair');
     const clips = target.video.find(({ id }) => id === 'accuracy-1')!.clips as ElementClip[];
-    // The first play now has the whole track but its end.
-    clips[0]!.duration = clips[1]!.duration * 1.5;
+    // The second play now starts where the first one is in the layout preset.
+    clips[0]!.duration /= 2;
     clips[1]!.start = clips[0]!.duration;
-    clips[1]!.duration /= 4;
     const { timeline } = applyLayoutPresetTracks(
       target,
       save(both('builtin:accuracy.block-pair')),
