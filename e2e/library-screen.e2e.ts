@@ -11,7 +11,7 @@ import { importFiles, invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { misplacedCells } from './replay-rows.ts';
+import { addFullestRow, misfits, removeFullestRows, setListWidth } from './replay-rows.ts';
 import { savedPrefs } from './saved.ts';
 import { SAVES_SHOTS, saveShot } from './shots.ts';
 
@@ -638,17 +638,17 @@ describe('the library screen', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const theme of THEMES) {
       await appearance(theme, 'banners');
-      expect(await misplacedCells(page, list), theme).toEqual([]);
+      expect(await misfits(page, list), theme).toEqual([]);
       const { shown, whole } = await widths();
       expect(shown, theme).toBe(whole);
     }
     await page.setViewportSize({ width: 1920, height: 1080 });
-    expect(await misplacedCells(page, list), 'wide').toEqual([]);
+    expect(await misfits(page, list), 'wide').toEqual([]);
 
     // The narrowest detail panel: the grid style's, in a small window.
     await page.setViewportSize({ width: 1180, height: 720 });
     await appearance('c', 'grid');
-    expect(await misplacedCells(page, list), 'narrow').toEqual([]);
+    expect(await misfits(page, list), 'narrow').toEqual([]);
     expect(
       await page.$eval('#detail .detail__scroll', (node) => node.scrollWidth - node.clientWidth),
     ).toBe(0);
@@ -658,6 +658,30 @@ describe('the library screen', () => {
     expect(shown).toBeGreaterThanOrEqual((whole / name.length) * 9);
     await label.hover();
     expect(await label.getAttribute('data-tip')).toBe(name);
+
+    await addFullestRow(page, list);
+    // The grid style's panel in a window of 1536 px: between the narrowest and the usual.
+    await page.setViewportSize({ width: 1536, height: 864 });
+    expect(await misfits(page, list), '1536').toEqual([]);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await appearance('c', 'banners');
+    await addFullestRow(page, list);
+    for (const width of [300, 425, 525, 560, 605, 640, 800, 1200]) {
+      await setListWidth(page, width);
+      // From 560 px the name has room to be whole.
+      const whole = width >= 560;
+      expect(await misfits(page, list, { whole }), `${width}`).toEqual([]);
+    }
+    await setListWidth(page, null);
+
+    // The words the narrow panel's buttons leave out must not make the page taller.
+    await appearance('c', 'grid');
+    await page.$eval(list, (element) => {
+      for (let i = 0; i < 100; i++) element.append(element.lastElementChild!.cloneNode(true));
+    });
+    const taller = await page.$eval('#detail', (node) => node.scrollHeight - node.clientHeight);
+    expect(taller).toBe(0);
+    await removeFullestRows(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.fill('#library-search', '');

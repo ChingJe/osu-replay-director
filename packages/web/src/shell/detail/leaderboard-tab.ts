@@ -412,10 +412,12 @@ export class LeaderboardTab {
         el('span', {}, [gradeBadge(score.rank)]),
         el('span', { class: 'replay-row__player' }, [
           el('span', { class: 'leaderboard__place', text: `#${place}` }),
-          playerName(score.user.username),
-          score.user.countryCode === null
-            ? null
-            : el('span', { class: 'leaderboard__country faint', text: score.user.countryCode }),
+          el('span', { class: 'leaderboard__who' }, [
+            playerName(score.user.username),
+            score.user.countryCode === null
+              ? null
+              : el('span', { class: 'leaderboard__country faint', text: score.user.countryCode }),
+          ]),
         ]),
         modBadges(score.mods),
         // The website's accuracies are lazer's (its statistics count slider ticks and ends).

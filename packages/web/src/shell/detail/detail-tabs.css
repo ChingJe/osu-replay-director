@@ -6,8 +6,12 @@
 
 /* ---- Local replays ---- */
 
+/* The player's column keeps room for 8 of a name's letters: the other columns wrap or give way
+   first. */
 .replay-rows {
-  --replay-columns: auto minmax(0, 1fr) fit-content(7rem) repeat(4, auto) fit-content(15rem);
+  --replay-player-min: 5.5rem;
+  --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(4, auto)
+    fit-content(15rem);
   display: grid;
   grid-template-columns: var(--replay-columns);
   gap: 2px 10px;
@@ -15,7 +19,8 @@
 }
 
 .replay-rows.has-pp {
-  --replay-columns: auto minmax(0, 1fr) fit-content(7rem) repeat(5, auto) fit-content(15rem);
+  --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(5, auto)
+    fit-content(15rem);
 }
 
 .replay-row {
@@ -84,6 +89,11 @@
 
 .replay-row > .mods {
   flex-wrap: wrap;
+  min-width: 3.5rem;
+}
+
+.replay-row .failed-note {
+  white-space: normal;
 }
 
 .replay-row__end {
@@ -104,11 +114,13 @@
    compare dialog has at the same width: the date gives way first, then the labels. */
 @container (600px < width <= 820px) {
   .detail__body .replay-rows {
-    --replay-columns: auto minmax(0, 1fr) fit-content(7rem) repeat(3, auto) fit-content(15rem);
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(3, auto)
+      fit-content(15rem);
   }
 
   .detail__body .replay-rows.has-pp {
-    --replay-columns: auto minmax(0, 1fr) fit-content(7rem) repeat(4, auto) fit-content(15rem);
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(4, auto)
+      fit-content(15rem);
   }
 
   .detail__body .replay-row .date {
@@ -125,7 +137,7 @@
 @container (max-width: 600px) {
   .replay-rows,
   .replay-rows.has-pp {
-    --replay-columns: auto minmax(0, 1fr) fit-content(7rem) repeat(3, auto);
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) fit-content(7rem) repeat(3, auto);
     column-gap: var(--space-1-5);
   }
 
@@ -137,11 +149,9 @@
   }
 }
 
-/* The grid style's narrow detail panel leaves out the mods and the buttons' words too. */
-@container (max-width: 420px) {
+@container (max-width: 520px) {
   .replay-rows,
   .replay-rows.has-pp {
-    --replay-columns: auto minmax(0, 1fr) repeat(3, auto);
     column-gap: var(--space-1);
   }
 
@@ -149,36 +159,56 @@
     padding-inline: var(--space-1-5);
   }
 
-  .replay-row > .mods {
-    display: none;
-  }
-
   .replay-row__player {
     column-gap: var(--space-1);
-  }
-
-  .leaderboard__country {
-    display: none;
   }
 
   .replay-row__end {
     gap: var(--space-0-5);
   }
 
+  .replay-row__end .btn {
+    gap: 0;
+  }
+
+  /* No size rather than hidden: the word stays the button's name. */
   .replay-row__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    font-size: 0;
+  }
+}
+
+/* The grid style's narrow detail panel leaves out the mods too. */
+@container (max-width: 420px) {
+  .replay-rows,
+  .replay-rows.has-pp {
+    --replay-columns: auto minmax(var(--replay-player-min), 1fr) repeat(3, auto);
+  }
+
+  .replay-row > .mods {
+    display: none;
   }
 }
 
 /* ---- Online leaderboard (its rows are local replay rows) ---- */
 
+/* The place stands before the name, in the same column. */
+.leaderboard .replay-rows {
+  --replay-player-min: 8rem;
+}
+
 .leaderboard .replay-row__player {
   flex-wrap: nowrap;
+}
+
+/* One line high: a country with no room beside the whole name wraps out of sight. */
+.leaderboard__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1-5);
+  min-width: 0;
+  max-height: 1lh;
+  overflow: hidden;
 }
 
 .leaderboard .api-note .spinner {
@@ -264,7 +294,7 @@
 }
 
 .detail__stats.score-link__stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(var(--replay-player-min), 1fr));
   margin: var(--space-2) 0 0;
 }
 
