@@ -276,9 +276,8 @@ export class PlaybackSession {
     this.playEvents = events;
     this.playResult = recordingGame;
     this.standardisedScores = lazyStandardisedScores({
-      client: record.client,
+      rules: recordingGame.rules,
       beatmap: this.beatmap,
-      mods: recordingGame.mods,
       events,
     });
     this.sounds = soundTimeline(events, this.beatmap);

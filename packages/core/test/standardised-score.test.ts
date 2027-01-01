@@ -36,12 +36,13 @@ function played(
   frames: readonly GameFrame[],
   client: RulesClient = 'stable',
   mods: readonly AppliedMod[] = [],
+  playedAt?: number,
 ): Played {
-  const rules = createRules({ client, mods });
+  const rules = createRules({ client, mods, ...(playedAt === undefined ? {} : { playedAt }) });
   const beatmap = makeMap(map, rules.mods);
   const game = createGame(beatmap, { rules });
   const events = playFrames(game, frames);
-  return { game, play: { client, beatmap, mods: rules.mods, events } };
+  return { game, play: { rules, beatmap, events } };
 }
 
 const last = (play: ScoredPlay): number | undefined => standardisedScores(play).at(-1)?.value;
@@ -93,7 +94,7 @@ describe('the score of a play on the scale of a million', () => {
     const large = spins.filter((spin) => spin.scoreGained === 1100).length;
     expect(small).toBeGreaterThan(0);
     expect(large).toBeGreaterThan(0);
-    const play: ScoredPlay = { client: 'stable', beatmap, mods: rules.mods, events };
+    const play: ScoredPlay = { rules, beatmap, events };
     expect(last(play)).toBe(Math.round((1_000_000 + 10 * small + 50 * large) * 0.985));
   });
 
@@ -106,10 +107,32 @@ describe('the score of a play on the scale of a million', () => {
     expect(last({ ...play, events })).toBe(450_250);
   });
 
-  it("is a lazer play's own score", () => {
-    const { game, play } = played(CIRCLES, twoTaps(50), 'lazer');
-    expect(game.score).toBeGreaterThan(0);
-    expect(last(play)).toBe(game.score);
+  it("is a lazer play's own score, of its sliders and spinners too", () => {
+    const held = [frame(1000, 100, 192, ['left']), frame(1100, 128, 192), frame(3000, 0, 0)];
+    for (const { game, play } of [
+      played(CIRCLES, twoTaps(50), 'lazer'),
+      played(SLIDER, held, 'lazer'),
+    ]) {
+      expect(game.score).toBeGreaterThan(0);
+      expect(last(play)).toBe(game.score);
+    }
+    const rules = createRules({ client: 'lazer' });
+    const beatmap = makeMap({ od: 0, hitObjects: ['256,192,1000,12,0,3000'] });
+    const game = createGame(beatmap, { rules });
+    const events = playInputs(game, generateAutoInputs(beatmap), 4000);
+    expect(ofType(events, 'spinnerSpin').filter((spin) => spin.bonus).length).toBeGreaterThan(0);
+    expect(last({ rules, beatmap, events })).toBe(game.score);
+  });
+
+  it("counts a lazer play of an older release with today's multipliers", () => {
+    const oneOfTwo = [...tap(1000, 256, 192), frame(3000, 256, 192)];
+    const hidden = [{ acronym: 'HD' }];
+    const old = played(CIRCLES, oneOfTwo, 'lazer', hidden, Date.UTC(2024, 0, 1));
+    // 300 and a miss: 500,000 x 1/2 x 1 / (1 + sqrt 2) + 500,000 / 32 = 119,178.39. That
+    // release rounded once, after its 1.06 for Hidden.
+    expect(old.game.score).toBe(126_329);
+    // Today's game rounds, takes 1.04 and rounds again.
+    expect(last(old.play)).toBe(123_945);
   });
 
   it('is the track a pack glides a comparison’s score along, beside the client’s own', () => {
@@ -121,12 +144,7 @@ describe('the score of a play on the scale of a million', () => {
       keys: recordKeys([], beatmap, record),
       beatmap: new PackBeatmap(beatmap),
       events,
-      standardisedScores: lazyStandardisedScores({
-        client: 'stable',
-        beatmap,
-        mods: rules.mods,
-        events,
-      }),
+      standardisedScores: lazyStandardisedScores({ rules, beatmap, events }),
     });
     expect(data.valueAt(STANDARDISED_SCORE_TRACK, 2000)).toBe(985_000);
     expect(data.valueAt('score', 2000)).toBe(record.scores.at(-1)!.value);

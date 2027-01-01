@@ -9,7 +9,8 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-sup
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
 import { playReplay } from '../../../test-support/replay-verification.ts';
 import { standardisedScores } from '../src/hud/standardised-score.ts';
-import { parseOsr } from '../src/index.ts';
+import { parseOsr, replayRulesOptions } from '../src/index.ts';
+import { RELEASE_2026_620, lazerRelease } from '../src/rules/lazer/releases.ts';
 
 /** What the replay set's manifest says of a score, as the osu! API reported it. */
 interface ManifestEntry {
@@ -22,6 +23,8 @@ interface Played {
   readonly client: 'stable' | 'lazer';
   /** The judgements and max combo are the replay's own: a difference is not the engine's. */
   readonly reproduced: boolean;
+  /** Its release scored with today’s mod multipliers, so its header has them. */
+  readonly newest: boolean;
   readonly ours: number;
   readonly header: number;
   readonly site: number;
@@ -42,8 +45,9 @@ function playSet(): Played[] {
     const map = maps.get(entry.beatmapMd5);
     if (map === undefined) return [];
     const replay = parseOsr(readFileSync(path.join(path.dirname(manifestPath), entry.replayFile)));
-    const { beatmap, events, got } = playReplay(replay, readFileSync(map, 'utf8'));
-    const { client, mods } = replay;
+    const { rules, beatmap, events, got } = playReplay(replay, readFileSync(map, 'utf8'));
+    const { client } = replay;
+    const options = replayRulesOptions(replay);
     const recorded: Record<string, number> = replay.lazer
       ? { ...replay.lazer.statistics }
       : {
@@ -59,7 +63,9 @@ function playSet(): Played[] {
         reproduced:
           Object.entries(recorded).every(([key, value]) => (got[key] ?? 0) === value) &&
           got.maxCombo === replay.maxCombo,
-        ours: standardisedScores({ client, beatmap, mods, events }).at(-1)?.value ?? 0,
+        ours: standardisedScores({ rules, beatmap, events }).at(-1)?.value ?? 0,
+        newest:
+          (lazerRelease(options, options.replayVersion) ?? RELEASE_2026_620) >= RELEASE_2026_620,
         header: replay.score,
         site: entry.totalScore,
         allGreat: n100 + n50 + miss === 0,
@@ -87,10 +93,22 @@ describeWithLocalData(
       plays = playSet().filter((play) => play.reproduced);
     }, 600_000);
 
-    it('is the total in the header of a lazer replay', () => {
+    it('is the total in the header of a lazer replay of a release with today’s multipliers', () => {
+      const newest = plays.filter((play) => play.client === 'lazer' && play.newest);
+      expect(newest.length).toBeGreaterThan(0);
+      expect(newest.filter((play) => play.ours !== play.header)).toEqual([]);
+    });
+
+    // The website has put its older totals on today's multipliers. Not always to the point: a
+    // total it was given without its value before the multiplier can only be divided back out of
+    // a rounded one.
+    it('is within a few points of the website’s total for every lazer replay', () => {
       const lazer = plays.filter((play) => play.client === 'lazer');
-      expect(lazer.length).toBeGreaterThan(0);
-      expect(lazer.filter((play) => play.ours !== play.header)).toEqual([]);
+      console.info(`lazer: ${apart(lazer)}`);
+      expect(lazer.filter((play) => !play.newest).length).toBeGreaterThan(0);
+      expect(Math.max(...lazer.map((play) => Math.abs(play.ours - play.site)))).toBeLessThanOrEqual(
+        3,
+      );
     });
 
     it('is the website’s total for a stable SS on a beatmap without a spinner', () => {

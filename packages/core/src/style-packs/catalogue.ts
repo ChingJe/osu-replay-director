@@ -95,7 +95,7 @@ function sidePp(side: string, inVertical: string): ValueInfo {
 }
 
 function sideScore(side: string, inVertical: string): ValueInfo {
-  const description = `The score so far of the play on the ${side} (${inVertical} in a vertical video) out of a million, as osu!lazer scores: what a lazer replay showed, and a stable replay’s judgements counted by lazer’s formula, which is not the score osu!stable showed. Mods can take it above a million.`;
+  const description = `The score so far of the play on the ${side} (${inVertical} in a vertical video) out of a million, as osu!lazer scores: a lazer replay’s judgements, and a stable replay’s counted by lazer’s formula, which is not the score osu!stable showed. Both get today’s mod multipliers, as on the website, so a lazer replay of an older release may have shown another total. Mods can take it above a million.`;
   return {
     ...only('comparison', 'number', description, { need: 'hits' }),
     since: FORMAT_VERSION_6,

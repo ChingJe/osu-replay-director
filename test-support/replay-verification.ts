@@ -23,6 +23,7 @@ import {
   unsupportedMods,
 } from '../packages/core/src/index.ts';
 import { playFrames } from '../packages/core/src/game/playback.ts';
+import type { RuleSet } from '../packages/core/src/rules/types.ts';
 import type {
   GameEvent,
   HitResult,
@@ -273,6 +274,7 @@ function describeEvents(
 
 /** The outcome of playing one replay on its beatmap by its client's rules. */
 export interface PlayedReplay {
+  readonly rules: RuleSet;
   readonly beatmap: ProcessedBeatmap;
   readonly events: GameEvent[];
   readonly failed: boolean;
@@ -328,6 +330,7 @@ export function playReplay(
           miss: counts.countMiss,
         };
   return {
+    rules,
     beatmap,
     events,
     failed: game.failed,

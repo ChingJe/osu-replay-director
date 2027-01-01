@@ -672,5 +672,10 @@ export interface RuleSet {
   readonly slider: SliderRules;
   readonly spinner: SpinnerRules;
   createScoreProcessor(beatmap: ProcessedBeatmap): ScoreProcessor;
+  /**
+   * Lazer's rules only: a score processor that counts a play of any release as today's game and
+   * the website do, with the newest mod multipliers, rounded before and after them.
+   */
+  createNewestScoreProcessor?(beatmap: ProcessedBeatmap): ScoreProcessor;
   createHealthProcessor(beatmap: ProcessedBeatmap): HealthProcessor;
 }

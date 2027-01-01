@@ -125,9 +125,8 @@ export async function loadExportPlay(job: PlaySpec, beside?: PlayBeside): Promis
     clockRate(rules.mods),
   );
   const standardisedScores = lazyStandardisedScores({
-    client: record.client,
+    rules: result.rules,
     beatmap: data.beatmap,
-    mods: result.mods,
     events,
   });
   return { job, target, replayInfo, play, events, record, result, standardisedScores, extent };
