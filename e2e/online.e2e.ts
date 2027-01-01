@@ -706,16 +706,24 @@ describe('the osu! API in the library', () => {
     expect((await readFake()).scoreLinks).toBe(asked);
     expect(await page.getAttribute('#score-link-result', 'data-state')).toBe('preview');
     await saveShot(page, 'online-score-link-preview.png');
-    // Theme b lays them out as this grid: a makes them a flex line, c hides them.
-    const tops = await page.$$eval('#score-link-result .score-link__stats > div', (cells) => {
-      const root = document.documentElement;
-      const theme = root.dataset.theme!;
-      root.dataset.theme = 'b';
-      const found = cells.map((cell) => cell.getBoundingClientRect().top);
-      root.dataset.theme = theme;
-      return found;
-    });
-    expect(tops).toEqual(Array(4).fill(tops[0]));
+    // In every theme: what a theme does to the detail panel's figures must leave these alone.
+    const chosen = await page.getAttribute('html', 'data-theme');
+    for (const theme of ['a', 'b', 'c']) {
+      const cells = await page.$$eval(
+        '#score-link-result .score-link__stats > div',
+        (found, name) => {
+          document.documentElement.dataset.theme = name;
+          return found.map((cell) => {
+            const box = cell.getBoundingClientRect();
+            return { top: box.top, shown: box.width > 0 && box.height > 0 };
+          });
+        },
+        theme,
+      );
+      await saveShot(page, `online-score-link-theme-${theme}.png`);
+      expect(cells, theme).toEqual(Array(4).fill({ top: cells[0]?.top, shown: true }));
+    }
+    await page.evaluate((name) => (document.documentElement.dataset.theme = name!), chosen);
 
     await dialog.locator('[data-action="score-download"]').click();
     await page.waitForSelector('#score-link-result[data-state="done"]');

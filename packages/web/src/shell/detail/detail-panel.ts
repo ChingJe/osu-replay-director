@@ -207,7 +207,7 @@ export class DetailPanel {
       head,
       el(
         'div',
-        { class: 'detail__stats', attrs: { 'data-field': 'stats' } },
+        { class: 'detail__stats stat-tiles', attrs: { 'data-field': 'stats' } },
         statCells(difficulty, null),
       ),
       this.selected(difficulty),
