@@ -501,7 +501,7 @@ export const PACK_STATES: readonly PackState[] = [
  */
 export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
   if (state.only !== undefined && !state.only.includes(manifest.type)) return false;
-  if (state.twoPlays === true && !isForTwoPlays(manifest.id) && !reads(manifest).failTime) {
+  if (state.twoPlays === true && !isForTwoPlays(manifest) && !reads(manifest).failTime) {
     return false;
   }
   if (state.cursor === true && !reads(manifest).cursor) return false;

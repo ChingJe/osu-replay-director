@@ -35,7 +35,7 @@ function lengths(timeline: EditTimeline, plays: PlaysFacts): Record<string, stri
   const root = new FakeElement('div');
   root.append(...(projectSection(config) as unknown as FakeElement[]));
   return Object.fromEntries(
-    ['gameplayAudio', 'playfield', 'background', 'storyboard'].map((item) => [
+    ['gameplayAudio', 'playfield', 'background', 'storyboard', 'playerCard'].map((item) => [
       item,
       root.querySelector(`[data-project="${item}"]`)?.querySelector('.studio-media__detail')
         ?.textContent,
@@ -51,6 +51,7 @@ describe('the lengths in the Project section', () => {
       playfield: '39.0 s',
       background: '1:00',
       storyboard: '1:00',
+      playerCard: undefined,
     });
   });
 
@@ -61,6 +62,7 @@ describe('the lengths in the Project section', () => {
       playfield: '39.0 s',
       background: '40.5 s',
       storyboard: '39.0 s',
+      playerCard: '3.0 s',
     });
   });
 });

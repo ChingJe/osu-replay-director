@@ -8,8 +8,8 @@
  * caller's: the section only tells it.
  */
 
-import { isOfferedInShape, resolveStyle } from '@ord/core';
-import { hasOptionsToReset, shapeOf } from '@ord/core/edit';
+import { isOfferedIn, resolveStyle } from '@ord/core';
+import { hasOptionsToReset, videoKindOf } from '@ord/core/edit';
 import type {
   ComponentTheme,
   InstalledStylePack,
@@ -21,7 +21,7 @@ import type {
 } from '@ord/core';
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
-import { offeredStyles, otherShapeNote, shownDraftIds } from './offered-styles.ts';
+import { offeredStyles, otherVideoNote, shownDraftIds } from './offered-styles.ts';
 import {
   currentStyles,
   installedPacksUnread,
@@ -153,9 +153,9 @@ function importItem(input: StyleSectionInput): DropdownItem {
           return;
         }
         const style = currentStyles().get(pack.manifest.id);
-        const shape = shapeOf(input.state.project.timeline);
-        if (style !== undefined && !isOfferedInShape(currentStyles(), style, shape)) {
-          showToast(`Installed ${pack.manifest.name}. ${otherShapeNote('It', style)}`);
+        const video = videoKindOf(input.state.project.timeline);
+        if (style !== undefined && !isOfferedIn(currentStyles(), style, video)) {
+          showToast(`Installed ${pack.manifest.name}. ${otherVideoNote('It', style, video)}`);
           return;
         }
         if (await mayApply(work, pack.manifest.name, showToast, 'installed'))
@@ -175,7 +175,7 @@ function plusItems(input: StyleSectionInput, links: StyleLinks | null): Dropdown
     links,
     target: input.folder,
     styleId: input.styleId,
-    shape: shapeOf(input.state.project.timeline),
+    video: videoKindOf(input.state.project.timeline),
   };
   // A video cannot be styled by a pack, so nothing of a folder is offered for it.
   const usable = input.type !== 'video';
@@ -219,14 +219,14 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   // watched (a folder of a whole look has its row in the Layouts tab).
   const found = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
   const folder = found?.kind === 'style' ? found : null;
-  const shape = shapeOf(input.state.project.timeline);
+  const video = videoKindOf(input.state.project.timeline);
   const registry = currentStyles();
   const styles = offeredStyles(
     input.styles,
     input.styleId,
     shownDraftIds(links?.states() ?? [], input.styleId),
     isDraftStyle,
-  ).filter((entry) => entry.id === input.styleId || isOfferedInShape(registry, entry, shape));
+  ).filter((entry) => entry.id === input.styleId || isOfferedIn(registry, entry, video));
   const isPack = (entry: StyleDefinition): boolean =>
     entry.pack !== undefined && !isDraftStyle(entry.id);
   const own = styles.filter((entry) => !isPack(entry));

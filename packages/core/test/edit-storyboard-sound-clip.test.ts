@@ -208,10 +208,12 @@ describe('placing a storyboard with samples from Media', () => {
   });
 
   it('is available for a storyboard of samples alone, and places only the sound then', () => {
-    expect(projectMediaAvailable('storyboard', withContents(false, false, [sample()]))).toBe(true);
-    expect(projectMediaAvailable('storyboard', withContents(false, false, [sample('Fail')]))).toBe(
-      false,
-    );
+    expect(
+      projectMediaAvailable('storyboard', onePlay(withContents(false, false, [sample()]))),
+    ).toBe(true);
+    expect(
+      projectMediaAvailable('storyboard', onePlay(withContents(false, false, [sample('Fail')]))),
+    ).toBe(false);
     const value = place(project(), withContents(false, false, [sample()])).timeline;
     expect(picturesOf(value)).toEqual([]);
     expect(soundsOf(value)).toHaveLength(1);

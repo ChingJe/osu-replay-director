@@ -425,7 +425,8 @@ export {
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
-export { boxInShape, isOfferedInShape, shapeOfStyle } from './styles/style-shape.ts';
+export { boxInShape, isOfferedIn, shapeOfStyle, suitsPlays } from './styles/style-shape.ts';
+export type { VideoKind } from './styles/style-shape.ts';
 export { isUnlisted } from './styles/unlisted.ts';
 export { readsFinalTag } from './styles/final-tag-reads.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';

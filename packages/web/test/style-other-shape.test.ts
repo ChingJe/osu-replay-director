@@ -1,10 +1,11 @@
 /** A style pack or a style folder made for the other shape of video than the project's. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import type { FrameShape, InstalledStylePack, StyleFolderState } from '@ord/core';
+import type { FrameShape, InstalledStylePack, StyleDefinition, StyleFolderState } from '@ord/core';
 import { nextTurn } from '../../../test-support/timing.ts';
 import type { StyleLinks } from '../src/project/style-links.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
+import { otherVideoNote } from '../src/studio/panel/offered-styles.ts';
 import { stylePicker } from '../src/studio/panel/style-section.ts';
 import type { StyleSectionInput } from '../src/studio/panel/style-section.ts';
 import { newFolderItem, openFolderItem } from '../src/studio/style/style-folder-commands.ts';
@@ -109,7 +110,7 @@ function commandsOf(shape: FrameShape, styleId: string | null) {
     links: links as unknown as StyleLinks,
     target: target as unknown as FolderCommands['target'],
     styleId,
-    shape,
+    video: { shape, twoPlays: false },
   };
   return { commands, target, links };
 }
@@ -167,6 +168,27 @@ describe('a style folder opened in a project of the other shape', () => {
     expect(target.use).toHaveBeenCalledOnce();
     expect(links.discard).not.toHaveBeenCalled();
     expect(seen.toast).not.toHaveBeenCalled();
+  });
+});
+
+describe('a card for another number of plays than the video has', () => {
+  const card = (plays?: 2): StyleDefinition => ({
+    id: 'example:results.card',
+    type: 'results',
+    name: 'Card',
+    options: [],
+    needs: [],
+    ...(plays === undefined ? {} : { plays }),
+  });
+  const two = { shape: 'horizontal', twoPlays: true } as const;
+  const one = { shape: 'horizontal', twoPlays: false } as const;
+
+  it('says so', () => {
+    expect(otherVideoNote('It', card(), two)).toBe('It is a style for videos of one play.');
+    expect(otherVideoNote('It', card(2), one)).toBe('It is a style for videos of two plays.');
+    expect(otherVideoNote('It', { ...card(2), orientation: 'vertical' }, two)).toBe(
+      'It is a style for vertical (9:16) videos.',
+    );
   });
 });
 

@@ -85,10 +85,7 @@ export function timelineWithStoryboard(
   start: StoryboardStart,
 ): { timeline: EditTimeline; label: string } | null {
   const { project, prefs, context } = start;
-  if (
-    !prefs.playback.beatmapStoryboard ||
-    !projectMediaAvailable('storyboard', context.facts.first)
-  ) {
+  if (!prefs.playback.beatmapStoryboard || !projectMediaAvailable('storyboard', context.facts)) {
     return null;
   }
   const starts = playfieldClipsOf(project.timeline).map(({ start: at }) => at);

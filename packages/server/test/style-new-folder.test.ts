@@ -71,7 +71,7 @@ describe('what a new folder starts from', () => {
 
 describe('writing a new folder', () => {
   it('of every built-in style offered gives a folder the check has nothing against', async () => {
-    for (const { manifest } of BUILTIN_PACKS.filter((pack) => !isUnlisted(pack.manifest.id))) {
+    for (const { manifest } of BUILTIN_PACKS.filter((pack) => !isUnlisted(pack.manifest))) {
       const prepared = await prepareStyleFolder(manifest.id, source());
       const written = await writeStyleFolder(path.join(root, manifest.id.slice(8)), prepared);
       expect(written.problems, manifest.id).toEqual([]);

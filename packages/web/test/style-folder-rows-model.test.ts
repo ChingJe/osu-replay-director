@@ -176,7 +176,7 @@ describe('Open style folder…', () => {
         links,
         target: clipFolderTarget(state, [id], 'combo'),
         styleId: before,
-        shape: 'horizontal',
+        video: { shape: 'horizontal', twoPlays: false },
       }).run({} as MouseEvent);
       state.preview({ layoutPresetId: 'dragged' });
       await until(() => isDraftStyle(V1));

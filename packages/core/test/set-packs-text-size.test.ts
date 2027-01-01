@@ -46,7 +46,7 @@ function smallTexts(
 ): string[] {
   // The layout presets draw a vertical style in its own box, and have none for two plays.
   const preset =
-    manifest.orientation === 'vertical' || isUnlisted(manifest.id)
+    manifest.orientation === 'vertical' || isUnlisted(manifest)
       ? manifest.box
       : (LAYOUT_BOXES[manifest.type as keyof typeof LAYOUT_BOXES] ?? manifest.box);
   const box = { width: preset.width, height: preset.height };

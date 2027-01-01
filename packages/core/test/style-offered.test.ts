@@ -9,7 +9,7 @@ import { ELEMENT_TYPES, THUMBNAIL_TYPE } from '../src/styles/element-types.ts';
 import type { StyledType } from '../src/styles/element-types.ts';
 import type { FrameShape } from '../src/styles/reference-frame.ts';
 import { styleDrawsSkin } from '../src/styles/skin-reads.ts';
-import { isOfferedInShape, shapeOfStyle } from '../src/styles/style-shape.ts';
+import { isOfferedIn, shapeOfStyle } from '../src/styles/style-shape.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { gameplay, timeline, videoTrack } from './edit-fixtures.ts';
@@ -43,9 +43,14 @@ const SOME: Readonly<Partial<Record<StyledType, readonly LookId[]>>> = {
   strainGraph: ['hairline', 'visor'],
 };
 
+const ONE_PLAY = {
+  horizontal: { shape: 'horizontal', twoPlays: false },
+  vertical: { shape: 'vertical', twoPlays: false },
+} as const;
+
 const offered = (type: StyledType, shape: FrameShape): string[] =>
   BUILTIN_STYLES.stylesOf(type)
-    .filter((style) => isOfferedInShape(BUILTIN_STYLES, style, shape))
+    .filter((style) => isOfferedIn(BUILTIN_STYLES, style, ONE_PLAY[shape]))
     .map((style) => style.id);
 
 /** The styles for videos of two plays, which no project lists yet. */
@@ -128,8 +133,8 @@ describe('the styles a project lists', () => {
     const skinned = TYPES.flatMap((type) => BUILTIN_STYLES.stylesOf(type)).filter(styleDrawsSkin);
     expect(skinned.length).toBeGreaterThan(5);
     for (const style of skinned) {
-      expect(isOfferedInShape(BUILTIN_STYLES, style, 'vertical'), style.id).toBe(true);
-      expect(isOfferedInShape(BUILTIN_STYLES, style, 'horizontal'), style.id).toBe(true);
+      expect(isOfferedIn(BUILTIN_STYLES, style, ONE_PLAY.vertical), style.id).toBe(true);
+      expect(isOfferedIn(BUILTIN_STYLES, style, ONE_PLAY.horizontal), style.id).toBe(true);
     }
   });
 

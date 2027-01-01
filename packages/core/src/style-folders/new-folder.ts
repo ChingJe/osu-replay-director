@@ -85,8 +85,8 @@ function styleText(manifest: StylePackManifest, folder = '', name?: string): str
 
 /** The built-in pack a new folder may start from: undefined for a native style, and for one that is offered nowhere. */
 function builtinPack(id: string): StylePackManifest | undefined {
-  if (isUnlisted(id)) return undefined;
-  return BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
+  const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
+  return manifest === undefined || isUnlisted(manifest) ? undefined : manifest;
 }
 
 /** The files every folder has besides its styles. */

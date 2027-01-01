@@ -20,7 +20,7 @@ export function addableTypes(timeline: Readonly<EditTimeline>): ElementClipType[
   const canAdd = (type: ElementClipType): boolean => {
     if (type === 'comparison' && timeline.others === undefined) return false;
     const usual = currentStyles().defaultOf(type);
-    return usual !== null && !isUnlisted(usual.id);
+    return usual !== null && !isUnlisted(usual);
   };
   return ELEMENT_TYPES.filter(
     (type): type is ElementClipType =>
