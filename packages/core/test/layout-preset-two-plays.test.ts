@@ -88,6 +88,7 @@ describe('a layout preset of two plays', () => {
     expect(one((p) => (p.parts.timeline = pair.timeline))).toContain('parts.timeline.mix');
     const group = { id: 'some', kind: 'video', name: '', collapsed: false };
     expect(one((p) => p.parts.tracks.groups.push(group))).toContain('.name');
+    expect(problemOf((p) => p.parts.tracks.groups.push(group))).toContain('.name');
   });
 
   it('stays of two plays cut down to some parts and given another shape', () => {

@@ -110,6 +110,20 @@ export function playfieldTimeAt(
 }
 
 /**
+ * The beatmap time an element of `play` is in step with at video time `t`: that of its play, or of
+ * the other where only that one is, as plays side by side share the clock of the beatmap.
+ */
+export function sharedTimeAt(
+  timeline: Readonly<EditTimeline>,
+  t: number,
+  play: PlayNumber,
+): number | null {
+  const own = playfieldTimeAt(timeline, t, play);
+  if (own !== null || timeline.others === undefined) return own;
+  return playfieldTimeAt(timeline, t, play === 1 ? 2 : 1);
+}
+
+/**
  * The beatmap time `play` is at, at video time `t`: where a playfield shows it, else where the
  * last one that ended before `t` stopped; null when none has started. What a results card is in
  * step with, and what tells whether the play is over there.

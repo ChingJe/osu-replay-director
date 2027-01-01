@@ -19,7 +19,9 @@ import { fitFades } from './clips.ts';
 import { uniqueId } from './ids.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { resolveAnchors } from './preset-tracks.ts';
-import { playfieldTimeAt } from './replay.ts';
+import { extentOfAll } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
+import { sharedTimeAt } from './replay.ts';
 import type {
   ClipAnchor,
   LayoutPresetElementClip,
@@ -128,10 +130,11 @@ function replayOf(
   start: number,
   length: number,
   saved: Readonly<{ offset: number }>,
+  play: PlayNumber,
 ): { replay: { inPoint: number } | null; length: number } {
-  const extent = timeline.playExtent;
+  const extent = extentOfAll(timeline);
   const rate = timeline.clockRate;
-  const wanted = (playfieldTimeAt(timeline, start, 1) ?? extent.start) + saved.offset;
+  const wanted = (sharedTimeAt(timeline, start, play) ?? extent.start) + saved.offset;
   const inPoint = Math.max(extent.start, Math.min(wanted, extent.end));
   const room = (extent.end - inPoint) / rate;
   if (room < MIN_CLIP_MS) return { replay: null, length };
@@ -145,6 +148,7 @@ export interface FillContext {
   taken: Set<string>;
   fresh: (id: string) => string;
   appears: Appearances;
+  secondAppears?: Appearances | undefined;
   videoOut: VideoTrack[];
   audioOut: AudioTrack[];
 }
@@ -171,7 +175,7 @@ interface Placing {
  * the stretches of the play that show it (none when there is none).
  */
 function placeElementClip(
-  { result, taken, appears }: FillContext,
+  { result, taken, appears, secondAppears }: FillContext,
   track: VideoTrack | AudioTrack,
   item: Item,
   element: Readonly<LayoutPresetElementClip>,
@@ -182,10 +186,10 @@ function placeElementClip(
   const read =
     savedReplay === null
       ? { replay: null, length: item.length }
-      : replayOf(result, item.start, item.length, savedReplay);
+      : replayOf(result, item.start, item.length, savedReplay, saved.play ?? 1);
   // A shorter place holds shorter fades.
   fitFades(fades, read.length);
-  const times = appears[saved.type];
+  const times = (saved.play === undefined ? appears : secondAppears)?.[saved.type];
   if (times !== undefined && read.replay !== null) {
     // Seen only at times: a clip over each of the stretches of the play that show it.
     const rate = result.clockRate;

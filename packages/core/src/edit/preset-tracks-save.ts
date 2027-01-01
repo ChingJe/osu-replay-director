@@ -17,16 +17,20 @@ import { elementCategory } from './element-look.ts';
 import { restingTransform } from './element-tracks.ts';
 import type {
   AudioTrack,
+  ClipTransform,
   EditTimeline,
   ElementClip,
   Group,
   MediaAudioClip,
+  VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
 import { playSideSlots } from './play-side.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
-import { comparesPlays, extentOf, playOf } from './plays.ts';
-import { playfieldTimeAt } from './replay.ts';
+import { playfieldClipsOf } from './playfield-look.ts';
+import { extentOfAll, playField, playOf, playsOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
+import { sharedTimeAt } from './replay.ts';
 import type {
   LayoutPresetAudioTrack,
   LayoutPresetElementClip,
@@ -36,11 +40,32 @@ import type {
   LayoutPresetVideoTrack,
 } from './preset-tracks.ts';
 import { clipsOf, slotsOf } from './settle-transitions.ts';
-import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
+import {
+  idOfPlay,
+  replaceableTrack,
+  STRUCTURE_IDS,
+  structureTracks,
+  structureTrackOf,
+} from './structure-tracks.ts';
+import { arrangementOf, isOfOnePlay } from './two-plays-sides.ts';
 import type { StructureTracks } from './structure-tracks.ts';
+
+interface Place {
+  readonly role: LayoutPresetTrackPlace['role'];
+  readonly play: PlayNumber;
+}
+
+const placesOf = (roles: readonly Place['role'][], plays: readonly PlayNumber[]): Place[] =>
+  roles.flatMap((role) =>
+    (role === 'playfield' || role === 'gameplayAudio' ? plays : ([1] as const)).map((play) => ({
+      role,
+      play,
+    })),
+  );
 
 /** The video tracks that are places in a layout preset, bottom to top of a new time line. */
 const VIDEO_ROLES = ['background', 'playfield', 'cards'] as const;
+const AUDIO_ROLES = ['gameplayAudio', 'cardMusic'] as const;
 
 /**
  * Puts the places of the structure's video tracks that `video` lacks (`structure` says which)
@@ -51,28 +76,48 @@ const VIDEO_ROLES = ['background', 'playfield', 'cards'] as const;
 function placeMissingRoles(
   video: LayoutPresetTracks['video'],
   structure: Readonly<StructureTracks>,
-  placeOf: (role: LayoutPresetTrackPlace['role'], id: string | null) => LayoutPresetTrackPlace,
+  places: readonly Place[],
+  placeOf: (place: Place) => LayoutPresetTrackPlace,
 ): void {
   const indexOfRole = (role: string): number =>
-    video.findIndex((entry) => 'role' in entry && entry.role === role);
+    video.findLastIndex((entry) => 'role' in entry && entry.role === role);
   /** Whether the entry is a saved track of the user's own elements. */
   const isOverlay = (entry: LayoutPresetTracks['video'][number]): boolean =>
     !('role' in entry) && entry.clips.some((clip) => elementCategory(clip) === 'overlays');
-  for (const role of VIDEO_ROLES) {
-    if (structure[role] !== null) continue;
+  for (const { role, play } of places) {
+    if (structureTrackOf(structure, role, play) !== null) continue;
     let at = 0;
     if (role !== 'background') {
-      const below = indexOfRole(role === 'cards' ? 'playfield' : 'background');
+      const below = indexOfRole(role === 'cards' || play === 2 ? 'playfield' : 'background');
       const fallback = indexOfRole('background');
       at = (below >= 0 ? below : fallback) + 1;
       if (role === 'cards') {
         while (at < video.length && !('role' in video[at]!) && !isOverlay(video[at]!)) at++;
       }
     }
-    const missing = placeOf(role, null);
-    if (role === 'playfield') missing.transform = restingTransform();
-    video.splice(at, 0, missing);
+    video.splice(at, 0, placeOf({ role, play }));
   }
+}
+
+/**
+ * The transform the playfield's place carries: that of its first clip on the track `id`. A playfield
+ * of two that has none there is where another track has it, else where a new video of two has it.
+ */
+function playfieldPlace(
+  timeline: Readonly<EditTimeline>,
+  play: PlayNumber,
+  id: string | null,
+): ClipTransform | undefined {
+  const ofPlay = (clip: Readonly<VideoClip>) => clip.kind === 'playfield' && playOf(clip) === play;
+  const own = timeline.video.find((track) => track.id === id)?.clips.find(ofPlay);
+  if (own !== undefined) return own.transform as ClipTransform;
+  if (timeline.others === undefined) return id === null ? restingTransform() : undefined;
+  const elsewhere = playfieldClipsOf(timeline).find(ofPlay);
+  if (elsewhere !== undefined) return elsewhere.transform;
+  const place = arrangementOf(timeline)('').playfields.find((one) => one.play === play)!;
+  const transform = restingTransform(place.rect);
+  transform.crop.value = [...place.crop];
+  return transform;
 }
 
 /**
@@ -94,7 +139,14 @@ export function layoutPresetTracksOf(
 
   const where = timelineStructure(timeline);
   const timingOf = (clip: Readonly<ElementClip | MediaAudioClip>) =>
-    anchorsOf(where, clip, frameMs);
+    anchorsOf(
+      where,
+      clip,
+      frameMs,
+      clip.kind === 'element' && isOfOnePlay(clip) ? playOf(clip) : null,
+    );
+  const plays = playsOf(timeline);
+  const videoPlaces = placesOf(VIDEO_ROLES, plays);
   const savedIds = new Set<string>();
   const followers = playSideSlots(timeline);
 
@@ -105,25 +157,24 @@ export function layoutPresetTracksOf(
     locked: track.locked,
   });
 
-  const placeOf = (
-    role: LayoutPresetTrackPlace['role'],
-    id: string | null,
-  ): LayoutPresetTrackPlace => ({
-    role,
-    id: id ?? STRUCTURE_IDS[role],
-  });
+  const placeOf = ({ role, play }: Place): LayoutPresetTrackPlace => {
+    const id = structureTrackOf(structure, role, play);
+    const place: LayoutPresetTrackPlace = {
+      role,
+      id: id ?? idOfPlay(STRUCTURE_IDS[role], play),
+      ...playField(play),
+    };
+    if (role !== 'playfield') return place;
+    const transform = playfieldPlace(timeline, play, id);
+    return transform === undefined ? place : { ...place, transform };
+  };
   const video: LayoutPresetTracks['video'] = [];
   for (const track of timeline.video) {
-    const role = VIDEO_ROLES.find((entry) => structure[entry] === track.id);
-    if (role !== undefined) {
-      const place = placeOf(role, track.id);
-      // The playfield's place carries the look of its clips: their first one's transform.
-      const first =
-        role === 'playfield' ? track.clips.find((c) => c.kind === 'playfield') : undefined;
-      if (first !== undefined) {
-        place.transform = first.transform;
-      }
-      video.push(place);
+    const place = videoPlaces.find(
+      ({ role, play }) => structureTrackOf(structure, role, play) === track.id,
+    );
+    if (place !== undefined) {
+      video.push(placeOf(place));
       continue;
     }
     if (!saved.has(track.id)) continue;
@@ -131,19 +182,19 @@ export function layoutPresetTracksOf(
     // track has it: one clip over the whole play, cut to the times of the play it is laid on.
     const wholePlay = new Set<string>();
     const clips = track.clips.flatMap((clip): LayoutPresetElementClip[] => {
-      if (clip.kind !== 'element' || comparesPlays(clip)) return [];
+      if (clip.kind !== 'element') return [];
       const seenAtTimes = SEEN_AT_TIMES.includes(clip.type) && clip.replay !== null;
       if (seenAtTimes && where.gameplay !== null) {
-        if (wholePlay.has(clip.type)) return [];
-        wholePlay.add(clip.type);
+        const known = `${clip.type}:${playOf(clip)}`;
+        if (wholePlay.has(known)) return [];
+        wholePlay.add(known);
       }
       savedIds.add(clip.id);
-      // The play it reads, the player and beatmap values and the rows are the clip's own: a layout
-      // preset does not keep them.
+      // The player and beatmap values and the rows are the clip's own: a layout preset does not
+      // keep them.
       const {
         start: _start,
         duration: _duration,
-        play: _play,
         player: _player,
         beatmap: _beatmap,
         rows: _rows,
@@ -164,8 +215,8 @@ export function layoutPresetTracksOf(
               : {
                   offset:
                     clip.replay.inPoint -
-                    (playfieldTimeAt(timeline, clip.start, playOf(clip)) ??
-                      extentOf(timeline, playOf(clip)).start),
+                    (sharedTimeAt(timeline, clip.start, playOf(clip)) ??
+                      extentOfAll(timeline).start),
                 },
           timing:
             seenAtTimes && where.gameplay !== null
@@ -194,16 +245,16 @@ export function layoutPresetTracksOf(
   }
   // A structure track the time line lacks goes where a new time line has it, never at the bottom
   // (cards under the background would be hidden by it).
-  placeMissingRoles(video, structure, placeOf);
+  placeMissingRoles(video, structure, videoPlaces, placeOf);
 
   const audio: LayoutPresetTracks['audio'] = [];
+  const audioPlaces = placesOf(AUDIO_ROLES, plays);
   for (const track of timeline.audio) {
-    if (track.id === structure.gameplayAudio) {
-      audio.push(placeOf('gameplayAudio', track.id));
-      continue;
-    }
-    if (track.id === structure.cardMusic) {
-      audio.push(placeOf('cardMusic', track.id));
+    const place = audioPlaces.find(
+      ({ role, play }) => structureTrackOf(structure, role, play) === track.id,
+    );
+    if (place !== undefined) {
+      audio.push(placeOf(place));
       continue;
     }
     if (!saved.has(track.id)) continue;
@@ -222,8 +273,9 @@ export function layoutPresetTracksOf(
     };
     audio.push(out);
   }
-  if (structure.cardMusic === null) audio.unshift(placeOf('cardMusic', null));
-  if (structure.gameplayAudio === null) audio.unshift(placeOf('gameplayAudio', null));
+  for (const place of audioPlaces.toReversed()) {
+    if (structureTrackOf(structure, place.role, place.play) === null) audio.unshift(placeOf(place));
+  }
 
   const kept = new Set([...video, ...audio].flatMap((entry) => ('group' in entry ? [entry] : [])));
   const groups: Group[] = [];

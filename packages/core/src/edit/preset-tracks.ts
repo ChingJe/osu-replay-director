@@ -10,7 +10,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
-import { clipEnd } from './clips.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
 import { structureTracks } from './structure-tracks.ts';
 import type {
   AudioTrack,
@@ -23,6 +23,7 @@ import type {
   OtherPlay,
   VideoTrack,
 } from './edit-timeline.ts';
+import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
@@ -103,18 +104,35 @@ export interface LayoutPresetTracks {
   links: Link[];
 }
 
+/** The place of the playfield of `play` in saved `tracks`. */
+export function playfieldPlaceOf(
+  tracks: Readonly<LayoutPresetTracks>,
+  play: PlayNumber,
+): LayoutPresetTrackPlace | undefined {
+  return tracks.video.find(
+    (entry): entry is LayoutPresetTrackPlace =>
+      'role' in entry && entry.role === 'playfield' && (entry.play ?? 1) === play,
+  );
+}
+
 /** The element clips of saved `tracks`, track by track. */
 export function savedElementClips(tracks: Readonly<LayoutPresetTracks>): LayoutPresetElementClip[] {
   return tracks.video.flatMap((track) => ('clips' in track ? track.clips : []));
 }
 
+/** From the first playfield clip's start to the end of the last one (`playEnd`), and of the failure effect after it. */
+interface PlaySpan {
+  start: number;
+  end: number;
+  playEnd: number;
+}
+
 /** The points anchors refer to, on one time line; null where the structure is missing. */
 export interface TimelineStructure {
-  /**
-   * The play: from the first playfield clip's start to the end of the last playfield clip or
-   * failure effect (`end`); `playEnd` is the end of the last playfield clip alone.
-   */
-  gameplay: { start: number; end: number; playEnd: number } | null;
+  /** Of two plays, from the first start to the last end. */
+  gameplay: PlaySpan | null;
+  /** Each of two plays alone; absent for one. */
+  plays?: Readonly<Record<PlayNumber, PlaySpan | null>>;
   /** The first card of each kind on any video track. */
   scenes: Partial<Record<SceneKind, { start: number; end: number }>>;
   /** The end of the last clip of the background, playfield and cards tracks (0 without one). */
@@ -122,36 +140,51 @@ export interface TimelineStructure {
 }
 
 /**
- * The structure of `timeline`: the play is the playfield track's first playfield clip to its last
- * playfield clip or failure effect; a card is the earliest of its kind on any video track; the
- * video ends where the last clip of the structure tracks does (disabled clips count: they keep
- * their place).
+ * The structure of `timeline`: a play is what the playfield tracks have of it; a card is the
+ * earliest of its kind on any video track; the video ends where the last clip of the structure
+ * tracks does. Disabled clips count: they keep their place.
  */
 export function timelineStructure(timeline: Readonly<EditTimeline>): TimelineStructure {
-  const structure: TimelineStructure = { gameplay: null, scenes: {}, videoEnd: 0 };
+  const scenes: TimelineStructure['scenes'] = {};
+  let videoEnd = 0;
+  const spans = new Map<PlayNumber, PlaySpan>();
   const ids = structureTracks(timeline);
+  const playfields = [ids.playfield, ids.secondPlayfield];
   for (const track of timeline.video) {
-    const own = [ids.background, ids.playfield, ids.cards].includes(track.id);
+    const own = [ids.background, ...playfields, ids.cards].includes(track.id);
     for (const clip of track.clips) {
       const end = clipEnd(clip, timeline.clockRate);
-      if (own) structure.videoEnd = Math.max(structure.videoEnd, end);
+      if (own) videoEnd = Math.max(videoEnd, end);
       if (clip.kind === 'scene') {
-        const known = structure.scenes[clip.scene];
+        const known = scenes[clip.scene];
         if (known === undefined || clip.start < known.start) {
-          structure.scenes[clip.scene] = { start: clip.start, end };
+          scenes[clip.scene] = { start: clip.start, end };
         }
-      } else if (track.id === ids.playfield) {
+      } else if (playfields.includes(track.id)) {
+        const play = playOf(clip);
+        const span = spans.get(play);
         if (clip.kind === 'playfield') {
-          structure.gameplay ??= { start: clip.start, end, playEnd: end };
-          structure.gameplay.end = end;
-          structure.gameplay.playEnd = end;
-        } else if (clip.kind === 'fail' && structure.gameplay !== null) {
-          structure.gameplay.end = end;
-        }
+          spans.set(play, { start: span?.start ?? clip.start, end, playEnd: end });
+        } else if (clip.kind === 'fail' && span !== undefined) span.end = end;
       }
     }
   }
-  return structure;
+  const [first = null, second = null] = ([1, 2] as const).map((play) => spans.get(play) ?? null);
+  return {
+    gameplay: together(first, second),
+    ...(timeline.others === undefined ? {} : { plays: { 1: first, 2: second } }),
+    scenes,
+    videoEnd,
+  };
+}
+
+function together(a: PlaySpan | null, b: PlaySpan | null): PlaySpan | null {
+  if (a === null || b === null) return a ?? b;
+  return {
+    start: Math.min(a.start, b.start),
+    end: Math.max(a.end, b.end),
+    playEnd: Math.max(a.playEnd, b.playEnd),
+  };
 }
 
 /** The structures a start can be in, in time order: the gameplay and the cards. */
@@ -185,41 +218,76 @@ function spans(structure: Readonly<TimelineStructure>) {
   return list.sort((a, b) => a.start - b.start);
 }
 
+/** A start in `inside`, else after the last of `candidates` that ended before it. */
+function startAmong(
+  candidates: ReturnType<typeof spans>,
+  inside: ReturnType<typeof spans>[number] | undefined,
+  start: number,
+): ClipAnchor {
+  if (inside !== undefined) return inside.anchor('start', start - inside.start);
+  let before: ReturnType<typeof spans>[number] | null = null;
+  for (const span of candidates) {
+    if (span.end <= start && (before === null || span.end > before.end)) before = span;
+  }
+  return before === null
+    ? { to: 'videoStart', offset: start }
+    : before.anchor('end', start - before.end);
+}
+
+/**
+ * Where a clip of `play` starts that does so with its play alone, or after it while the other goes
+ * on; null for one timed as the clips of both are, as most are: plays side by side share the clock
+ * of the beatmap, and the pieces of a clip that was cut must still meet on another play.
+ */
+function startOfOnePlay(
+  { gameplay, plays }: Readonly<TimelineStructure>,
+  play: PlayNumber | null,
+  start: number,
+  frameMs: number,
+): ClipAnchor | null {
+  const own = play === null ? null : plays?.[play];
+  if (play === null || own == null || gameplay === null) return null;
+  const alone = (point: 'start' | 'playEnd'): boolean =>
+    Math.abs(own[point] - gameplay[point]) > frameMs;
+  if (alone('start') && Math.abs(start - own.start) <= frameMs) {
+    return { to: 'gameplayStart', play, offset: start - own.start };
+  }
+  if (!alone('playEnd') || start < own.playEnd - TIME_EPSILON || start >= gameplay.playEnd) {
+    return null;
+  }
+  const [to, from] =
+    start < own.end - TIME_EPSILON
+      ? (['playEnd', own.playEnd] as const)
+      : (['gameplayEnd', own.end] as const);
+  return { to, play, offset: start - from };
+}
+
+/**
+ * Where `clip` is in `structure`. `play`: the one it is of in a video of two; null for one of both
+ * or of none. A point that is both plays' is taken as both's, so that what lasts as long as the
+ * video of two does so on other plays.
+ */
 export function anchorsOf(
   structure: Readonly<TimelineStructure>,
   clip: { start: number; duration: number },
   frameMs: number,
+  play: PlayNumber | null = null,
 ): LayoutPresetClipTiming {
   const endsAt = clip.start + clip.duration;
   const candidates = spans(structure);
   const insideAt = candidates.findIndex(
     (span) => clip.start >= span.start && clip.start < span.end,
   );
-  let before: (typeof candidates)[number] | null = null;
-  if (insideAt < 0) {
-    for (const span of candidates) {
-      if (span.end <= clip.start && (before === null || span.end > before.end)) before = span;
-    }
-  }
-  let start: ClipAnchor;
-  if (insideAt >= 0) {
-    const inside = candidates[insideAt]!;
-    start = inside.anchor('start', clip.start - inside.start);
-  } else if (before === null) {
-    start = { to: 'videoStart', offset: clip.start };
-  } else {
-    start = before.anchor('end', clip.start - before.end);
-  }
+  const start =
+    startOfOnePlay(structure, play, clip.start, frameMs) ??
+    startAmong(candidates, candidates[insideAt], clip.start);
   const ends: { time: number; anchor: (offset: number) => ClipAnchor }[] = [];
-  if (structure.gameplay !== null) {
-    ends.push({
-      time: structure.gameplay.playEnd,
-      anchor: (offset) => ({ to: 'playEnd', offset }),
-    });
-    ends.push({
-      time: structure.gameplay.end,
-      anchor: (offset) => ({ to: 'gameplayEnd', offset }),
-    });
+  const both = [structure.gameplay, {}] as const;
+  const one = play === null ? [] : ([[structure.plays?.[play], { play }]] as const);
+  for (const [span, its] of [both, ...one]) {
+    if (span == null) continue;
+    ends.push({ time: span.playEnd, anchor: (offset) => ({ to: 'playEnd', ...its, offset }) });
+    ends.push({ time: span.end, anchor: (offset) => ({ to: 'gameplayEnd', ...its, offset }) });
   }
   for (const span of insideAt >= 0 ? candidates.slice(insideAt) : candidates) {
     if (insideAt < 0 && span.start < clip.start) continue;
@@ -249,8 +317,8 @@ function anchorTime(
     case 'gameplayStart':
     case 'gameplayEnd':
     case 'playEnd': {
-      const span = structure.gameplay;
-      if (span === null) return null;
+      const span = anchor.play === undefined ? structure.gameplay : structure.plays?.[anchor.play];
+      if (span == null) return null;
       const at =
         anchor.to === 'gameplayStart'
           ? span.start

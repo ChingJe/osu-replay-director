@@ -1,15 +1,14 @@
 import { copyData } from '../field-checks.ts';
 import type { ReplayPlay } from '../library/project-play.ts';
+import { atItsEnd } from './at-its-end.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
 import { elementClipsOf } from './element-look.ts';
 import { fileLimit, hasSpeed } from './clip-speed.ts';
 import type { FileLengths } from './clip-speed.ts';
 import { clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import type {
-  Animated,
   AudioClip,
   AudioTrack,
-  ClipTransform,
   EditTimeline,
   FailClip,
   GameplayAudioClip,
@@ -198,20 +197,6 @@ function removeFailure(timeline: EditTimeline): void {
     .filter((clip) => playOf(clip) === SECOND);
   removeClipsAndEmptyTracks(timeline, new Set(gone.map(({ id }) => id)));
 }
-
-const settled = <T>({ value, keys }: Readonly<Animated<T>>): Animated<T> => ({
-  value: copyData(keys.at(-1)?.value ?? value) as T,
-  keys: [],
-});
-
-const atItsEnd = (transform: Readonly<ClipTransform>): ClipTransform => ({
-  rect: copyData(transform.rect),
-  position: settled(transform.position),
-  scale: settled(transform.scale),
-  rotation: settled(transform.rotation),
-  opacity: settled(transform.opacity),
-  crop: settled(transform.crop),
-});
 
 /** Puts the failure effect and its sound after the picture that lasts to the end of the second play. */
 function addFailure(

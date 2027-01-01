@@ -16,7 +16,7 @@ export interface CardRule {
   duration: number;
 }
 
-interface GameplayMix {
+export interface GameplayMix {
   volumeDb: number;
   stems: GameStems;
 }
@@ -78,6 +78,14 @@ export interface TransitionSpec {
 export interface CardEdgeRules {
   in: TransitionSpec | null;
   out: TransitionSpec | null;
+}
+
+/** Of the second play, which has the same song and the same hits: only what it alone does is heard. */
+const BESIDE: Readonly<GameStems> = Object.freeze({ musicDb: -60, hitsoundsDb: -60, effectsDb: 0 });
+
+/** How `mix` has the second of two plays; rules of one play say nothing of it. */
+export function secondPlayMix(mix: Readonly<TimelineMixRules>): GameplayMix {
+  return mix.others?.[0] ?? { volumeDb: mix.gameplay.volumeDb, stems: BESIDE };
 }
 
 /** The mix of a new time line: every fader at 0 dB, the master normalised to YouTube's loudness. */

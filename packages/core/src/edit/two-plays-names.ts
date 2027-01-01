@@ -1,7 +1,7 @@
-import type { EditTimeline } from './edit-timeline.ts';
+import type { EditTimeline, Group } from './edit-timeline.ts';
 import { NAME_LIMITS } from './limits.ts';
 import type { PlayNumber } from './plays.ts';
-import { STRUCTURE_IDS } from './structure-tracks.ts';
+import { idOfPlay, STRUCTURE_IDS } from './structure-tracks.ts';
 
 const SEPARATOR = ' · ';
 
@@ -38,11 +38,40 @@ export function folderOf(play: PlayNumber, player: string): Named {
   return { id: `player-${play}`, name: named('', player, NAME_LIMITS.group) };
 }
 
+/** The ids of the folders of `folderOf`. */
+export const PLAYER_FOLDERS: readonly string[] = ([1, 2] as const).map(
+  (play) => folderOf(play, '').id,
+);
+
+interface Folders {
+  readonly groups: readonly Readonly<Group>[];
+}
+
+function renamed<T extends Folders>(from: T, nameOf: (group: Readonly<Group>) => string): T {
+  return { ...from, groups: from.groups.map((group) => ({ ...group, name: nameOf(group) })) };
+}
+
+/** `from` with no name for a folder that has that of its player; one that the user named keeps it. */
+export function withoutPlayerNames<T extends Folders>(from: T, names: PlayNames): T {
+  return renamed(from, ({ id, name }) => {
+    const play = PLAYER_FOLDERS.indexOf(id);
+    return play >= 0 && name === folderOf(1, names[play]!).name ? '' : name;
+  });
+}
+
+/** `from` with the names of these players for the folders `withoutPlayerNames` left without. */
+export function withPlayerNames<T extends Folders>(from: T, names: PlayNames): T {
+  return renamed(from, ({ id, name }) => {
+    const play = PLAYER_FOLDERS.indexOf(id);
+    return play >= 0 && name === '' ? folderOf(1, names[play]!).name : name;
+  });
+}
+
 /** The track of `play` in a new video of two, played by `player`. The first play's has the id every time line has. */
 export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Named {
   const { id, name } = TRACKS[what];
   return {
-    id: play === 1 ? id : `${id}-of-${play}`,
+    id: idOfPlay(id, play),
     name: named(`${name}${SEPARATOR}`, player, NAME_LIMITS.track),
   };
 }

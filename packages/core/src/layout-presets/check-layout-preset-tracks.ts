@@ -25,6 +25,7 @@ import {
 import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { LayoutPresetElementClip } from '../edit/preset-tracks.ts';
 import type { MediaAudioClip } from '../edit/edit-timeline.ts';
+import { PLAYER_FOLDERS } from '../edit/two-plays-names.ts';
 import type { VideoKind } from '../edit/video-kind.ts';
 import {
   CLIP_SPEED_LIMITS,
@@ -273,8 +274,8 @@ export function checkLayoutPresetTracks(
   }
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
-  // A folder named after a player is stored without a name.
-  const kinds = checkGroups(fields.groups, `${path}.groups`, unique, plays === 2 ? 0 : 1);
+  const folders = plays === 2 ? PLAYER_FOLDERS : [];
+  const kinds = checkGroups(fields.groups, `${path}.groups`, unique, folders);
   const saved: SavedTracks = { clips: new Set(), elementClips: [], sounds: [] };
   const lists = { unique, counts, clips: { count: 0 }, plays };
   const video = checkTrackList(fields.video, `${path}.video`, 'video', saved, lists);

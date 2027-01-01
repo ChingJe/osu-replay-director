@@ -27,6 +27,7 @@ import type {
 } from './edit-timeline.ts';
 import { SEEN_AT_TIMES } from './appearance.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
+import { atItsEnd } from './at-its-end.ts';
 import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { fillTracks } from './preset-tracks-fill.ts';
@@ -39,7 +40,7 @@ import type {
   TimelineStructure,
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
-import { structureTracks } from './structure-tracks.ts';
+import { structureTracks, structureTrackOf } from './structure-tracks.ts';
 
 /** What laying tracks gave. */
 export interface LaidTracks {
@@ -57,14 +58,16 @@ export interface LayOptions {
    * order (a video track takes the saved name, eye and group). The caller has dealt with their
    * clips.
    */
-  reuse: ReadonlySet<string>;
+  reuse?: ReadonlySet<string>;
   /**
    * A saved group the base has (same id and kind) is the base's own, keeping its folded state; the
    * base's groups stay, unless laying left them with no track. They are listed before the saved ones.
    */
-  keepProjectGroups: boolean;
+  keepProjectGroups?: boolean;
   /** The caller gives the playfield's clips their saved look; laying does not. */
-  playfieldByCaller: boolean;
+  playfieldByCaller?: boolean;
+  /** `appears` of the second of two plays. */
+  secondAppears?: Appearances | undefined;
 }
 
 /** The tracks made new for a layout preset, with the saved clips to place on them. */
@@ -107,8 +110,9 @@ function startLaying(
   const taken = takenIds(result);
   const rename = new Map<string, string>();
   for (const entry of [...tracks.video, ...tracks.audio]) {
-    const id = 'role' in entry ? structure[entry.role] : null;
-    if ('role' in entry && id !== null) rename.set(entry.id, id);
+    if (!('role' in entry)) continue;
+    const id = structureTrackOf(structure, entry.role, entry.play ?? 1);
+    if (id !== null) rename.set(entry.id, id);
   }
   return {
     tracks,
@@ -160,13 +164,17 @@ function layVideoTracks(laying: Laying): void {
   const { tracks, result, structure, rename, reuse, videoOut } = laying;
   for (const entry of tracks.video) {
     if ('role' in entry) {
-      const found = result.video.find((track) => track.id === structure[entry.role]);
+      const id = structureTrackOf(structure, entry.role, entry.play ?? 1);
+      const found = result.video.find((track) => track.id === id);
       if (found === undefined) continue;
       videoOut.push(found);
       // The playfield's clips take the saved look of the playfield.
       if (!laying.playfieldByCaller && entry.transform !== undefined) {
         for (const clip of found.clips) {
           if (clip.kind === 'playfield') clip.transform = copyData(entry.transform);
+          else if (clip.kind === 'fail' && result.others !== undefined) {
+            clip.transform = atItsEnd(entry.transform);
+          }
         }
       }
       continue;
@@ -200,7 +208,8 @@ function layAudioTracks(laying: Laying): void {
   const { tracks, result, structure, rename, reuse, audioOut } = laying;
   for (const entry of tracks.audio) {
     if ('role' in entry) {
-      const found = result.audio.find((track) => track.id === structure[entry.role]);
+      const id = structureTrackOf(structure, entry.role, entry.play ?? 1);
+      const found = result.audio.find((track) => track.id === id);
       if (found !== undefined) audioOut.push(found);
       continue;
     }
@@ -368,6 +377,7 @@ export function layLayoutPresetTracks(
       taken: laying.taken,
       fresh: laying.fresh,
       appears,
+      secondAppears: options?.secondAppears,
       videoOut,
       audioOut,
     },
@@ -381,7 +391,11 @@ export function layLayoutPresetTracks(
   settleTimelineTransitions(result);
   settleGroups(laying);
   layLinks(laying, placedClips);
-  const problem = editTimelineProblem(result, { looks: 'stored', assets: timelineAssets(result) });
+  const problem = editTimelineProblem(result, {
+    looks: 'stored',
+    assets: timelineAssets(result),
+    ...(result.others === undefined ? {} : { severalPlays: true }),
+  });
   if (problem !== null) throw new RangeError(`The layout preset's tracks do not fit: ${problem}`);
   return { timeline: result, unplaced, dropped };
 }

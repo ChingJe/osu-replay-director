@@ -191,7 +191,9 @@ export function newPlayfieldSeed(
 ): PlayfieldSeed {
   const playfield =
     earliestPlayfield(timeline, true, play) ?? earliestPlayfield(timeline, false, play);
-  const sound = earliest(gameSoundClipsOf(timeline));
+  const sounds = gameSoundClipsOf(timeline);
+  const own = play === undefined ? [] : sounds.filter((clip) => playOf(clip) === play);
+  const sound = earliest(own) ?? earliest(sounds);
   return {
     look: copyData(playfield?.look ?? fallback.look) as PlayfieldLook,
     ignoreBeatmapHitsounds: sound?.ignoreBeatmapHitsounds ?? fallback.ignoreBeatmapHitsounds,
@@ -220,25 +222,24 @@ export function storedPlayfieldSeed(
 }
 
 /**
- * `timeline` with a copy of `seed.look` in every playfield clip and failure effect,
- * `seed.look.skinId` in every game sound clip and `seed.ignoreBeatmapHitsounds` in every game
- * sound clip too: what applying a layout preset's skin does, once; no clip follows the values
- * afterwards. (The skin elements take theirs from the layout preset's own clips, or from the
- * same look when it has none: see `applyLayoutPresetTracks`.)
+ * `timeline` with a copy of `seed` in every playfield, failure effect and game sound clip (of `play`
+ * alone when it is given), once: no clip follows the values afterwards.
  */
 export function withPlayfieldSeed(
   timeline: Readonly<EditTimeline>,
   seed: Readonly<PlayfieldSeed>,
+  play?: PlayNumber,
 ): EditTimeline {
+  const takes = (clip: Parameters<typeof playOf>[0]) => play === undefined || playOf(clip) === play;
   const result = copyData(timeline) as EditTimeline;
   for (const track of result.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'playfield' || clip.kind === 'fail') {
+      if ((clip.kind === 'playfield' || clip.kind === 'fail') && takes(clip)) {
         clip.look = copyData(seed.look) as PlayfieldLook;
       }
     }
   }
-  for (const clip of gameSoundClipsOf(result)) {
+  for (const clip of gameSoundClipsOf(result).filter(takes)) {
     clip.ignoreBeatmapHitsounds = seed.ignoreBeatmapHitsounds;
     clip.skinId = seed.look.skinId;
   }
