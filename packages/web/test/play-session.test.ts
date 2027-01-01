@@ -29,6 +29,7 @@ import {
   STALE_SOUND_MS,
 } from '../src/playback/session.ts';
 import type { SessionHitSounds, SessionMusic, SessionOptions } from '../src/playback/session.ts';
+import { PreviewResult } from '../src/studio/preview/preview-result.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
@@ -495,6 +496,18 @@ describe('the HUD widgets of a session', () => {
     // Every object hit: 985,000 for Classic's 0.985, more by what the spinner gives.
     expect(total).toBeGreaterThan(985_000);
     expect(packPlay!.get().valueAt(STANDARDISED_SCORE_TRACK, 13000)).toBe(total);
+    const result = new PreviewResult().of(session, 13000);
+    expect(result.standardisedScores!().at(-1)!.value).toBe(total);
+  });
+
+  it('counts that score with the mods of the play, as its client judges', () => {
+    const rules = createRules({ client: 'lazer', mods: [{ acronym: 'HD' }] });
+    const { session, run, renderer } = setup({ rules });
+    session.start(-1000);
+    run(13000);
+    // A lazer play’s total is its own score: Hidden’s 1.04, and no Classic.
+    expect(renderer.last!.hud.standardisedScores!().at(-1)!.value).toBe(session.result.score);
+    expect(session.result.score).toBeGreaterThan(1_040_000);
   });
 
   it('shows the same at a time whether played or moved there', () => {

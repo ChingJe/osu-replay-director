@@ -98,13 +98,17 @@ describe('the score of a play on the scale of a million', () => {
     expect(last(play)).toBe(Math.round((1_000_000 + 10 * small + 50 * large) * 0.985));
   });
 
-  it('counts nothing judged after the play failed', () => {
-    const { play } = played(CIRCLES, twoTaps());
+  it.each([
+    ['stable', 450_250],
+    ['lazer', 457_107],
+  ] as const)('counts nothing judged after a %s play failed', (client, total) => {
+    const { play } = played(CIRCLES, twoTaps(), client);
     const first = play.events.findIndex((event) => event.type === 'judgement');
     const failed: GameEvent = { type: 'failed', time: play.events[first]!.time };
     const events = play.events.toSpliced(first + 1, 0, failed);
-    // One circle of two: 500,000 x 1 / (1 + sqrt 2) + 250,000 = 457,107.
-    expect(last({ ...play, events })).toBe(450_250);
+    // One circle of two: 500,000 x 1 / (1 + sqrt 2) + 250,000 = 457,107, times Classic's 0.985
+    // for the stable play.
+    expect(last({ ...play, events })).toBe(total);
   });
 
   it("is a lazer play's own score, of its sliders and spinners too", () => {

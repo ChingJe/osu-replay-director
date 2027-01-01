@@ -7,8 +7,7 @@ import type { PairSheets } from '../variant-token-types.ts';
 import { onBaseline } from '../vertical/geometry.ts';
 import { onSide } from './around.ts';
 import type { Side } from './compare-vars.ts';
-import { cap } from './parts.ts';
-import { shifted } from './parts.ts';
+import { cap, shifted } from './parts.ts';
 import type { LiveRect, Rect } from './parts.ts';
 
 export const ACCENT = 'theme.accent';

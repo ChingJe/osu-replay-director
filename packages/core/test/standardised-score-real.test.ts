@@ -119,9 +119,10 @@ describeWithLocalData(
       expect(exact.map((play) => play.ours)).toEqual(exact.map((play) => play.site));
     });
 
-    // The website has only the counts and the legacy total of a stable score, from which it
-    // estimates the spinner bonus and, of a play that is not an SS, the combo: its totals are
-    // close to ours, not equal.
+    // The website has only the counts and the legacy total of a stable score. From them it
+    // estimates the spinner bonus and, of a play that is not an SS, the combo, and its accuracy
+    // is of the 300s, 100s, 50s and misses alone, where ours also counts every slider tick and
+    // end: its totals are close to ours, not equal.
     it('is near the website’s total for the other stable plays', () => {
       const stable = plays.filter((play) => play.client === 'stable');
       const groups = {

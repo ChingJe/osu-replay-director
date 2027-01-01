@@ -22,6 +22,7 @@ const fakes = vi.hoisted(() => ({
   lost: 'no' as 'no' | 'drawing' | 'encoding',
   encoded: false,
   undrawn: [] as unknown[],
+  resultHud: vi.fn((..._: unknown[]) => 'result'),
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -85,7 +86,7 @@ vi.mock('../src/export/play-games.ts', () => ({
   },
 }));
 vi.mock('../src/export/card-views.ts', () => ({ createCardViews: async () => new Map() }));
-vi.mock('../src/playback/result-hud.ts', () => ({ resultHud: () => 'result' }));
+vi.mock('../src/playback/result-hud.ts', () => ({ resultHud: fakes.resultHud }));
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
@@ -168,13 +169,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('a frame saved as a picture', () => {
   it('is drawn from what the export draws the same frame from', async () => {
+    const standardisedScores = () => [];
+    const loaded = { play, result: 'the game', standardisedScores };
     const exported = await createFrameRenderer({
       job: { timeline, video: VIDEO },
-      plays: new PerPlay({ play: { play, result: {} }, widgets: sources, facts }),
+      plays: new PerPlay({ play: loaded, widgets: sources, facts }),
       absent: new Set(),
       offline: { names: new Map() },
       scenes: { data: (scenes as { data: unknown }).data },
     } as never);
+    expect(fakes.resultHud).toHaveBeenCalledWith('the game', sources, 9000, standardisedScores);
     await exported.render(61);
     const ofExport = last();
     expect(await draw(61)).toEqual({ png: new Uint8Array([7, 7]), undrawn: [] });
