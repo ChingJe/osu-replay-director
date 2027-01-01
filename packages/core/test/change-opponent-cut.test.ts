@@ -49,7 +49,8 @@ interface Span {
 const spansOf = (timeline: EditTimeline, kinds: readonly string[]): Span[] =>
   [...timeline.video, ...timeline.audio]
     .flatMap(({ clips }) => [...clips])
-    .filter((clip) => kinds.includes(clip.kind) && !clip.disabled && playOf(clip) === 1)
+    .filter((clip) => kinds.includes(clip.kind) && !clip.disabled)
+    .filter((clip) => clip.kind !== 'gameplayAudio' || playOf(clip) === 1)
     .filter((clip) => clip.kind !== 'gameplayAudio' || clip.part === 'play')
     .map((clip) => ({ start: clip.start, end: clipEnd(clip, timeline.clockRate) }));
 const songsOf = (timeline: EditTimeline) => spansOf(timeline, ['gameplayAudio', 'song']);
@@ -57,6 +58,14 @@ const lastOf = (spans: readonly Span[]): number => Math.max(0, ...spans.map(({ e
 /** How long the song goes on after every picture. */
 const blackOf = (timeline: EditTimeline): number =>
   lastOf(songsOf(timeline)) - lastOf(spansOf(timeline, ['background', 'scene']));
+/** How long what is drawn on a play goes on over the results, or after every picture without them. */
+const overOf = (timeline: EditTimeline): number => {
+  const results = clipPlaces(timeline).get('results')?.clip;
+  return (
+    lastOf(spansOf(timeline, ['element'])) -
+    (results?.start ?? lastOf(spansOf(timeline, ['background'])))
+  );
+};
 const doubledOf = (timeline: EditTimeline): number => {
   const songs = songsOf(timeline).sort((a, b) => a.start - b.start);
   const over = songs.slice(1).map(({ start }, n) => lastOf(songs.slice(0, n + 1)) - start);
@@ -79,6 +88,34 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect([song.start, song.inPoint]).toEqual([over, last.outPoint]);
     const ends = [...clipPlaces(after).values()].map(({ clip }) => clipEnd(clip, 1));
     expect(Math.max(...ends)).toBe(clipEnd(clipOf('results'), 1));
+  });
+
+  it('ends what is on the plays with the last picture when that of the first play was cut', () => {
+    const both = facts({ start: 8000, end: 75_000 });
+    const cut = ok(
+      newVideo(both, both, { cards: CARDS }),
+      { ...CUT, clips: ['playfield-1'], to: 55_480 },
+      { ...CTX, facts: twoPlays(both, both) },
+    ).timeline;
+    const moved = ok(
+      cut,
+      { op: 'trim', clips: ['accuracy-2-clip'], edge: 'end', to: 20_000, alone: true },
+      { ...CTX, facts: twoPlays(both, both) },
+    ).timeline;
+    const after = changed(moved, both, WAS, both);
+    const endOf = (id: string) => clipEnd(clipPlaces(after).get(id)!.clip, 1);
+    const over = endOf('playfield-2');
+    expect(clipPlaces(after).get('results')!.clip.start).toBe(over);
+    for (const id of [
+      'accuracy-1-clip',
+      'player-info-1-clip',
+      'player-info-2-clip',
+      'comparison-clip',
+    ]) {
+      expect(endOf(id), id).toBe(over);
+    }
+    expect(endOf('accuracy-2-clip')).toBe(27_000);
+    expect(endOf('gameplay-audio-1')).toBe(endOf('playfield-1'));
   });
 
   it('has the background under the failure of the first play, which is the last picture', () => {
@@ -120,7 +157,7 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(clipEnd(song, 1)).not.toBe(clipEnd(last, 1));
   });
 
-  it('leaves no black under the song and no two songs at once, whatever was cut', () => {
+  it('leaves no black, nothing of the plays over the results and no two songs at once, whatever was cut', () => {
     const next = random(20);
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
     const play = (clockRate: number): PlayFacts => {
@@ -158,6 +195,7 @@ describe('another opponent after the last picture of the one before was cut', ()
         const after = changed(video, other, now, first);
         const what = `round ${round}, step ${step}`;
         if (blackOf(video) <= 0.01) expect(blackOf(after), what).toBeLessThanOrEqual(0.01);
+        if (overOf(video) <= 0.01) expect(overOf(after), what).toBeLessThanOrEqual(0.01);
         if (doubledOf(video) <= 0.01) expect(doubledOf(after), what).toBeLessThanOrEqual(0.01);
         changes++;
         [video, other] = [after, now];

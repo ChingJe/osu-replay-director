@@ -72,8 +72,9 @@ export function withOpponent(
   joinFailSounds(after, names.now);
   if (failed(facts.now) && !failed(facts.was)) addFailure(after, rules.failure);
   keepVideoInStep(timeline, after);
-  endWithPictures(timeline, after);
+  endWithPictures(timeline, after, files);
   followEnd(timeline, after, rules);
+  endWithRest(timeline, after, files);
   coverBoth(timeline, after, files);
   movePlaySide(timeline, after);
   endInFile(timeline, after, files);
@@ -128,33 +129,79 @@ function endsOfPlays(timeline: Readonly<EditTimeline>, end: number): number[] {
 }
 
 /**
- * The song that goes on to the end of the plays is over with the last picture of one, and so is
- * what ended with it: the fit gives it the length of the new play, whose picture the user may
- * have cut short.
+ * What ended with the last picture of the plays, or with {@link songToTheEnd}, ends with the last
+ * picture now: the fit gives it the length of the play it reads, whose picture the user may have
+ * cut short.
  */
-function endWithPictures(before: Readonly<EditTimeline>, after: EditTimeline): void {
-  const song = songToTheEnd(before);
-  if (song === undefined) return;
+function endWithPictures(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  files: FileLengths,
+): void {
+  const now = shownIn(after);
+  if (now.first === undefined) return;
+  endTogether(before, after, files, {
+    was: endsOfPlays(before, shownIn(before).playsEnd),
+    now: now.playsEnd,
+  });
+}
+
+/**
+ * Where the video went on after the last picture of the plays, what lasted up to the results, or
+ * as long as the last background without them, does so now.
+ */
+function endWithRest(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  files: FileLengths,
+): void {
   const rate = after.clockRate;
-  const over = clipEnd(song, rate);
-  const { playsEnd, first } = shownIn(after);
-  if (first === undefined) return;
+  const { playsEnd, end } = shownIn(before);
+  const results = cardsOf(before, ['results'])[0]?.clip;
+  const last =
+    results ??
+    before.video
+      .flatMap(({ clips }) => clips)
+      .filter(({ kind, disabled }) => kind === 'background' && !disabled)
+      .toSorted((a, b) => clipEnd(b, rate) - clipEnd(a, rate))[0];
+  const kept = last && clipPlaces(after).get(last.id)?.clip;
+  if (last === undefined || kept === undefined) return;
+  const overAt = (clip: Readonly<AnyClip>): number =>
+    results === undefined ? clipEnd(clip, rate) : clip.start;
+  if ([playsEnd, ...endsOfPlays(before, end)].some((over) => at(over, overAt(last)))) return;
+  endTogether(before, after, files, { was: [overAt(last)], now: overAt(kept) });
+}
+
+/** Ends at `now` every clip but the pictures of the plays that ended at one of the moments `was`. */
+function endTogether(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  files: FileLengths,
+  { was, now }: { readonly was: readonly number[]; readonly now: number },
+): void {
+  const rate = after.clockRate;
   const olds = clipPlaces(before);
-  for (const clip of [...after.video, ...after.audio].flatMap(
-    (track) => track.clips as AnyClip[],
-  )) {
-    const old = olds.get(clip.id)?.clip;
-    const late = clipEnd(clip, rate) - playsEnd;
-    if (old === undefined || clip.kind === 'playfield' || late <= TIME_EPSILON) continue;
-    if (!at(clipEnd(old, rate), over)) continue;
-    const length = clipEnd(clip, rate) - late - clip.start;
-    if (length < ('outPoint' in clip ? MIN_SEGMENT_MS / rate : MIN_CLIP_MS)) {
-      clip.disabled = true;
-      continue;
+  for (const { clips } of [...after.video, ...after.audio]) {
+    for (const [n, clip] of (clips as AnyClip[]).entries()) {
+      const old = olds.get(clip.id)?.clip;
+      if (old === undefined || clip.kind === 'playfield') continue;
+      if (!was.some((end) => at(clipEnd(old, rate), end))) continue;
+      const late = clipEnd(clip, rate) - now;
+      if (late < 0 && clip.kind === 'element') {
+        const next = clips[n + 1]?.start ?? Infinity;
+        const end = Math.min(now, next, fileEnd(files, clip));
+        clip.duration = Math.max(clip.duration, end - clip.start);
+      }
+      if (late <= TIME_EPSILON) continue;
+      const length = now - clip.start;
+      if (length < ('outPoint' in clip ? MIN_SEGMENT_MS / rate : MIN_CLIP_MS)) {
+        clip.disabled = true;
+        continue;
+      }
+      if ('outPoint' in clip) clip.outPoint -= late * rate;
+      else clip.duration = length;
+      fitFades(clip, length);
     }
-    if ('outPoint' in clip) clip.outPoint -= late * rate;
-    else clip.duration = length;
-    fitFades(clip, length);
   }
 }
 
