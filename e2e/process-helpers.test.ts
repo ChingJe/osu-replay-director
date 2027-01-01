@@ -31,8 +31,8 @@ afterEach(async () => {
 const WAIT_MS = 20_000;
 
 /**
- * One listing on Windows takes a second or two when the machine is busy and is ended after 15 s,
- * so polling that often only piles queries up: the wait below asks once a second there.
+ * One listing on Windows takes a second or two when the machine is busy, so asking more often
+ * only piles queries up.
  */
 const POLL_MS = process.platform === 'win32' ? 1000 : 200;
 
@@ -84,10 +84,10 @@ describe('listingError', () => {
 });
 
 describe('listWithRetry', () => {
-  const timeout = (): Error => new ProcessListTimeoutError(15_000);
+  const timeout = (): Error => new ProcessListTimeoutError(7_500);
 
-  it('asks again when a listing was ended for time, and answers the second', async () => {
-    const answers = [timeout(), 'fine'];
+  it('asks again when a listing was ended for time, up to the fourth time', async () => {
+    const answers = [timeout(), timeout(), timeout(), 'fine'];
     let asked = 0;
     const run = async (): Promise<string> => {
       const next = answers[asked++]!;
@@ -95,10 +95,10 @@ describe('listWithRetry', () => {
       return next;
     };
     expect(await listWithRetry(run)).toBe('fine');
-    expect(asked).toBe(2);
+    expect(asked).toBe(4);
   });
 
-  it('fails with the timeout after the second attempt', async () => {
+  it('fails with the timeout after the fourth attempt', async () => {
     let asked = 0;
     const run = async (): Promise<string> => {
       asked++;
@@ -106,8 +106,8 @@ describe('listWithRetry', () => {
     };
     const failure = await listWithRetry(run).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ProcessListTimeoutError);
-    expect((failure as Error).message).toContain('timed out after 15000 ms');
-    expect(asked).toBe(2);
+    expect((failure as Error).message).toContain('timed out after 7500 ms');
+    expect(asked).toBe(4);
     expect(MAX_LISTING_MS).toBe(30_000);
   });
 

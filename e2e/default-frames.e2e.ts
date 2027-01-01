@@ -445,9 +445,12 @@ async function prepareStudio(c: FrameCase): Promise<void> {
 /** The time line of the case being run before its cut was made; null for a case without a cut. */
 let uncutTimeline: EditTimeline | null = null;
 
-/** `job` without the element tracks (the HUD, the widgets, the user's own): the cards and the picture. */
+/**
+ * `job` without the element tracks (the HUD, the widgets, the user's own): the cards and the
+ * picture. A job that lists the library's replays nowhere is refused when it carries them.
+ */
 function withoutElements(job: ExportJob, timeline: EditTimeline): ExportJob {
-  const copy = structuredClone({ ...job, timeline });
+  const copy = structuredClone({ ...job, timeline, local: null });
   for (const track of copy.timeline.video) {
     if (track.clips.some((clip) => clip.kind === 'element')) track.disabled = true;
   }
