@@ -80,7 +80,7 @@ export function withOpponent(
     followEnd(timeline, after, ends, rules);
     endAsBefore(timeline, after, ends, files);
     dropRests(timeline, after);
-    coverGaps(timeline, after, ends.was, files);
+    coverGaps(timeline, after, ends, files);
   }
   movePlaySide(timeline, after);
   endInFile(timeline, after, files);
@@ -241,26 +241,35 @@ function dropRests(before: Readonly<EditTimeline>, after: EditTimeline): void {
   }
 }
 
-/** Closes the gaps under the plays; one under the elements too is the user's own, and stays. */
+/**
+ * Closes the gaps under the plays; one under the elements too is the user's own, and stays. What was
+ * under all there was goes on to the end of it, and anything else to the end of the plays.
+ */
 function coverGaps(
   before: Readonly<EditTimeline>,
   after: EditTimeline,
-  was: Shown,
+  { was, now }: Ends,
   files: FileLengths,
 ): void {
+  const rate = after.clockRate;
   const isElement = (clip: AnyClip): boolean => clip.kind === 'element' && readsReplay(clip);
   const elementsOver = lastEnd(clipsOf(before).filter(isElement), before.clockRate) || was.playsEnd;
+  const ofPlays = clipsOf(after).filter((clip) => clip.kind === 'gameplayAudio' || isElement(clip));
+  const playsOver = Math.max(now.end, lastEnd(ofPlays, rate));
+  const [wereOver, areOver] = [othersEnd(before) - MIN_CLIP_MS, othersEnd(after)];
   for (const track of tracksOf(after)) {
     const old = tracksOf(before).find(({ id }) => id === track.id) ?? track;
     const left = gapsUnder(before, old, elementsOver, files);
     if (left.some(([from]) => from < elementsOver - TIME_EPSILON && !at(from, was.end))) continue;
+    const wasUnderAll = gapsUnder(before, old, wereOver, files).length === 0;
     const clips = track.clips as AnyClip[];
-    for (const [start, end] of gapsUnder(after, track, othersEnd(after), files)) {
+    for (const [start, end] of gapsUnder(after, track, wasUnderAll ? areOver : playsOver, files)) {
       const last = clips.findLast((clip) => clip.start < start);
       if (last === undefined || last.disabled) continue;
       const next = clips.find((clip) => clip.start >= start)?.start ?? Infinity;
-      const over = Math.min(end, next, fileEnd(files, last));
-      if (over > start) lastFor(last, over - last.start, after.clockRate);
+      const over = wasUnderAll ? end : Math.min(end, playsOver);
+      const to = Math.min(over, next, fileEnd(files, last));
+      if (to > start) lastFor(last, to - last.start, rate);
     }
   }
 }

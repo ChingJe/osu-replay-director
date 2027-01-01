@@ -20,7 +20,7 @@ import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { playOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
-import { audioTrack, element, facts, videoTrack } from './edit-fixtures.ts';
+import { audioTrack, element, facts, song, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 
@@ -330,13 +330,13 @@ describe('another opponent after the last picture of the one before was cut', ()
     'the results moved later, and a new failure': {
       plays: [PASSED(1000, 30_000), PASSED(1000, 61_000), FAILED(1000, 61_000)],
       edits: [move('results', 1000)],
-      over: { 'playfield-2': 63_000, 'fail-2': 64_500, 'background-gameplay': 65_500 },
+      over: { 'playfield-2': 63_000, 'fail-2': 64_500, 'background-gameplay': 64_500 },
       results: 65_500,
     },
     'the results moved later, the second play earlier, and a new failure': {
       plays: [PASSED(1000, 12_000), PASSED(1000, 47_000), FAILED(1000, 47_000)],
       edits: [move('results', 1000), move('playfield-2', -200)],
-      over: { 'playfield-2': 48_800, 'fail-2': 50_300, 'background-gameplay': 51_300 },
+      over: { 'playfield-2': 48_800, 'fail-2': 50_300, 'background-gameplay': 50_300 },
       results: 51_300,
     },
     'an element moved a little later, without cards, and a new failure': {
@@ -420,63 +420,105 @@ describe('another opponent after the last picture of the one before was cut', ()
     if (one.allOver !== undefined) expect(allOverOf(after)).toBe(one.allOver);
   });
 
-  const ENDINGS = ['background', 'background on its own track', 'storyboard', 'picture'] as const;
+  const ON_BLACK = ['picture on black', 'text on black', 'song on black'] as const;
+  const UNDER = ['background', 'background on its own track', 'storyboard'] as const;
+  const ENDINGS = [...UNDER, 'picture', 'storyboard under the plays', ...ON_BLACK] as const;
   type Ending = (typeof ENDINGS)[number];
-  /** A video without cards that the user lets go on, and what was added for it. */
+  /** When the last picture of a play, or its failure, is over. */
+  const picturesOver = (video: EditTimeline) => lastOf(spansOf(video, ['playfield', 'fail']));
+  /**
+   * A video the user lets go on after the plays, from `start` to `end` measured from the last
+   * picture, and what was added for it. With results those come after it.
+   */
   const withEnding = (
     plays: readonly [first: PlayFacts, was: PlayFacts],
     ending: Ending,
-    { start, end }: Span,
+    { start: from, end: to }: Span,
+    results = false,
   ): { video: EditTimeline; own: string[] } => {
     const context = { ...CTX, facts: twoPlays(...plays) };
     const edit = (timeline: EditTimeline, one: TimelineEdit) => ok(timeline, one, context).timeline;
-    const made = newVideo(...plays, {});
-    const background = ['background-gameplay'];
-    const longer = { op: 'trim', clips: background, edge: 'end', to: end, alone: true } as const;
+    const made = newVideo(...plays, { ...(results && { cards: CARDS }) });
+    const [start, end] = [picturesOver(made) + from, picturesOver(made) + to];
+    const lasts = { start, duration: end - start };
+    const clips = ['background-gameplay'];
+    const longer = { op: 'trim', clips, edge: 'end', to: end, alone: true } as const;
     if (ending === 'background') {
-      const split = { op: 'split', clips: background, at: start, alone: true } as const;
+      const split = { op: 'split', clips, at: start, alone: true } as const;
       return { video: edit(edit(made, longer), split), own: ['background-gameplay-2'] };
     }
-    const video = ending === 'picture' ? edit(made, longer) : made;
-    const under = clipPlaces(video).get('background-gameplay')!.clip as BackgroundClip;
-    const added = {
-      picture: () => element('own', 'image', start, end - start, { replay: null }),
-      storyboard: () => ({ id: 'own', ...storyboardClip(start, end - start, 5000, 0.5) }),
-      'background on its own track': () => ({ ...under, id: 'own', start, duration: end - start }),
-    }[ending]();
-    video.video.splice(
-      ending === 'picture' ? video.video.length : 1,
-      0,
-      videoTrack('own-track', [added]),
-    );
-    if (ending !== 'storyboard') return { video, own: ['own'] };
-    const { skinId } = (clipPlaces(video).get('playfield-1')!.clip as PlayfieldClip).look;
-    const sound = { id: 'own-sound', ...storyboardAudioClip(start, end - start, 5000, skinId) };
-    video.audio.push(audioTrack('own-sound-track', [sound]));
-    return { video, own: ['own', 'own-sound'] };
+    const isLonger = ending === 'picture' || ending === 'storyboard under the plays';
+    const room = results ? edit(made, move('results', to)) : made;
+    const video = isLonger ? edit(room, longer) : room;
+    const places = clipPlaces(video);
+    if (ending === 'background on its own track') {
+      const under = places.get('background-gameplay')!.clip as BackgroundClip;
+      video.video.splice(1, 0, videoTrack('own-track', [{ ...under, ...lasts, id: 'own' }]));
+    } else if (ending === 'storyboard' || ending === 'storyboard under the plays') {
+      const shown = ending === 'storyboard' ? lasts : { start: 0, duration: picturesOver(made) };
+      const { skinId } = (places.get('playfield-1')!.clip as PlayfieldClip).look;
+      const sound = storyboardAudioClip(shown.start, shown.duration, 5000, skinId);
+      const story = { id: 'own', ...storyboardClip(shown.start, shown.duration, 5000, 0.5) };
+      video.video.splice(1, 0, videoTrack('own-track', [story]));
+      video.audio.push(audioTrack('own-sound-track', [{ id: 'own-sound', ...sound }]));
+      return { video, own: ['own', 'own-sound'] };
+    } else if (ending === 'song on black') {
+      video.audio.push(audioTrack('own-track', [song('own', start, 1000, end - start)]));
+    } else {
+      const type = ending === 'text on black' ? 'text' : 'image';
+      const added = element('own', type, start, end - start, { replay: null });
+      video.video.push(videoTrack('own-track', [added]));
+    }
+    return { video, own: ['own'] };
   };
   it.each([
-    ['background', 59_000, 29_000],
-    ['background on its own track', 55_000, 29_000],
-    ['storyboard', 50_000, 29_000],
-  ] as const)('keeps the %s the user lets go on alone after the plays', (ending, from, start) => {
+    ['background', -1000],
+    ['background on its own track', -5000],
+    ['storyboard', -10_000],
+  ] as const)('keeps the %s the user lets go on alone after the plays', (ending, from) => {
     const [first, was] = [PASSED(1000, 30_000), PASSED(1000, 61_000)];
-    const { video, own } = withEnding([first, was], ending, { start: from, end: 70_000 });
+    const { video, own } = withEnding([first, was], ending, { start: from, end: 10_000 });
     const after = changed(video, was, first, first);
     const places = clipPlaces(after);
     for (const id of own) {
       const { clip } = places.get(id)!;
-      expect([clip.disabled, clip.start, clipEnd(clip, 1)]).toEqual([false, start, 39_000]);
+      expect([clip.disabled, clip.start, clipEnd(clip, 1)]).toEqual([false, 29_000, 39_000]);
     }
   });
 
   it('has the background under a picture after the plays when there is no failure any more', () => {
     const [first, was] = [PASSED(1000, 30_000), FAILED(1000, 61_000)];
-    const { video } = withEnding([first, was], 'picture', { start: 61_800, end: 71_500 });
+    const { video } = withEnding([first, was], 'picture', { start: 300, end: 10_000 });
     const after = changed(video, was, PASSED(1000, 61_000), first);
     expect(openOf(video)).toBe(0);
     expect(openOf(after)).toBe(0);
   });
+
+  const KINDS_OF_CHANGE: Record<string, [was: PlayFacts, now: PlayFacts]> = {
+    'the same length': [PASSED(1000, 61_000), PASSED(1000, 61_000)],
+    'no failure any more': [FAILED(1000, 61_000), PASSED(1000, 61_000)],
+    'a new failure': [PASSED(1000, 61_000), FAILED(1000, 61_000)],
+    'a longer play': [PASSED(1000, 61_000), PASSED(1000, 75_000)],
+  };
+  it.each(
+    Object.keys(KINDS_OF_CHANGE).flatMap((kind) =>
+      (['storyboard under the plays', ...ON_BLACK] as const).flatMap((ending) => [
+        [kind, ending, false] as const,
+        [kind, ending, true] as const,
+      ]),
+    ),
+  )(
+    'ends what is under the plays with them after %s, with a %s (results: %s)',
+    (kind, ending, results) => {
+      const first = PASSED(1000, 30_000);
+      const [was, now] = KINDS_OF_CHANGE[kind]!;
+      const { video, own } = withEnding([first, was], ending, { start: 0, end: 10_000 }, results);
+      const after = changed(video, was, now, first);
+      const places = clipPlaces(after);
+      const under = ending === 'storyboard under the plays' ? own : ['background-gameplay'];
+      for (const id of under) expect(clipEnd(places.get(id)!.clip, 1)).toBe(picturesOver(after));
+    },
+  );
 
   it('adds no song under results that are switched off', () => {
     const fails = FAILED(1000, 61_000);
@@ -667,7 +709,7 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(changes).toBe(rounds);
   });
 
-  it('switches nothing off that the user lets go on after the plays, and leaves no black under a picture', () => {
+  it('switches nothing off that the user lets go on after the plays, and puts nothing under what was on black', () => {
     const next = random(23);
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
     for (let round = 0; round < 2000; round++) {
@@ -683,14 +725,21 @@ describe('another opponent after the last picture of the one before was cut', ()
       };
       const [first, was, now] = [play(), play(), play()];
       const ending = pick(ENDINGS);
-      const over = lastOf(spansOf(newVideo(first, was, {}), ['playfield', 'fail']));
-      const start = over + pick(ending === 'picture' ? [0, 300] : [-2000, -200, 0]);
-      const { video, own } = withEnding([first, was], ending, { start, end: over + 5000 });
+      const isUnder = UNDER.some((one) => one === ending);
+      const results = ON_BLACK.some((one) => one === ending) && next() < 0.5;
+      const start = pick(isUnder ? [-2000, -200, 0] : [0, 300]);
+      const { video, own } = withEnding([first, was], ending, { start, end: 5000 }, results);
       const after = changed(video, was, now, first);
       const what = `round ${round}, ${ending}`;
       expect(problemOf(after), what).toBeNull();
       for (const id of own) expect(clipPlaces(after).get(id)?.clip.disabled, what).toBe(false);
-      if (ending === 'picture') expect(openOf(after), what).toBeLessThanOrEqual(0.01);
+      if (ending === 'picture' || ending === 'background') {
+        expect(openOf(after), what).toBeLessThanOrEqual(0.01);
+      }
+      if (ON_BLACK.some((one) => one === ending)) {
+        const { clip } = clipPlaces(after).get('background-gameplay')!;
+        expect(clipEnd(clip, clockRate), what).toBeLessThanOrEqual(picturesOver(after) + 0.01);
+      }
     }
   });
 
