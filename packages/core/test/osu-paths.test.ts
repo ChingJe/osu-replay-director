@@ -34,4 +34,8 @@ describe('the osu! folders named in osu-paths.json', () => {
     expect(() => stableBeatmapIndex(file, 'win32')).toThrow();
     expect(() => stableBeatmapIndex(path.join(dir, 'none.json'), 'linux')).toThrow();
   });
+
+  it('walks a Songs folder once', () => {
+    expect(stableBeatmapIndex(file, 'linux')).toBe(stableBeatmapIndex(file, 'linux'));
+  });
 });

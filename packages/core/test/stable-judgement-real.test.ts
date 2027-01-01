@@ -10,7 +10,7 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { parseOsr } from '../src/index.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
@@ -31,13 +31,16 @@ describeWithLocalData(
   'stable slider ends and notelock on real replays (local data)',
   [LOCAL_FILES.stableJudgementManifest, LOCAL_FILES.osuPaths, LOCAL_FILES.stableInstall],
   () => {
-    // One test per replay: each replays a whole beatmap, which is too slow to do for all of
-    // them in one test.
     const manifestPath = LOCAL_FILES.stableJudgementManifest.path;
     const entries: Entry[] =
       manifestPath === null
         ? []
         : (JSON.parse(readFileSync(manifestPath, 'utf8')) as { replays: Entry[] }).replays;
+
+    let beatmaps: ReadonlyMap<string, string>;
+    beforeAll(() => {
+      beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
+    }, 300_000);
 
     it('has several replays', () => {
       expect(entries.length).toBeGreaterThan(2);
@@ -47,7 +50,6 @@ describeWithLocalData(
     it.each(entries.map((entry, index) => ({ entry, name: `replay ${index}` })))(
       '$name matches the header, with the recorded result for the object',
       ({ entry, name }) => {
-        const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const stable = localPath(LOCAL_FILES.stableInstall);
         const problems: string[] = [];
         const file = /^stable:(.*)$/.exec(entry.replayFile)![1]!;
@@ -78,7 +80,7 @@ describeWithLocalData(
         }
         expect(problems).toEqual([]);
       },
-      120_000,
+      30_000,
     );
   },
 );
