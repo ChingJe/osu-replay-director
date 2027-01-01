@@ -150,17 +150,8 @@
 }
 
 @container (max-width: 520px) {
-  .replay-rows,
-  .replay-rows.has-pp {
-    column-gap: var(--space-1);
-  }
-
   .replay-row {
     padding-inline: var(--space-1-5);
-  }
-
-  .replay-row__player {
-    column-gap: var(--space-1);
   }
 
   .replay-row__end {
@@ -182,6 +173,11 @@
   .replay-rows,
   .replay-rows.has-pp {
     --replay-columns: auto minmax(var(--replay-player-min), 1fr) repeat(3, auto);
+    column-gap: var(--space-1);
+  }
+
+  .replay-row__player {
+    column-gap: var(--space-1);
   }
 
   .replay-row > .mods {
@@ -294,7 +290,7 @@
 }
 
 .detail__stats.score-link__stats {
-  grid-template-columns: repeat(4, minmax(var(--replay-player-min), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: var(--space-2) 0 0;
 }
 

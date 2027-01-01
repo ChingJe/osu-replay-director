@@ -706,6 +706,16 @@ describe('the osu! API in the library', () => {
     expect((await readFake()).scoreLinks).toBe(asked);
     expect(await page.getAttribute('#score-link-result', 'data-state')).toBe('preview');
     await saveShot(page, 'online-score-link-preview.png');
+    // Theme b lays them out as this grid: a makes them a flex line, c hides them.
+    const tops = await page.$$eval('#score-link-result .score-link__stats > div', (cells) => {
+      const root = document.documentElement;
+      const theme = root.dataset.theme!;
+      root.dataset.theme = 'b';
+      const found = cells.map((cell) => cell.getBoundingClientRect().top);
+      root.dataset.theme = theme;
+      return found;
+    });
+    expect(tops).toEqual(Array(4).fill(tops[0]));
 
     await dialog.locator('[data-action="score-download"]').click();
     await page.waitForSelector('#score-link-result[data-state="done"]');
