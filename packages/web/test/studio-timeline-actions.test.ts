@@ -5,6 +5,7 @@
 import { CLASSIC_THEME } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { framePlanAt, linkOf, onePlay } from '@ord/core/edit';
+import type { FramePlan } from '@ord/core/edit';
 import { frameCard, frameName, playTimeOf } from '../src/studio/monitor/frame-name.ts';
 import {
   deleteSelection,
@@ -357,5 +358,16 @@ describe('the picture of a frame', () => {
     expect(frameCard(at(12_000))).toBeNull();
     expect(playTimeOf(at(12_000))).toBeCloseTo(FACTS.play.start + 2000, 3);
     expect(frameName(at(10_000_000))).toBe('Black (nothing here)');
+  });
+
+  it.each([1, 2] as const)('names the play that goes on once play %i has failed', (failed) => {
+    const play = (of: 1 | 2) => ({ kind: 'play', play: of });
+    const fail = { kind: 'fail', play: failed };
+    const name = (...layers: unknown[]) => frameName({ layers } as unknown as FramePlan);
+    const going = play(failed === 1 ? 2 : 1);
+    expect(name(fail, going)).toBe('Playfield');
+    expect(name(going, fail)).toBe('Playfield');
+    expect(name(fail, { ...fail, play: failed === 1 ? 2 : 1 })).toBe('Failure');
+    expect(name(play(failed), fail)).toBe('Failure');
   });
 });

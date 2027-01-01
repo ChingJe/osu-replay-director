@@ -12,6 +12,7 @@ import type { ReplayRange } from '../replay.ts';
 import { comparesPlays, extentOf, playField, playOf, sidesOf } from '../plays.ts';
 import type { PlayNumber, PlaysFacts } from '../plays.ts';
 import type { EditTimeline, OtherPlay, PlayfieldLook } from '../edit-timeline.ts';
+import { effectLength } from './held-failures.ts';
 import { clipsOf } from './select.ts';
 import type { FrameSelection } from './select.ts';
 import { fraction } from './window-math.ts';
@@ -141,7 +142,7 @@ export function advanceTemplate(
           clipId: clip.id,
           ...playField(playOf(clip)),
           start: clip.start,
-          duration: clip.duration,
+          duration: effectLength(timeline, clip),
           rect: clip.transform.rect,
         });
       }

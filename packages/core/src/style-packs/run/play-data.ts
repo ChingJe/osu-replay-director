@@ -8,7 +8,7 @@
  * ms, which is the beatmap's divided by the clock rate (DT plays 1.5 beatmap ms per real ms).
  */
 
-import { sliderBreaksUntilFail } from '../../game/combo-breaks.ts';
+import { failTime, sliderBreaksUntilFail } from '../../game/combo-breaks.ts';
 import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
@@ -111,6 +111,8 @@ export class PackPlayData {
   readonly #trackSources: ReadonlyMap<string, TrackSource>;
   /** When the play failed (beatmap ms); null when it did not. */
   readonly failTime: number | null;
+  /** When the play failed and stopped; null when it did not stop, as a play that goes on failed. */
+  readonly stoppedTime: number | null;
   readonly #lists: ReadonlyMap<string, ListHistorySource>;
   readonly #places: PlaceSource | null;
   /** The widgets' sources the play is seen through (`through`); what `places` is made from. */
@@ -133,11 +135,13 @@ export class PackPlayData {
     sources: Readonly<WidgetSources> | null = null,
     board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
     player?: Readonly<PlayerOverrides>,
+    stoppedTime: number | null = null,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
     this.#tracks = tracks;
     this.failTime = failTime;
+    this.stoppedTime = stoppedTime;
     this.#lists = lists;
     this.#trackSources = trackSources;
     this.#places = places;
@@ -183,6 +187,7 @@ export class PackPlayData {
         sources,
         board,
         player,
+        this.stoppedTime,
       );
       this.#view = view;
     }
@@ -287,10 +292,27 @@ function byTime(a: PackEvent, b: PackEvent): number {
   return a.time - b.time;
 }
 
+/**
+ * The record up to where the play stopped: during a fail animation the engine goes on missing
+ * what falls due (see `failTime`), which the replay does not show.
+ */
+function recordUntil(record: PlayRecord, time: number): PlayRecord {
+  const until = <T extends { readonly time: number }>(entries: readonly T[]): T[] =>
+    entries.filter((entry) => entry.time <= time);
+  return {
+    ...record,
+    hits: until(record.hits),
+    counts: until(record.counts),
+    combos: until(record.combos),
+    scores: until(record.scores),
+    health: until(record.health),
+    accuracy: until(record.accuracy),
+  };
+}
+
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
   const {
-    record,
     keys,
     beatmap,
     events: gameEvents,
@@ -298,6 +320,8 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     tracks: sources = {},
     places = null,
   } = input;
+  const stoppedTime = failTime(gameEvents);
+  const record = recordUntil(input.record, stoppedTime ?? Number.POSITIVE_INFINITY);
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -390,6 +414,10 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     new Map(Object.entries(lists)),
     new Map(Object.entries(sources)),
     places,
+    null,
+    DEFAULT_BOARD_QUERY,
+    undefined,
+    stoppedTime,
   );
 }
 

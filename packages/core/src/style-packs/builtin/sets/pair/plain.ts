@@ -19,10 +19,19 @@ import { centredLine, cornerPlayer } from './around.ts';
 import { GAP_TEXT, barLength, leads, ppText } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { EDGE, cap, edgeOf, modPlates, modsRoom } from './parts.ts';
 import type { ModPlates, Rect } from './parts.ts';
+
+const FAILED_SIZE = { horizontal: 30, vertical: 30 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 180;
+
+/** The opacity of the mods of a play that failed. */
+const MODS_FAILED = 0.55;
 
 const BOXES = {
   horizontal: {
@@ -281,11 +290,19 @@ function arcCornerPlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
         gap: 0,
         ...(left ? {} : { align: 'end' }),
         keeps: '50%',
-        children: [modPlates(tokens, arcMods(tokens, pair, mods))],
+        children: [dimmedMods(modPlates(tokens, arcMods(tokens, pair, mods)))],
       }),
     ],
   });
 }
+
+const failedWords = failedWordsIn(700);
+
+/** The mods of a play that failed, drawn dim like its picture. */
+const dimmedMods = (node: StyleNode): StyleNode => ({
+  ...node,
+  opacity: `${FAILED} ? ${MODS_FAILED} : 1`,
+});
 
 const LINE = {
   picture: 48,
@@ -315,9 +332,10 @@ function arcLinePlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
         y: centredOn(middle, name.size),
         size: name.size,
         weight: 700,
-        room: `max(120, ${width - picture - 2 * gap} - (${modsRoom(plates)}))`,
+        room: `max(120, ${width - picture - 2 * gap} - (${beside(FAILED_ROOM, modsRoom(plates))}))`,
       }),
-      { ...modPlates(tokens, plates), y: middle - mods.height / 2 },
+      { ...dimmedMods(modPlates(tokens, plates)), y: middle - mods.height / 2, optional: FAILED },
+      failedLine(failedWords(tokens, { x: 0, y: middle, size: FAILED_SIZE.vertical })),
     ]),
   ];
 }
@@ -503,6 +521,14 @@ const DESCRIPTIONS = {
 export function plainDrawing(pair: PairPlain): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 1038,
+      margin: 36,
+      pp: 0.6,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: ['vertical'],
     comparison: (tokens, shape) => [

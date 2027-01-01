@@ -7,7 +7,8 @@ import type { PackSource } from './pack-resources.ts';
 
 /** The values the play and its beatmap give alone, in an element that reads the replay. */
 export const PLAY_VALUES: ReadonlySet<string> = new Set([
-  ...['time', 'beatmapTime', 'rate', 'client', 'failed', 'inBreak', 'kiai', 'hp', 'score'],
+  ...['time', 'beatmapTime', 'rate', 'client', 'failed', 'failed.time', 'inBreak', 'kiai'],
+  ...['hp', 'score'],
   ...['beat.index', 'beat.phase', 'beat.length', 'beat.inMeasure', 'beat.bpm'],
   ...['combo', 'combo.max', 'accuracy', 'accuracy.text', 'skip.visible'],
   ...['hitError.unstableRate', 'hitError.average', 'hitError.marks', 'hitError.bins'],

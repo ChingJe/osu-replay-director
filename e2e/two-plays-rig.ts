@@ -289,23 +289,26 @@ export async function pixelDifferences(
 }
 
 /**
- * Expects the `side` half of every frame of the two exports to be the same to the pixel. Where it
- * is not, both are made again with the pictures of the first frames that differ, to tell how.
+ * Expects the `side` half of every frame before `until` of the two exports to be the same to the
+ * pixel. Where it is not, both are made again with the pictures of the first frames that differ,
+ * to tell how.
  */
 export async function expectSameSide(
   page: Page,
   a: ExportedItem,
   b: ExportedItem,
   side: Side,
+  until = Infinity,
 ): Promise<SideComparison> {
   const found = await compareSide(page, a, b, side);
-  if (found.different.length > 0) {
-    const frames = found.different.slice(0, 3);
+  const different = found.different.filter((frame) => frame < until);
+  if (different.length > 0) {
+    const frames = different.slice(0, 3);
     const again = [await exportKept(page, a.job, frames), await exportKept(page, b.job, frames)];
     const how = await pixelDifferences(page, again[0]!, again[1]!, HALVES[side], frames);
     expect(
       how,
-      `${found.different.length} frames of the ${side} of ${a.fileName} and ${b.fileName} differ`,
+      `${different.length} frames of the ${side} of ${a.fileName} and ${b.fileName} differ`,
     ).toEqual([]);
   }
   return found;
@@ -364,9 +367,16 @@ export async function compareMix(
 /** The samples of a mix are 32-bit floats: a sum of two is off by less than this. */
 const MIX_ROUNDING = 1e-6;
 
+/** The first frame in which the failure effect of `job` shows; Infinity without one. */
+function failureFrame({ timeline }: ExportJob): number {
+  const fail = clipsOf(timeline).find(({ kind }) => kind === 'fail');
+  return fail === undefined ? Infinity : Math.floor((fail.start * VIDEO.fps) / 1000) + 1;
+}
+
 /**
  * Exports `pair` and expects of either half of the two plays' video, in every frame, the pixels of
- * that play's own video, and of its sound the sum of the two alone. Frame `shown.frame` of each is
+ * that play's own video (of a failed play up to its failure, which two plays shade in their own
+ * way), and of its sound the sum of the two alone. Frame `shown.frame` of each is
  * written to `shown.folder` to be looked at. Resolves to the three exports.
  */
 export async function expectEachAsAlone(
@@ -383,7 +393,9 @@ export async function expectEachAsAlone(
     await writePicture(page, item, shown);
   }
   for (const side of ['left', 'right'] as const) {
-    const found = await expectSameSide(page, items.both, items[side], side);
+    const until = failureFrame(items[side].job);
+    const found = await expectSameSide(page, items.both, items[side], side, until);
+    if (until !== Infinity) expect(found.different.length, `${side} shaded`).toBeGreaterThan(0);
     expect(found.frames).toBe(items[side].progress!.frames);
     expect(found.drawn, `${side} drawn`).toBeGreaterThan(found.frames / 2);
   }

@@ -20,7 +20,8 @@ import {
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer, onSide } from './around.ts';
 import { leads } from './compare-vars.ts';
-import type { FigureRow, PairDrawing } from './drawing.ts';
+import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { cap, modPlates, modsRoom, SMALLEST } from './parts.ts';
@@ -39,6 +40,11 @@ import {
 } from './sheet-paper.ts';
 import type { Words } from './sheet-paper.ts';
 import { sheetComparison } from './sheet-comparison.ts';
+
+const FAILED_SIZE = { horizontal: 32, vertical: 30 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 185;
 
 const BOXES = {
   horizontal: {
@@ -172,6 +178,20 @@ function sheetCornerPlayer(tokens: SetTokens, shape: PairSheets): StyleNode[] {
   });
 }
 
+const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode => ({
+  ...words(tokens, {
+    id: 'failed',
+    text: '',
+    x: at.x,
+    y: centredOn(at.y, at.size),
+    size: at.size,
+    weight: WEIGHT,
+    colour: PAPER,
+  }),
+  // The paper colour on the picture itself takes the dark ink round it.
+  outline: { width: 3, colour: '#141210' },
+});
+
 const LINE = {
   picture: { side: 48, slip: 8, drop: 4, initial: SMALLEST },
   gap: 14,
@@ -194,12 +214,13 @@ function sheetLinePlayer(tokens: SetTokens, shape: PairSheets): StyleNode[] {
     y: centredOn(name.height / 2, name.size),
     size: name.size,
     weight: WEIGHT,
-    room: `max(120, ${room} - (${taken}))`,
+    room: `max(120, ${room} - (${beside(FAILED_ROOM, taken)}))`,
   });
   const row = centredLine({ width: width - 2 * slipped, height }, gap, [
     picture(tokens, shape, { x: 0, y: centre - sizes.side / 2 }, sizes),
     { ...chip('name-chip', { ...name, ink: ownInk(shape) }, [text]), y: centre - name.height / 2 },
-    { ...mods(tokens, chips), y: centre - chips.height / 2 },
+    { ...mods(tokens, chips), y: centre - chips.height / 2, optional: FAILED },
+    failedLine(failedWords(tokens, { x: 0, y: centre, size: FAILED_SIZE.vertical })),
   ]);
   return [{ ...row, x: slipped }];
 }
@@ -449,6 +470,14 @@ const DESCRIPTIONS = {
 export function sheetPairDrawing(shape: PairSheets): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 928,
+      margin: 32,
+      pp: 0.6,
+      picture: 0.6,
+    },
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
     platedTexts: ['playerInfo', 'accuracy'],

@@ -19,6 +19,7 @@ import type { TextMeasurer } from '../style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { AFTER_BREAK, TIME, board, middle } from '../style-packs/sample-play.ts';
 import { extremeFor } from './extreme-data.ts';
+import { isForTwoPlays } from '../styles/unlisted.ts';
 
 export { TIME, middle };
 
@@ -69,20 +70,21 @@ export function cursorPathFrom(path: PreviewCursorPath): CursorPath {
   };
 }
 
-const readsCursorOf = new WeakMap<StylePackManifest, boolean>();
+const readsOf = new WeakMap<StylePackManifest, { cursor: boolean; failTime: boolean }>();
 
-/** Whether `manifest` reads the cursor; a pack that cannot be compiled reads nothing. */
-function readsCursor(manifest: StylePackManifest): boolean {
-  let reads = readsCursorOf.get(manifest);
-  if (reads === undefined) {
+/** What `manifest` reads that few do; a pack that cannot be compiled reads nothing. */
+function reads(manifest: StylePackManifest): { cursor: boolean; failTime: boolean } {
+  let known = readsOf.get(manifest);
+  if (known === undefined) {
     try {
-      reads = compilePack(manifest).readsCursor;
+      const { readsCursor, values } = compilePack(manifest);
+      known = { cursor: readsCursor, failTime: values.includes('failed.time') };
     } catch {
-      reads = false;
+      known = { cursor: false, failTime: false };
     }
-    readsCursorOf.set(manifest, reads);
+    readsOf.set(manifest, known);
   }
-  return reads;
+  return known;
 }
 
 /**
@@ -142,6 +144,8 @@ export interface PackState {
   readonly name: string;
   /** The element types the state is for; every pack when left out. */
   readonly only?: readonly string[];
+  /** Set for a state only a style that tells of two plays can be in. */
+  readonly twoPlays?: true;
   /** Values that replace the middle of a play's. */
   readonly values?: Record<string, Value>;
   /** The time of the frame, in ms; the middle of the play when left out. */
@@ -268,6 +272,11 @@ function barMods(icons: boolean): Record<string, Value> {
   };
 }
 
+const FAILED_AT = 84_000;
+const FAILED_VALUES: Record<string, Value> = { failed: true, 'failed.time': FAILED_AT };
+/** The elements of one play that say who played and how, as two plays share a frame. */
+const OF_A_PLAY = { only: ['playerInfo', 'accuracy', 'score'], twoPlays: true } as const;
+
 /** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [
   { name: 'normal' },
@@ -365,6 +374,12 @@ export const PACK_STATES: readonly PackState[] = [
   { name: 'level', only: ['comparison'], values: { 'left.pp': 400, 'right.pp': 400 } },
   { name: 'far-ahead', only: ['comparison'], values: { 'left.pp': 640, 'right.pp': 12 } },
   { name: 'one-unknown', only: ['comparison'], values: { 'right.pp': NOTHING } },
+  // A play that failed: the one an element is of, on either side of the frame, or one of the two a
+  // comparison is between.
+  { ...OF_A_PLAY, name: 'failed', values: FAILED_VALUES },
+  { ...OF_A_PLAY, name: 'failed-right', values: FAILED_VALUES, params: { side: 'right' } },
+  { name: 'left-failed', only: ['comparison'], values: { 'left.failed.time': FAILED_AT } },
+  { name: 'right-failed', only: ['comparison'], values: { 'right.failed.time': FAILED_AT } },
   // The mods element: a play with one mod, with a speed of its own, with the icons of a skin (the
   // mod without an icon is a badge) and with no mod at all; and the row at each end of its box.
   { name: 'mods-one', only: ['mods'], values: { 'play.modList': [{ acronym: 'HD' }] } },
@@ -460,7 +475,10 @@ export const PACK_STATES: readonly PackState[] = [
  */
 export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
   if (state.only !== undefined && !state.only.includes(manifest.type)) return false;
-  if (state.cursor === true && !readsCursor(manifest)) return false;
+  if (state.twoPlays === true && !isForTwoPlays(manifest.id) && !reads(manifest).failTime) {
+    return false;
+  }
+  if (state.cursor === true && !reads(manifest).cursor) return false;
   const keys = new Set((manifest.params ?? []).map((param) => param.key));
   return Object.keys(state.params ?? {}).every((key) => keys.has(key));
 }

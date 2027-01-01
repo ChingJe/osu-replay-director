@@ -82,7 +82,8 @@ describe('the edits of a time line with two plays', () => {
     });
     const moved = apply(value, { op: 'setReplay', clips: ['e1', 'e2'], patch: { startsAt: 1000 } });
     expect(clipOf(moved, 'e1')).toMatchObject({ replay: { inPoint: 1000 } });
-    expect(clipOf(moved, 'e2')).toMatchObject({ replay: { inPoint: 5000 }, play: 2 });
+    // An element reads the plays as a whole, which begin with the first one.
+    expect(clipOf(moved, 'e2')).toMatchObject({ replay: { inPoint: 1000 }, play: 2 });
   });
 
   it('stop the song at the range of both plays, and the sound of the second at its own', () => {
@@ -217,7 +218,7 @@ describe('the edits of a time line with two plays', () => {
     expect(clipOf(matched, 'n2')).toMatchObject({ replay: { inPoint: 6000 }, play: 2 });
   });
 
-  it('read an element that is beside its play from an end of that play', () => {
+  it('read an element past its own play at the moment the plays have come to', () => {
     const value = sideBySide();
     value.video.push(
       videoTrack('more', [
@@ -230,8 +231,8 @@ describe('the edits of a time line with two plays', () => {
       clips: ['before', 'last'],
       patch: { source: 'replay' },
     });
-    expect(clipOf(read, 'before')).toMatchObject({ replay: { inPoint: 5000 } });
-    expect(clipOf(read, 'last')).toMatchObject({ replay: { inPoint: 39_000 } });
+    expect(clipOf(read, 'before')).toMatchObject({ replay: { inPoint: 1000 } });
+    expect(clipOf(read, 'last')).toMatchObject({ replay: { inPoint: 39_500 } });
   });
 
   it('do to one play what they do to it alone, and nothing to the other', () => {
@@ -240,6 +241,9 @@ describe('the edits of a time line with two plays', () => {
     const done = new Map<string, number>();
     for (let round = 0; round < 60; round++) {
       let value = sideBySide();
+      // An element reads the plays as a whole: with the two as long, that is what it reads alone.
+      value.playExtent = { start: 1000, end: 61_000 };
+      value.others![0]!.playExtent = { start: 1000, end: 61_000 };
       const undone: { before: EditTimeline; text: string }[] = [];
       for (let step = 0; step < 14; step++) {
         const play: PlayNumber = pick(PLAYS);

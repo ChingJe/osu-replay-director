@@ -86,12 +86,15 @@ export function sidesOf(clip: Readonly<Pick<ElementClip, 'options'>>): [PlayNumb
   return clip.options[LEFT_PLAY_KEY] === SECOND_PLAY ? [2, 1] : [1, 2];
 }
 
-/** The beatmap range `clip` has something to read in: its play's; every play's for a comparison and the song. */
+/**
+ * The beatmap range `clip` has something to read in: its play's; every play's for an element,
+ * which shows how its play ended while another goes on, and for the song.
+ */
 export function rangeRead(
   extents: PlayExtents,
   clip: Readonly<VideoClip | AudioClip>,
 ): Readonly<ReplayRange> {
-  if (comparesPlays(clip)) return extentOfAll(extents);
+  if (clip.kind === 'element') return extentOfAll(extents);
   const read = clip.kind === 'gameplayAudio' ? soundExtentOf : extentOf;
   return read(extents, playOf(clip));
 }

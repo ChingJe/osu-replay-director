@@ -451,3 +451,95 @@ group#right-line 582,762 320x112
   group#right-fit 120,29.4 80x56
     text#right-pp 0,56 0x0 "—" numbers 80 w900 left/baseline #ffffff cap 56 shift 0,0
     text#right-unit 48,56 0x0 "pp" numbers 32 w900 left/baseline #cfcfcf cap 22.4 shift 0,0
+
+## left-failed
+rect#divider-edge 447.5,2.5 13x693 fill none stroke 1.5 #000000
+rect#divider-shadow 451,10 14x690 fill #000000
+rect#divider 449,4 10x690 fill #c6f432
+ellipse#disc 342,706 224x224 fill #000000@0.72
+polygon#notch-0 342,706 0x0 4 points 109.78,32.99..123.8,33.85 #2b626d7f93 closed fill #3a3a3a
+polygon#notch-1 342,706 0x0 4 points 130.3,35.11..143.63,39.56 #7a3f943501 closed fill #3a3a3a
+polygon#notch-2 342,706 0x0 4 points 149.58,42.47..161.3,50.22 #585173c20f closed fill #3a3a3a
+polygon#notch-3 342,706 0x0 4 points 166.3,54.56..175.61,65.08 #1d9bfc8615 closed fill #3a3a3a
+polygon#notch-4 342,706 0x0 4 points 179.31,70.57..185.59,83.15 #24b720b2e8 closed fill #3a3a3a
+polygon#notch-5 342,706 0x0 4 points 187.74,89.41..190.55,103.17 #0b4ad85bbb closed fill #3a3a3a
+polygon#notch-6 342,706 0x0 4 points 191.01,109.78..190.15,123.8 #b873f1b8f6 closed fill #3a3a3a
+polygon#notch-7 342,706 0x0 4 points 188.89,130.3..184.44,143.63 #4d697a4f60 closed fill #3a3a3a
+polygon#notch-8 342,706 0x0 4 points 181.53,149.58..173.78,161.3 #7b95fbb74a closed fill #3a3a3a
+polygon#notch-9 342,706 0x0 4 points 169.44,166.3..158.92,175.61 #db39e8be14 closed fill #3a3a3a
+polygon#notch-10 342,706 0x0 4 points 153.43,179.31..140.85,185.59 #39bebf1b25 closed fill #3a3a3a
+polygon#notch-11 342,706 0x0 4 points 134.59,187.74..120.83,190.55 #add26cf0fc closed fill #3a3a3a
+polygon#notch-12 342,706 0x0 4 points 114.22,191.01..100.2,190.15 #cc401f37ee closed fill #3a3a3a
+polygon#notch-13 342,706 0x0 4 points 93.7,188.89..80.37,184.44 #dc649cfa78 closed fill #3a3a3a
+polygon#notch-14 342,706 0x0 4 points 74.42,181.53..62.7,173.78 #588a8f482f closed fill #3a3a3a
+polygon#notch-15 342,706 0x0 4 points 57.7,169.44..48.39,158.92 #b9b109e690 closed fill #3a3a3a
+polygon#notch-16 342,706 0x0 4 points 44.69,153.43..38.41,140.85 #8a75a27b96 closed fill #3a3a3a
+polygon#notch-17 342,706 0x0 4 points 36.26,134.59..33.45,120.83 #542456f50b closed fill #3a3a3a
+polygon#notch-18 342,706 0x0 4 points 32.99,114.22..33.85,100.2 #46195760aa closed fill #3a3a3a
+polygon#notch-19 342,706 0x0 4 points 35.11,93.7..39.56,80.37 #3adc6144f7 closed fill #3a3a3a
+polygon#notch-20 342,706 0x0 4 points 42.47,74.42..50.22,62.7 #a2d3a1ea33 closed fill #3a3a3a
+polygon#notch-21 342,706 0x0 4 points 54.56,57.7..65.08,48.39 #2108256a0d closed fill #3a3a3a
+polygon#notch-22 342,706 0x0 4 points 70.57,44.69..83.15,38.41 #6c5a229207 closed fill #c6f432
+polygon#notch-23 342,706 0x0 4 points 89.41,36.26..103.17,33.45 #77a3e72c13 closed fill #c6f432
+text#gap 454,826.05 0x0 "+17" numbers 46 w900 center/baseline #c6f432 cap 32.2 shift 0,0
+text#gap-unit 454,859.22 0x0 "pp" numbers 28 w900 center/baseline #cfcfcf cap 19.6 shift 0,0
+polygon#left-slab-shadow 12,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+polygon#left-slab 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
+polygon#left-fill 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+group#left-line 6,762 320x112
+  group#left-fit 80,29.4 160x56
+    text#left-pp 0,56 0x0 "515" numbers 80 w900 left/baseline #000000 cap 56 shift 0,0 opacity 0.6
+    text#left-unit 128,56 0x0 "pp" numbers 32 w900 left/baseline #000000 cap 22.4 shift 0,0 opacity 0.6
+polygon#right-slab-shadow 588,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+polygon#right-slab 582,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
+polygon#right-fill 582,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432 opacity 0
+group#right-line 582,762 320x112
+  group#right-fit 80,29.4 160x56
+    text#right-pp 0,56 0x0 "498" numbers 80 w900 left/baseline #ffffff cap 56 shift 0,0
+    text#right-unit 128,56 0x0 "pp" numbers 32 w900 left/baseline #cfcfcf cap 22.4 shift 0,0
+
+## right-failed
+rect#divider-edge 447.5,2.5 13x693 fill none stroke 1.5 #000000
+rect#divider-shadow 451,10 14x690 fill #000000
+rect#divider 449,4 10x690 fill #c6f432
+ellipse#disc 342,706 224x224 fill #000000@0.72
+polygon#notch-0 342,706 0x0 4 points 109.78,32.99..123.8,33.85 #2b626d7f93 closed fill #3a3a3a
+polygon#notch-1 342,706 0x0 4 points 130.3,35.11..143.63,39.56 #7a3f943501 closed fill #3a3a3a
+polygon#notch-2 342,706 0x0 4 points 149.58,42.47..161.3,50.22 #585173c20f closed fill #3a3a3a
+polygon#notch-3 342,706 0x0 4 points 166.3,54.56..175.61,65.08 #1d9bfc8615 closed fill #3a3a3a
+polygon#notch-4 342,706 0x0 4 points 179.31,70.57..185.59,83.15 #24b720b2e8 closed fill #3a3a3a
+polygon#notch-5 342,706 0x0 4 points 187.74,89.41..190.55,103.17 #0b4ad85bbb closed fill #3a3a3a
+polygon#notch-6 342,706 0x0 4 points 191.01,109.78..190.15,123.8 #b873f1b8f6 closed fill #3a3a3a
+polygon#notch-7 342,706 0x0 4 points 188.89,130.3..184.44,143.63 #4d697a4f60 closed fill #3a3a3a
+polygon#notch-8 342,706 0x0 4 points 181.53,149.58..173.78,161.3 #7b95fbb74a closed fill #3a3a3a
+polygon#notch-9 342,706 0x0 4 points 169.44,166.3..158.92,175.61 #db39e8be14 closed fill #3a3a3a
+polygon#notch-10 342,706 0x0 4 points 153.43,179.31..140.85,185.59 #39bebf1b25 closed fill #3a3a3a
+polygon#notch-11 342,706 0x0 4 points 134.59,187.74..120.83,190.55 #add26cf0fc closed fill #3a3a3a
+polygon#notch-12 342,706 0x0 4 points 114.22,191.01..100.2,190.15 #cc401f37ee closed fill #3a3a3a
+polygon#notch-13 342,706 0x0 4 points 93.7,188.89..80.37,184.44 #dc649cfa78 closed fill #3a3a3a
+polygon#notch-14 342,706 0x0 4 points 74.42,181.53..62.7,173.78 #588a8f482f closed fill #3a3a3a
+polygon#notch-15 342,706 0x0 4 points 57.7,169.44..48.39,158.92 #b9b109e690 closed fill #3a3a3a
+polygon#notch-16 342,706 0x0 4 points 44.69,153.43..38.41,140.85 #8a75a27b96 closed fill #3a3a3a
+polygon#notch-17 342,706 0x0 4 points 36.26,134.59..33.45,120.83 #542456f50b closed fill #3a3a3a
+polygon#notch-18 342,706 0x0 4 points 32.99,114.22..33.85,100.2 #46195760aa closed fill #3a3a3a
+polygon#notch-19 342,706 0x0 4 points 35.11,93.7..39.56,80.37 #3adc6144f7 closed fill #3a3a3a
+polygon#notch-20 342,706 0x0 4 points 42.47,74.42..50.22,62.7 #a2d3a1ea33 closed fill #3a3a3a
+polygon#notch-21 342,706 0x0 4 points 54.56,57.7..65.08,48.39 #2108256a0d closed fill #3a3a3a
+polygon#notch-22 342,706 0x0 4 points 70.57,44.69..83.15,38.41 #6c5a229207 closed fill #c6f432
+polygon#notch-23 342,706 0x0 4 points 89.41,36.26..103.17,33.45 #77a3e72c13 closed fill #c6f432
+text#gap 454,826.05 0x0 "+17" numbers 46 w900 center/baseline #c6f432 cap 32.2 shift 0,0
+text#gap-unit 454,859.22 0x0 "pp" numbers 28 w900 center/baseline #cfcfcf cap 19.6 shift 0,0
+polygon#left-slab-shadow 12,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+polygon#left-slab 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
+polygon#left-fill 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+group#left-line 6,762 320x112
+  group#left-fit 80,29.4 160x56
+    text#left-pp 0,56 0x0 "515" numbers 80 w900 left/baseline #000000 cap 56 shift 0,0
+    text#left-unit 128,56 0x0 "pp" numbers 32 w900 left/baseline #000000 cap 22.4 shift 0,0
+polygon#right-slab-shadow 588,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
+polygon#right-slab 582,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
+polygon#right-fill 582,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432 opacity 0
+group#right-line 582,762 320x112
+  group#right-fit 80,29.4 160x56
+    text#right-pp 0,56 0x0 "498" numbers 80 w900 left/baseline #ffffff cap 56 shift 0,0 opacity 0.6
+    text#right-unit 128,56 0x0 "pp" numbers 32 w900 left/baseline #cfcfcf cap 22.4 shift 0,0 opacity 0.6

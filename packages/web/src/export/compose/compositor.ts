@@ -66,6 +66,7 @@ import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
 import { boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { DrawKit } from './draw-kit.ts';
+import { HealthWaits, NOTHING_WAITS } from './health-waits.ts';
 import { BackgroundPictures, pictureArea } from './frame-pictures.ts';
 import type { PictureArea } from './frame-pictures.ts';
 import { OfflineCard } from './offline-card.ts';
@@ -252,17 +253,12 @@ export class Compositor {
       this.shotsOfSession.set(session, shot);
     }
     const canvas: Canvas = { cleared: false };
-    // The last element of the skin's health bar: an underlaid element's front waits for it.
-    let healthAt = -1;
-    layers.forEach((layer, index) => {
-      if (
-        layer.kind === 'element' &&
-        this.input.elements.of(playOf(layer)).styleOf(layer.look) === SKIN_HEALTH_STYLE
-      ) {
-        healthAt = index;
-      }
-    });
-    const waiting: (() => void)[] = [];
+    const bars = new HealthWaits(layers, (layer) =>
+      layer.kind === 'element' &&
+      this.input.elements.of(playOf(layer)).styleOf(layer.look) === SKIN_HEALTH_STYLE
+        ? playOf(layer)
+        : null,
+    );
     layers.forEach((layer, index) => {
       if (layer.kind === 'cover') {
         // A dip to black: the whole frame so far goes towards black.
@@ -270,16 +266,16 @@ export class Compositor {
         this.drawBlack(layer.black, target);
       } else if (layer.kind === 'behind') {
         this.ensureBase(target, canvas);
-        for (const draw of waiting.splice(0)) draw();
+        bars.releaseAll();
         if (target !== null) this.kit.blurBelow(target, layer.blur * this.perReference);
         this.drawBlack(layer.dim, target);
       } else if (layer.kind === 'dissolve') {
         this.drawDissolve(layer, time, target, canvas);
       } else {
-        this.drawClip(layer, time, target, canvas, waiting, index < healthAt);
+        this.drawClip(layer, time, target, canvas, bars, index);
       }
     });
-    for (const draw of waiting.splice(0)) draw();
+    bars.releaseAll();
     this.ensureBase(target, canvas);
     if (target !== output && target !== null) this.kit.present(target);
   }
@@ -320,8 +316,8 @@ export class Compositor {
     time: number,
     target: RenderTexture | null,
     canvas: Canvas,
-    waiting: (() => void)[],
-    frontWaits: boolean,
+    bars: HealthWaits,
+    index: number,
   ): void {
     switch (layer.kind) {
       case 'background':
@@ -340,7 +336,7 @@ export class Compositor {
         this.drawScene(layer, time, target, canvas);
         break;
       case 'element':
-        this.drawElement(layer, time, target, canvas, waiting, frontWaits);
+        this.drawElement(layer, time, target, canvas, bars, index);
         break;
     }
   }
@@ -359,7 +355,7 @@ export class Compositor {
     const sides = [layer.from, layer.to].map((side, index) => {
       const picture = this.kit.texture(`dissolve:${index}`);
       this.kit.clearTransparent(picture);
-      this.drawClip(side, time, picture, { cleared: true }, [], false);
+      this.drawClip(side, time, picture, { cleared: true }, NOTHING_WAITS, 0);
       return picture;
     });
     const mixed = this.kit.texture('dissolve:mix');
@@ -629,7 +625,7 @@ export class Compositor {
     const play = game.playPicture;
     const before = { y: play.y, alpha: play.alpha };
     // The effect changes the gameplay picture: the play sinks and fades.
-    effect.update(play, layer.progress, size);
+    effect.update(play, layer.progress, size, this.input.timeline.others !== undefined);
     try {
       this.ensureBase(target, canvas);
       if (placement.opacity === 1 && isRest(placement)) {
@@ -718,8 +714,8 @@ export class Compositor {
     time: number,
     target: RenderTexture | null,
     canvas: Canvas,
-    waiting: (() => void)[],
-    frontWaits: boolean,
+    bars: HealthWaits,
+    index: number,
   ): void {
     const { placement, look: key } = layer;
     const data = this.dataOf(layer, time);
@@ -770,16 +766,15 @@ export class Compositor {
     const crop = croppedBox(box, placement.crop, this.perReference);
     const k = this.kit;
     if (shown.under !== null) k.drawMapped([shown.under], map, opacity, crop, target);
-    if (shown.under !== null && frontWaits) {
+    const play = playOf(layer);
+    if (shown.under !== null && bars.waits(play, index)) {
       // Drawn later: another clip of the look may have drawn the part since, so it shows this
       // layer's state again then.
-      waiting.push(() => k.drawMapped([show().front], map, opacity, crop, target));
+      bars.hold(play, () => k.drawMapped([show().front], map, opacity, crop, target));
     } else {
       k.drawMapped([shown.front], map, opacity, crop, target);
     }
-    if (elements.styleOf(key) === SKIN_HEALTH_STYLE) {
-      for (const draw of waiting.splice(0)) draw();
-    }
+    if (elements.styleOf(key) === SKIN_HEALTH_STYLE) bars.release(play);
   }
 
   // ---- the end ----------------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import type { ExprScope } from '../check-scope.ts';
 import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
+import { SHARE_PROPERTIES, isShare } from '../properties.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
 import { compileEasing, compileExpression, polygonReads } from './compile.ts';
 import type { Easing } from './easing.ts';
@@ -148,11 +149,6 @@ export interface PackProgram {
   readonly follow: CompiledFollow | null;
 }
 
-const PERCENT = /^-?\d+(?:\.\d+)?%$/;
-
-/** The properties that may be written as a share of the parent's box. */
-const SHARE_PROPERTIES = ['x', 'y', 'width', 'height'] as const;
-
 type Kind = 'number' | 'geometry' | 'colour' | 'boolean' | 'font' | 'image' | 'spacing';
 
 /** The kind of each property whose value is a single literal or expression. */
@@ -171,6 +167,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
     maxHeight: 'number',
     minWidth: 'number',
     fitWidth: 'number',
+    optional: 'boolean',
     letterSpacing: 'spacing',
     fitSpacing: 'spacing',
     visible: 'boolean',
@@ -206,6 +203,7 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 /** The values that are read from the play's history rather than from the frame's state. */
 const HISTORY_VALUES: ReadonlySet<string> = new Set([
   'failed',
+  'failed.time',
   'count.sliderBreak',
   'k1.sinceDown',
   'k2.sinceDown',
@@ -285,7 +283,7 @@ class Builder {
     }
     if (typeof source === 'number' || typeof source === 'boolean') return () => source;
     if (typeof source !== 'string') return () => null;
-    if (kind === 'geometry' && PERCENT.test(source)) {
+    if (kind === 'geometry' && isShare(source)) {
       const share: Share = { share: Number.parseFloat(source) / 100 };
       return () => share;
     }
@@ -404,10 +402,7 @@ class Builder {
       type: source.type,
       id: typeof source.id === 'string' ? source.id : null,
       props,
-      percent: SHARE_PROPERTIES.some((name) => {
-        const written = source[name];
-        return typeof written === 'string' && PERCENT.test(written);
-      }),
+      percent: SHARE_PROPERTIES.some((name) => isShare(source[name])),
       children,
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,

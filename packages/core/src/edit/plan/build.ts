@@ -41,6 +41,7 @@ import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
 import { cardTimedLength } from './card-timing.ts';
 import { cursorShiftAt, pictureShiftOf } from './follow.ts';
+import { effectLength } from './held-failures.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection, TrackPick } from './select.ts';
@@ -220,7 +221,7 @@ export function planOfSelection(
           clipId: clip.id,
           ...playField(playOf(clip)),
           track: index,
-          progress: fraction(time - clip.start, clip.duration),
+          progress: fraction(time - clip.start, effectLength(timeline, clip)),
           placement: place(clip),
         };
       case 'element': {

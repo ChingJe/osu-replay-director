@@ -105,3 +105,22 @@ group#known 0,0 680x56
           group#mod 59,0 54x36
             rect#mod-plate 0,0 54x36 fill #2a2d31
             text#mod-acronym 27,18 0x0 "DT" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
+
+## failed
+group#known 0,0 680x56
+  group#line 0,0 680x56
+    group#line-fit 96.76,4 486.47x48
+      group#avatar 0,0 48x48
+        rect#stand-in 0,0 48x48 fill #3c4148 opacity 0.55
+        text#initial 24,24 0x0 "P" numbers 30 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000 opacity 0.55
+        rect#hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#name 60,38.2 0x0 "Player" display 40 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+      group#mods 194.24,6 113x36 opacity 0.55
+        group#mods-list 0,0 0x36
+          group#mod 0,0 54x36
+            rect#mod-plate 0,0 54x36 fill #2a2d31
+            text#mod-acronym 27,18 0x0 "HD" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
+          group#mod 59,0 54x36
+            rect#mod-plate 0,0 54x36 fill #2a2d31
+            text#mod-acronym 27,18 0x0 "DT" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
+      text#failed 319.24,34.65 0x0 "Failed 1:24" numbers 30 w700 left/baseline #ff6b6b shadow 1,2 blur 0 #000000

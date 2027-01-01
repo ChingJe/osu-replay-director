@@ -20,6 +20,7 @@ import {
   VOLUME_LIMITS,
 } from '../limits.ts';
 import { TIME_EPSILON } from '../clips.ts';
+import { shownEnd } from '../plan/held-failures.ts';
 import { copyValue, freshKeyId, shapeOf, valueAt } from './animated.ts';
 import type { AnyAnimated } from './animated.ts';
 import { endOf, quoted, refuse, snap, touch } from './draft.ts';
@@ -93,12 +94,12 @@ export function setProperty(
     (animated as Animated<Value>).value = value;
   } else {
     const time = snap(draft, edit.at);
-    if (time < clip.start - TIME_EPSILON || time > endOf(draft, clip) + TIME_EPSILON) {
+    if (time < clip.start - TIME_EPSILON || time > shownEnd(draft.tl, clip) + TIME_EPSILON) {
       refuse(
         `Move the playhead onto ${quoted(clip)} to change its animated ${fieldName(edit.property)}`,
       );
     }
-    writeValue(animated, time - clip.start, value);
+    writeValue(animated, Math.min(time, endOf(draft, clip)) - clip.start, value);
   }
   return {
     label: `Set ${fieldName(edit.property)} of ${quoted(clip)}`,

@@ -39,6 +39,7 @@ const effects = vi.hoisted(
     [] as {
       progress: number;
       opacity: number;
+      rests: boolean;
       place: { x: number; y: number; scale: number };
       destroyed: boolean;
     }[],
@@ -52,13 +53,13 @@ vi.mock('../src/scenes/failure-effect.ts', async (original) => {
       const effect = real.createFailureEffect();
       const { display } = effect;
       const place = { x: 0, y: 0, scale: 1 };
-      const seen = { progress: -1, opacity: 1, place, destroyed: false };
+      const seen = { progress: -1, opacity: 1, rests: false, place, destroyed: false };
       effects.push(seen);
       const update = effect.update.bind(effect);
       const destroy = effect.destroy.bind(effect);
-      effect.update = (look, progress, frame, opacity = 1) => {
-        Object.assign(seen, { progress, opacity });
-        update(look, progress, frame, opacity);
+      effect.update = (look, progress, frame, rests, opacity = 1) => {
+        Object.assign(seen, { progress, opacity, rests });
+        update(look, progress, frame, rests, opacity);
       };
       const set = display.position.set.bind(display.position);
       display.position.set = (x, y) => {
@@ -430,6 +431,18 @@ describe('which failure effect a failed replay ends with', () => {
     expect(hudShown()).toBe(true);
     tick();
     expect(session.playing).toBe(false);
+  });
+
+  it('ends on the dimmed picture only in a video of two', () => {
+    for (const plays of [1, 2]) {
+      const project = failedProject();
+      if (plays === 2) {
+        const replay = { kind: 'replay', hash: 'b'.repeat(32) } as const;
+        project.others = [{ play: 2, replay, playExtent: project.playExtent }];
+      }
+      rig({ project }).playOut();
+      expect(effects[0]!.rests, `${plays}`).toBe(plays === 2);
+    }
   });
 
   it('has the place, size and opacity of the clip, as they change over it', () => {

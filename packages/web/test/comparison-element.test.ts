@@ -1,5 +1,6 @@
 /** The comparison on the screen: the pp of either play, gliding by the history of that play. */
 import { BUILTIN_PACKS, BUILTIN_THEMES, PackPlayData } from '@ord/core';
+import type { StylePackManifest } from '@ord/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -87,5 +88,82 @@ describe('a comparison', () => {
     }
     expect(gliding).toBeGreaterThan(1);
     for (const element of [versus, ...alone]) element.destroy();
+  });
+});
+
+/** A style that writes `texts`, one line each. */
+function writing(type: StylePackManifest['type'], texts: readonly string[]) {
+  const manifest: StylePackManifest = {
+    format: 'osu-replay-director/style',
+    formatVersion: 6,
+    id: `example:${type}.written`,
+    type,
+    name: 'Written',
+    version: '1.0.0',
+    author: 'example',
+    license: 'CC0-1.0',
+    box: { width: 400, height: 200, resize: 'scale' },
+    place: { x: 0, y: 0 },
+    root: texts.map((text, index) => ({ type: 'text', text, y: index * 40, size: 30 })),
+  };
+  return { manifest, sha256: null };
+}
+
+/** A play that stops on a fail at `stoppedAt`, or goes on failed from there when null. */
+function failedPlay(failedAt: number, stoppedAt: number | null) {
+  const data = new PackPlayData(
+    1,
+    new Map(),
+    new Map(),
+    failedAt,
+    new Map(),
+    new Map(),
+    null,
+    null,
+    undefined,
+    undefined,
+    stoppedAt,
+  );
+  return (glideTime: number) => ({
+    glideTime,
+    state: { client: 'lazer', packPlay: { get: () => data } } as unknown as HudState,
+  });
+}
+
+describe('the time a play failed at', () => {
+  const OWN = writing('accuracy', ['{failed.time ?? -1}', '{failed ? 1 : 0}']);
+  const SIDES = writing('comparison', ['{left.failed.time ?? -1}', '{right.failed.time ?? -2}']);
+  beforeAll(() => preparePacks([OWN, SIDES]));
+  afterAll(() => {
+    for (const source of [OWN, SIDES]) packResources(source).retire(true);
+  });
+
+  it('is written from the moment the play stops, and not for one that goes on', () => {
+    const element = elementOf(OWN);
+    const stopped = failedPlay(1000, 1000);
+    const goesOn = failedPlay(1000, null);
+    const at = (play: typeof stopped, time: number) => {
+      update(element, { time, hud: play(time).state });
+      return textsShown(element);
+    };
+    expect(at(stopped, 999)).toEqual(['-1', '0']);
+    expect(at(stopped, 1000)).toEqual(['1000', '1']);
+    expect(at(goesOn, 1000)).toEqual(['-1', '1']);
+    element.destroy();
+  });
+
+  it('is told of each side by its own play, past its end too', () => {
+    const element = elementOf(SIDES);
+    const passed = failedPlay(9000, null);
+    const stopped = failedPlay(1000, 1000);
+    const at = (time: number) => {
+      // The play that stopped holds its last state: its glide time goes on.
+      const sides = { left: passed(time), right: stopped(time) };
+      update(element, { time, hud: { ...sides.left.state, sides } });
+      return textsShown(element);
+    };
+    expect(at(999)).toEqual(['-1', '-2']);
+    expect(at(5000)).toEqual(['-1', '1000']);
+    element.destroy();
   });
 });

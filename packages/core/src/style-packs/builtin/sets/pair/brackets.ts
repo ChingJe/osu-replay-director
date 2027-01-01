@@ -20,11 +20,17 @@ import {
 import { centredLine, cornerPlayer } from './around.ts';
 import { GAP_TEXT, leads, ppText, SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
-import type { FigureRow, PairDrawing } from './drawing.ts';
+import type { FailedAt, FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { EDGE_WIDTH, modPlates, modsRoom, SMALLEST } from './parts.ts';
 import type { ModPlates } from './parts.ts';
+
+const FAILED_SIZE = { horizontal: 30, vertical: 30 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 245;
 
 const BOXES = {
   horizontal: {
@@ -475,6 +481,16 @@ function markedCornerPlayer(tokens: SetTokens, shape: PairBrackets): StyleNode[]
   });
 }
 
+const failedWords = (tokens: SetTokens, at: FailedAt): StyleNode =>
+  words(tokens, {
+    id: 'failed',
+    text: '',
+    x: at.x,
+    y: centredOn(at.y, at.size),
+    size: at.size,
+    colour: 'theme.judgement.miss',
+  });
+
 const LINE = {
   picture: { side: 48, inside: 5, initial: SMALLEST, length: 13 },
   gap: 10,
@@ -497,12 +513,13 @@ function markedLinePlayer(tokens: SetTokens, shape: PairBrackets): StyleNode[] {
           y: centredOn(height / 2, name.size),
           size: name.size,
           weight: tokens.numberWeight,
-          room: `max(120, ${width - picture.side - 2 * gap} - (${taken}))`,
+          room: `max(120, ${width - picture.side - 2 * gap} - (${beside(FAILED_ROOM, taken)}))`,
         }),
         uppercase: 'theme.uppercase',
         letterSpacing: SPACING.name,
       },
-      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2 },
+      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2, optional: FAILED },
+      failedLine(failedWords(tokens, { x: 0, y: height / 2, size: FAILED_SIZE.vertical })),
     ]),
   ];
 }
@@ -712,6 +729,14 @@ const DESCRIPTIONS = {
 export function bracketPairDrawing(shape: PairBrackets): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 866,
+      margin: 30,
+      pp: 0.55,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: [],
     bareComparison: true,

@@ -42,7 +42,7 @@ const BOTH_SIDES_ALONE: Manifest = {
   ...(JSON.parse(
     JSON.stringify(
       BUILTIN_PACKS.find(({ manifest }) => manifest.id === 'builtin:comparison.arc')!.manifest,
-    ).replaceAll(/\b(?:left|right)\.pp\b/gu, 'pp'),
+    ).replaceAll(/\b(?:left|right)\.(pp|failed\.time)\b/gu, '$1'),
   ) as Manifest),
   id: 'example:pp.both-sides',
   type: 'pp',

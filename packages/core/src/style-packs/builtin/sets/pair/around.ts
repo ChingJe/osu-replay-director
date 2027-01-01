@@ -7,12 +7,16 @@ import { setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { LineEdge } from '../../line-edges.ts';
 import { fittedRow } from '../vertical/geometry.ts';
-import { MISS_KEYFRAMES, known } from '../vertical/manifests.ts';
+import { known, missKeyframes } from '../vertical/manifests.ts';
 import { SIDES } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { PairDrawing } from './drawing.ts';
+import { FAILED, dimmed, failedLine, isPicture, isText } from './failed.ts';
 import { pairPlace, pairVariant } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
+
+/** The opacity of the accuracy, the combo and the misses of a play that failed. */
+const FIGURES_FAILED = 0.6;
 
 /** The side of the frame a style of one play stands on: it is drawn out from there. */
 const SIDE_PARAM: StyleParam = {
@@ -152,8 +156,13 @@ export function pairPlayer(
       description: drawing.describes[shape].playerInfo,
       ...pairPlace(drawing.boxes[shape].playerInfo, shape),
       params: [...(sided ? [SIDE_PARAM] : []), ...PLAYER_PARAMS],
-      keyframes: MISS_KEYFRAMES,
-      root: known(drawing.player(tokens, shape)),
+      // The time of the events of a failed play stands still: a miss would stay half shown.
+      keyframes: missKeyframes(`var(--shake) and failed.time == null`),
+      root: known(
+        drawing
+          .player(tokens, shape)
+          .map((node) => dimmed(node, isPicture, FAILED, drawing.failed.picture)),
+      ),
     },
     pairVariant(shape, edgeFor(drawing, 'playerInfo', edge)),
   );
@@ -167,6 +176,7 @@ export function pairFigures(
 ): StylePackManifest {
   const box = drawing.boxes[shape].accuracy;
   const { gap, children } = drawing.figures(tokens, shape);
+  const figures = children.map((child) => dimmed(child, isText, FAILED, FIGURES_FAILED));
   const line = (align?: 'center' | 'end'): StyleNode =>
     fittedRow({
       id: 'line',
@@ -177,16 +187,39 @@ export function pairFigures(
       gap,
       ...(align === undefined ? {} : { align }),
       keeps: '50%',
-      children,
+      children: figures,
     });
   const vertical = shape === 'vertical';
-  const sided = bySide((side) => line(side === 'left' ? undefined : 'end'));
+  // In a horizontal video the box holds the line of a failed play too, above or below the figures.
+  const { failed } = drawing;
+  const size = failed.size[shape];
+  const middle = failed.middle - box.y;
+  const top = vertical ? 0 : Math.min(0, middle - size);
+  const height = vertical ? box.height : Math.max(box.height, middle + size) - top;
+  const inset = failed.margin - box.x;
+  const sided = bySide((side) => {
+    const left = side === 'left';
+    const words = failed.line(tokens, {
+      x: left ? inset : box.width - inset,
+      y: middle,
+      size,
+    });
+    return {
+      type: 'group',
+      id: 'told',
+      y: -top,
+      children: [
+        line(left ? undefined : 'end'),
+        { ...failedLine(words), ...(left ? {} : { align: 'right' }) },
+      ],
+    };
+  });
   return setManifest(
     tokens,
     'accuracy',
     {
       description: drawing.describes[shape].accuracy,
-      ...pairPlace(box, shape),
+      ...pairPlace({ ...box, y: box.y + top, height }, shape),
       ...(vertical && drawing.sidedVertical !== true ? {} : { params: [SIDE_PARAM] }),
       root: known(vertical ? [line('center')] : sided),
     },

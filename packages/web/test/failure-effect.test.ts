@@ -22,7 +22,7 @@ describe('the failure effect', () => {
   it('draws the play and the effect at the opacity of its clip, and puts the play back', () => {
     const effect = createFailureEffect();
     const play = new Container();
-    for (const opacity of [0.5, 0.25]) effect.update(play, 0, FRAME, opacity);
+    for (const opacity of [0.5, 0.25]) effect.update(play, 0, FRAME, false, opacity);
     expect(play.alpha).toBeCloseTo(0.25);
     expect(effect.display.alpha).toBeCloseTo(0.25);
     effect.destroy();
@@ -33,13 +33,13 @@ describe('the failure effect', () => {
     const effect = createFailureEffect();
     const play = new Container();
     play.y = 10;
-    effect.update(play, 0, FRAME);
+    effect.update(play, 0, FRAME, false);
     expect(play.y).toBe(10);
     expect(play.alpha).toBe(1);
-    effect.update(play, 0.5, FRAME);
+    effect.update(play, 0.5, FRAME, false);
     expect(play.y).toBeCloseTo(10 + 0.2 * 1080 * 0.25);
     expect(play.alpha).toBeCloseTo(0.75);
-    effect.update(play, 1, FRAME);
+    effect.update(play, 1, FRAME, false);
     expect(play.y).toBeCloseTo(10 + 0.2 * 1080);
     expect(play.alpha).toBe(0);
     effect.destroy();
@@ -49,9 +49,9 @@ describe('the failure effect', () => {
 
   it('draws the background darker and redder as it goes on', () => {
     const effect = createFailureEffect();
-    effect.update(new Container(), 0, FRAME);
+    effect.update(new Container(), 0, FRAME, false);
     expect(effect.display.children).toHaveLength(2);
-    effect.update(new Container(), 1, FRAME);
+    effect.update(new Container(), 1, FRAME, false);
     effect.destroy();
   });
 });

@@ -1,10 +1,12 @@
 // A project with two plays in the studio: the preview draws and sounds what an export of it does,
 // and what is changed of a clip of one play changes nothing of the other's.
 import path from 'node:path';
-import { playOf } from '@ord/core/edit';
+import { BUILTIN_THEMES, REFERENCE_FRAMES } from '@ord/core';
+import { arrangeTwoPlays, playOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { arrangedJob } from '../test-support/arranged-plays.ts';
 import { watchRenderWindow } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -120,6 +122,36 @@ describe('the preview of two plays', () => {
       });
       expect(unequal).toEqual([]);
       expect(identical).toBe(5);
+      expect(render.errors).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'is the export of one that failed, in the styles for two plays: %s',
+    async (shape) => {
+      const { both } = pairJobs(
+        path.join(launched.tempDir, 'out'),
+        `told-${shape}`,
+        plays.stable,
+        plays.fails,
+      );
+      const { width, height } = REFERENCE_FRAMES[shape];
+      both.video = { ...both.video, width, height };
+      if (shape === 'vertical') both.timeline.shape = shape;
+      const { timeline } = arrangedJob(both, arrangeTwoPlays(shape), BUILTIN_THEMES.arc);
+      await openBoth(plays.stable, plays.fails, timeline);
+      const { start, failTime } = plays.fails.facts.play;
+      const span = lastOnGrid(timeline);
+      const { unequal, identical } = await comparePreviewWithExport(page, 0, {
+        span,
+        scenarios: [200, 1000, 2600].map((after) => ({
+          name: `${shape} ${after}`,
+          at: onFrameGrid(failTime! - start + after),
+        })),
+      });
+      expect(unequal).toEqual([]);
+      expect(identical).toBe(3);
       expect(render.errors).toEqual([]);
     },
     TIMEOUT,

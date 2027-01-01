@@ -147,3 +147,53 @@ group#known 0,0 592x104
                   rect#left-mod-edge 0,0 60x30 fill none stroke 2 #000000
                   rect#left-mod-line 0,0 60x30 fill none stroke 1 #f2efe8@0.45
                 text#left-mod-acronym 30,15 0x0 "DT" numbers 17 w500 center/middle #f2efe8 cap 11.9 shift 0,0.85
+
+## failed
+group#known 0,0 592x104
+  group#player 8,8 0x0
+    group#corner 0,0 0x0
+      group#avatar 0,0 76x76
+        rect#stand-in 0,0 76x76 fill #55555a opacity 0.55
+        text#initial 38,38 0x0 "P" numbers 42 w300 center/middle #eeeeee opacity 0.55
+        rect#hurt 0,0 76x76 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 96,0 0x0
+      text#left-name 0,42 0x0 "Player" display 54 w400 italic left/baseline #f2efe8
+      group#left-line 0,56 480x30
+        group#left-line-fit 0,0 128x30
+          group#left-mods 0,0 128x30
+            group#left-mods-list 0,0 0x30
+              group#left-mod 0,0 60x30
+                group#left-mod-plate 0,0 0x0
+                  rect#left-mod-edge 0,0 60x30 fill none stroke 2 #000000
+                  rect#left-mod-line 0,0 60x30 fill none stroke 1 #f2efe8@0.45
+                text#left-mod-acronym 30,15 0x0 "HD" numbers 17 w500 center/middle #f2efe8 cap 11.9 shift 0,0.85
+              group#left-mod 68,0 60x30
+                group#left-mod-plate 0,0 0x0
+                  rect#left-mod-edge 0,0 60x30 fill none stroke 2 #000000
+                  rect#left-mod-line 0,0 60x30 fill none stroke 1 #f2efe8@0.45
+                text#left-mod-acronym 30,15 0x0 "DT" numbers 17 w500 center/middle #f2efe8 cap 11.9 shift 0,0.85
+
+## failed-right
+group#known 0,0 592x104
+  group#player 8,8 0x0
+    group#corner 500,0 0x0
+      group#avatar 0,0 76x76
+        rect#stand-in 0,0 76x76 fill #55555a opacity 0.55
+        text#initial 38,38 0x0 "P" numbers 42 w300 center/middle #eeeeee opacity 0.55
+        rect#hurt 0,0 76x76 fill none stroke 4 #ff6b6b opacity 0
+    group#right-texts 0,0 0x0
+      text#right-name 480,42 0x0 "Player" display 54 w400 italic right/baseline #f2efe8
+      group#right-line 0,56 480x30
+        group#right-line-fit 352,0 128x30
+          group#right-mods 0,0 128x30
+            group#right-mods-list 0,0 0x30
+              group#right-mod 0,0 60x30
+                group#right-mod-plate 0,0 0x0
+                  rect#right-mod-edge 0,0 60x30 fill none stroke 2 #000000
+                  rect#right-mod-line 0,0 60x30 fill none stroke 1 #f2efe8@0.45
+                text#right-mod-acronym 30,15 0x0 "HD" numbers 17 w500 center/middle #f2efe8 cap 11.9 shift 0,0.85
+              group#right-mod 68,0 60x30
+                group#right-mod-plate 0,0 0x0
+                  rect#right-mod-edge 0,0 60x30 fill none stroke 2 #000000
+                  rect#right-mod-line 0,0 60x30 fill none stroke 1 #f2efe8@0.45
+                text#right-mod-acronym 30,15 0x0 "DT" numbers 17 w500 center/middle #f2efe8 cap 11.9 shift 0,0.85

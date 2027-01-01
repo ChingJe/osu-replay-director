@@ -81,3 +81,17 @@ group#known 0,0 680x44
       group#missed 233.47,0 87.99x29
         text#miss-label 0,23.2 0x0 "Miss" numbers 29 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000
         text#misses 69.24,23.2 0x0 "1" numbers 29 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+
+## failed
+group#known 0,0 680x44
+  group#line 0,0 680x44
+    group#line-fit 179.27,9.1 321.46x29
+      group#accurate 0,0 118.99x29
+        text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000 opacity 0.6
+        text#grade 100.24,23.2 0x0 "S" numbers 29 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.6
+      group#combo-part 141.99,0 68.49x29
+        text#combo 0,23.2 0x0 "412" numbers 29 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000 opacity 0.6
+        text#combo-mark 49.74,23.2 0x0 "x" numbers 29 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.6
+      group#missed 233.47,0 87.99x29
+        text#miss-label 0,23.2 0x0 "Miss" numbers 29 w900 left/baseline #ff6b6b shadow 3,3 blur 0 #000000 opacity 0.6
+        text#misses 69.24,23.2 0x0 "1" numbers 29 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000 opacity 0.6

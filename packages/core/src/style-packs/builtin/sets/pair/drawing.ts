@@ -8,9 +8,32 @@ export interface FigureRow {
   readonly children: readonly StyleNode[];
 }
 
+/** How a look draws the player whose play failed. */
+export interface FailedLook {
+  /** The line that says when it failed, in this look's hand, its capitals' middle at `at.y`. */
+  line(tokens: SetTokens, at: FailedAt): StyleNode;
+  readonly size: Readonly<Record<PairShape, number>>;
+  /**
+   * Where a horizontal video has the line, in px of the frame: its middle, and how far it stands
+   * from the side of the player.
+   */
+  readonly middle: number;
+  readonly margin: number;
+  /** The opacity of the pp of the failed play, and of its picture. */
+  readonly pp: number;
+  readonly picture: number;
+}
+
+export interface FailedAt {
+  readonly x: number | string;
+  readonly y: number;
+  readonly size: number;
+}
+
 /** How one look draws the four styles of a video of two plays. */
 export interface PairDrawing {
   readonly boxes: PairBoxes;
+  readonly failed: FailedLook;
   readonly describes: Readonly<Record<PairShape, Readonly<Record<PairType, string>>>>;
   /** The shapes whose song stands on a plate of its own and takes no edges. */
   readonly platedSong: readonly PairShape[];

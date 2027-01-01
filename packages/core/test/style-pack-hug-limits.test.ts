@@ -262,3 +262,85 @@ describe('fitWidth of a group that hugs', () => {
     ]);
   });
 });
+
+describe('an optional child of a row that is fitted to a width', () => {
+  const drawn = (group: Json, input = {}): GroupFrame =>
+    only(
+      frameOf(
+        packWith({ formatVersion: 6, root: [{ type: 'group', hug: true, ...group }] }),
+        input,
+      ),
+      'group',
+    );
+  const row = (fitWidth: number, more: Json = {}) =>
+    drawn({
+      layout: { direction: 'row', gap: 10 },
+      fitWidth,
+      children: [rect(40, 10), rect(30, 10, { optional: true }), rect(20, 10)],
+      ...more,
+    });
+  const widths = (group: GroupFrame) => group.children.map((child) => child.width);
+
+  it('stays while the row is no wider, and goes before anything is drawn smaller', () => {
+    // 110 with all three, 70 without the one that may go.
+    expect(widths(row(110))).toEqual([40, 30, 20]);
+    const narrow = row(109);
+    expect(widths(narrow)).toEqual([40, 20]);
+    expect(narrow).toMatchObject({ width: 70, scaleX: 1 });
+    expect(narrow.children[1]).toMatchObject({ x: 50 });
+    // Still too wide without it: what is left is drawn smaller.
+    expect(row(35)).toMatchObject({ width: 70, scaleX: 0.5 });
+    // The scale of the group counts, as it does for the width it is fitted to.
+    expect(widths(row(150, { scale: 2 }))).toEqual([40, 20]);
+  });
+
+  it('goes as the expression says', () => {
+    const chosen = (failed: boolean) =>
+      drawn(
+        {
+          fitWidth: 50,
+          layout: { direction: 'row', gap: 0 },
+          children: [rect(40, 10), rect(30, 10, { optional: 'combo > 0' })],
+        },
+        { values: { combo: failed ? 1 : 0 } },
+      );
+    expect(widths(chosen(true))).toEqual([40]);
+    expect(widths(chosen(false))).toEqual([40, 30]);
+  });
+
+  it('is written nowhere else, nor in a pack of an earlier version', () => {
+    const fitting = {
+      type: 'group',
+      hug: true,
+      fitWidth: 50,
+      layout: { direction: 'row' },
+      children: [rect(10, 10, { optional: true })],
+    };
+    const found = (root: unknown[], formatVersion = 6) => {
+      const result = validateStylePack({ ...minimalPack(), formatVersion, root }, ['style.json']);
+      return result.ok ? [] : result.errors.map(formatStylePackError);
+    };
+    expect(found([fitting])).toEqual([]);
+    expect(found([fitting], 5)).toEqual([expect.stringContaining('formatVersion')]);
+    const elsewhere = 'is only used on a child of a row of a group with hug and fitWidth';
+    for (const without of ['hug', 'fitWidth', 'layout']) {
+      const group: Json = { ...fitting };
+      delete group[without];
+      expect(found([group]), without).toContain(`root[0].children[0].optional: ${elsewhere}`);
+    }
+    expect(found([{ ...fitting, layout: { direction: 'column' } }])).toEqual([
+      `root[0].children[0].optional: ${elsewhere}`,
+    ]);
+    expect(found([rect(10, 10, { optional: true })])).toEqual([`root[0].optional: ${elsewhere}`]);
+    // Such a child is made once the row has its box, so nothing could leave it out to fit.
+    for (const name of ['x', 'y', 'width', 'height']) {
+      const shared = {
+        ...fitting,
+        children: [{ ...rect(10, 10, { optional: true }), [name]: '50%' }],
+      };
+      expect(found([shared]), name).toEqual([
+        'root[0].children[0].optional: is not used on a child with a share of the group’s box in its place or size',
+      ]);
+    }
+  });
+});

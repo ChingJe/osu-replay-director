@@ -165,3 +165,59 @@ group#known 0,0 574x120
               group#left-mod 60,0 56x38
                 rect#left-mod-plate 0,0 56x38 fill #26262a
                 text#left-mod-acronym 28,19 0x0 "DT" numbers 24 w800 center/middle #f4f4f0 cap 16.8 shift 0,1.2
+
+## failed
+group#known 0,0 574x120
+  group#player 8,8 0x0
+    group#corner 0,0 0x0
+      group#avatar 6,6 92x92
+        rect#picture-frame -6,-6 104x104 fill #0b0b0c
+        rect#picture-bar -6,92 104x6 fill #ffd200
+        rect#stand-in 0,0 92x92 fill #3a3a40 opacity 0.55
+        text#initial 46,46 0x0 "P" numbers 51 w900 center/middle #f4f4f0 opacity 0.55
+        rect#hurt 0,0 92x92 fill none stroke 4 #ff6b6b opacity 0
+    group#left-texts 108,0 0x0
+      group#left-named 0,0 450x62
+        group#left-named-fit 0,0 186.56x62
+          group#left-name-cell 0,0 186.56x62
+            rect#left-name-strut 16,0 0x62 fill none
+            rect#left-name-block 0,0 186.56x62 fill #0b0b0c
+            text#left-name 16,47.33 0x0 "PLAYER" display 46 w800 left/baseline #f4f4f0 cap 32.2 shift 0,0
+      group#left-line 0,66 450x38
+        group#left-line-fit 0,0 116x38
+          group#left-mods 0,0 116x38
+            group#left-mods-list 0,0 0x38
+              group#left-mod 0,0 56x38
+                rect#left-mod-plate 0,0 56x38 fill #26262a
+                text#left-mod-acronym 28,19 0x0 "HD" numbers 24 w800 center/middle #f4f4f0 cap 16.8 shift 0,1.2
+              group#left-mod 60,0 56x38
+                rect#left-mod-plate 0,0 56x38 fill #26262a
+                text#left-mod-acronym 28,19 0x0 "DT" numbers 24 w800 center/middle #f4f4f0 cap 16.8 shift 0,1.2
+
+## failed-right
+group#known 0,0 574x120
+  group#player 8,8 0x0
+    group#corner 454,0 0x0
+      group#avatar 6,6 92x92
+        rect#picture-frame -6,-6 104x104 fill #0b0b0c
+        rect#picture-bar -6,92 104x6 fill #ffd200
+        rect#stand-in 0,0 92x92 fill #3a3a40 opacity 0.55
+        text#initial 46,46 0x0 "P" numbers 51 w900 center/middle #f4f4f0 opacity 0.55
+        rect#hurt 0,0 92x92 fill none stroke 4 #ff6b6b opacity 0
+    group#right-texts 0,0 0x0
+      group#right-named 0,0 450x62
+        group#right-named-fit 263.44,0 186.56x62
+          group#right-name-cell 0,0 186.56x62
+            rect#right-name-strut 16,0 0x62 fill none
+            rect#right-name-block 0,0 186.56x62 fill #0b0b0c
+            text#right-name 16,47.33 0x0 "PLAYER" display 46 w800 left/baseline #f4f4f0 cap 32.2 shift 0,0
+      group#right-line 0,66 450x38
+        group#right-line-fit 334,0 116x38
+          group#right-mods 0,0 116x38
+            group#right-mods-list 0,0 0x38
+              group#right-mod 0,0 56x38
+                rect#right-mod-plate 0,0 56x38 fill #26262a
+                text#right-mod-acronym 28,19 0x0 "HD" numbers 24 w800 center/middle #f4f4f0 cap 16.8 shift 0,1.2
+              group#right-mod 60,0 56x38
+                rect#right-mod-plate 0,0 56x38 fill #26262a
+                text#right-mod-acronym 28,19 0x0 "DT" numbers 24 w800 center/middle #f4f4f0 cap 16.8 shift 0,1.2

@@ -123,3 +123,45 @@ group#known 0,0 602x116
               group#left-mod 61,0 56x42
                 rect#left-mod-plate 0,0 56x42 fill #2a2d31
                 text#left-mod-acronym 28,21 0x0 "DT" numbers 23 w800 center/middle #dddddd cap 16.1 shift 0,1.15
+
+## failed
+group#known 0,0 602x116
+  group#player 8,8 0x0
+    group#corner 0,0 0x0
+      group#avatar 0,0 100x100
+        rect#stand-in 0,0 100x100 fill #3c4148 opacity 0.55
+        text#initial 50,50 0x0 "P" numbers 54 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000 opacity 0.55
+        rect#hurt 0,0 100x100 fill none stroke 5 #ff6b6b opacity 0
+    group#left-texts 116,0 0x0
+      text#left-name 0,40.33 0x0 "Player" display 46 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+      group#left-line 0,54 470x46
+        group#left-line-fit 0,0 117x42
+          group#left-mods 0,0 117x42 opacity 0.55
+            group#left-mods-list 0,0 0x42
+              group#left-mod 0,0 56x42
+                rect#left-mod-plate 0,0 56x42 fill #2a2d31
+                text#left-mod-acronym 28,21 0x0 "HD" numbers 23 w800 center/middle #dddddd cap 16.1 shift 0,1.15
+              group#left-mod 61,0 56x42
+                rect#left-mod-plate 0,0 56x42 fill #2a2d31
+                text#left-mod-acronym 28,21 0x0 "DT" numbers 23 w800 center/middle #dddddd cap 16.1 shift 0,1.15
+
+## failed-right
+group#known 0,0 602x116
+  group#player 8,8 0x0
+    group#corner 486,0 0x0
+      group#avatar 0,0 100x100
+        rect#stand-in 0,0 100x100 fill #3c4148 opacity 0.55
+        text#initial 50,50 0x0 "P" numbers 54 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000 opacity 0.55
+        rect#hurt 0,0 100x100 fill none stroke 5 #ff6b6b opacity 0
+    group#right-texts 0,0 0x0
+      text#right-name 470,40.33 0x0 "Player" display 46 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+      group#right-line 0,54 470x46
+        group#right-line-fit 353,0 117x42
+          group#right-mods 0,0 117x42 opacity 0.55
+            group#right-mods-list 0,0 0x42
+              group#right-mod 0,0 56x42
+                rect#right-mod-plate 0,0 56x42 fill #2a2d31
+                text#right-mod-acronym 28,21 0x0 "HD" numbers 23 w800 center/middle #dddddd cap 16.1 shift 0,1.15
+              group#right-mod 61,0 56x42
+                rect#right-mod-plate 0,0 56x42 fill #2a2d31
+                text#right-mod-acronym 28,21 0x0 "DT" numbers 23 w800 center/middle #dddddd cap 16.1 shift 0,1.15

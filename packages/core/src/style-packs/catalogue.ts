@@ -94,6 +94,11 @@ function sidePp(side: string, inVertical: string): ValueInfo {
   };
 }
 
+function sideFailedTime(side: string, inVertical: string): ValueInfo {
+  const description = `\`failed.time\` of the play on the ${side} (${inVertical} in a vertical video).`;
+  return { ...only('comparison', 'number', description, { unit: 'ms' }), since: FORMAT_VERSION_6 };
+}
+
 /** Every value a pack can read in play, by name. */
 export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   time: general(
@@ -116,6 +121,14 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   },
   client: general('text', 'The game the play is judged by: `stable` or `lazer`.'),
   failed: general('boolean', 'True once the play has failed.'),
+  'failed.time': {
+    ...general(
+      'number',
+      'The time in the beatmap at which the play failed and stopped, from then on: compare it with `beatmapTime`. No value before, for a play that did not stop, and for one that goes on after failing.',
+      { unit: 'ms' },
+    ),
+    since: FORMAT_VERSION_6,
+  },
   inBreak: general('boolean', 'True inside a break of the beatmap.'),
   'beat.index': general(
     'number',
@@ -465,6 +478,8 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   },
   'left.pp': sidePp('left', 'above'),
   'right.pp': sidePp('right', 'below'),
+  'left.failed.time': sideFailedTime('left', 'above'),
+  'right.failed.time': sideFailedTime('right', 'below'),
   ...FOLLOW_VALUES,
 });
 

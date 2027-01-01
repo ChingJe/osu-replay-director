@@ -227,6 +227,7 @@ function versionAdditions() {
   added.set(FORMAT_VERSION_6, [
     ...(added.get(FORMAT_VERSION_6) ?? []),
     '`under` of a parameter',
+    '`optional` of a child of a row that hugs and has `fitWidth`',
     '`scene.fade`',
     'an expression as `scene.out`',
     'the element types `character` and `comparison`',

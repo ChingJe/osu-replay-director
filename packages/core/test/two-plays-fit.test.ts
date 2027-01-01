@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   AudioClip,
   EditTimeline,
+  ElementClip,
   PlayfieldClip,
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
@@ -20,6 +21,7 @@ import {
   BOTH,
   factsAlone,
   FIRST_TRACKS,
+  newVideo,
   ofSecond,
   SECOND_TRACKS,
   sideBySide,
@@ -38,6 +40,10 @@ const clipsOf = (value: EditTimeline, tracks: readonly string[]): (VideoClip | A
     .filter((track) => tracks.includes(track.id))
     .flatMap((track) => track.clips as (VideoClip | AudioClip)[]);
 
+/** The clips that go with their own play alone: an element lasts as long as the plays. */
+const withThePlay = (clips: readonly (VideoClip | AudioClip)[]) =>
+  clips.filter((clip) => clip.kind !== 'element');
+
 const startOf = (value: EditTimeline, id: string): number => clipOf(value, id)!.start;
 
 describe('fitting a time line with two plays', () => {
@@ -55,11 +61,31 @@ describe('fitting a time line with two plays', () => {
     const fitted = fitTimelineToPlay(value, now);
     expect(JSON.stringify(value)).toBe(before);
     const [own, other] = play === 1 ? [FIRST_TRACKS, SECOND_TRACKS] : [SECOND_TRACKS, FIRST_TRACKS];
-    expect(clipsOf(fitted, other)).toEqual(clipsOf(value, other));
-    expect(clipsOf(fitted, own)).not.toEqual(clipsOf(value, own));
-    expect(alone(fitted, play)).toEqual(
-      fitTimelineToPlay(alone(value, play), factsAlone(now, play)),
-    );
+    expect(withThePlay(clipsOf(fitted, other))).toEqual(withThePlay(clipsOf(value, other)));
+    expect(withThePlay(clipsOf(fitted, own))).not.toEqual(withThePlay(clipsOf(value, own)));
+    const expected = fitTimelineToPlay(alone(value, play), factsAlone(now, play));
+    const found = alone(fitted, play);
+    for (const track of [...found.video, ...expected.video]) {
+      track.clips = track.clips.filter(({ kind }) => kind !== 'element');
+    }
+    expect(found).toEqual(expected);
+  });
+
+  it('keeps the elements of both plays as long as the plays last', () => {
+    const [failed, passed] = [facts({ end: 30_000, failTime: 30_000 }), facts({})];
+    const value = newVideo(failed, passed);
+    const ids = ['accuracy-1-clip', 'player-info-1-clip', 'accuracy-2-clip', 'comparison-clip'];
+    const lengths = (timeline: EditTimeline) =>
+      ids.map((id) => {
+        const clip = clipOf(timeline, id) as ElementClip;
+        return [clip.start, clip.duration, clip.replay!.inPoint];
+      });
+    expect(lengths(value)).toEqual(ids.map(() => [0, 60_000, 1000]));
+    // The play that goes on ends later: what shows the failed one ends with it.
+    const longer = fitTimelineToPlay(value, twoPlays(failed, facts({ end: 71_000 })));
+    expect(lengths(longer)).toEqual(ids.map(() => [0, 70_000, 1000]));
+    const sooner = fitTimelineToPlay(value, twoPlays(failed, facts({ end: 51_000 })));
+    expect(lengths(sooner)).toEqual(ids.map(() => [0, 50_000, 1000]));
   });
 
   it('keeps the plays in step when the start of one moves', () => {
@@ -67,15 +93,16 @@ describe('fitting a time line with two plays', () => {
     const second = fitTimelineToPlay(value, twoPlays(BOTH.first, played(SECOND, { start: 9000 })));
     expect(clipsOf(second, FIRST_TRACKS)).toEqual(clipsOf(value, FIRST_TRACKS));
     expect(clipOf(second, 'g2')).toMatchObject({ start: 11_000, inPoint: 9000 });
+    // The element of the second play reads the plays as a whole, which begin where they did.
     expect(['s2', 'e2', 'f2', 'card'].map((id) => startOf(second, id))).toEqual([
-      11_000, 11_000, 42_000, 63_000,
+      11_000, 7000, 42_000, 63_000,
     ]);
     // Nothing is left before 5 s of the beatmap: the video starts there, and the song with it.
     const first = fitTimelineToPlay(value, twoPlays(played(BOTH.first, { start: 9000 }), SECOND));
     expect(clipOf(first, 'g1')).toMatchObject({ start: 7000, inPoint: 9000 });
     expect(clipOf(first, 'g2')).toMatchObject({ start: 3000, inPoint: 5000 });
     expect(['s1', 'e1', 's2', 'e2', 'f2', 'card'].map((id) => startOf(first, id))).toEqual([
-      3000, 7000, 3000, 3000, 38_000, 59_000,
+      3000, 3000, 3000, 3000, 38_000, 59_000,
     ]);
   });
 

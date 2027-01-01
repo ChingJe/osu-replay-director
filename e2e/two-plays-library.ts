@@ -28,7 +28,7 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu'
 const HARD_ROCK = 16;
 const DOUBLE_TIME = 64;
 
-interface MadeReplay {
+export interface MadeReplay {
   player: string;
   /** From this beatmap time on it clicks nothing. */
   until?: number;
@@ -138,15 +138,19 @@ export async function writeMorePlays(launched: LaunchedApp): Promise<MorePlays> 
 }
 
 /** Puts the difficulty and the replays in the library of a freshly launched app. */
-export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayName, PairedPlay>> {
+export async function importPlays<More extends string = never>(
+  launched: LaunchedApp,
+  more?: Readonly<Record<More, MadeReplay>>,
+): Promise<Record<ReplayName | More, PairedPlay>> {
   const { page } = launched;
   const picked = path.join(launched.tempDir, 'picked');
   await mkdir(picked, { recursive: true });
   const archive = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
   await writeSet(archive, OSU);
   const files: string[] = [];
-  const made = new Map<ReplayName, Uint8Array>();
-  for (const [name, replay] of Object.entries(REPLAYS) as [ReplayName, MadeReplay][]) {
+  const made = new Map<ReplayName | More, Uint8Array>();
+  const asked = { ...REPLAYS, ...more } as Record<ReplayName | More, MadeReplay>;
+  for (const [name, replay] of Object.entries(asked) as [ReplayName | More, MadeReplay][]) {
     const file = path.join(picked, `${name}.osr`);
     made.set(name, replayFile(replay));
     await writeFile(file, made.get(name)!);
@@ -159,7 +163,7 @@ export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayN
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   const beatmap = await difficultyKey(page, DIFFICULTY);
   const listed = await invoke(page, 'library.listReplays', { beatmapMd5: beatmap.md5 });
-  const entries = [...made].map(([name, bytes]): [ReplayName, PairedPlay] => {
+  const entries = [...made].map(([name, bytes]): [ReplayName | More, PairedPlay] => {
     const header = parseOsr(bytes);
     const found = listed.find(
       (replay) => replay.playerName === header.playerName && replay.timestamp === header.timestamp,
@@ -180,5 +184,5 @@ export async function importPlays(launched: LaunchedApp): Promise<Record<ReplayN
       },
     ];
   });
-  return Object.fromEntries(entries) as Record<ReplayName, PairedPlay>;
+  return Object.fromEntries(entries) as Record<ReplayName | More, PairedPlay>;
 }

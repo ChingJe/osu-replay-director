@@ -143,13 +143,15 @@ describe('the check of a time line with two plays', () => {
     expect(problemOfDamaged((value) => (value.video[2].clips[0].inPoint = 4000))).toBe(
       'timeline.video[2].clips[0].inPoint must be a range that starts inside the replay (5000 to 40000 ms of the beatmap)',
     );
-    expect(problemOfDamaged((value) => (value.video[3].clips[1].replay.inPoint = 4000))).toContain(
-      '(5000 to 40000 ms',
-    );
     expect(problemOfDamaged((value) => (value.audio[1].clips[0].inPoint = 4000))).toContain(
       '(5000 to 40000 ms',
     );
     expect(problemOfDamaged((value) => (value.video[1].clips[0].inPoint = 900))).toContain(
+      '(1000 to 61000 ms',
+    );
+    // An element of the second play reads the plays as a whole, and no further.
+    expect(problemOfDamaged((value) => (value.video[3].clips[1].replay.inPoint = 4000))).toBeNull();
+    expect(problemOfDamaged((value) => (value.video[3].clips[1].replay.inPoint = 900))).toContain(
       '(1000 to 61000 ms',
     );
   });

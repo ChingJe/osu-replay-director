@@ -28,9 +28,15 @@ import {
   words,
 } from './gem-comparison.ts';
 import { huggingPlate } from './gem-plates.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { modPlates, modsRoom, SMALLEST } from './parts.ts';
+import { EDGE_WIDTH, modPlates, modsRoom, SMALLEST } from './parts.ts';
+
+const FAILED_SIZE = { horizontal: 32, vertical: 30 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 175;
 
 const BOXES = {
   horizontal: {
@@ -218,6 +224,8 @@ function platedCornerPlayer(tokens: SetTokens, shape: PairGems): StyleNode[] {
   });
 }
 
+const failedWords = failedWordsIn(700, EDGE_WIDTH);
+
 const LINE = {
   gap: 10,
   picture: { side: 50, cut: 14, inset: 7, inner: 10, initial: SMALLEST },
@@ -231,12 +239,13 @@ function platedLinePlayer(tokens: SetTokens, shape: PairGems): StyleNode[] {
   const { picture, gap, name } = LINE;
   const plates = LINE.mods;
   const taken = modsRoom({ ...plates, speed: { lead: plates.gap, width: plates.speed } });
-  const room = `max(${name.least}, ${width - picture.side - 2 * gap} - (${taken})) - ${2 * (name.cut + name.pad)}`;
+  const room = `max(${name.least}, ${width - picture.side - 2 * gap} - (${beside(FAILED_ROOM, taken)})) - ${2 * (name.cut + name.pad)}`;
   return [
     centredLine({ width, height }, gap, [
       framedPicture(tokens, shape, { y: (height - picture.side) / 2 }, picture),
       namePlate(tokens, shape, { ...name, room, y: (height - name.height) / 2 }),
-      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2 },
+      { ...mods(tokens, shape, plates), y: (height - plates.height) / 2, optional: FAILED },
+      failedLine(failedWords(tokens, { x: 0, y: height / 2, size: FAILED_SIZE.vertical })),
     ]),
   ];
 }
@@ -417,6 +426,14 @@ const DESCRIPTIONS = {
 export function gemPairDrawing(shape: PairGems): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 948,
+      margin: 24,
+      pp: 0.55,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: [],
     vars: gemVars,

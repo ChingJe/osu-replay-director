@@ -383,6 +383,45 @@ describe('the history built from a play', () => {
     labels: ['K1', 'K2'],
   } as unknown as KeyRecord;
 
+  it('has nothing of what the engine judges after the play stopped on a fail', () => {
+    const longer: PlayRecord = {
+      ...record,
+      hits: [...record.hits, { time: 500, offset: 9, result: 50 }],
+      scores: [...record.scores, { time: 500, value: 350 }],
+    };
+    const build = (type: 'failed' | 'markedFailed') =>
+      buildPackPlayData({
+        record: longer,
+        keys,
+        beatmap: new PackBeatmap(makeMap({ hitObjects: ['256,192,1000,1,0'] })),
+        events: [{ type, time: 200 }],
+      });
+    const data = build('failed');
+    expect(data.lastEvent('miss', 1e9)).toBeNull();
+    expect(data.lastEvent('combo.break', 1e9)).toBeNull();
+    expect(data.lastEvent('hit', 1e9)).toEqual({ time: 100, data: { result: 300, offset: -5 } });
+    for (const [name, value] of [
+      ['combo', 2],
+      ['combo.max', 2],
+      ['score', 300],
+      ['accuracy', 1],
+      ['hp', 1],
+      ['count.miss', 0],
+    ] as const) {
+      expect(data.valueAt(name, 1e9), name).toBe(value);
+    }
+    // Neither a hit nor a score of the fail animation is one of the play’s.
+    const after = build('failed');
+    expect(after.lastEvent('hit', 1e9)?.time).toBe(100);
+    expect(after.valueAt('score', 1e9)).toBe(300);
+    // An element that reads the website’s data sees the play stop at the same time.
+    expect(after.through({} as never).stoppedTime).toBe(200);
+    // A glide that runs on past the fail has nothing left to catch up with.
+    expect(data.lag('combo', 1000, 100, (t) => t)).toBe(0);
+    // A play that goes on after failing is judged to its end.
+    expect(build('markedFailed').valueAt('count.miss', 1e9)).toBe(1);
+  });
+
   it('lists what happened and when', () => {
     const data = buildPackPlayData({
       record,

@@ -124,3 +124,29 @@ group#right-line 0,0 1080x150
   group#right-fit 498.65,83.75 82.7x55
     text#right-pp 0,44 0x0 "—" numbers 55 w300 left/baseline #f2efe8
     text#right-unit 43.5,44 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75
+
+## left-failed
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 430.78,8.78 218.43x56.16
+    text#left-pp 0,44.92 0x0 "515" numbers 56.16 w300 left/baseline #ff4f1f opacity 0.6
+    text#left-unit 100.23,44.92 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75 opacity 0.6
+    text#left-gap 155.43,44.92 0x0 "+17" display 42 w400 italic left/baseline #ff4f1f
+group#right-line 0,0 1080x150
+  group#right-fit 472.26,83.88 135.47x53.51
+    text#right-pp 0,42.81 0x0 "498" numbers 53.51 w300 left/baseline #f2efe8@0.75
+    text#right-unit 96.27,42.81 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75
+
+## right-failed
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 430.78,8.78 218.43x56.16
+    text#left-pp 0,44.92 0x0 "515" numbers 56.16 w300 left/baseline #ff4f1f
+    text#left-unit 100.23,44.92 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75
+    text#left-gap 155.43,44.92 0x0 "+17" display 42 w400 italic left/baseline #ff4f1f
+group#right-line 0,0 1080x150
+  group#right-fit 472.26,83.88 135.47x53.51
+    text#right-pp 0,42.81 0x0 "498" numbers 53.51 w300 left/baseline #f2efe8@0.75 opacity 0.6
+    text#right-unit 96.27,42.81 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75 opacity 0.6

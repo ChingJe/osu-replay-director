@@ -7,6 +7,7 @@ import { TIME_EPSILON } from '../clips.ts';
 import type { Vec2, VideoClip } from '../edit-timeline.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
 import { TRANSFORM_LIMITS } from '../limits.ts';
+import { shownEnd } from '../plan/held-failures.ts';
 import { boxOf } from './drawn-box.ts';
 import { sizeClip } from './transform.ts';
 import { clipName, endOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
@@ -88,10 +89,10 @@ export function monitorDrag(
     const { clip, track } = touch(draft, id, 'own');
     if (clip.kind === 'gameplayAudio' || !('transform' in clip) || track.kind !== 'video')
       refuse(`${quoted(clip)} is not on the picture`);
-    if (at < clip.start - TIME_EPSILON || at > endOf(draft, clip) + TIME_EPSILON) {
+    if (at < clip.start - TIME_EPSILON || at > shownEnd(draft.tl, clip) + TIME_EPSILON) {
       refuse(`Move the playhead onto ${quoted(clip)} to drag it`);
     }
-    dragged.push({ clip, rel: at - clip.start });
+    dragged.push({ clip, rel: Math.min(at, endOf(draft, clip)) - clip.start });
   }
   for (const entry of dragged) dragClip(draft, entry, edit.drag);
   const what = free.length === 1 ? clipName(placeOf(draft, free[0]!).clip) : `${free.length} clips`;

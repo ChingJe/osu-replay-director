@@ -76,7 +76,7 @@ describe('the studio with a time line of two plays', () => {
     expect(shown(other.inPoint + 2000).text).toContain('2.0 s ahead of the play under it');
   });
 
-  it('holds a typed start in the replay of the clip’s own play', () => {
+  it('holds a typed start of an element in the replays as a whole, whichever it shows', () => {
     const { timeline } = apart();
     timeline.others![0]!.playExtent.end = 12_000;
     const hud = timeline.video.find((track) =>
@@ -107,7 +107,8 @@ describe('the studio with a time line of two plays', () => {
       state.undo();
       return found.replay!.inPoint;
     };
-    expect(startAfter(1)).toBe(9000);
+    // The second play ends at 12 s: an element reads on to where the first one ends.
+    expect(startAfter(1)).toBe(startAfter(2));
     expect(startAfter(2)).toBe(10_000);
   });
 

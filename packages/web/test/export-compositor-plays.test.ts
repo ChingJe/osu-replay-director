@@ -21,11 +21,13 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
   },
 }));
 vi.mock('../src/export/compose/offline-card.ts', () => ({ OfflineCard: class {} }));
+const rested = vi.hoisted((): boolean[] => []);
 vi.mock('../src/scenes/failure-effect.ts', () => ({
   createFailureEffect: () => ({
     display: {},
-    update(play: { alpha: number }) {
+    update(play: { alpha: number }, _progress: number, _frame: unknown, rests: boolean) {
       play.alpha = 0.5;
+      rested.push(rests);
     },
     destroy() {},
   }),
@@ -106,6 +108,7 @@ function compositor(): Compositor {
   return new Compositor({
     games: pair(games[0]!, games[1]!),
     timeline: {
+      others: [{ play: 2 }],
       video: [
         videoTrack('one', [skinned('g1', 'imported:one', 1)]),
         videoTrack('two', [skinned('g2', 'imported:two', 2)]),
@@ -173,12 +176,14 @@ describe('a frame of two plays', () => {
   });
 
   it('shows each failure from the time its own play failed, sinking its own picture', () => {
+    rested.length = 0;
     expect(frames(compositor(), planOf(failing(1, 0), failing(2, 0)))).toEqual([
       'play 1 from 20000',
       'A draw 0 failing',
       'play 2 from 30000',
       'B draw 1 failing',
     ]);
+    expect(rested).toEqual([true, true]);
   });
 
   it('shows in an element the state and the result of its own play', () => {

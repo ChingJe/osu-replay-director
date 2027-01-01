@@ -459,3 +459,157 @@ group#known 0,0 620x124
                     rect#left-tag-bottom-right-h 53,30 9x2 fill #c79cff
                     rect#left-tag-bottom-right-v 60,23 2x9 fill #c79cff
                 text#left-mod-acronym 31,16 0x0 "DT" numbers 22 w600 center/middle #c79cff cap 15.4 shift 0,1.1
+
+## failed
+group#known 0,0 620x124
+  group#player 12,12 0x0
+    group#corner 0,0 0x0
+      group#framed 0,0 100x100
+        group#avatar 7,7 86x86
+          rect#stand-in 0,0 86x86 fill #55555a opacity 0.55
+          text#initial 43,43 0x0 "P" numbers 46 w600 center/middle #ffffff opacity 0.55
+          rect#hurt 0,0 86x86 fill none stroke 4 #ff6b6b opacity 0
+        group#face 0,0 100x100
+          rect#face-top-left-h-edge -1.5,-1.5 27x6 fill #03120f
+          rect#face-top-left-v-edge -1.5,-1.5 6x27 fill #03120f
+          rect#face-bottom-left-h-edge -1.5,95.5 27x6 fill #03120f
+          rect#face-bottom-left-v-edge -1.5,74.5 6x27 fill #03120f
+          rect#face-top-right-h-edge 74.5,-1.5 27x6 fill #03120f
+          rect#face-top-right-v-edge 95.5,-1.5 6x27 fill #03120f
+          rect#face-bottom-right-h-edge 74.5,95.5 27x6 fill #03120f
+          rect#face-bottom-right-v-edge 95.5,74.5 6x27 fill #03120f
+          rect#face-top-left-h 0,0 24x3 fill #3ee8c4
+          rect#face-top-left-v 0,0 3x24 fill #3ee8c4
+          rect#face-bottom-left-h 0,97 24x3 fill #3ee8c4
+          rect#face-bottom-left-v 0,76 3x24 fill #3ee8c4
+          rect#face-top-right-h 76,0 24x3 fill #3ee8c4
+          rect#face-top-right-v 97,0 3x24 fill #3ee8c4
+          rect#face-bottom-right-h 76,97 24x3 fill #3ee8c4
+          rect#face-bottom-right-v 97,76 3x24 fill #3ee8c4
+    group#left-texts 118,0 0x0
+      text#left-name 0,41.62 0x0 "PLAYER" display 44 w600 left/baseline #e6fff8
+      group#left-line 0,64 478x32
+        group#left-line-fit 0,0 132x32
+          group#left-mods 0,0 132x32
+            group#left-mods-list 0,0 0x32
+              group#left-mod 0,0 62x32
+                group#left-mod-plate 0,0 0x0
+                  rect#left-mod-plate-bed-edge -1.5,-1.5 65x35 fill #03120f
+                  rect#left-mod-plate-bed 0,0 62x32 fill #03120f@0.82
+                  group#left-tag 0,0 62x32
+                    rect#left-tag-top-left-h-edge -1.5,-1.5 12x5 fill #03120f
+                    rect#left-tag-top-left-v-edge -1.5,-1.5 5x12 fill #03120f
+                    rect#left-tag-bottom-left-h-edge -1.5,28.5 12x5 fill #03120f
+                    rect#left-tag-bottom-left-v-edge -1.5,21.5 5x12 fill #03120f
+                    rect#left-tag-top-right-h-edge 51.5,-1.5 12x5 fill #03120f
+                    rect#left-tag-top-right-v-edge 58.5,-1.5 5x12 fill #03120f
+                    rect#left-tag-bottom-right-h-edge 51.5,28.5 12x5 fill #03120f
+                    rect#left-tag-bottom-right-v-edge 58.5,21.5 5x12 fill #03120f
+                    rect#left-tag-top-left-h 0,0 9x2 fill #ffd36e
+                    rect#left-tag-top-left-v 0,0 2x9 fill #ffd36e
+                    rect#left-tag-bottom-left-h 0,30 9x2 fill #ffd36e
+                    rect#left-tag-bottom-left-v 0,23 2x9 fill #ffd36e
+                    rect#left-tag-top-right-h 53,0 9x2 fill #ffd36e
+                    rect#left-tag-top-right-v 60,0 2x9 fill #ffd36e
+                    rect#left-tag-bottom-right-h 53,30 9x2 fill #ffd36e
+                    rect#left-tag-bottom-right-v 60,23 2x9 fill #ffd36e
+                text#left-mod-acronym 31,16 0x0 "HD" numbers 22 w600 center/middle #ffd36e cap 15.4 shift 0,1.1
+              group#left-mod 70,0 62x32
+                group#left-mod-plate 0,0 0x0
+                  rect#left-mod-plate-bed-edge -1.5,-1.5 65x35 fill #03120f
+                  rect#left-mod-plate-bed 0,0 62x32 fill #03120f@0.82
+                  group#left-tag 0,0 62x32
+                    rect#left-tag-top-left-h-edge -1.5,-1.5 12x5 fill #03120f
+                    rect#left-tag-top-left-v-edge -1.5,-1.5 5x12 fill #03120f
+                    rect#left-tag-bottom-left-h-edge -1.5,28.5 12x5 fill #03120f
+                    rect#left-tag-bottom-left-v-edge -1.5,21.5 5x12 fill #03120f
+                    rect#left-tag-top-right-h-edge 51.5,-1.5 12x5 fill #03120f
+                    rect#left-tag-top-right-v-edge 58.5,-1.5 5x12 fill #03120f
+                    rect#left-tag-bottom-right-h-edge 51.5,28.5 12x5 fill #03120f
+                    rect#left-tag-bottom-right-v-edge 58.5,21.5 5x12 fill #03120f
+                    rect#left-tag-top-left-h 0,0 9x2 fill #c79cff
+                    rect#left-tag-top-left-v 0,0 2x9 fill #c79cff
+                    rect#left-tag-bottom-left-h 0,30 9x2 fill #c79cff
+                    rect#left-tag-bottom-left-v 0,23 2x9 fill #c79cff
+                    rect#left-tag-top-right-h 53,0 9x2 fill #c79cff
+                    rect#left-tag-top-right-v 60,0 2x9 fill #c79cff
+                    rect#left-tag-bottom-right-h 53,30 9x2 fill #c79cff
+                    rect#left-tag-bottom-right-v 60,23 2x9 fill #c79cff
+                text#left-mod-acronym 31,16 0x0 "DT" numbers 22 w600 center/middle #c79cff cap 15.4 shift 0,1.1
+
+## failed-right
+group#known 0,0 620x124
+  group#player 12,12 0x0
+    group#corner 496,0 0x0
+      group#framed 0,0 100x100
+        group#avatar 7,7 86x86
+          rect#stand-in 0,0 86x86 fill #55555a opacity 0.55
+          text#initial 43,43 0x0 "P" numbers 46 w600 center/middle #ffffff opacity 0.55
+          rect#hurt 0,0 86x86 fill none stroke 4 #ff6b6b opacity 0
+        group#face 0,0 100x100
+          rect#face-top-left-h-edge -1.5,-1.5 27x6 fill #03120f
+          rect#face-top-left-v-edge -1.5,-1.5 6x27 fill #03120f
+          rect#face-bottom-left-h-edge -1.5,95.5 27x6 fill #03120f
+          rect#face-bottom-left-v-edge -1.5,74.5 6x27 fill #03120f
+          rect#face-top-right-h-edge 74.5,-1.5 27x6 fill #03120f
+          rect#face-top-right-v-edge 95.5,-1.5 6x27 fill #03120f
+          rect#face-bottom-right-h-edge 74.5,95.5 27x6 fill #03120f
+          rect#face-bottom-right-v-edge 95.5,74.5 6x27 fill #03120f
+          rect#face-top-left-h 0,0 24x3 fill #3ee8c4
+          rect#face-top-left-v 0,0 3x24 fill #3ee8c4
+          rect#face-bottom-left-h 0,97 24x3 fill #3ee8c4
+          rect#face-bottom-left-v 0,76 3x24 fill #3ee8c4
+          rect#face-top-right-h 76,0 24x3 fill #3ee8c4
+          rect#face-top-right-v 97,0 3x24 fill #3ee8c4
+          rect#face-bottom-right-h 76,97 24x3 fill #3ee8c4
+          rect#face-bottom-right-v 97,76 3x24 fill #3ee8c4
+    group#right-texts 0,0 0x0
+      text#right-name 478,41.62 0x0 "PLAYER" display 44 w600 right/baseline #e6fff8
+      group#right-line 0,64 478x32
+        group#right-line-fit 346,0 132x32
+          group#right-mods 0,0 132x32
+            group#right-mods-list 0,0 0x32
+              group#right-mod 0,0 62x32
+                group#right-mod-plate 0,0 0x0
+                  rect#right-mod-plate-bed-edge -1.5,-1.5 65x35 fill #03120f
+                  rect#right-mod-plate-bed 0,0 62x32 fill #03120f@0.82
+                  group#right-tag 0,0 62x32
+                    rect#right-tag-top-left-h-edge -1.5,-1.5 12x5 fill #03120f
+                    rect#right-tag-top-left-v-edge -1.5,-1.5 5x12 fill #03120f
+                    rect#right-tag-bottom-left-h-edge -1.5,28.5 12x5 fill #03120f
+                    rect#right-tag-bottom-left-v-edge -1.5,21.5 5x12 fill #03120f
+                    rect#right-tag-top-right-h-edge 51.5,-1.5 12x5 fill #03120f
+                    rect#right-tag-top-right-v-edge 58.5,-1.5 5x12 fill #03120f
+                    rect#right-tag-bottom-right-h-edge 51.5,28.5 12x5 fill #03120f
+                    rect#right-tag-bottom-right-v-edge 58.5,21.5 5x12 fill #03120f
+                    rect#right-tag-top-left-h 0,0 9x2 fill #ffd36e
+                    rect#right-tag-top-left-v 0,0 2x9 fill #ffd36e
+                    rect#right-tag-bottom-left-h 0,30 9x2 fill #ffd36e
+                    rect#right-tag-bottom-left-v 0,23 2x9 fill #ffd36e
+                    rect#right-tag-top-right-h 53,0 9x2 fill #ffd36e
+                    rect#right-tag-top-right-v 60,0 2x9 fill #ffd36e
+                    rect#right-tag-bottom-right-h 53,30 9x2 fill #ffd36e
+                    rect#right-tag-bottom-right-v 60,23 2x9 fill #ffd36e
+                text#right-mod-acronym 31,16 0x0 "HD" numbers 22 w600 center/middle #ffd36e cap 15.4 shift 0,1.1
+              group#right-mod 70,0 62x32
+                group#right-mod-plate 0,0 0x0
+                  rect#right-mod-plate-bed-edge -1.5,-1.5 65x35 fill #03120f
+                  rect#right-mod-plate-bed 0,0 62x32 fill #03120f@0.82
+                  group#right-tag 0,0 62x32
+                    rect#right-tag-top-left-h-edge -1.5,-1.5 12x5 fill #03120f
+                    rect#right-tag-top-left-v-edge -1.5,-1.5 5x12 fill #03120f
+                    rect#right-tag-bottom-left-h-edge -1.5,28.5 12x5 fill #03120f
+                    rect#right-tag-bottom-left-v-edge -1.5,21.5 5x12 fill #03120f
+                    rect#right-tag-top-right-h-edge 51.5,-1.5 12x5 fill #03120f
+                    rect#right-tag-top-right-v-edge 58.5,-1.5 5x12 fill #03120f
+                    rect#right-tag-bottom-right-h-edge 51.5,28.5 12x5 fill #03120f
+                    rect#right-tag-bottom-right-v-edge 58.5,21.5 5x12 fill #03120f
+                    rect#right-tag-top-left-h 0,0 9x2 fill #c79cff
+                    rect#right-tag-top-left-v 0,0 2x9 fill #c79cff
+                    rect#right-tag-bottom-left-h 0,30 9x2 fill #c79cff
+                    rect#right-tag-bottom-left-v 0,23 2x9 fill #c79cff
+                    rect#right-tag-top-right-h 53,0 9x2 fill #c79cff
+                    rect#right-tag-top-right-v 60,0 2x9 fill #c79cff
+                    rect#right-tag-bottom-right-h 53,30 9x2 fill #c79cff
+                    rect#right-tag-bottom-right-v 60,23 2x9 fill #c79cff
+                text#right-mod-acronym 31,16 0x0 "DT" numbers 22 w600 center/middle #c79cff cap 15.4 shift 0,1.1

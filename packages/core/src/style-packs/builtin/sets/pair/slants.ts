@@ -21,6 +21,7 @@ import {
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
+import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
 import { EDGE, cap, modPlates, modsRoom, SMALLEST } from './parts.ts';
@@ -38,6 +39,11 @@ import {
   slabbed,
   UNSEEN,
 } from './slant-slabs.ts';
+
+const FAILED_SIZE = { horizontal: 34, vertical: 30 } as const;
+
+/** The width the line of a failed play takes from the name in a vertical video, px. */
+const FAILED_ROOM = 185;
 
 const BOXES = {
   horizontal: {
@@ -168,6 +174,12 @@ function slantCornerPlayer(tokens: SetTokens): StyleNode[] {
 /** The room the dark edge round the ends of a row takes, px. */
 const EDGED = 2;
 
+/** As wide as the edge of the line under the figures of a horizontal video. */
+const FAILED_EDGE = 3;
+
+// The only writing of the player that lies on the picture; the others stand on slabs.
+const failedWords = failedWordsIn(WEIGHT, FAILED_EDGE);
+
 const LINE = {
   picture: { side: 50, initial: SMALLEST },
   gap: 12,
@@ -184,7 +196,7 @@ function slantLinePlayer(tokens: SetTokens): StyleNode[] {
   const taken = modsRoom({ ...chips, speed: { lead: 0, width: 80 } });
   const plate = { ...name, fill: SURFACE };
   const top = centre - name.height / 2;
-  const room = `max(120, ${width - 2 * EDGED - picture.side - 2 * gap - 2 * name.pad} - (${taken}))`;
+  const room = `max(120, ${width - 2 * EDGED - picture.side - 2 * gap - 2 * name.pad} - (${beside(FAILED_ROOM, taken)}))`;
   const text = cap(
     playerName(tokens, {
       x: name.pad,
@@ -212,7 +224,8 @@ function slantLinePlayer(tokens: SetTokens): StyleNode[] {
   const row = centredLine({ width: width - 2 * EDGED, height }, gap, [
     roundPicture(tokens, { y: centre - picture.side / 2 }, picture),
     named,
-    { ...mods(tokens, chips), y: centre - chips.height / 2 },
+    { ...mods(tokens, chips), y: centre - chips.height / 2, optional: FAILED },
+    failedLine(failedWords(tokens, { x: 0, y: centre, size: FAILED_SIZE.vertical })),
   ]);
   return [{ ...row, x: EDGED }];
 }
@@ -468,6 +481,14 @@ const DESCRIPTIONS = {
 export function slantPairDrawing(shape: PairSlants): PairDrawing {
   return {
     boxes: BOXES,
+    failed: {
+      line: failedWords,
+      size: FAILED_SIZE,
+      middle: 974,
+      margin: 34,
+      pp: 0.6,
+      picture: 0.55,
+    },
     describes: DESCRIPTIONS,
     platedSong: ['horizontal', 'vertical'],
     platedTexts: ['playerInfo'],
