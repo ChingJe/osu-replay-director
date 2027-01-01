@@ -2,6 +2,7 @@ import { mkdir, symlink, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS, CLASSIC_THEME } from '@ord/core';
+import type { LayoutPreset } from '@ord/core';
 import { STYLE_FOLDER_FORMAT, STYLE_FOLDER_FORMAT_VERSION } from '@ord/core/style-folders';
 import {
   exampleManifest,
@@ -9,7 +10,9 @@ import {
   paddedStyleJson,
   stylePackZip,
 } from '../../../test-support/style-packs.ts';
+import { sampleLayoutPreset, samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { checkStyleTarget, folderProblemText } from '../src/index.ts';
+import { writeLayoutPresetArchive } from '../src/layout-presets/archive.ts';
 import { readStylePackArchive } from '../src/style-packs/archive.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -38,6 +41,22 @@ function framedFiles(): Record<string, string | Uint8Array> {
     ...Object.fromEntries(files.map((entry) => [entry.name, entry.data])),
   };
 }
+
+describe('checking a layout preset file', () => {
+  it('refuses one for videos of two plays, and says why', async () => {
+    const problemsOf = async (preset: LayoutPreset) => {
+      const file = path.join(root, 'look.ordlayout');
+      await writeLayoutPresetArchive(file, { ...preset, assets: [], stylePacks: [] }, () => '');
+      const { kind, problems } = await checkStyleTarget(file);
+      expect(kind).toBe('layout file');
+      return problems.map(({ message }) => message);
+    };
+    const said =
+      'This layout preset is for videos of two plays, and a style folder is for one play.';
+    expect(await problemsOf(samplePairPreset())).toEqual([said]);
+    expect(await problemsOf(sampleLayoutPreset())).not.toContain(said);
+  });
+});
 
 describe('checking a style folder', () => {
   it('passes a sound folder and lists its style', async () => {

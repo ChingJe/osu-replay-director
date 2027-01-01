@@ -186,6 +186,11 @@ async function checkLayoutFile(target: string, keepFiles: boolean): Promise<Styl
       }
       throw error;
     }
+    if (preset.plays === 2) {
+      const message =
+        'This layout preset is for videos of two plays, and a style folder is for one play.';
+      return { kind: 'layout file', problems: [{ file, path: null, message }], styles: [] };
+    }
     const problems: FolderProblem[] = [];
     const styles: CheckedStyle[] = [];
     const held = new Map<string, FolderPack>();
