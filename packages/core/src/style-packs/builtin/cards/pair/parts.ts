@@ -12,7 +12,7 @@ import { cardText, label, linesHeight, modChips, placed, strut } from '../parts/
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
 import { gradeDisc, gradeLetter } from '../vertical/results-parts.ts';
 import { cutFloor } from '../vertical/drawing.ts';
-import { APART, BOTH_FAILED, differenceText, LEVEL, otherSide } from './compared.ts';
+import { APART, BOTH_FAILED, countedDifference, LEVEL, otherSide } from './compared.ts';
 import type { ComparedRow } from './compared.ts';
 
 /** How strong the pp or score of a play that failed is, and its row in the table: they stopped. */
@@ -423,21 +423,26 @@ export function figureBlock(
   };
   const stopped = `${out} ? ${STOPPED} : 1`;
   const ownDifference = side === 'left' ? leads(side) : `(${leads(side)} or ${LEVEL})`;
-  const difference = (id: string, when: string, y: number | string, big: string): StyleNode[] =>
+  const counted =
     at.withDifference === true
-      ? [
+      ? countedDifference(tests, motions.progress(at.counting))
+      : undefined;
+  const difference = (id: string, when: string, y: number | string, big: string): StyleNode[] =>
+    counted === undefined
+      ? []
+      : [
           text({
             id,
             visible: `${APART} and ${when} and ${ownDifference}`,
-            text: differenceText(),
+            text: counted.text,
             y,
             size: big,
             weight: 900,
             colour: ink,
             font: 'numbers',
+            extra: { opacity: counted.opacity },
           }),
-        ]
-      : [];
+        ];
   const room = width - 36;
   const small = { y: Math.round(height * 0.8 + smallSize * HALF_CAPITAL), size: smallSize };
   return [

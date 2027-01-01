@@ -30,9 +30,23 @@ export const APART = 'var(--apart)';
 
 export const LEVEL = `${APART} and var(--leader) == 'none'`;
 
-/** The difference, `unit` after it where it is of the pp. */
-export const differenceText = (unit = ''): string =>
-  `{var(--leader) == 'none' ? 'Tie' : '+' + thousands(var(--gap))${unit === '' ? '' : ` + (${SCORED} ? '' : '${unit}')`}}`;
+/**
+ * The difference of the two figures as they are written while they count up by `progress`, `unit`
+ * after it where it is of the pp. It is not to be seen before the figures are apart.
+ */
+export function countedDifference(
+  tests: TestStore,
+  progress: string,
+  unit = '',
+): { readonly text: string; readonly opacity: string } {
+  const counted = SIDES.map((side) => `round(var(--${side}Figure) * ${progress})`).join(' - ');
+  const gap = tests.named('countedGap', `abs(${counted})`);
+  const after = unit === '' ? '' : ` + (${SCORED} ? '' : '${unit}')`;
+  return {
+    text: `{var(--leader) == 'none' ? 'Tie' : '+' + thousands(${gap})${after}}`,
+    opacity: `var(--leader) == 'none' or ${gap} > 0 ? 1 : 0`,
+  };
+}
 
 export const otherSide = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 

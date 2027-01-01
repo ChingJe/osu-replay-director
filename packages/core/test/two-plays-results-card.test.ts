@@ -15,16 +15,13 @@ const SIDES = ['left', 'right'] as const;
 const stateOf = (manifest: StylePackManifest, name: string): CardState =>
   statesOf(manifest).find((state) => state.name === name)!;
 
-function frameOfState(manifest: StylePackManifest, state: CardState): FrameNode[] {
+function frameOfState(
+  manifest: StylePackManifest,
+  state: CardState,
+  time = manifest.scene!.settle!,
+): FrameNode[] {
   const { theme } = lookOfCard(manifest.id);
-  return cardFrame(
-    manifest,
-    state,
-    state.options,
-    manifest.scene!.settle!,
-    theme,
-    fontMeasurer(theme.fonts),
-  );
+  return cardFrame(manifest, state, state.options, time, theme, fontMeasurer(theme.fonts));
 }
 
 const settled = (manifest: StylePackManifest, name: string): FrameNode[] =>
@@ -104,6 +101,42 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     expect(count('by score, settled', /^468pp$/u)).toBe(1);
     expect(plates('level, settled')).toEqual([]);
     expect(count('level, settled', /^Tie$/u)).toBe(1);
+  });
+
+  it('writes the difference of the figures it shows in every frame of the count', () => {
+    const counts = [
+      ['two plays, settle', 56],
+      ['by score, settled', 84_330],
+      ['a pp of four digits, settled', 182],
+    ] as const;
+    for (const [name, last] of counts) {
+      const state = stateOf(manifest, name);
+      const seen = new Set<number>();
+      for (let time = 0; time <= manifest.scene!.settle!; time += 1000 / 60) {
+        const frame = frameOfState(manifest, state, time);
+        const [left, right] = SIDES.map((side) =>
+          Number((textOf(frame, `${side}-figure`) ?? '0').replaceAll(',', '')),
+        );
+        const gap = Math.abs(left! - right!);
+        const written = placed(frame).flatMap(({ node }) =>
+          node.type === 'text' && node.opacity > 0 && /^\+|^Tie$/u.test(node.text)
+            ? [Number(node.text.replace(/,| pp/gu, ''))]
+            : [],
+        );
+        expect(written, `${name} at ${time}`).toEqual(gap === 0 ? [] : [gap]);
+        seen.add(gap);
+        expect(byId(frame, 'left-figure-plate'), `${name} at ${time}`).toBeUndefined();
+      }
+      expect(seen.size, name).toBeGreaterThan(20);
+      expect(Math.max(...seen), name).toBe(last);
+    }
+  });
+
+  it('says a tie while the figures of a tie still count', () => {
+    const state = stateOf(manifest, 'level, settled');
+    for (const time of [750, 900, manifest.scene!.settle!]) {
+      expect(textsOf(frameOfState(manifest, state, time))).toContain('Tie');
+    }
   });
 
   it('says when a play failed, in place of a difference', () => {

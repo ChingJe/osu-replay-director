@@ -80,7 +80,7 @@ group#card 0,0 1920x1080
     rect#left-track 820,0 0x10 fill #c5c8cb
     rect#right-bed 1100,0 440x10 fill #f0f0f0@0.18
     rect#right-track 1100,0 0x10 fill #4aa3df
-    text#difference 960,5 0x0 "+56 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7
+    text#difference 960,5 0x0 "+0 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7 opacity 0
   group#middle-table 420,580 1080x420 translate 0,26 opacity 0
     rect#table-top 0,-1 1080x2 fill #f0f0f0@0.22
     rect#table-bottom 0,419 1080x2 fill #f0f0f0@0.22
@@ -232,7 +232,7 @@ group#card 0,0 1920x1080
     rect#left-track 820,0 0x10 fill #c5c8cb
     rect#right-bed 1100,0 440x10 fill #f0f0f0@0.18
     rect#right-track 1100,0 0x10 fill #4aa3df
-    text#difference 960,5 0x0 "+56 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7
+    text#difference 960,5 0x0 "+0 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7 opacity 0
   group#middle-table 420,580 1080x420 translate 0,26 opacity 0
     rect#table-top 0,-1 1080x2 fill #f0f0f0@0.22
     rect#table-bottom 0,419 1080x2 fill #f0f0f0@0.22
@@ -384,7 +384,7 @@ group#card 0,0 1920x1080
     rect#left-track 640.74,0 179.26x10 fill #c5c8cb
     rect#right-bed 1100,0 440x10 fill #f0f0f0@0.18
     rect#right-track 1100,0 279.65x10 fill #4aa3df
-    text#difference 960,5 0x0 "+56 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7
+    text#difference 960,5 0x0 "+46 pp" numbers 54 w900 center/middle #4aa3df shadow 0,2 blur 0 #000000@0.55 cap 37.8 shift 0,2.7
   group#middle-table 420,580 1080x420 translate 0,0.04 opacity 1
     rect#table-top 0,-1 1080x2 fill #f0f0f0@0.22
     rect#table-bottom 0,419 1080x2 fill #f0f0f0@0.22

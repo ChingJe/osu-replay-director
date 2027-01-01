@@ -9,7 +9,7 @@ import { avatar, cardText, placed, strut } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import type { VerticalCardDrawing } from '../vertical/drawing.ts';
 import { creditLine, finalTag, rise } from '../vertical/results-parts.ts';
-import { APART, COMPARED_ROWS, differenceText } from './compared.ts';
+import { APART, COMPARED_ROWS, countedDifference } from './compared.ts';
 import {
   entering,
   figureBlock,
@@ -115,6 +115,7 @@ function tracks(context: PartContext): StyleNode {
   const { motions } = context;
   const { x, y, width, height } = WIDE.tracks;
   const grown = motions.progress({ delay: 800, duration: 700 });
+  const difference = countedDifference(context.tests, motions.progress(COUNTING), ' pp');
   return entering(
     'middle-tracks',
     { x: 0, y, width: WIDTH, height },
@@ -144,7 +145,7 @@ function tracks(context: PartContext): StyleNode {
       }),
       cardText(context, {
         id: 'difference',
-        text: differenceText(' pp'),
+        text: difference.text,
         x: WIDTH / 2,
         y: height / 2,
         align: 'center',
@@ -154,7 +155,7 @@ function tracks(context: PartContext): StyleNode {
         colour: `var(--leader) == 'none' ? theme.text : ${ACCENT}`,
         font: 'numbers',
         evenFit: WIDTH - 2 * (x + width) - 24,
-        extra: { textEdge: 'cap' },
+        extra: { textEdge: 'cap', opacity: difference.opacity },
       }),
     ],
   );

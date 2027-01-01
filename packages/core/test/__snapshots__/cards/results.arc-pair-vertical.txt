@@ -93,11 +93,11 @@ group#card 0,0 1080x1920
       group#right-figure-block 188,0 502x164
         rect#right-figure-plate 0,0 502x164 fill #4aa3df
         group#right-figure-row 0,0 502x164
-          group#right-figure-row-fit 126.74,25.26 248.52x132
+          group#right-figure-row-fit 141.92,25.26 218.16x132
             text#right-figure 0,105.6 0x0 "0" numbers 132 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
             text#right-figure-unit 76,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #16181b shadow 0,2 blur 0 #000000@0
-            group#right-figure-lead-at 141.44,57.02 107.08x60.72
-              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
+            group#right-figure-lead-at 141.44,57.02 76.72x60.72
+              text#right-figure-lead 14,48.58 0x0 "+0" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0 opacity 0
         group#right-under-figure 0,0 502x164
           group#right-under-figure-fit 251,0 0x164
     rect#fourth-strut 0,1028.72 1x41 fill none
@@ -222,11 +222,11 @@ group#card 0,0 1080x1920
       group#right-figure-block 188,0 502x164
         rect#right-figure-plate 0,0 502x164 fill #4aa3df
         group#right-figure-row 0,0 502x164
-          group#right-figure-row-fit 126.74,25.26 248.52x132
+          group#right-figure-row-fit 141.92,25.26 218.16x132
             text#right-figure 0,105.6 0x0 "0" numbers 132 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
             text#right-figure-unit 76,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #16181b shadow 0,2 blur 0 #000000@0
-            group#right-figure-lead-at 141.44,57.02 107.08x60.72
-              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
+            group#right-figure-lead-at 141.44,57.02 76.72x60.72
+              text#right-figure-lead 14,48.58 0x0 "+0" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0 opacity 0
         group#right-under-figure 0,0 502x164
           group#right-under-figure-fit 251,0 0x164
     rect#fourth-strut 0,1028.72 1x41 fill none
@@ -355,7 +355,7 @@ group#card 0,0 1080x1920
             text#right-figure 0,105.6 0x0 "381" numbers 132 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
             text#right-figure-unit 208,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #16181b shadow 0,2 blur 0 #000000@0
             group#right-figure-lead-at 273.44,57.02 107.08x60.72
-              text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
+              text#right-figure-lead 14,48.58 0x0 "+46" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
         group#right-under-figure 0,0 502x164
           group#right-under-figure-fit 251,0 0x164
     rect#fourth-strut 0,1028.72 1x41 fill none
