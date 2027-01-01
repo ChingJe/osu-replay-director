@@ -7,7 +7,6 @@ import type { LayoutPresetParts, MadeChanges, SkinInfo } from '@ord/core';
 import { layoutPresetChanges, madeChangesOf, skinByName } from '@ord/core';
 import {
   DEFAULT_PLAYFIELD_SEED,
-  drawnBoxes,
   newPlayfieldSeed,
   onSidesAsApplied,
   timelineStructure,
@@ -18,6 +17,7 @@ import type { StudioProject } from '../project/project.ts';
 import { absentSkin } from '../skin/absent-skins.ts';
 import { currentParts, partsAsApplied, rulesBaseOf } from './layout-preset-look.ts';
 import type { RulesPresets } from './layout-preset-look.ts';
+import { boxesBeforeDrawing } from './places-before-drawing.ts';
 import { savedSkinFallback } from './saved-skin-fallback.ts';
 import { UNNAMED_SKIN, nameSkinsAsSaved } from './unnamed-skins.ts';
 
@@ -75,7 +75,7 @@ function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
   const { tracks } = applied;
   const fitted = (): LayoutPresetParts => {
     if (tracks === undefined || !isTwo) return applied;
-    const boxes = drawnBoxes(context.resolvedRects ?? new Map());
+    const boxes = boxesBeforeDrawing(context.resolvedRects ?? new Map(), timeline);
     const skinIdOf = (name: string) => skinByName(skins, name)?.id ?? null;
     const given = { skinIdOf, skinFallback, secondSkinFallback, styles: context.styles };
     return { ...applied, tracks: onSidesAsApplied(timeline, tracks, boxes, given) };

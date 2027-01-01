@@ -3,25 +3,12 @@
  * a drawing of the idea, not a render.
  */
 
-import { REFERENCE_FRAMES, boxInShape } from '@ord/core';
+import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
 import type { LayoutPresetTracks } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { skinPlaceIn } from '../../layout-presets/places-before-drawing.ts';
 import { computeLayout, playfieldBox } from '../../render/layout.ts';
-
-/**
- * Where the skin's elements, which place themselves, roughly are in the reference frame (by the
- * id of their track in the built-in layout presets): only for the layout thumbnails.
- */
-const SKIN_PLACES: Readonly<Record<string, LayoutRect>> = {
-  'skin-score': { x: 1580, y: 0, width: 340, height: 64 },
-  'skin-accuracy': { x: 1760, y: 66, width: 160, height: 34 },
-  'skin-progress': { x: 1700, y: 68, width: 30, height: 30 },
-  'skin-health': { x: 0, y: 0, width: 880, height: 40 },
-  'skin-combo': { x: 0, y: 1000, width: 260, height: 80 },
-  'skin-keys': { x: 1850, y: 400, width: 70, height: 300 },
-  skip: { x: 1690, y: 970, width: 230, height: 110 },
-};
 
 function playfieldIn(shape: FrameShape): LayoutRect {
   const { width, height } = REFERENCE_FRAMES[shape];
@@ -63,12 +50,7 @@ export function layoutThumb(
     if (!('clips' in track)) continue;
     const clip = track.clips[0];
     if (clip === undefined) continue;
-    const place = SKIN_PLACES[track.id];
-    const rect =
-      clip.transform.rect ??
-      (place === undefined || shape === 'horizontal'
-        ? place
-        : boxInShape(place, 'horizontal', shape));
+    const rect = clip.transform.rect ?? skinPlaceIn(track.id, shape);
     if (rect === undefined) continue;
     const box = miniBox(rect, shape, clip.transform.rotation.value, false);
     // In most looks its box lies over both playfields, which it would hide.
