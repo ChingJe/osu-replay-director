@@ -20,12 +20,13 @@ export interface Frame {
 
 /** A frame's state, a copy that later frames do not change (the history is shared: it is built once). */
 function snapshot(hud: HudState): HudState {
-  const { packPlay, packBeatmap, widgets, widgetSources, ...rest } = hud;
+  const { packPlay, packBeatmap, widgets, widgetSources, standardisedScores, ...rest } = hud;
   const copy: HudState = structuredClone(rest);
   if (widgets !== undefined) copy.widgets = widgets;
   if (widgetSources !== undefined) copy.widgetSources = widgetSources;
   if (packPlay !== undefined) copy.packPlay = packPlay;
   if (packBeatmap !== undefined) copy.packBeatmap = packBeatmap;
+  if (standardisedScores !== undefined) copy.standardisedScores = standardisedScores;
   return copy;
 }
 

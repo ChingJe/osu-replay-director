@@ -1,8 +1,8 @@
 // Riso's second layer is drawn with `multiply`, which darkens what is under it. For every case of
 // the riso look and every moment of it, each frame node with `blend: 'multiply'` is looked up: the
 // centre of its box must lie inside the box of a rectangle whose id ends in `-paper` and that has a
-// fill, drawn earlier in the tree order. Boxes are the node's x, y, width and height added up
-// through its groups; opacity and clipping are not looked at, and a node under a turned or scaled
+// fill, drawn earlier in the tree order. Boxes are the node's x, y, width and height moved and
+// scaled through its groups; opacity and clipping are not looked at, and a node under a turned
 // node is reported without a lookup. Which plate holds a node is not checked, only that one does.
 import { describe, expect, it } from 'vitest';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -27,16 +27,28 @@ export function multiplyOffPaper(nodes: readonly FrameNode[]): {
   const plates: Box[] = [];
   const off: string[] = [];
   let count = 0;
-  const walk = (
-    list: readonly FrameNode[],
-    dx: number,
-    dy: number,
-    path: string,
-    moved: boolean,
-  ): void => {
+  /** Where a point of a list of nodes is in the frame: scaled, then moved. */
+  interface Place {
+    readonly x: number;
+    readonly y: number;
+    readonly sx: number;
+    readonly sy: number;
+  }
+  const walk = (list: readonly FrameNode[], at: Place, path: string, turned: boolean): void => {
     for (const node of list) {
-      const here = moved || node.rotation !== 0 || node.scaleX !== 1 || node.scaleY !== 1;
-      const box = { x: dx + node.x, y: dy + node.y, width: node.width, height: node.height };
+      const here = turned || node.rotation !== 0;
+      const inner: Place = {
+        x: at.x + at.sx * (node.x + node.originX * (1 - node.scaleX)),
+        y: at.y + at.sy * (node.y + node.originY * (1 - node.scaleY)),
+        sx: at.sx * node.scaleX,
+        sy: at.sy * node.scaleY,
+      };
+      const box = {
+        x: inner.x,
+        y: inner.y,
+        width: inner.sx * node.width,
+        height: inner.sy * node.height,
+      };
       if (node.type === 'rect' && node.id?.endsWith('-paper') === true && node.fill !== null) {
         plates.push(box);
       }
@@ -52,11 +64,10 @@ export function multiplyOffPaper(nodes: readonly FrameNode[]): {
         );
         if (!held || here) off.push(`${path}/${node.id ?? node.type}`);
       }
-      if (node.type === 'group')
-        walk(node.children, box.x, box.y, `${path}/${node.id ?? ''}`, here);
+      if (node.type === 'group') walk(node.children, inner, `${path}/${node.id ?? ''}`, here);
     }
   };
-  walk(nodes, 0, 0, '', false);
+  walk(nodes, { x: 0, y: 0, sx: 1, sy: 1 }, '', false);
   return { off, count };
 }
 
@@ -93,6 +104,15 @@ describe('the finder of a multiplying node off the paper', () => {
     expect(multiplyOffPaper([plate, on])).toEqual({ off: [], count: 1 });
     expect(multiplyOffPaper([plate, beside]).off).toEqual(['/beside']);
     expect(multiplyOffPaper([on, plate]).off).toEqual(['/on']);
+  });
+
+  it('looks a node under a scaled group up where it is drawn', () => {
+    const on = frame({ type: 'rect', id: 'on', width: 20, height: 10, blend: 'multiply' });
+    // Half as large about its corner at x 160: the node is drawn from 160 to 170.
+    const group = (x: number): FrameNode =>
+      frame({ type: 'group', id: 'row', x, scaleX: 0.5, scaleY: 0.5, children: [on] });
+    expect(multiplyOffPaper([plate, group(60)]).off).toEqual([]);
+    expect(multiplyOffPaper([plate, group(160)]).off).toEqual(['/row/on']);
   });
 });
 
