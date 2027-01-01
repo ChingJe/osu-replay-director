@@ -31,13 +31,13 @@
   line-height: 36px;
 }
 
-:root[data-theme='a'] .detail__stats {
+:root[data-theme='a'] .stat-tiles {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-:root[data-theme='a'] .detail__stats > div {
+:root[data-theme='a'] .stat-tiles > div {
   padding: 4px 12px;
   border: 0;
   background: var(--color-surface-2);

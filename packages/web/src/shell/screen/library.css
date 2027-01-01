@@ -30,6 +30,23 @@
   min-width: 0;
 }
 
+/* Narrow windows: the row may take two lines. The search box starts from its smallest and grows,
+   so that nothing breaks off the first line while the box could still shrink. */
+@media (max-width: 1279px) {
+  .library-top .toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    height: auto;
+    min-height: 44px;
+    padding-block: var(--space-1);
+    row-gap: var(--space-1-5);
+  }
+
+  .library-top .search {
+    flex: 999 1 160px;
+  }
+}
+
 /* The song preview's switch: lit while the preview is on, its bars moving while it sounds. */
 .preview-switch {
   display: inline-flex;

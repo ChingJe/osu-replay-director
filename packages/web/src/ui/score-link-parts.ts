@@ -67,7 +67,7 @@ export function scoreLinkCard({ score, beatmap }: ScoreLinkPreview): HTMLElement
       class: 'faint',
       text: `mapped by ${beatmap.creator} · ${statusText(beatmap.status)}`,
     }),
-    el('div', { class: 'detail__stats score-link__stats' }, [
+    el('div', { class: 'stat-tiles score-link__stats' }, [
       fact('Accuracy', formatAccuracyPercent(score.accuracy, 'lazer')),
       fact('Combo', `${formatCount(score.maxCombo)}x`),
       fact('Miss', String(score.statistics.miss)),

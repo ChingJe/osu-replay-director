@@ -113,6 +113,28 @@ function sidewaysScrolls(): Promise<string[]> {
   });
 }
 
+/** The top bar's buttons that cannot be seen or pressed whole. */
+function cutButtons(): Promise<string[]> {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.library-top .toolbar')!.getBoundingClientRect();
+    const found: string[] = [];
+    for (const button of document.querySelectorAll<HTMLElement>('.library-top .toolbar button')) {
+      if (!button.checkVisibility()) continue;
+      const box = button.getBoundingClientRect();
+      const middle = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      const whole =
+        box.left >= 0 &&
+        box.right <= window.innerWidth &&
+        box.top >= bar.top &&
+        box.bottom <= bar.bottom &&
+        button.scrollWidth <= button.clientWidth;
+      if (!whole || !button.contains(middle))
+        found.push(button.getAttribute('aria-label') ?? button.textContent);
+    }
+    return found;
+  });
+}
+
 beforeAll(async () => {
   let stableRoot = '';
   launched = await launchApp(
@@ -536,6 +558,25 @@ describe('the library screen', () => {
         expect(await sidewaysScrolls(), `${size.width} ${style} filters`).toEqual([]);
         await page.click('#filter-button');
       }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  // Half of a 1920 px wide screen.
+  it('wraps the top row in a window of 960 px, every button whole', async () => {
+    await page.setViewportSize({ width: 960, height: 1040 });
+    for (const theme of THEMES) {
+      await appearance(theme, 'banners');
+      for (const tab of ['beatmaps', 'replays']) {
+        await page.click(`[data-tab="${tab}"]`);
+        await frames();
+        await saveShot(page, `library-top-960-${theme}-${tab}`, {
+          clip: { x: 0, y: 0, width: 960, height: 140 },
+        });
+        expect(await sidewaysScrolls(), `${theme} ${tab}`).toEqual([]);
+        expect(await cutButtons(), `${theme} ${tab}`).toEqual([]);
+      }
+      await page.click('[data-tab="beatmaps"]');
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   });

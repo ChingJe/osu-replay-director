@@ -290,7 +290,7 @@
   white-space: nowrap;
 }
 
-.detail__stats.score-link__stats {
+.score-link__stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: var(--space-2) 0 0;
 }
