@@ -1,6 +1,7 @@
 import { addedRowAtPlayEnd, playEndPlace, replayGradeOf } from '@ord/core';
 import { clipPlaces, playOf } from '@ord/core/edit';
 import type { PlayNumber } from '@ord/core/edit';
+import { boardsVersionOf } from '../../playback/boards-version.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { avatarOf, pictureUrl } from '../../render/media/pictures.ts';
@@ -71,11 +72,7 @@ export function playDataOfSelection(
         addedRowAtPlayEnd(id, sources, session.record, replayGradeOf(session.result.grade));
     },
     // Of every play: the leaderboards selected may be of both.
-    boardsVersion: () =>
-      [config.controller.current?.session, ...config.others.map(({ session }) => session)].reduce(
-        (sum, session) => sum + (session?.widgetFeed?.boardsVersion ?? 0),
-        0,
-      ),
+    boardsVersion: () => boardsVersionOf(config.controller.current?.session, config.others),
     replayMods: () => shown().parts.rules.mods.map((mod) => mod.acronym),
     playNames: () => {
       const { replay, others } = config;

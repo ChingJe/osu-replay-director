@@ -13,6 +13,7 @@ import { skinName } from '../library/skin-name.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { ProjectSkins } from './project-skins.ts';
 import type { PlayerPanel } from './player-panel.ts';
+import { boardsVersionOf } from '../playback/boards-version.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
@@ -168,10 +169,7 @@ export function mountStudio(host: StudioHost): Studio {
       return scenesOfPlays([first, ...others]);
     },
     source: () => controller.current?.session ?? null,
-    board: () =>
-      [controller.current?.session, ...host.others.map(({ session }) => session)]
-        .map((session) => session?.widgetFeed?.boardsVersion ?? 0)
-        .reduce((sum, version) => sum + version),
+    board: () => boardsVersionOf(controller.current?.session, host.others),
   });
   exposeScenesHook(scenes);
   const studio: Studio = new Studio(host.timing.clock, {

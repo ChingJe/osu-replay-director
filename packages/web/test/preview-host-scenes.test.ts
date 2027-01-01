@@ -452,6 +452,22 @@ describe('the scene data of the preview when the boards change', () => {
     expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
   });
 
+  it('is told to the studio when only the second play has changed', async () => {
+    const feed = boardFeed();
+    const answers = [3, 2].map((rank) => ({ ...answerOf(1), second: answerOf(rank) }));
+    const { host } = await started(['gameplay', 'scene'], null, feed, async () => answers.shift());
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    expect(screen.made).toBe(1);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(screen.made).toBe(2);
+    expect(host.secondSceneData()).toMatchObject({ rank: 2 });
+  });
+
   it('is told to the studio only when it says something else than the data before', async () => {
     const feed = boardFeed();
     // The second is another object with the same data: a board other than the default's answered.

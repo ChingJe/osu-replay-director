@@ -213,6 +213,11 @@ describe('the flags an export loads', () => {
     expect(flagCodesOf(timeline(clips), players)).toEqual(['FI', 'JP', 'NP']);
   });
 
+  it('have the country typed for the second player of a card', () => {
+    const card = { player: { country: 'NP' }, secondPlayer: { country: 'FI' } };
+    expect(flagCodesOf(timeline([card]), []).sort()).toEqual(['FI', 'NP']);
+  });
+
   it('are none when no country is known', () => {
     expect(flagCodesOf(timeline([{}]), [{ countryCode: null }, undefined])).toEqual([]);
   });
