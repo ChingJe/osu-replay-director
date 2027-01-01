@@ -40,7 +40,7 @@ const SHAPES: readonly (readonly [name: string, node: Json])[] = [
     },
   ],
   [
-    'translucent fill with a mitred stroke',
+    'translucent fill with a bevelled stroke',
     {
       type: 'polygon',
       points: [
@@ -93,6 +93,17 @@ const SHAPES: readonly (readonly [name: string, node: Json])[] = [
     },
   ],
   [
+    'box with square corners and a stroke',
+    {
+      type: 'rect',
+      width: 120,
+      height: 80,
+      radius: ['5 + mod(time, 30)', 0, 5, 0],
+      fill: 'linear-gradient(0deg, #222244, #8899ff)',
+      stroke: { width: 10, colour: '#ffffff' },
+    },
+  ],
+  [
     'group cut to a rounded box',
     {
       type: 'group',
@@ -108,7 +119,7 @@ const SHAPES: readonly (readonly [name: string, node: Json])[] = [
 const scene = {
   ...minimalPack(),
   formatVersion: 6,
-  box: { width: 1280, height: 320, resize: 'scale' },
+  box: { width: 1440, height: 320, resize: 'scale' },
   root: SHAPES.flatMap(([, node], index) => {
     const x = 40 + 200 * index;
     return [

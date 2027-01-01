@@ -532,7 +532,7 @@ function measureCost(
   const context = { measurer: {} as never, resolution: density, picture: () => pattern() };
   const updates: number[] = [];
   const frames: number[] = [];
-  const picturesBefore = shapeTextures.made;
+  const picturesBefore = shapeTextures.drawn;
   const canvasesBefore = canvasesMade;
   for (let run = 0; run < runs; run++) {
     const start = performance.now();
@@ -552,7 +552,7 @@ function measureCost(
     runs,
     update: updates.sort((a, b) => a - b),
     frame: frames.sort((a, b) => a - b),
-    pictures: shapeTextures.made - picturesBefore,
+    pictures: shapeTextures.drawn - picturesBefore,
     canvases: canvasesMade - canvasesBefore,
   };
 }

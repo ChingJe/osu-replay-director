@@ -34,7 +34,7 @@ export class ShapeTextures {
   /** The pictures no view shows, the one let go of first at the front. */
   private readonly idle = new Map<string, Entry>();
   private held = 0;
-  private drawn = 0;
+  private draws = 0;
   private lastSweep = Number.NEGATIVE_INFINITY;
 
   private readonly budget: () => number;
@@ -65,7 +65,7 @@ export class ShapeTextures {
         idleSince: 0,
       };
       this.held += entry.bytes;
-      this.drawn++;
+      this.draws++;
       this.entries.set(plan.key, entry);
     } else if (entry.holders === 0) {
       this.idle.delete(plan.key);
@@ -152,9 +152,9 @@ export class ShapeTextures {
     return this.held;
   }
 
-  /** How many pictures were drawn, those drawn into a used texture too. */
-  get made(): number {
-    return this.drawn;
+  /** Counts the pictures drawn into a used texture, too. */
+  get drawn(): number {
+    return this.draws;
   }
 
   get count(): number {

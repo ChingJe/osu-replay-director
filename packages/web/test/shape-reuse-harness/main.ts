@@ -145,7 +145,7 @@ const partlyCovered = (pixels: Uint8ClampedArray): number => {
 window.__shapeReuse = {
   async play(manifest, density, times, loseAt) {
     shapeTextures.clear();
-    const [drawnBefore, canvasesBefore] = [shapeTextures.made, canvasesMade];
+    const [drawnBefore, canvasesBefore] = [shapeTextures.drawn, canvasesMade];
     const first = await Player.open(manifest, density);
     const second = await Player.open(manifest, density);
     const shown: { readonly time: number; readonly picture: Shown }[] = [];
@@ -161,7 +161,7 @@ window.__shapeReuse = {
       behind = time + 7;
       second.update(behind);
     }
-    const drawn = shapeTextures.made - drawnBefore;
+    const drawn = shapeTextures.drawn - drawnBefore;
     const canvases = canvasesMade - canvasesBefore;
     first.destroy();
     second.destroy();

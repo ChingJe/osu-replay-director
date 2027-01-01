@@ -6,12 +6,12 @@ import { IDLE_MS, MOST_PER_SWEEP, ShapeTextures } from '../src/render/pack/shape
 
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 
-/** A plan of a box `width` wide and 10 high at density 1: `(width + 2) * 12 * 8` bytes. */
-function plan(width: number, radius = 2): TexturePlan {
+/** A plan of a box at density 1: `(width + 2) * (height + 2) * 8` bytes. */
+function plan(width: number, radius = 2, height = 10): TexturePlan {
   const shape: BoxShape = {
     kind: 'box',
     width,
-    height: 10,
+    height,
     radius: [radius, radius, radius, radius],
     fill: RED,
     stroke: null,
@@ -62,12 +62,12 @@ describe('the pictures of smooth shapes', () => {
     const { textures } = cache(1);
     textures.acquire(plan(20));
     textures.acquire(plan(20));
-    expect(textures.made).toBe(1);
+    expect(textures.drawn).toBe(1);
     textures.release(plan(20).key);
     textures.release(plan(20).key);
     // Over the budget with nobody showing it: gone, and drawn anew when asked for.
     textures.acquire(plan(20));
-    expect(textures.made).toBe(2);
+    expect(textures.drawn).toBe(2);
   });
 
   it('keeps a picture that nobody shows while it is within the budget, to be taken again', () => {
@@ -161,7 +161,7 @@ describe('the pictures of smooth shapes', () => {
       expect(textures.acquire(plan(20, 4))).toBe(shown[1]);
       expect(textures.acquire(plan(20, 5))).toBe(shown[2]);
       expect(made).toHaveLength(3);
-      expect(textures.made).toBe(5);
+      expect(textures.drawn).toBe(5);
       expect(textures.count).toBe(3);
       expect(textures.bytes).toBe(3 * BYTES(20));
     });
@@ -173,6 +173,18 @@ describe('the pictures of smooth shapes', () => {
       textures.acquire(plan(20));
       expect(made).toEqual([plan(21).key, plan(20).key]);
       expect(textures.bytes).toBe(BYTES(20) + BYTES(21));
+    });
+
+    it.each([
+      ['of its width and another height', plan(20, 2, 30)],
+      ['with its width and height swapped', plan(10, 2, 20)],
+    ])('takes none %s', (_, other) => {
+      const { textures, made } = cache(1e9);
+      const left = textures.acquire(other);
+      textures.release(other.key);
+      expect(textures.acquire(plan(20))).not.toBe(left);
+      expect(left.label).toBe(other.key);
+      expect(made).toEqual([other.key, plan(20).key]);
     });
 
     it('takes none that a view still shows', () => {
