@@ -29,41 +29,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200 translate 0,30 opacity 0
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2 translate 0,30 opacity 0
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200 translate 0,30 opacity 0
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2 translate 0,30 opacity 0
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -101,41 +103,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200 translate 0,5.76 opacity 0.81
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2 translate 0,5.76 opacity 0.81
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200 translate 0,15.81 opacity 0.47
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2 translate 0,15.81 opacity 0.47
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -173,41 +177,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -245,41 +251,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -317,22 +325,23 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 188,0 704x620
-      group#left-player 0,0 704x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 472x46.2
+    group#players-column 200,8 680x609.2
+      group#left-player 0,0 680x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 472x46.2
           group#left-name-fit 0,0 497x46.2 scale 0.95,0.95 origin 0,23.1
             text#left-name 0,23.1 0x0 "Quillfeatherbay" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Wanderingmoss_7" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 299x43.4
+        group#left-mods-at 208,145.8 299x43.4
           group#left-mods-fit 0,0 299x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
@@ -353,21 +362,22 @@ group#card 0,0 1080x1920
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "SD" body 31 w900 left/middle #141414
-      group#right-player 0,420 704x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 472x46.2
+      group#right-player 0,420 680x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 472x46.2
           group#right-name-fit 0,0 497x46.2 scale 0.95,0.95 origin 0,23.1
             text#right-name 0,23.1 0x0 "Wanderingmoss_7" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Quillfeatherbay" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 299x43.4
+        group#right-mods-at 208,145.8 299x43.4
           group#right-mods-fit 0,0 299x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -421,37 +431,39 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        rect#left-avatar-standin 0,0 200x200 fill #5a8580
-        text#left-avatar-initial 100,100 0x0 "O" display 100 w900 center/middle #ffffff
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          rect#left-avatar-standin 0,0 184x184 fill #5a8580
+          text#left-avatar-initial 92,92 0x0 "O" display 92 w900 center/middle #ffffff
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,108.3 291x23.8
+        group#left-standing 208,100.3 291x23.8
           text#left-played 0,11.9 0x0 "played 2026-12-21" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        rect#right-avatar-standin 0,0 200x200 fill #8a6a4f
-        text#right-avatar-initial 100,100 0x0 "M" display 100 w900 center/middle #ffffff
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          rect#right-avatar-standin 0,0 184x184 fill #8a6a4f
+          text#right-avatar-initial 92,92 0x0 "M" display 92 w900 center/middle #ffffff
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,108.3 291x23.8
+        group#right-standing 208,100.3 291x23.8
           text#right-played 0,11.9 0x0 "played 2026-12-23" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -489,41 +501,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #8d93a0
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "NM" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #8d93a0
                 rect#right-mods-strut 12.4,0 0x43.4 fill none
@@ -561,27 +575,29 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x604
+      group#left-player 0,0 507x184
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x184
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
@@ -619,41 +635,43 @@ group#card 0,0 1080x1920
             text#bpm 176,24 0x0 "186 bpm" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
             text#length 346,24 0x0 "3:12" numbers 36 w800 left/middle #f0f0f0 cap 25.2 shift 0,1.8
   group#players 0,805 1080x620
-    group#players-column 274.5,0 531x620
-      group#left-player 0,0 531x200
-        rect#left-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#left-avatar-picture 0,0 200x200 avatar:4200000011 cover
-        group#left-name-at 232,14.9 299x46.2
+    group#players-column 286.5,8 507x609.2
+      group#left-player 0,0 507x189.2
+        group#left-picture 0,0 184x184
+          rect#left-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#left-avatar-picture 0,0 184x184 avatar:4200000011 cover
+        group#left-name-at 208,6.9 299x46.2
           group#left-name-fit 0,0 299x46.2
             text#left-name 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#left-name-other 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#left-standing 232,105.7 158.67x29
+        group#left-standing 208,97.7 158.67x29
           text#left-rank 0,14.5 0x0 "#4,812" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#left-flag-unit 119,-1 40.67x31
             image#left-flag 1,1 38.67x29 flag:NL fill
             rect#left-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#left-mods-at 232,153.8 55.8x43.4
+        group#left-mods-at 208,145.8 55.8x43.4
           group#left-mods-fit 0,0 55.8x43.4
-            group#left-mods 0,0.2 472x43
+            group#left-mods 0,0.2 454x43
               group#left-mods-chip 0,-0.2 55.8x43.4
                 rect#left-mods-plate 0,0 55.8x43.4 fill #ffd36e
                 rect#left-mods-strut 12.4,0 0x43.4 fill none
                 text#left-mods-text 12.4,21.7 0x0 "HD" body 31 w900 left/middle #141414
-      group#right-player 0,420 531x200
-        rect#right-avatar-base 0,0 200x200 fill #16181b shadow 0,3 blur 0 #000000@0.45
-        image#right-avatar-picture 0,0 200x200 avatar:4200000012 cover
-        group#right-name-at 232,14.9 299x46.2
+      group#right-player 0,420 507x189.2
+        group#right-picture 0,0 184x184
+          rect#right-avatar-base 0,0 184x184 fill #16181b shadow 0,3 blur 0 #000000@0.45
+          image#right-avatar-picture 0,0 184x184 avatar:4200000012 cover
+        group#right-name-at 208,6.9 299x46.2
           group#right-name-fit 0,0 299x46.2
             text#right-name 0,23.1 0x0 "Marlowick" display 66 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 46.2 shift 0,3.3
             text#right-name-other 0,23.1 0x0 "Ostrelle" display 66 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 46.2 shift 0,3.3
-        group#right-standing 232,105.7 158.67x29
+        group#right-standing 208,97.7 158.67x29
           text#right-rank 0,14.5 0x0 "#7,305" numbers 34 w800 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
           group#right-flag-unit 119,-1 40.67x31
             image#right-flag 1,1 38.67x29 flag:CA fill
             rect#right-flag-edge 1,1 38.67x29 fill none stroke 1 #f0f0f0@0.34
-        group#right-mods-at 232,153.8 55.8x43.4
+        group#right-mods-at 208,145.8 55.8x43.4
           group#right-mods-fit 0,0 55.8x43.4
-            group#right-mods 0,0.2 472x43
+            group#right-mods 0,0.2 454x43
               group#right-mods-chip 0,-0.2 55.8x43.4
                 rect#right-mods-plate 0,0 55.8x43.4 fill #ff7a6e
                 rect#right-mods-strut 12.4,0 0x43.4 fill none

@@ -191,14 +191,16 @@ const WIDE = {
 const TALL = {
   top: 805,
   step: 420,
-  picture: 200,
-  text: 232,
-  /** As wide as six mods and the widest name need at the least size. */
+  height: 200,
+  picture: 184,
+  text: 208,
+  /** As wide as six mods and the widest name need at the least size, and inside the frame with the picture. */
   room: 472,
   least: 28,
   name: { y: 38, size: 66 },
   standing: { y: 120, size: 34 },
-  mods: { y: 154, size: 31 },
+  /** Narrower than the room, by as much as a row of chips may come out wider than it is asked to be. */
+  mods: { y: 154, size: 31, width: 454 },
 } as const;
 
 const modsOf = (
@@ -245,7 +247,7 @@ function widePlayer(context: PartContext, side: Side): StyleNode[] {
 
 /** The player in a column with the other: both as wide as the wider, in the middle of the frame. */
 function tallPlayer(context: PartContext, side: Side): StyleNode {
-  const { step, picture, text, room, name, standing, mods } = TALL;
+  const { step, height, picture, text, room, name, standing, mods } = TALL;
   const [player] = sided(context, side, (own) => [
     {
       type: 'group',
@@ -254,14 +256,21 @@ function tallPlayer(context: PartContext, side: Side): StyleNode {
       y: side === 'left' ? 0 : step,
       ...own.motions.from(0, 30, { delay: side === 'left' ? 480 : 600, duration: 520 }),
       children: [
-        ...avatar(own, 'avatar', picture, { kind: 'none' }),
+        {
+          type: 'group',
+          id: 'picture',
+          y: (height - picture) / 2,
+          width: picture,
+          height: picture,
+          children: avatar(own, 'avatar', picture, { kind: 'none' }),
+        },
         pairName(own, side, { x: text, y: name.y, size: name.size, room }),
         {
           ...rankOrDay(own, { size: standing.size, room, align: 'start', least: TALL.least }),
           x: text,
           y: standing.y - standing.size * 0.7,
         },
-        modsOf(own, { ...mods, x: text, width: room }, 'start'),
+        modsOf(own, { ...mods, x: text }, 'start'),
       ],
     },
   ]);
@@ -325,13 +334,13 @@ export const PLAIN_PAIR_VERTICAL_BEATMAP: VerticalCardDrawing = {
     }),
     placed(
       'players',
-      { x: 0, y: TALL.top, width: 1080, height: TALL.step + TALL.picture },
+      { x: 0, y: TALL.top, width: 1080, height: TALL.step + TALL.height },
       [
         {
           type: 'group',
           id: 'players-column',
           hug: true,
-          height: TALL.step + TALL.picture,
+          height: TALL.step + TALL.height,
           children: SIDES.map((side) => tallPlayer(context, side)),
         },
       ],
