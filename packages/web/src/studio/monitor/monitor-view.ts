@@ -370,7 +370,7 @@ export class MonitorView {
   /** Draws the frames of the pictures `handles` can be framed in (none: nothing). */
   showFrames(handles: readonly FramingHandle[]): void {
     const key = JSON.stringify([
-      handles.map((handle) => [handle.clipId, handle.field, handle.quad]),
+      handles.map((handle) => [handle.clipId, handle.play, handle.field, handle.quad]),
       this.fit.scale,
     ]);
     if (key === this.framingShown) return;
@@ -383,6 +383,7 @@ export class MonitorView {
             'data-studio': `monitor-frame-${handle.field}`,
             'data-framing': handle.field,
             'data-framing-clip': handle.clipId,
+            ...(handle.play === undefined ? {} : { 'data-framing-play': String(handle.play) }),
             'data-tip': 'Drag to move the picture inside the frame; the wheel zooms.',
           },
         });

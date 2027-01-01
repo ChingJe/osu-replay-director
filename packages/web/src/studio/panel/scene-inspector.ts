@@ -121,6 +121,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
         // set's theme while the theme is unedited.
         style.id === look.styleId ? first.theme : themeAfterStyleChange(first.theme, style.id),
         ctx.sceneData,
+        ctx.secondSceneData,
       ),
     ...lookEdits(
       state,

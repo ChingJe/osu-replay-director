@@ -62,6 +62,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
     rowSelection: { subscribe: () => () => undefined, rowsFor: () => noRows },
     rowPictures: () => ({}),
     boxes: () => new Map(),
+    secondSceneData: () => null,
     sceneData: () => null,
     scenesLoad: () => null,
     undrawnOf: (clip: Parameters<UndrawnLog['of']>[0]) => log.of(clip),

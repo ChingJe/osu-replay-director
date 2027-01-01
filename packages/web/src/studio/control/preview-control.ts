@@ -192,6 +192,11 @@ export class StudioPreview {
     return this.host.ready ? this.host.sceneData() : null;
   }
 
+  /** The second play's, in a video of two. */
+  secondSceneData(): SceneData | null {
+    return this.host.ready ? this.host.secondSceneData() : null;
+  }
+
   /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null {
     return this.host.ready ? this.host.sceneDataFor(query) : null;

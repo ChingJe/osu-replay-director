@@ -14,8 +14,8 @@ import type {
   SceneData,
   ShownBadge,
 } from '@ord/core';
-import { styledClipsOf } from '@ord/core/edit';
-import type { ElementClip, SceneClip } from '@ord/core/edit';
+import { clipOfPlay, playField, styledClipsOf } from '@ord/core/edit';
+import type { ElementClip, OtherPlay, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { pictureUrl } from '../../render/media/pictures.ts';
 import { icon } from '../../ui/icons.ts';
@@ -61,6 +61,12 @@ function badgeBox(ctx: PanelContext, badge: ShownBadge): HTMLElement {
   return box;
 }
 
+/** Clips, and which of their players an edit is of: the second one of cards of two plays. */
+interface ListTarget {
+  readonly clips: readonly StyledClip[];
+  readonly play?: OtherPlay | undefined;
+}
+
 type ListOf<F extends 'badges' | 'monthly'> = NonNullable<PlayerOverrides[F]>;
 
 /**
@@ -69,7 +75,7 @@ type ListOf<F extends 'badges' | 'monthly'> = NonNullable<PlayerOverrides[F]>;
  */
 function editEach<F extends 'badges' | 'monthly'>(
   state: PanelContext['state'],
-  those: readonly StyledClip[],
+  { clips: those, play }: ListTarget,
   field: F,
   change: (own: ListOf<F> | undefined) => ListOf<F> | undefined | null,
 ): void {
@@ -77,7 +83,8 @@ function editEach<F extends 'badges' | 'monthly'>(
   const groups = new Map<string, { own: ListOf<F> | undefined; clips: string[] }>();
   for (const clip of styledClipsOf(state.committed.timeline)) {
     if (!ids.has(clip.id)) continue;
-    const own = clip.player?.[field] as ListOf<F> | undefined;
+    const { player } = play === undefined ? clip : (clipOfPlay(clip, play) as StyledClip);
+    const own = player?.[field] as ListOf<F> | undefined;
     const key = JSON.stringify(own ?? null);
     const group: { own: ListOf<F> | undefined; clips: string[] } = groups.get(key) ?? {
       own,
@@ -88,7 +95,9 @@ function editEach<F extends 'badges' | 'monthly'>(
   }
   const edits = [...groups.values()].flatMap(({ own, clips }) => {
     const value = change(own);
-    return value === null ? [] : [{ op: 'setPlayer' as const, clips, field, value }];
+    return value === null
+      ? []
+      : [{ op: 'setPlayer' as const, clips, ...playField(play ?? 1), field, value }];
   });
   if (edits.length > 0) void state.edit(edits);
 }
@@ -97,23 +106,19 @@ const NO_BADGES: PlayerBadges = Object.freeze({ removed: [], added: [] });
 
 function addBadge(
   state: PanelContext['state'],
-  those: readonly StyledClip[],
+  target: ListTarget,
   picture: PlayerBadges['added'][number]['picture'],
 ): void {
   const badge = { id: newBadgeName(), picture, label: badgeLabelOf(picture.name) };
-  editEach(state, those, 'badges', (own = NO_BADGES) =>
+  editEach(state, target, 'badges', (own = NO_BADGES) =>
     own.added.length >= PLAYER_LIST_LIMITS.addedBadges
       ? null
       : { ...own, added: [...own.added, badge] },
   );
 }
 
-function removeBadge(
-  state: PanelContext['state'],
-  those: readonly StyledClip[],
-  badge: ShownBadge,
-): void {
-  editEach(state, those, 'badges', (own = NO_BADGES) => {
+function removeBadge(state: PanelContext['state'], target: ListTarget, badge: ShownBadge): void {
+  editEach(state, target, 'badges', (own = NO_BADGES) => {
     const next =
       badge.own === null
         ? { ...own, removed: [...own.removed, badge.key] }
@@ -129,6 +134,7 @@ function removeBadge(
 export function badgesControl(
   ctx: PanelContext,
   those: readonly StyledClip[],
+  play?: OtherPlay,
 ): { control: HTMLElement; below: HTMLElement | null } {
   const shown = those.map((clip) => {
     const badges = shownOf(ctx, clip)?.badges;
@@ -157,7 +163,7 @@ export function badgesControl(
       },
     });
     remove.append(icon('x', 'sm'));
-    remove.addEventListener('click', () => removeBadge(ctx.state, those, badge));
+    remove.addEventListener('click', () => removeBadge(ctx.state, { clips: those, play }, badge));
     const cell = el('span', { class: 'player-badge' }, [badgeBox(ctx, badge), remove]);
     cell.dataset.tip = badge.description;
     return cell;
@@ -177,7 +183,7 @@ export function badgesControl(
     add.disabled = true;
     void pickPicture(ctx.files, (message) => ctx.state.say(message))
       .then((picture) => {
-        if (picture !== null) addBadge(ctx.state, those, picture);
+        if (picture !== null) addBadge(ctx.state, { clips: those, play }, picture);
       })
       .finally(() => {
         add.disabled = false;
@@ -195,7 +201,19 @@ export function badgesControl(
 /** `‹ 2026 ›`: the year of the grid, in the accent colour when a month of it is typed. */
 function yearStepper(
   shown: ShownYear,
-  { year, first, last, edited }: { year: number; first: number; last: number; edited: boolean },
+  {
+    year,
+    first,
+    last,
+    edited,
+    play,
+  }: {
+    year: number;
+    first: number;
+    last: number;
+    edited: boolean;
+    play: OtherPlay | undefined;
+  },
 ): HTMLElement {
   const step = (by: -1 | 1): HTMLButtonElement => {
     const name = by < 0 ? 'earlier' : 'later';
@@ -207,7 +225,7 @@ function yearStepper(
         'aria-label': label,
         'data-tip': label,
         'data-studio': `player-months-${name}`,
-        'data-focus-key': `months:${name}`,
+        'data-focus-key': `months${play ?? ''}:${name}`,
       },
     });
     button.append(icon(by < 0 ? 'chevron-left' : 'chevron-right', 'sm'));
@@ -246,6 +264,7 @@ function yearStepper(
 export function monthlyControl(
   ctx: PanelContext,
   those: readonly StyledClip[],
+  play?: OtherPlay,
 ): { control: HTMLElement; below: HTMLElement | null } {
   const shown = those.map((clip) => shownOf(ctx, clip)?.monthly ?? []);
   const mixed = shown.some((list) => JSON.stringify(list) !== JSON.stringify(shown[0]));
@@ -278,7 +297,7 @@ export function monthlyControl(
         placeholder: hint.has(month) ? String(hint.get(month)) : '—',
         maxlength: '12',
         'aria-label': `Plays in ${monthName(month)} ${year}`,
-        'data-field': `player-monthly-${month}`,
+        'data-field': `player${play ?? ''}-monthly-${month}`,
       },
     });
     let kept = input.value;
@@ -302,7 +321,7 @@ export function monthlyControl(
       }
       kept = raw;
       ctx.monthYear.keep(year);
-      editEach(ctx.state, those, 'monthly', (own) => {
+      editEach(ctx.state, { clips: those, play }, 'monthly', (own) => {
         const next: PlayerMonthly = { ...own };
         if (count === null) delete next[month];
         else next[month] = count;
@@ -323,7 +342,7 @@ export function monthlyControl(
     ]);
   });
   return {
-    control: yearStepper(ctx.monthYear, { year, first, last, edited: months.some(isEdited) }),
+    control: yearStepper(ctx.monthYear, { year, first, last, edited: months.some(isEdited), play }),
     below: el('div', { class: 'player-months', attrs: { 'data-studio': 'player-months' } }, cells),
   };
 }

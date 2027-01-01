@@ -18,8 +18,8 @@ import type {
   PlayerCopyPicture,
   PlayerField,
 } from '@ord/core';
-import { applyEdit, elementClipsOf } from '@ord/core/edit';
-import type { PlayNumber } from '@ord/core/edit';
+import { applyEdit, elementClipsOf, playField } from '@ord/core/edit';
+import type { OtherPlay, PlayNumber } from '@ord/core/edit';
 import { rememberAsset } from '../assets/asset-catalogue.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
@@ -34,6 +34,8 @@ export type FillTarget =
   | {
       readonly kind: 'clips';
       readonly clips: readonly string[];
+      /** Set for the second player of cards of two plays. */
+      readonly play?: OtherPlay;
       readonly fields: readonly PlayerField[];
     }
   | { readonly kind: 'thumbnail' };
@@ -99,7 +101,7 @@ function filled(
   const clips = [...target.clips];
   const result = applyEdit(
     project.timeline,
-    { op: 'fillPlayer', clips, player },
+    { op: 'fillPlayer', clips, ...playField(target.play ?? 1), player },
     state.editContext(),
   );
   return result.ok ? { ...project, timeline: result.timeline } : null;
@@ -113,7 +115,12 @@ function write(state: StudioState, target: FillTarget, found: Readonly<FoundPlay
           { thumbnail: filledThumbnail(state.committed.thumbnail, player) },
           `Fill in ${found.user.username}`,
         )
-      : state.edit({ op: 'fillPlayer', clips: [...target.clips], player });
+      : state.edit({
+          op: 'fillPlayer',
+          clips: [...target.clips],
+          ...playField(target.play ?? 1),
+          player,
+        });
   return outcome.ok;
 }
 

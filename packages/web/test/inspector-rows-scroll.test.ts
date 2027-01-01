@@ -60,6 +60,7 @@ function lists() {
     rowSelection,
     rowPictures: () => ({}),
     boxes: () => new Map(),
+    secondSceneData: () => null,
     sceneData: () => null,
     scenesLoad: () => null,
     undrawnOf: () => undefined,

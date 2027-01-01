@@ -66,6 +66,7 @@ function inspector(
     rowSelection: { subscribe: () => () => undefined, rowsFor: () => noRows },
     rowPictures: () => ({}),
     boxes: () => new Map(),
+    secondSceneData: () => null,
     sceneData: () => data,
     scenesLoad,
     undrawnOf: () => undefined,

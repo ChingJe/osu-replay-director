@@ -774,7 +774,7 @@ export {
   sceneSettleAt,
   sceneStyleTiming,
 } from './style-packs/scene-style-timing.ts';
-export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
+export { SAMPLE_SCENE_DATA, SAMPLE_SECOND_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
   PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,

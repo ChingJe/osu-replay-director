@@ -1,5 +1,7 @@
 /** The rows of the inspector's Player section, typed into on a stand-in document. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pairCard } from '../../core/test/two-plays-card-fixtures.ts';
+import { SAMPLE_USER } from '../../../test-support/scene-data.ts';
 import { DEFAULT_BOARD_QUERY, SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
@@ -22,6 +24,7 @@ const GAIN_STYLE = vi.hoisted(() => 'test:results.gain');
 const PLACE_STYLE = vi.hoisted(() => 'test:leaderboard.place');
 vi.mock('../src/render/pack/installed-packs.ts', async (original) => {
   const { BUILTIN_STYLES, registryWithPacks } = await import('@ord/core');
+  const { PAIR } = await import('../../core/test/two-plays-card-fixtures.ts');
   const styles = registryWithPacks(BUILTIN_STYLES, [
     {
       id: GAIN_STYLE,
@@ -39,6 +42,7 @@ vi.mock('../src/render/pack/installed-packs.ts', async (original) => {
       players: ['place'],
       options: [],
     },
+    PAIR,
   ]);
   return {
     ...(await original<typeof import('../src/render/pack/installed-packs.ts')>()),
@@ -110,6 +114,56 @@ describe('a value typed in the Player section', () => {
     type('name', ' ');
     FakeElement.body.querySelector('[data-studio="player-reset-name"]')!.click();
     expect(edit.mock.calls).toEqual([[back], [back]]);
+  });
+});
+
+describe('a card of two plays', () => {
+  const online = { name: 'Ostrelle', online: { ...SAMPLE_USER, globalRank: 11 } };
+  const other = { name: 'Marlowick', online: { ...SAMPLE_USER, globalRank: 22 } };
+  const open = (card: SceneClip) => {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    const edit = vi.spyOn(state, 'edit').mockReturnValue({ ok: true } as never);
+    const dataOf = (player: object) =>
+      ({ ...SAMPLE_SCENE_DATA, player: { ...SAMPLE_SCENE_DATA.player, ...player } }) as SceneData;
+    const rows = clipPlayerRows(
+      {
+        state,
+        sceneData: dataOf(online),
+        secondSceneData: dataOf(other),
+        playNames: [
+          { play: 1, name: 'Ostrelle · HD' },
+          { play: 2, name: 'Marlowick · HR' },
+        ],
+        files: {},
+        monthYear,
+        scenesLoad: () => null,
+      } as unknown as PanelContext,
+      [card],
+    ) as unknown as FakeElement[];
+    FakeElement.body.append(...rows);
+    const heads = rows.filter((row) => row.getAttribute('data-studio') === 'player');
+    return { edit, heads: heads.map((head) => head.textContent) };
+  };
+  const fieldOf = (name: string) =>
+    FakeElement.body.querySelector(`[data-field="${name}"]`)! as FakeElement & { value: string };
+
+  it('has a section for each player, the left one first, each with its own values', () => {
+    const card = {
+      ...pairCard('card', 0, null, { left: 'second' }),
+      player: { name: 'Typed One' },
+    };
+    const { heads, edit } = open(card);
+    expect(heads).toEqual(['Player: Marlowick · HR', 'Player: Ostrelle · HD']);
+    expect(fieldOf('player-name').getAttribute('value')).toBe('Typed One');
+    expect(fieldOf('player2-name').getAttribute('value')).toBe('');
+    expect(fieldOf('player2-name').getAttribute('placeholder')).toBe('Marlowick');
+    fieldOf('player2-name').value = 'Typed Two';
+    fieldOf('player2-name').dispatch('change');
+    FakeElement.body.querySelector('[data-studio="player-reset-name"]')!.click();
+    expect(edit.mock.calls).toEqual([
+      [{ op: 'setPlayer', clips: ['card'], play: 2, field: 'name', value: 'Typed Two' }],
+      [{ op: 'resetPlayer', clips: ['card'], fields: ['name'] }],
+    ]);
   });
 });
 

@@ -30,8 +30,16 @@ import type {
   PlayerField,
   PlayerOverrides,
 } from '@ord/core';
-import { clipsShowingPlayer, playOf, styledLookKey } from '@ord/core/edit';
-import type { ElementClip, SceneClip } from '@ord/core/edit';
+import {
+  clipOfPlay,
+  clipsShowingPlayer,
+  comparesPlays,
+  playField,
+  playOf,
+  sidesOf,
+  styledLookKey,
+} from '@ord/core/edit';
+import type { ElementClip, OtherPlay, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -53,6 +61,14 @@ import { fieldsToReset, placeOffTip } from './place-use.ts';
 import { ownValuesTip, withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
+
+/** The clips of a Player section, and whose values of them it changes. */
+interface PlayerSection {
+  /** Set for the second player of cards of two plays. */
+  readonly play?: OtherPlay;
+  readonly name: string;
+  readonly clips: readonly StyledClip[];
+}
 
 /** What each field is called in a row. */
 const LABELS: Readonly<Record<PlayerField, string>> = {
@@ -177,9 +193,30 @@ export function drawnFrameOf(
   return site === undefined ? undefined : { w: site.width, h: site.height };
 }
 
-/** The "Player" section of the clips `clips`: nothing when no clip's style shows the player. */
+const playIn = ({ play }: PlayerSection): { play?: OtherPlay } => playField(play ?? 1);
+
+const isOfTwo = (clip: StyledClip): clip is SceneClip =>
+  clip.kind === 'scene' && comparesPlays(clip);
+
+/**
+ * The "Player" section of the clips `clips`, and another for the second player of the cards of two
+ * plays, in the order of their sides: nothing when no clip's style shows the player.
+ */
 export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]): HTMLElement[] {
+  const ofTwo = clips.filter(isOfTwo);
+  if (ofTwo.length === 0) return sectionRows(ctx, { name: 'Player', clips });
+  return sidesOf(ofTwo[0]!).flatMap((play) => {
+    const names = ctx.playNames.find((one) => one.play === play)?.name;
+    const name = names === undefined ? 'Player' : `Player: ${names}`;
+    return play === 1
+      ? sectionRows(ctx, { name: ofTwo.length === clips.length ? name : 'Player', clips })
+      : sectionRows({ ...ctx, sceneData: ctx.secondSceneData }, { play, name, clips: ofTwo });
+  });
+}
+
+function sectionRows(ctx: PanelContext, section: PlayerSection): HTMLElement[] {
   const { state } = ctx;
+  const { clips } = section;
   const styles = currentStyles();
   const shown = clips.flatMap((clip) => {
     const fields = playerFieldsOf(styles, {
@@ -187,7 +224,9 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
       styleId: clip.styleId,
       options: clip.options,
     });
-    return fields.length === 0 ? [] : [{ clip, fields }];
+    if (fields.length === 0) return [];
+    const own = section.play === undefined ? clip : (clipOfPlay(clip, section.play) as StyledClip);
+    return [{ clip: own, drawn: clip, fields }];
   });
   if (shown.length === 0) return [];
   if (ctx.sceneData === null) ctx.wantScenes();
@@ -209,8 +248,8 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
     overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
   );
   const tip = ownValuesTip(clips.length > 1);
-  const fill = fillFor(state, shown);
-  const head = heading(state, ctx, ids(shown), resets, anyTyped, tip, fill?.button ?? null);
+  const fill = fillFor(state, section, shown);
+  const head = heading(state, section, ids(shown), resets, anyTyped, tip, fill?.button ?? null);
   const rows: HTMLElement[] = [head, ...(fill?.under(head) ?? [])];
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
@@ -223,8 +262,11 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
             ctx.sceneData,
           )
         : null;
-    rows.push(fieldRow(ctx, field, those, data, clips.length, off));
-    if (field === 'country') rows.push(...underCountryRows(ctx, those, data));
+    rows.push(fieldRow(ctx, section, field, those, data, off));
+    // Those options are of the whole card.
+    if (field === 'country' && section.play === undefined) {
+      rows.push(...underCountryRows(ctx, those, data));
+    }
   }
   return rows;
 }
@@ -279,12 +321,13 @@ function underCountryRows(
 /** Filling in from a player looked up before; null when the clips offer none of what it writes. */
 function fillFor(
   state: StudioState,
+  section: PlayerSection,
   shown: readonly { clip: StyledClip; fields: readonly PlayerField[] }[],
 ): PlayerFillParts | null {
   const fields = [...new Set(shown.flatMap((entry) => entry.fields))];
   if (!FILLED_PLAYER_FIELDS.some((field) => fields.includes(field))) return null;
   const clips = shown.map((entry) => entry.clip.id);
-  const play = playOf(shown[0]!.clip);
+  const play = section.play ?? playOf(shown[0]!.clip);
   return playerFill({
     // The selection, not `clips`: an edit can change which of the selected show the player.
     key: `clips:${play}:${state.selected.clips.join(',')}`,
@@ -296,7 +339,7 @@ function fillFor(
         state,
         play,
         userId: player.userId,
-        target: { kind: 'clips', clips, fields },
+        target: { kind: 'clips', clips, ...playIn(section), fields },
         toast: showToast,
       }),
   });
@@ -305,7 +348,7 @@ function fillFor(
 /** The section's heading: its name, and the buttons that select, fill in and reset. */
 function heading(
   state: StudioState,
-  ctx: PanelContext,
+  section: PlayerSection,
   ids: readonly string[],
   resets: readonly PlayerField[],
   anyTyped: boolean,
@@ -340,11 +383,16 @@ function heading(
   reset.append(icon('rotate-ccw', 'sm'));
   reset.disabled = !anyTyped;
   reset.addEventListener('click', () => {
-    void ctx.state.edit({ op: 'resetPlayer', clips: [...ids], fields: [...resets] });
+    void state.edit({
+      op: 'resetPlayer',
+      clips: [...ids],
+      ...playIn(section),
+      fields: [...resets],
+    });
   });
   return withTip(
     el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'player' } }, [
-      el('span', { text: 'Player' }),
+      el('span', { text: section.name }),
       el('span', { class: 'studio-sec__tools' }, [select, fill, reset]),
     ]),
     tip,
@@ -399,22 +447,24 @@ function gainOf(ctx: PanelContext, clip: StyledClip): number | null {
 /** One field's row: its label, its control and the reset that gives the data's value back. */
 function fieldRow(
   ctx: PanelContext,
+  section: PlayerSection,
   field: PlayerField,
-  those: readonly { clip: StyledClip }[],
+  those: readonly { clip: StyledClip; drawn: StyledClip }[],
   data: ReturnType<typeof playerValues> | null,
-  selected: number,
   off: string | null,
 ): HTMLElement {
   const { state } = ctx;
+  const selected = section.clips.length;
+  const row = `player${section.play ?? ''}`;
   const ids = those.map((entry) => entry.clip.id);
   const typed = those.map((entry) => typedOf(entry.clip, field));
   const anyTyped = those.some((entry) => hasPlayerValue(entry.clip.player, field));
   const mixed = !allSame(typed);
   const write = (value: PlayerOverrides[PlayerField]): void => {
-    void state.edit({ op: 'setPlayer', clips: [...ids], field, value });
+    void state.edit({ op: 'setPlayer', clips: [...ids], ...playIn(section), field, value });
   };
   const reset = (): void => {
-    void state.edit({ op: 'resetPlayer', clips: [...ids], fields: [field] });
+    void state.edit({ op: 'resetPlayer', clips: [...ids], ...playIn(section), fields: [field] });
   };
   const follows =
     field === 'monthly' && !those.some((entry) => entry.clip.player?.ownMonthlyOnly === true);
@@ -458,7 +508,7 @@ function fieldRow(
         const own = pictures[at];
         return {
           picture: own,
-          frameSize: isChosenPicture(own) ? drawnFrameOf(entry.clip, own.asset.sha256) : undefined,
+          frameSize: isChosenPicture(own) ? drawnFrameOf(entry.drawn, own.asset.sha256) : undefined,
         };
       }),
       noun: 'selected clips that show it',
@@ -472,6 +522,7 @@ function fieldRow(
       frames: (writes) => {
         void state.edit({
           op: 'setPlayerPictures',
+          ...playIn(section),
           field,
           pictures: writes.map(({ target, picture }) => ({ clip: ids[target]!, value: picture })),
         });
@@ -487,13 +538,16 @@ function fieldRow(
     });
   } else if (field === 'badges' || field === 'monthly') {
     const clips = those.map((entry) => entry.clip);
-    const built = field === 'badges' ? badgesControl(ctx, clips) : monthlyControl(ctx, clips);
+    const built =
+      field === 'badges'
+        ? badgesControl(ctx, clips, section.play)
+        : monthlyControl(ctx, clips, section.play);
     control = built.control;
     below = built.below;
   } else {
     const kind = NUMBER_KINDS[field];
     control = valueTextControl({
-      name: `player-${field}`,
+      name: `${row}-${field}`,
       label: LABELS[field],
       typed: mixed || typed[0] === undefined ? '' : typedText(field, typed[0]),
       hint: dataValue,
@@ -511,13 +565,13 @@ function fieldRow(
   }
 
   return ownValueRow({
-    prop: `player:${field}`,
+    prop: `${row}:${field}`,
     label: LABELS[field],
     control,
     below,
     typed: anyTyped,
     reset,
-    resetName: `player-reset-${field}`,
+    resetName: `${row}-reset-${field}`,
     resetTip: `Back to the ${from}’s`,
     tip,
     off,

@@ -61,6 +61,8 @@ export interface PanelContext {
   readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
+  /** The second play's, in a video of two. */
+  readonly secondSceneData: SceneData | null;
   /** The play's scene data ranked among the board `query` names (what a card with that Data draws); null before. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   /** Called while drawing; asks nothing once the data is there or an ask failed. */

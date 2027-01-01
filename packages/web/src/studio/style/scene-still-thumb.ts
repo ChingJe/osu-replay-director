@@ -10,11 +10,13 @@
 
 import {
   SAMPLE_SCENE_DATA,
+  SAMPLE_SECOND_SCENE_DATA,
   defaultOptions,
   sceneClock,
   sceneTimingOf,
   paramValues,
   sceneValues,
+  setSidedValues,
   shapeOfStyle,
 } from '@ord/core';
 import type { ComponentTheme, OptionValues, SceneData, StyleDefinition, Value } from '@ord/core';
@@ -51,22 +53,38 @@ let made = 0;
 function readOf(data: SceneData): PlayRead {
   let read = READS.get(data);
   if (read === undefined) {
-    read = { values: sceneValues(data), id: made++ };
+    const values = sceneValues(data);
+    // No picture is drawn in a tile, so the card shows what it shows for a player without an avatar.
+    withoutMissingPictures(values, NO_IMAGES);
+    read = { values, id: made++ };
     READS.set(data, read);
   }
   return read;
 }
 
+/** What the two plays of a tile are drawn with: their results, `first` on the left. */
+function readBoth(first: PlayRead, second: PlayRead): Map<string, Value> {
+  const values = new Map(first.values);
+  for (const [side, { values: own }] of [
+    ['left', first],
+    ['right', second],
+  ] as const) {
+    const pp = (own.get('play.pp') ?? null) as number | null;
+    setSidedValues(values, side, own, { pp, score: null, failedAt: null });
+  }
+  return values;
+}
+
 /**
- * The tile of `style` (a style of an installed scene pack). `options` are the option values it
- * is drawn with: those of the scene when `style` is in use, its defaults when it is not. `data`
- * is the project's scene data, null while there is none (the made-up play is drawn then).
+ * The tile of `style`, for the plays `data` and `second` (null: a made-up one each). `options`
+ * are null for a style not in use, which is drawn with its defaults.
  */
 export function sceneStillThumb(
   style: StyleDefinition,
   options: OptionValues | null,
   theme: Readonly<ComponentTheme>,
   data: Readonly<SceneData> | null,
+  second: Readonly<SceneData> | null = null,
 ): HTMLElement {
   const shape = shapeOfStyle(style);
   const size = SIZES[shape];
@@ -90,9 +108,8 @@ export function sceneStillThumb(
   // The card at the moment its entrance is done, in a clip as long as its natural length.
   const clock = sceneClock(timing, timing.settle, timing.natural);
   const play = readOf(data ?? SAMPLE_SCENE_DATA);
-  // No picture is drawn in a tile, so the card shows what it shows for a player without an avatar.
-  const values = new Map(play.values);
-  withoutMissingPictures(values, NO_IMAGES);
+  const other = pack.manifest.plays === 2 ? readOf(second ?? SAMPLE_SECOND_SCENE_DATA) : null;
+  const values = other === null ? new Map(play.values) : readBoth(play, other);
   // While a slider is dragged each step makes a new tile and drops the last one: a tile that is
   // out of the page when its turn comes is not drawn.
   void stillPack()
@@ -103,7 +120,7 @@ export function sceneStillThumb(
         theme,
         pictures: NO_PICTURES,
         fill: sceneFill(values, clock),
-        inputs: { play: play.id, time: clock.time, length: clock.length },
+        inputs: { play: play.id, second: other?.id, time: clock.time, length: clock.length },
         size,
       },
       context,
