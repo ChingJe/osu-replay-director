@@ -79,7 +79,8 @@ export function withOpponent(
     endAsBefore(timeline, after, ends, files);
     followEnd(timeline, after, ends, rules);
     endAsBefore(timeline, after, ends, files);
-    coverPlays(timeline, after, ends, files);
+    dropRests(timeline, after);
+    coverGaps(timeline, after, ends.was, files);
   }
   movePlaySide(timeline, after);
   endInFile(timeline, after, files);
@@ -113,13 +114,12 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
     start - inPoint / rate;
   const on = clipsOf(timeline).filter(isOn);
   const fields = on.filter((clip) => clip.kind === 'playfield');
-  const { end } = extentOfAll(timeline);
   return on.find(
     (clip): clip is PlaySound =>
       clip.kind === 'gameplayAudio' &&
       clip.part === 'play' &&
       playOf(clip) === 1 &&
-      at(clip.outPoint, end) &&
+      at(clip.outPoint, extentOfAll(timeline).end) &&
       fields.some((field) => at(originOf(field), originOf(clip))),
   );
 }
@@ -230,46 +230,46 @@ function endAsBefore(
   }
 }
 
-/**
- * Switches off a rest of what is under the plays that has nothing over it any more, and closes each
- * gap but one the user left under the elements, which stay where they were when a picture is moved.
- */
-function coverPlays(
+/** Switches off what is under the plays and alone after all else, unless it was last to end before. */
+function dropRests(before: Readonly<EditTimeline>, after: EditTimeline): void {
+  const olds = clipPlaces(before);
+  const [wereOver, areOver] = [othersEnd(before), othersEnd(after)];
+  for (const clip of tracksOf(after).flatMap(underIn)) {
+    const old = olds.get(clip.id)?.clip;
+    if (old === undefined || clip.start < areOver - TIME_EPSILON) continue;
+    if (clipEnd(old, before.clockRate) <= wereOver + TIME_EPSILON) clip.disabled = true;
+  }
+}
+
+/** Closes the gaps under the plays; one under the elements too is the user's own, and stays. */
+function coverGaps(
   before: Readonly<EditTimeline>,
   after: EditTimeline,
-  { was, now }: Ends,
+  was: Shown,
   files: FileLengths,
 ): void {
-  const rate = after.clockRate;
-  const olds = clipPlaces(before);
   const isElement = (clip: AnyClip): boolean => clip.kind === 'element' && readsReplay(clip);
-  const told = lastEnd(clipsOf(before).filter(isElement), rate) || was.playsEnd;
-  const isOwn = ([start]: readonly [number, number]): boolean =>
-    start < told - TIME_EPSILON && !at(start, was.end);
-  const heard = clipsOf(after).filter((clip) => clip.kind === 'gameplayAudio' || isElement(clip));
-  const shown = Math.max(now.end, lastEnd(heard, rate));
-  const under = new Set([before, after].flatMap(tracksOf).flatMap(underIn));
-  const aboveOver = (timeline: Readonly<EditTimeline>): number => {
-    const above = clipsOf(timeline).filter((clip) => !under.has(clip));
-    return lastEnd(above, rate) - TIME_EPSILON;
-  };
-  const [allWasOver, allIsOver] = [aboveOver(before), aboveOver(after)];
+  const elementsOver = lastEnd(clipsOf(before).filter(isElement), before.clockRate) || was.playsEnd;
   for (const track of tracksOf(after)) {
-    const clips = track.clips as AnyClip[];
-    for (const clip of underIn(track)) {
-      const start = olds.get(clip.id)?.clip.start ?? Infinity;
-      if (start < allWasOver && clip.start >= allIsOver) clip.disabled = true;
-    }
     const old = tracksOf(before).find(({ id }) => id === track.id) ?? track;
-    if (gapsUnder(before, old, told, files).some(isOwn)) continue;
-    for (const [start, end] of gapsUnder(after, track, shown, files)) {
+    const left = gapsUnder(before, old, elementsOver, files);
+    if (left.some(([from]) => from < elementsOver - TIME_EPSILON && !at(from, was.end))) continue;
+    const clips = track.clips as AnyClip[];
+    for (const [start, end] of gapsUnder(after, track, othersEnd(after), files)) {
       const last = clips.findLast((clip) => clip.start < start);
       if (last === undefined || last.disabled) continue;
       const next = clips.find((clip) => clip.start >= start)?.start ?? Infinity;
       const over = Math.min(end, next, fileEnd(files, last));
-      if (over > start) lastFor(last, over - last.start, rate);
+      if (over > start) lastFor(last, over - last.start, after.clockRate);
     }
   }
+}
+
+/** When all but what is under the plays is over. */
+function othersEnd(timeline: Readonly<EditTimeline>): number {
+  const under = new Set(tracksOf(timeline).flatMap(underIn));
+  const isOther = (clip: AnyClip): boolean => !under.has(clip);
+  return lastEnd(clipsOf(timeline).filter(isOther), timeline.clockRate);
 }
 
 const lastEnd = (clips: readonly AnyClip[], rate: number): number =>

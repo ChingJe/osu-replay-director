@@ -5,6 +5,7 @@ import { withOpponent } from '../src/edit/change-opponent.ts';
 import { clipDuration, clipEnd, clipPlaces } from '../src/edit/clips.ts';
 import type {
   AudioClip,
+  BackgroundClip,
   EditTimeline,
   PlayfieldClip,
   SongClip,
@@ -12,13 +13,14 @@ import type {
 } from '../src/edit/edit-timeline.ts';
 import { firstLooksOf } from '../src/edit/card-look.ts';
 import { MIN_CLIP_MS } from '../src/edit/limits.ts';
+import { storyboardAudioClip, storyboardClip } from '../src/edit/media-clips.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { playOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
-import { facts } from './edit-fixtures.ts';
+import { audioTrack, element, facts, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 
@@ -418,6 +420,64 @@ describe('another opponent after the last picture of the one before was cut', ()
     if (one.allOver !== undefined) expect(allOverOf(after)).toBe(one.allOver);
   });
 
+  const ENDINGS = ['background', 'background on its own track', 'storyboard', 'picture'] as const;
+  type Ending = (typeof ENDINGS)[number];
+  /** A video without cards that the user lets go on, and what was added for it. */
+  const withEnding = (
+    plays: readonly [first: PlayFacts, was: PlayFacts],
+    ending: Ending,
+    { start, end }: Span,
+  ): { video: EditTimeline; own: string[] } => {
+    const context = { ...CTX, facts: twoPlays(...plays) };
+    const edit = (timeline: EditTimeline, one: TimelineEdit) => ok(timeline, one, context).timeline;
+    const made = newVideo(...plays, {});
+    const background = ['background-gameplay'];
+    const longer = { op: 'trim', clips: background, edge: 'end', to: end, alone: true } as const;
+    if (ending === 'background') {
+      const split = { op: 'split', clips: background, at: start, alone: true } as const;
+      return { video: edit(edit(made, longer), split), own: ['background-gameplay-2'] };
+    }
+    const video = ending === 'picture' ? edit(made, longer) : made;
+    const under = clipPlaces(video).get('background-gameplay')!.clip as BackgroundClip;
+    const added = {
+      picture: () => element('own', 'image', start, end - start, { replay: null }),
+      storyboard: () => ({ id: 'own', ...storyboardClip(start, end - start, 5000, 0.5) }),
+      'background on its own track': () => ({ ...under, id: 'own', start, duration: end - start }),
+    }[ending]();
+    video.video.splice(
+      ending === 'picture' ? video.video.length : 1,
+      0,
+      videoTrack('own-track', [added]),
+    );
+    if (ending !== 'storyboard') return { video, own: ['own'] };
+    const { skinId } = (clipPlaces(video).get('playfield-1')!.clip as PlayfieldClip).look;
+    const sound = { id: 'own-sound', ...storyboardAudioClip(start, end - start, 5000, skinId) };
+    video.audio.push(audioTrack('own-sound-track', [sound]));
+    return { video, own: ['own', 'own-sound'] };
+  };
+  it.each([
+    ['background', 59_000, 29_000],
+    ['background on its own track', 55_000, 29_000],
+    ['storyboard', 50_000, 29_000],
+  ] as const)('keeps the %s the user lets go on alone after the plays', (ending, from, start) => {
+    const [first, was] = [PASSED(1000, 30_000), PASSED(1000, 61_000)];
+    const { video, own } = withEnding([first, was], ending, { start: from, end: 70_000 });
+    const after = changed(video, was, first, first);
+    const places = clipPlaces(after);
+    for (const id of own) {
+      const { clip } = places.get(id)!;
+      expect([clip.disabled, clip.start, clipEnd(clip, 1)]).toEqual([false, start, 39_000]);
+    }
+  });
+
+  it('has the background under a picture after the plays when there is no failure any more', () => {
+    const [first, was] = [PASSED(1000, 30_000), FAILED(1000, 61_000)];
+    const { video } = withEnding([first, was], 'picture', { start: 61_800, end: 71_500 });
+    const after = changed(video, was, PASSED(1000, 61_000), first);
+    expect(openOf(video)).toBe(0);
+    expect(openOf(after)).toBe(0);
+  });
+
   it('adds no song under results that are switched off', () => {
     const fails = FAILED(1000, 61_000);
     const video = ok(
@@ -605,6 +665,33 @@ describe('another opponent after the last picture of the one before was cut', ()
       changes++;
     }
     expect(changes).toBe(rounds);
+  });
+
+  it('switches nothing off that the user lets go on after the plays, and leaves no black under a picture', () => {
+    const next = random(23);
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
+    for (let round = 0; round < 2000; round++) {
+      const clockRate = pick([1, 1, 1.5, 0.75]);
+      const play = (): PlayFacts => {
+        const end = pick([9000, 40_000, 61_000, 75_000]);
+        return facts({
+          start: pick([0, 1000, 4000]),
+          end,
+          clockRate,
+          failTime: next() < 0.4 ? end : null,
+        });
+      };
+      const [first, was, now] = [play(), play(), play()];
+      const ending = pick(ENDINGS);
+      const over = lastOf(spansOf(newVideo(first, was, {}), ['playfield', 'fail']));
+      const start = over + pick(ending === 'picture' ? [0, 300] : [-2000, -200, 0]);
+      const { video, own } = withEnding([first, was], ending, { start, end: over + 5000 });
+      const after = changed(video, was, now, first);
+      const what = `round ${round}, ${ending}`;
+      expect(problemOf(after), what).toBeNull();
+      for (const id of own) expect(clipPlaces(after).get(id)?.clip.disabled, what).toBe(false);
+      if (ending === 'picture') expect(openOf(after), what).toBeLessThanOrEqual(0.01);
+    }
   });
 
   it('leaves no black, nothing of the plays over the results, and one song that goes on, whatever was cut', () => {
