@@ -1496,7 +1496,7 @@
     "packages/core/src/style-packs/check-lists.ts": 5,
     "packages/core/src/style-packs/check-scope.ts": 4,
     "packages/core/src/style-packs/pack-context.ts": 8,
-    "packages/core/src/style-packs/pack-style.ts": 6,
+    "packages/core/src/style-packs/pack-style.ts": 5,
     "packages/core/src/style-packs/properties.ts": 11,
     "packages/core/src/style-packs/row-fields.ts": 8,
     "packages/core/src/style-packs/row-reads.ts": 6,

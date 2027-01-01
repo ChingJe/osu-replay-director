@@ -11,6 +11,7 @@ import {
   lastObjectEnd,
   playableLength,
   replayGradeOf,
+  unstableRate,
 } from '@ord/core';
 import type { Game, Replay, SceneData } from '@ord/core';
 import type { SceneDataInput } from '../scenes/build-scene-data.ts';
@@ -21,11 +22,13 @@ export function playSceneInput(
   loaded: {
     readonly play: Pick<ExportPlay['play'], 'data' | 'rules' | 'replay'>;
     readonly result: ExportPlay['result'];
+    /** The record of the run, which its unstable rate is from; absent: not known. */
+    readonly record?: ExportPlay['record'];
   },
   /** The zone the play's date is written in (the export job's); local time when null. */
   utcOffset: number | null = null,
 ): Pick<SceneDataInput, 'play' | 'beatmap' | 'playedAt' | 'utcOffset'> {
-  const { play, result } = loaded;
+  const { play, result, record } = loaded;
   const { data, rules, replay } = play;
   const { beatmap, parsed } = data;
   const rate = clockRate(rules.mods);
@@ -65,12 +68,15 @@ export function playSceneInput(
       lengthMs: playableLength(first, last) / rate,
       backgroundUrl: data.backgroundUrl,
     },
-    play: playResult(result, replay, {
-      client: rules.client,
-      mods: [...rules.mods],
-      // Auto has no replay file: this is not guessed from a name.
-      auto: replay === null,
-    }),
+    play: {
+      ...playResult(result, replay, {
+        client: rules.client,
+        mods: [...rules.mods],
+        // Auto has no replay file: this is not guessed from a name.
+        auto: replay === null,
+      }),
+      unstableRate: record === undefined ? null : unstableRate(record, Number.POSITIVE_INFINITY),
+    },
   };
 }
 

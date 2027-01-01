@@ -277,6 +277,10 @@ export const SCENE_FIELD_NOTES: Readonly<
   'play.count100': { description: 'Number of 100s, or by that moment (see `play.score`).' },
   'play.count50': { description: 'Number of 50s, or by that moment (see `play.score`).' },
   'play.countMiss': { description: 'Number of misses, or by that moment (see `play.score`).' },
+  'play.unstableRate': {
+    description:
+      'Unstable rate of the play, or by that moment (see `play.score`); no value before the first hit, nor where the hits are not known.',
+  },
   'play.failedAt': {
     description:
       'When health ran out of a failed play; no value otherwise, nor before it did (see `play.score`).',
@@ -356,6 +360,14 @@ function fieldNeed(field: string): StyleNeed | readonly StyleNeed[] | undefined 
   return PERFORMANCE_FIELDS.has(field) ? 'performance' : undefined;
 }
 
+/** The fields a later version added, each with its text. */
+const FIELD_SINCE: Readonly<Record<string, number>> = { 'play.unstableRate': FORMAT_VERSION_6 };
+
+const sinceOf = (field: string): Pick<SceneNameInfo, 'since'> => {
+  const since = FIELD_SINCE[field];
+  return since === undefined ? {} : { since };
+};
+
 /** The text of each scene field (`<field>.text`), as a card writes it. */
 export const SCENE_TEXT_INFO: Readonly<Record<string, SceneNameInfo>> = dict(
   Object.fromEntries(
@@ -365,6 +377,7 @@ export const SCENE_TEXT_INFO: Readonly<Record<string, SceneNameInfo>> = dict(
         type: 'text',
         description: `The text of \`${field}\` as the cards write it, its unit and signs included; no value when the data is missing.`,
         ...(need === undefined ? {} : { need }),
+        ...sinceOf(field),
       };
       return [`${field}.text`, info];
     }),
@@ -395,5 +408,5 @@ export function sceneName(
   const type = SCENE_FIELD_TYPES[name];
   if (type === undefined) return undefined;
   const need = fieldNeed(name);
-  return need === undefined ? { type } : { type, need };
+  return { type, ...(need === undefined ? {} : { need }), ...sinceOf(name) };
 }

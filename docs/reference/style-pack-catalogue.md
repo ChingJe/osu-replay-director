@@ -19,7 +19,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
-- Version 6 adds `failed.time`, `player.flag`, `player.flag.ratio`, `k1.sinceDown`, `k2.sinceDown`, `k1.sinceUp`, `k2.sinceUp`, `cursor.x`, `cursor.y`, `left.pp`, `right.pp`, `left.score`, `right.score`, `left.failed.time`, `right.failed.time`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, `optional` of a child of a row that hugs and has `fitWidth`, `scene.fade`, an expression as `scene.out`, the element types `character` and `comparison`; a pack of this version needs osu-replay-director 0.5.0 or later.
+- Version 6 adds `failed.time`, `player.flag`, `player.flag.ratio`, `k1.sinceDown`, `k2.sinceDown`, `k1.sinceUp`, `k2.sinceUp`, `cursor.x`, `cursor.y`, `left.pp`, `right.pp`, `left.score`, `right.score`, `left.failed.time`, `right.failed.time`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, `optional` of a child of a row that hugs and has `fitWidth`, `scene.fade`, an expression as `scene.out`, the element types `character` and `comparison`, `plays` of a card for videos of two plays, and what it reads of each, `play.unstableRate` of a card; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -559,6 +559,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `play.pp` | `number` | pp | `performance` | pp of the play, or at that moment (see `play.score`). |
 | `play.score` | `number` | - | - | Score at the end of the play, or at the moment a results card that counts on with the replay is at. |
 | `play.ssPp` | `number` | pp | `performance` | pp of a perfect play with the same mods. |
+| `play.unstableRate` | `number` | - | - | Unstable rate of the play, or by that moment (see `play.score`); no value before the first hit, nor where the hits are not known. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player. |
 | `player.badges` | `text` | - | `online` | Number of badges of the player. |
 | `player.country` | `text` | - | `online` | The player’s country code. |
@@ -615,6 +616,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `play.pp.text` | `text` | - | `performance` | The text of `play.pp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `584pp`. |
 | `play.score.text` | `text` | - | - | The text of `play.score` as the cards write it, its unit and signs included; no value when the data is missing. Example: `52,418,270`. |
 | `play.ssPp.text` | `text` | - | `performance` | The text of `play.ssPp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `703pp`. |
+| `play.unstableRate.text` | `text` | - | - | The text of `play.unstableRate` as the cards write it, its unit and signs included; no value when the data is missing. Example: `98.2`. |
 | `player.accuracy.text` | `text` | - | `online` | The text of `player.accuracy` as the cards write it, its unit and signs included; no value when the data is missing. Example: `98.41%`. |
 | `player.badges.text` | `text` | - | `online` | The text of `player.badges` as the cards write it, its unit and signs included; no value when the data is missing. Example: `4`. |
 | `player.country.text` | `text` | - | `online` | The text of `player.country` as the cards write it, its unit and signs included; no value when the data is missing. Example: `FI`. |
@@ -627,6 +629,17 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `player.playTime.text` | `text` | - | `online` | The text of `player.playTime` as the cards write it, its unit and signs included; no value when the data is missing. Example: `1,203 h`. |
 | `player.playedAt.text` | `text` | - | - | The text of `player.playedAt` as the cards write it, its unit and signs included; no value when the data is missing. Example: `2026-10-12`. |
 | `player.pp.text` | `text` | - | `online` | The text of `player.pp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `9,872pp`. |
+
+### Cards of two plays
+
+A card with `"plays": 2` (`formatVersion` 6 or later) is for a video of two plays. It reads what is
+above, where a name of a play or a player is of the video’s first play, and these values of each
+play with its side before the name: `left.` or `right.`, above or below in a vertical video. A
+person chooses which play is on the left, and the values follow. What is above says what each
+value is.
+
+- As above: `play.accuracy`, `play.accuracy.text`, `play.auto`, `play.calculator`, `play.calculator.text`, `play.count100`, `play.count100.text`, `play.count300`, `play.count300.text`, `play.count50`, `play.count50.text`, `play.countMiss`, `play.countMiss.text`, `play.failedAt`, `play.failedAt.text`, `play.failedFraction`, `play.failedFraction.text`, `play.fcPp`, `play.fcPp.text`, `play.grade`, `play.grade.colour`, `play.grade.text`, `play.hasModIcons`, `play.judgements`, `play.judgements.total`, `play.judgements.used`, `play.maxCombo`, `play.maxCombo.text`, `play.modBadges`, `play.modList`, `play.mods`, `play.mods.text`, `play.pp`, `play.pp.text`, `play.ssPp`, `play.ssPp.text`, `play.unstableRate`, `play.unstableRate.text`, `player.accuracy`, `player.accuracy.text`, `player.avatar`, `player.badgeImages`, `player.badges`, `player.badges.text`, `player.country`, `player.country.text`, `player.countryName`, `player.countryName.text`, `player.countryRank`, `player.countryRank.text`, `player.cover`, `player.flag`, `player.flag.ratio`, `player.globalRank`, `player.globalRank.text`, `player.level`, `player.level.text`, `player.monthlyPlays`, `player.monthlyPlays.span`, `player.monthlyPlays.ticks`, `player.monthlyPlays.years`, `player.name`, `player.name.text`, `player.playCount`, `player.playCount.text`, `player.playTime`, `player.playTime.text`, `player.playedAt`, `player.playedAt.text`, `player.pp`, `player.pp.text`.
+- As a comparison reads them: `pp`, `score`, `failed.time`. The pp of a failed play is what it had when it failed, and the score is out of a million for both plays. Each client counts its own score, so `play.score` has no side.
 
 ## Thumbnails
 

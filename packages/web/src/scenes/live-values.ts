@@ -32,6 +32,7 @@ export class LiveValues {
       play.accuracy,
       play.maxCombo,
       play.counts,
+      play.unstableRate,
       play.grade,
       play.pp,
       play.fcPp,

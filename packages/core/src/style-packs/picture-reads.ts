@@ -5,14 +5,14 @@ import type { StylePackManifest } from './types.ts';
 
 /** The profile pictures a pack's nodes read. */
 export interface PictureReads {
-  /** The player's picture (`player.avatar`). */
+  /** The player's picture (`player.avatar`), or that of each of two (`left.player.avatar`). */
   player: boolean;
   /** The picture of each row of a leaderboard (`item.avatar` of `leaderboard.rows`). */
   rows: boolean;
 }
 
 /** A name read as itself: not the tail of a longer one (`other.player.avatar`) or its prefix. */
-const PLAYER_PICTURE = /(?<![\w.])player\.avatar(?![\w.])/g;
+const PLAYER_PICTURE = /(?<![\w.])(?:(?:left|right)\.)?player\.avatar(?![\w.])/g;
 const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/g;
 const BACKGROUND = /(?<![\w.])beatmap\.background(?![\w.])/g;
 

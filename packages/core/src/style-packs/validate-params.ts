@@ -119,6 +119,8 @@ function checkParam(
     context.report(`${path}.key`, `"${key}" is a setting every leaderboard has already`);
   } else if (context.elementType === 'comparison' && key === LEFT_PLAY_KEY) {
     context.report(`${path}.key`, `"${key}" is a setting every comparison has already`);
+  } else if (context.twoPlays && key === LEFT_PLAY_KEY) {
+    context.report(`${path}.key`, `"${key}" is a setting every card of two plays has already`);
   } else if (context.varSources.has(key)) {
     context.report(`${path}.key`, `"${key}" is also the name of a variable`);
   } else {

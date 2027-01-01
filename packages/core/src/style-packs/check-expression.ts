@@ -32,6 +32,8 @@ import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 import { colourOfHex } from './run/values.ts';
 import { SCENE_GENERAL_VALUES, sceneName } from './scene-names.ts';
+import { sidedName } from './sided-names.ts';
+import { sidedSceneName } from './sided-scene-names.ts';
 import { THUMBNAIL_GENERAL_VALUES, thumbnailName } from './thumbnail-names.ts';
 
 function describe(type: ExprType): string {
@@ -108,7 +110,14 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
   }
   const scene = isSceneType(scope.elementType);
   const thumbnail = isThumbnailType(scope.elementType);
-  const sceneValue = scene ? sceneName(name) : thumbnail ? thumbnailName(name) : undefined;
+  if (scene && sidedName(name) !== null && scope.twoPlays !== true) {
+    throw new ExpressionError(`reads "${name}", but the pack does not say "plays": 2`);
+  }
+  const sceneValue = scene
+    ? (sceneName(name) ?? sidedSceneName(name))
+    : thumbnail
+      ? thumbnailName(name)
+      : undefined;
   if (sceneValue !== undefined) {
     usage.values.add(name);
     if (sceneValue.need !== undefined)

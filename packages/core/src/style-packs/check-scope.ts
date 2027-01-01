@@ -41,6 +41,8 @@ export interface ExprScope {
   paramsOnly?: boolean;
   /** Whether the pack declares `follow`, which opens the `follow.…` values. */
   follow?: boolean;
+  /** Whether the pack is a card of two plays, which opens the `left.…` and `right.…` values. */
+  twoPlays?: boolean;
   /**
    * The list value variable `name` holds (see `listSource`); null when it holds no list. Resolves
    * the variable on demand like `variable`.

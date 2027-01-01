@@ -7,11 +7,15 @@
 
 import { playerFieldsOfNames } from '../styles/player-names.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
+import { sidedName } from './sided-names.ts';
 import type { StylePackManifest } from './types.ts';
 
-/** The names of the player's values, read as themselves: not the tail of a longer name. */
+/**
+ * The names of the player's values, read as themselves, not the tail of a longer name; a card of
+ * two plays reads them with a side (`left.player.name`).
+ */
 const PLAYER_NAME =
-  /(?<![\w.])(?:player\.[A-Za-z]+|online\.leaderboardRank|online\.totalPp|leaderboard\.liveRank)(?![\w])/g;
+  /(?<![\w.])(?:(?:left|right)\.)?(?:player\.[A-Za-z]+|online\.leaderboardRank|online\.totalPp|leaderboard\.liveRank)(?![\w])/g;
 const ROW_NAME = /(?<![\w.])item\.name(?![\w.])/;
 const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/;
 const ROWS = /(?<![\w.])leaderboard\.rows(?![\w.])/;
@@ -27,7 +31,9 @@ export function packPlayerFields(manifest: Readonly<StylePackManifest>): PlayerF
     root: manifest.root,
     keyframes: manifest.keyframes,
   });
-  const names = new Set<string>(text.match(PLAYER_NAME) ?? []);
+  const names = new Set<string>(
+    (text.match(PLAYER_NAME) ?? []).map((name) => sidedName(name)?.name ?? name),
+  );
   if (ROWS.test(text)) {
     if (ROW_NAME.test(text)) names.add('player.name');
     if (ROW_PICTURE.test(text)) names.add('player.avatar');

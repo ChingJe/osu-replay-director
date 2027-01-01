@@ -86,6 +86,8 @@ export interface StyleDefinition {
   reads?: StyleReads;
   /** Absent: made for horizontal videos. */
   orientation?: 'vertical';
+  /** A card for videos of two plays; absent: of one. */
+  plays?: 2;
   /** Set for the style of an installed style pack; the application's own styles have none. */
   pack?: StylePackInfo;
 }

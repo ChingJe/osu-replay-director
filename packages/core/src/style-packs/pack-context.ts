@@ -60,6 +60,8 @@ export class PackContext {
   readonly elementType: StyledType;
   /** Whether the pack declares `follow`, which opens the `follow.…` values. */
   follow = false;
+  /** Whether the pack is a card of two plays, which opens the `left.…` and `right.…` values. */
+  twoPlays = false;
   /**
    * The format version the pack says it is written for; null when what it says is not a version
    * (which is reported where the version is checked).
@@ -135,6 +137,7 @@ export class PackContext {
       elementType: this.elementType,
       params: this.params,
       follow: this.follow,
+      twoPlays: this.twoPlays,
       variable: (name) => this.variableType(name),
       variableList: (name) => {
         this.variableType(name);

@@ -87,6 +87,7 @@ export async function loadPlayScenes(parts: {
     ...playSceneInput({
       play: { data, rules, replay },
       result: session.result,
+      record: session.record,
     }),
     onlineBeatmap,
     topPlays,
