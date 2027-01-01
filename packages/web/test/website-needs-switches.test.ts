@@ -35,9 +35,12 @@ const SCENE_VALUES = sceneValues(DATA);
 const MIDDLE = PACK_STATES.find((state) => state.name === 'normal')!;
 
 function namesOf(field: PlayerField | 'topPlays', names: Iterable<string>): string[] {
-  return [...names].filter((name) =>
-    field === 'topPlays' ? name === 'online.topPlays' : playerFieldsOfNames([name]).includes(field),
-  );
+  return [...names].filter((name) => {
+    const ofPlay = name.replace(/^(?:left|right)\./u, '');
+    return field === 'topPlays'
+      ? ofPlay === 'online.topPlays'
+      : playerFieldsOfNames([ofPlay]).includes(field);
+  });
 }
 
 function frame(
@@ -62,8 +65,11 @@ function frame(
 
 const HUD_NAMES = Object.keys({ ...middle(), ...MIDDLE.values });
 
-const valueNames = (manifest: StylePackManifest): Iterable<string> =>
-  manifest.scene === undefined ? HUD_NAMES : SCENE_VALUES.keys();
+function valueNames({ scene, plays }: StylePackManifest): Iterable<string> {
+  if (scene === undefined) return HUD_NAMES;
+  const names = [...SCENE_VALUES.keys()];
+  return plays === undefined ? names : names.flatMap((name) => [`left.${name}`, `right.${name}`]);
+}
 
 function lacks(clip: StyledClip, field: PlayerField | 'topPlays'): boolean {
   const styles = currentStyles();
@@ -77,7 +83,7 @@ function lacks(clip: StyledClip, field: PlayerField | 'topPlays'): boolean {
 }
 
 function clipOf(style: StyleDefinition, options: Record<string, boolean>): StyledClip {
-  const card = style.type === 'playerCard' || style.type === 'results';
+  const card = ['playerCard', 'beatmapCard', 'results'].includes(style.type);
   return {
     ...(card ? { kind: 'scene', scene: style.type } : { kind: 'element', type: style.type }),
     styleId: style.id,

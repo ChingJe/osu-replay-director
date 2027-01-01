@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, BUILTIN_PACKS } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, BUILTIN_PACKS, BUILTIN_TWO_PLAYS_PRESETS } from '@ord/core';
 import { reachIntoCovered } from '../../../test-support/covered-by-platforms.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
@@ -35,9 +35,11 @@ describe.each(CARDS.map((manifest) => [manifest.id, manifest] as const))('%s', (
 });
 
 it('covers the results card of every vertical layout preset', () => {
-  const vertical = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
-  expect(CARDS.map(({ id }) => id)).toEqual(
-    vertical.map(({ parts }) => parts.scenes.results[0]!.styleId),
+  const vertical = [...BUILTIN_LAYOUT_PRESETS, ...BUILTIN_TWO_PLAYS_PRESETS].filter(
+    ({ shape }) => shape === 'vertical',
+  );
+  expect(new Set(CARDS.map(({ id }) => id))).toEqual(
+    new Set(vertical.map(({ parts }) => parts.scenes.results[0]!.styleId)),
   );
   expect(CARDS.length).toBeGreaterThan(1);
 });

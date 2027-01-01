@@ -7,14 +7,17 @@ import { createHash } from 'node:crypto';
 import { describe, it } from 'vitest';
 import { COUNTRY_STYLES, countryCases } from './country-code-cases.ts';
 
+/** The cards of two plays have had the option from the start. */
+const BEFORE_THE_OPTION = COUNTRY_STYLES.filter(({ plays }) => plays === undefined);
+
 describe('the built-in styles with the country as its code', () => {
   it('are the seven looks of the player element and Classic, the player cards and the thumbnails', ({
     expect,
   }) => {
-    expect(COUNTRY_STYLES).toHaveLength(22);
+    expect(BEFORE_THE_OPTION).toHaveLength(22);
   });
 
-  for (const manifest of COUNTRY_STYLES) {
+  for (const manifest of BEFORE_THE_OPTION) {
     it(`${manifest.id} draws as before the option`, async ({ expect }) => {
       const lines = countryCases(manifest, 'code').map(({ name, frame }) => {
         const text = JSON.stringify(frame(), (key, value: unknown) =>
