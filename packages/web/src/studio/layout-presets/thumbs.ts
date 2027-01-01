@@ -70,7 +70,10 @@ export function layoutThumb(
         ? place
         : boxInShape(place, 'horizontal', shape));
     if (rect === undefined) continue;
-    frame.append(miniBox(rect, shape, clip.transform.rotation.value, false));
+    const box = miniBox(rect, shape, clip.transform.rotation.value, false);
+    // In most looks its box lies over both playfields, which it would hide.
+    if (clip.type === 'comparison') frame.prepend(box);
+    else frame.append(box);
   }
   return frame;
 }

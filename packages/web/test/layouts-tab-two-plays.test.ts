@@ -286,6 +286,11 @@ describe('the list of a project of two plays', () => {
       ]);
       const fields = tab.render().flatMap((part) => allOf(part, '.studio-mini__playfield'));
       expect(fields).toHaveLength(2 * namesIn(tab).length);
+      const [arc] = tab.render().flatMap((part) => allOf(part, '.studio-mini'));
+      const order = arc!.children.map(({ className }) => className.replace('studio-mini__', ''));
+      // The comparison is under the playfields, and everything else over them.
+      expect(order).toEqual(['element', 'playfield', 'playfield', ...order.slice(3)]);
+      expect(new Set(order.slice(3))).toEqual(new Set(['element']));
     }
   });
 
