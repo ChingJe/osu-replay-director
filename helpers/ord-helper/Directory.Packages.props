@@ -7,7 +7,7 @@
   <ItemGroup>
     <PackageVersion Include="Realm" Version="20.1.0" />
     <!-- osu!'s own difficulty and performance calculators (MIT). -->
-    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1124.0" />
+    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1204.0" />
     <!-- Dependencies of ppy.osu.Game that the calculators never use and whose licences do not
          fit this project (official assets under CC BY-NC, BASS and FFmpeg binaries, LGPL and
          split-licence libraries). They are referenced with ExcludeAssets="all" in
@@ -23,7 +23,7 @@
     <PackageVersion Include="OpenTabletDriver.Native" Version="0.6.7" />
     <PackageVersion Include="OpenTabletDriver.Plugin" Version="0.6.7" />
     <PackageVersion Include="FFmpeg.AutoGen" Version="4.3.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
   <!-- Known advisories in dependencies that ppy.osu.Game brings in for its online features and
        image decoding. The helper only decodes .osu files and runs the calculators, which never
