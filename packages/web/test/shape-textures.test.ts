@@ -1,8 +1,3 @@
-/**
- * The cache of the pictures of smooth shapes: a picture is made once for a key, kept while a view
- * shows it, and of the others the ones idle for a while go a few at a time, and the least recently
- * used go first when they are over the budget.
- */
 import type { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { planShape } from '../src/render/pack/shape-plan.ts';
@@ -12,12 +7,12 @@ import { IDLE_MS, MOST_PER_SWEEP, ShapeTextures } from '../src/render/pack/shape
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 
 /** A plan of a box `width` wide and 10 high at density 1: `(width + 2) * 12 * 8` bytes. */
-function plan(width: number): TexturePlan {
+function plan(width: number, radius = 2): TexturePlan {
   const shape: BoxShape = {
     kind: 'box',
     width,
     height: 10,
-    radius: [2, 2, 2, 2],
+    radius: [radius, radius, radius, radius],
     fill: RED,
     stroke: null,
     shadow: null,
@@ -26,21 +21,29 @@ function plan(width: number): TexturePlan {
 }
 
 function cache(budget: number) {
+  const drawn: string[] = [];
+  /** Those of `drawn` that took a new texture. */
   const made: string[] = [];
   const destroyed: string[] = [];
   const clock = { now: 0 };
   const textures = new ShapeTextures(
     () => budget,
-    (wanted) => {
+    (wanted, used) => {
+      drawn.push(wanted.key);
+      if (used !== null) {
+        used.label = wanted.key;
+        return used;
+      }
       made.push(wanted.key);
-      return {
+      const texture = {
         label: wanted.key,
-        destroy: () => destroyed.push(wanted.key),
+        destroy: () => destroyed.push(texture.label!),
       } as unknown as Texture;
+      return texture;
     },
     () => clock.now,
   );
-  return { textures, made, destroyed, clock };
+  return { textures, drawn, made, destroyed, clock };
 }
 
 const BYTES = (width: number): number => (width + 2) * 12 * 8;
@@ -148,6 +151,66 @@ describe('the pictures of smooth shapes', () => {
     textures.clear();
     expect(destroyed).toEqual([plan(21).key]);
     expect(textures.count).toBe(1);
+  });
+
+  describe('drawing into a texture nobody shows', () => {
+    it('takes the one of exactly its size that nobody has shown for longest', () => {
+      const { textures, made } = cache(1e9);
+      const shown = [1, 2, 3].map((radius) => textures.acquire(plan(20, radius)));
+      for (const radius of [2, 3, 1]) textures.release(plan(20, radius).key);
+      expect(textures.acquire(plan(20, 4))).toBe(shown[1]);
+      expect(textures.acquire(plan(20, 5))).toBe(shown[2]);
+      expect(made).toHaveLength(3);
+      expect(textures.made).toBe(5);
+      expect(textures.count).toBe(3);
+      expect(textures.bytes).toBe(3 * BYTES(20));
+    });
+
+    it('takes none of another size, a larger one neither', () => {
+      const { textures, made } = cache(1e9);
+      textures.acquire(plan(21));
+      textures.release(plan(21).key);
+      textures.acquire(plan(20));
+      expect(made).toEqual([plan(21).key, plan(20).key]);
+      expect(textures.bytes).toBe(BYTES(20) + BYTES(21));
+    });
+
+    it('takes none that a view still shows', () => {
+      const { textures, made } = cache(1e9);
+      const first = textures.acquire(plan(20, 1));
+      textures.acquire(plan(20, 1));
+      textures.release(plan(20, 1).key);
+      expect(textures.acquire(plan(20, 2))).not.toBe(first);
+      expect(first.label).toBe(plan(20, 1).key);
+      expect(made).toHaveLength(2);
+    });
+
+    it('draws the picture it took the texture of again when that is asked for', () => {
+      const { textures, drawn } = cache(1e9);
+      const first = textures.acquire(plan(20, 1));
+      textures.release(plan(20, 1).key);
+      expect(textures.acquire(plan(20, 2))).toBe(first);
+      const again = textures.acquire(plan(20, 1));
+      expect(again).not.toBe(first);
+      expect(again.label).toBe(plan(20, 1).key);
+      expect(drawn).toEqual([1, 2, 1].map((radius) => plan(20, radius).key));
+      // The old name of the texture lets go of the new picture only.
+      textures.release(plan(20, 1).key);
+      expect(textures.acquire(plan(20, 2))).toBe(first);
+    });
+
+    it('leaves nothing behind once it is cleared', () => {
+      const { textures, made, destroyed } = cache(1e9);
+      for (let radius = 1; radius < 10; radius++) {
+        textures.acquire(plan(20, radius));
+        textures.release(plan(20, radius).key);
+      }
+      expect(made).toHaveLength(1);
+      textures.clear();
+      expect(destroyed).toEqual([plan(20, 9).key]);
+      expect(textures.count).toBe(0);
+      expect(textures.bytes).toBe(0);
+    });
   });
 
   describe('letting go of what nobody shows for a while', () => {

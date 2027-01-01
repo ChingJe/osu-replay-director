@@ -1,13 +1,3 @@
-/**
- * The pictures of the shapes a style pack draws smooth (see `shape-plan.ts`), kept by what they
- * show: a shape that is drawn again with the same look (a hundred leaderboard rows with one
- * plate, the same shape in the next frame or after a seek) takes the picture it already has. A
- * picture a shape in a view shows is held until the view lets go of it. Of the others, the ones
- * nobody showed for a few seconds go a few at a time, and when the pictures are over their share
- * of the media memory (`mediaMemory`) the ones not shown for longest go at once, so that a shape
- * that grows frame after frame leaves no trail of pictures.
- */
-
 import type { Texture } from 'pixi.js';
 import { mediaMemory } from '../media/media-memory.ts';
 import { rasterise } from './shape-raster.ts';
@@ -19,23 +9,25 @@ import type { TexturePlan } from './shape-plan.ts';
  */
 const BYTES_PER_TEXEL = 8;
 
-/** How long a picture nobody shows is kept for a shape that draws it again, milliseconds. */
 export const IDLE_MS = 10_000;
 
-/** The least time between two looks for idle pictures, milliseconds: about a frame. */
 const SWEEP_EVERY_MS = 16;
 
-/** The most idle pictures let go of by one look, so that a thousand of them go over many frames. */
 export const MOST_PER_SWEEP = 8;
 
 interface Entry {
   readonly texture: Texture;
+  readonly width: number;
+  readonly height: number;
   readonly bytes: number;
   /** How many views show it. */
   holders: number;
-  /** When the last view let go of it (while `holders` is zero). */
+  /** Means nothing while `holders` is not zero. */
   idleSince: number;
 }
+
+/** Draws `plan` into `used`, a texture of its size that nothing shows, or into a new one. */
+type Draw = (plan: TexturePlan, used: Texture | null) => Texture;
 
 export class ShapeTextures {
   private readonly entries = new Map<string, Entry>();
@@ -46,26 +38,29 @@ export class ShapeTextures {
   private lastSweep = Number.NEGATIVE_INFINITY;
 
   private readonly budget: () => number;
-  private readonly make: (plan: TexturePlan) => Texture;
+  private readonly draw: Draw;
   private readonly now: () => number;
 
   constructor(
     budget: () => number,
-    make: (plan: TexturePlan) => Texture = rasterise,
+    draw: Draw = rasterise,
     now: () => number = () => performance.now(),
   ) {
     this.budget = budget;
-    this.make = make;
+    this.draw = draw;
     this.now = now;
   }
 
-  /** The picture of `plan`, made when there is none; the caller must {@link release} it. */
+  /** The caller must {@link release} the picture. */
   acquire(plan: TexturePlan): Texture {
     let entry = this.entries.get(plan.key);
     if (entry === undefined) {
+      const { width, height } = plan;
       entry = {
-        texture: this.make(plan),
-        bytes: plan.width * plan.height * BYTES_PER_TEXEL,
+        texture: this.draw(plan, this.takeIdle(width, height)),
+        width,
+        height,
+        bytes: width * height * BYTES_PER_TEXEL,
         holders: 0,
         idleSince: 0,
       };
@@ -81,7 +76,20 @@ export class ShapeTextures {
     return entry.texture;
   }
 
-  /** Lets go of a picture acquired by its `key`. */
+  /**
+   * The texture of the picture of exactly this size that nobody has shown for longest. Never a
+   * larger one: the same shape in a larger texture is sampled at other coordinates, which turns
+   * some pixels by a level.
+   */
+  private takeIdle(width: number, height: number): Texture | null {
+    for (const [key, entry] of this.idle) {
+      if (entry.width !== width || entry.height !== height) continue;
+      this.forget(key, entry);
+      return entry.texture;
+    }
+    return null;
+  }
+
   release(key: string): void {
     const entry = this.entries.get(key);
     if (entry === undefined || entry.holders === 0) return;
@@ -105,10 +113,8 @@ export class ShapeTextures {
 
   /**
    * Lets go of the pictures nobody has shown for {@link IDLE_MS}, oldest first, at most
-   * {@link MOST_PER_SWEEP} at a time and at most once in a frame: a shape that changes size in
-   * every frame leaves two pictures a frame, and letting go of thousands at once would stall the
-   * frame in which the browser reclaims them. It runs when a picture is taken or let go of, so
-   * nothing runs while nothing is drawn.
+   * {@link MOST_PER_SWEEP} at a time and at most once in a frame: letting go of thousands at once
+   * would stall the frame in which the browser reclaims them.
    */
   private sweep(): void {
     if (this.idle.size === 0) return;
@@ -123,10 +129,14 @@ export class ShapeTextures {
     }
   }
 
-  private drop(key: string, entry: Entry): void {
+  private forget(key: string, entry: Entry): void {
     this.entries.delete(key);
     this.idle.delete(key);
     this.held -= entry.bytes;
+  }
+
+  private drop(key: string, entry: Entry): void {
+    this.forget(key, entry);
     entry.texture.destroy(true);
   }
 
@@ -138,17 +148,15 @@ export class ShapeTextures {
       .slice(0, count);
   }
 
-  /** What the pictures take, bytes. */
   get bytes(): number {
     return this.held;
   }
 
-  /** How many pictures were drawn since the cache was made: the cost of an animation, for the checks of it. */
+  /** How many pictures were drawn, those drawn into a used texture too. */
   get made(): number {
     return this.drawn;
   }
 
-  /** How many pictures are kept. */
   get count(): number {
     return this.entries.size;
   }
@@ -159,6 +167,5 @@ export class ShapeTextures {
   }
 }
 
-/** The page's pictures of shapes, within the `shapes` share of the media memory. */
 export const shapeTextures = new ShapeTextures(() => mediaMemory.budget('shapes'));
 mediaMemory.onChange(() => shapeTextures.trim());

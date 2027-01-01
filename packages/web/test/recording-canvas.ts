@@ -67,6 +67,10 @@ class Recorder {
     this.canvas = canvas;
   }
 
+  reset(): void {
+    this.canvas.painted.length = 0;
+    Object.assign(this, new Recorder(this.canvas));
+  }
   setTransform(...args: number[]): void {
     this.transform = args;
   }

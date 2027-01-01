@@ -259,26 +259,34 @@ function drawPolygon(context: Context, shape: PolygonShape): void {
   }
 }
 
-/** Draws `plan`'s shape on a new canvas of the plan's size. */
-function drawPlan(plan: TexturePlan): ICanvas {
-  const canvas = DOMAdapter.get().createCanvas(plan.width, plan.height);
+/** Draws `plan`'s shape alone on `canvas`, which has the plan's size. */
+function drawPlan(plan: TexturePlan, canvas: ICanvas): void {
   const context = canvas.getContext('2d', { willReadFrequently: true }) as Context;
+  // Not a clear alone: the line caps and joins of the last shape would stay.
+  context.reset();
   // The shape's pixels are `density` texels; its top left is a whole texel in.
   context.setTransform(plan.density, 0, 0, plan.density, plan.originX, plan.originY);
   const { shape } = plan;
   if (shape.kind === 'box') drawBox(context, shape);
   else if (shape.kind === 'ellipse') drawEllipse(context, shape);
   else drawPolygon(context, shape);
-  return canvas;
 }
 
 /**
- * The texture of `plan`: smooth (linear) where it is stretched, and never cut or wrapped at the
- * edges. The caller owns it and destroys it with its source.
+ * The texture of `plan`, never cut or wrapped at the edges: `used` drawn over, which must have the
+ * plan's size, or a new one the caller destroys with its source.
  */
-export function rasterise(plan: TexturePlan): Texture {
+export function rasterise(plan: TexturePlan, used: Texture | null = null): Texture {
+  if (used !== null) {
+    drawPlan(plan, used.source.resource as ICanvas);
+    used.source.update();
+    used.label = plan.key;
+    return used;
+  }
+  const canvas = DOMAdapter.get().createCanvas(plan.width, plan.height);
+  drawPlan(plan, canvas);
   const source = new ImageSource({
-    resource: drawPlan(plan),
+    resource: canvas,
     scaleMode: 'linear',
     addressMode: 'clamp-to-edge',
   });
