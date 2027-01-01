@@ -66,7 +66,7 @@ function preview(ahead: 'a' | 'b') {
       plays: new PerPlay({ play: { data: { storyboard: null } }, widgets: { sources: null } }),
     },
     mediaOf: mediaSources(value),
-    sceneData: null,
+    sceneData: [],
   });
   const layers = new ElementLayers(TEXTURES, defaultSkinIni(), WINDOWS, {
     looks: [{ ...LOOK, key: lookKey(LOOK) } as never],

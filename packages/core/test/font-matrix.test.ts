@@ -36,7 +36,15 @@ const STATES: LookStates = {
 };
 
 /** A name is made smaller to fit and never cut, however small that is. */
-const NAMES = new Set(['name', 'off-name', 'creator', 'mapper', 'player-name']);
+const NAMES = new Set([
+  'name',
+  'off-name',
+  'creator',
+  'mapper',
+  'player-name',
+  'left-name',
+  'right-name',
+]);
 
 /** `pack | rule | text | other text` of every problem in the fonts `adapt` gives, without repeats. */
 function problems(adapt: (theme: ComponentTheme) => ComponentTheme): Set<string> {

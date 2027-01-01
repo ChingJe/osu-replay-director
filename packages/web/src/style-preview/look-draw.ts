@@ -6,8 +6,8 @@
 // they draw the same.
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { paramValues, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
-import { hudCursor, hudPlay, momentsOf } from '@ord/core/style-commands';
+import { paramValues, sceneClock, sceneTimingOf } from '@ord/core';
+import { cardValues, hudCursor, hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
 import { sceneFill } from '../scenes/scene-pack-view.ts';
@@ -74,7 +74,7 @@ export function fillOf(
       paramValues(manifest, request.options, request.theme),
     );
     const time = request.times[moment]!;
-    return [sceneFill(sceneValues(request.data), sceneClock(timing, time, request.length)), time];
+    return [sceneFill(cardValues(request), sceneClock(timing, time, request.length)), time];
   }
   if (request.surface === 'hud') {
     return [

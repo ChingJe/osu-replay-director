@@ -99,13 +99,27 @@ export function partsOf(kind: CardKind, card: StyleNode): StyleNode[] {
       idOf(node) === 'right' || idOf(node) === 'left-scores' ? childrenOf(node) : [node],
     );
   }
+  if (kind === 'vertical-results') {
+    return children
+      .flatMap((node) => (idOf(node) === 'stack' ? childrenOf(node) : [node]))
+      .filter((node) => !SPACER.test(idOf(node)));
+  }
   return children;
 }
 
 /** The plate under the banner of a player or beatmap card, and what is drawn with it. */
 export const isPanel = (node: StyleNode): boolean => idOf(node).startsWith('panel');
 
-export const isGrade = (node: StyleNode): boolean => idOf(node).startsWith('grade');
+/** The side a player stands on, on an opening card of two plays; null for what is not a player. */
+export function sideOfPlayer(node: StyleNode): 'left' | 'right' | null {
+  return ({ 'left-player': 'left', 'right-player': 'right' } as const)[idOf(node)] ?? null;
+}
+
+/** What stands between the two players of an opening card. */
+export const isDivider = (node: StyleNode): boolean => idOf(node) === 'middle-divider';
+
+/** The parts of a card of two plays say whose they are: `left-grade`. */
+export const isGrade = (node: StyleNode): boolean => /^(?:left-|right-)?grade/u.test(idOf(node));
 
 /** The grade's own frame and letter: not the mods under it. */
 export const isGradeFigure = (node: StyleNode): boolean =>
@@ -123,6 +137,8 @@ const LEFT = [
 
 export function sideOf(node: StyleNode): Side {
   const id = idOf(node);
+  const own = /^(left|right|middle)-/u.exec(id);
+  if (own !== null) return own[1] as Side;
   if (isGrade(node) || id === 'stars-plate') return 'middle';
   if (id === 'head' || id === 'head-title') return 'top';
   if (id === 'difficulty') return 'top-right';

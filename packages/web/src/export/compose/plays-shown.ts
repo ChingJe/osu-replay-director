@@ -32,13 +32,13 @@ export class PlaysShown {
     play: PlayNumber,
     time: number,
   ): PlayShown | null {
-    if (data.kind === 'replay') {
-      const state = this.drawn(data, time);
-      return state && { state, time: data.time, glideTime: data.glideTime };
+    if (data.kind === 'result') {
+      // A result has the last values: every glide is over.
+      const state = this.results.of(play);
+      return { state, time: this.facts.of(play).play.end, glideTime: Number.POSITIVE_INFINITY };
     }
-    // A result has the last values: every glide is over.
-    const state = this.results.of(play);
-    return { state, time: this.facts.of(play).play.end, glideTime: Number.POSITIVE_INFINITY };
+    const state = this.drawn(data, time);
+    return state && { state, time: data.time, glideTime: data.glideTime };
   }
 
   side(data: Readonly<SideData>, time: number): HudSide | null {

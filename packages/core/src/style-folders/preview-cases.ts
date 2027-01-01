@@ -171,6 +171,7 @@ function cardCases(
         theme,
         options: { ...options, ...state.options },
         data: state.data,
+        ...(state.second === undefined ? {} : { second: state.second }),
         times: { [name]: at },
         length: timing.natural,
       },

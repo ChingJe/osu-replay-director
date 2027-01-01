@@ -1,0 +1,108 @@
+/** What a results card of two plays compares them by, and the rows of its table. */
+
+import { COMPARE_VARS, SCORED, SIDES } from '../../sets/pair/compare-vars.ts';
+import type { Side } from '../../sets/pair/compare-vars.ts';
+import { sideFailed } from '../../sets/pair/failed.ts';
+import type { TestStore } from '../tests.ts';
+
+const ANY_FAILED = SIDES.map(sideFailed).join(' or ');
+
+/** Writes the variables of the comparison: that of the elements, of the two results, and of plays that failed. */
+export function compareResults(tests: TestStore): void {
+  const { gap, leader, lead } = COMPARE_VARS as Record<'gap' | 'leader' | 'lead', string>;
+  for (const side of SIDES) {
+    tests.named(`${side}Figure`, `round(${SCORED} ? ${side}.score : ${side}.pp)`);
+  }
+  tests.named('gap', gap);
+  tests.named('known', 'var(--leftFigure) != null and var(--rightFigure) != null');
+  tests.named('apart', `var(--known) and not (${ANY_FAILED})`);
+  tests.named(
+    'leader',
+    `${sideFailed('left')} ? (${sideFailed('right')} ? 'none' : 'right') : ${sideFailed('right')} ? 'left' : var(--known) ? (${leader}) : 'none'`,
+  );
+  tests.named('lead', lead);
+}
+
+/** True where the difference is written: both figures are known and neither play failed. */
+export const APART = 'var(--apart)';
+
+export const LEVEL = `${APART} and var(--leader) == 'none'`;
+
+/** The difference, `unit` after it where it is of the pp. */
+export const differenceText = (unit = ''): string =>
+  `{var(--leader) == 'none' ? 'Tie' : '+' + thousands(var(--gap))${unit === '' ? '' : ` + (${SCORED} ? '' : '${unit}')`}}`;
+
+export const otherSide = (side: Side): Side => (side === 'left' ? 'right' : 'left');
+
+/** A row of the table: what each play has of it, and which of the two is better. */
+export interface ComparedRow {
+  readonly id: string;
+  readonly label: string;
+  readonly colour: string;
+  /** What is written of a side, an expression. */
+  readonly text: (side: Side) => string;
+  readonly better: (side: Side) => string;
+}
+
+const LABEL = 'theme.muted';
+
+/** The more, or the less, of `name` is better. */
+function row(
+  spec: Pick<ComparedRow, 'id' | 'label'> & {
+    readonly name: string;
+    readonly least?: true;
+    readonly colour?: string;
+    /** How the value is written, where its own text is not it. */
+    readonly written?: (value: string) => string;
+  },
+): ComparedRow {
+  const { name, least, written } = spec;
+  const text = (side: Side): string =>
+    written === undefined ? `${side}.${name}.text` : written(`${side}.${name}`);
+  return {
+    id: spec.id,
+    label: spec.label,
+    colour: spec.colour ?? LABEL,
+    text,
+    // Two values that are written alike are level, whatever they are beyond that.
+    better: (side) =>
+      `${side}.${name} ${least === true ? '<' : '>'} ${otherSide(side)}.${name} and ${text('left')} != ${text('right')}`,
+  };
+}
+
+const COMBO_OF_MAP =
+  "Combo{beatmap.maxCombo == null ? '' : ' / ' + thousands(beatmap.maxCombo) + 'x'}";
+
+/** The rows of the table in order: a card with little room takes the first ones. */
+export const COMPARED_ROWS: readonly ComparedRow[] = [
+  row({ id: 'accuracy', label: 'Accuracy', name: 'play.accuracy' }),
+  row({ id: 'combo', label: COMBO_OF_MAP, name: 'play.maxCombo' }),
+  row({
+    id: 'miss',
+    label: 'Miss',
+    name: 'play.countMiss',
+    least: true,
+    colour: 'theme.judgement.miss',
+  }),
+  row({
+    id: 'count100',
+    label: '100',
+    name: 'play.count100',
+    least: true,
+    colour: 'theme.judgement.ok',
+  }),
+  row({
+    id: 'count50',
+    label: '50',
+    name: 'play.count50',
+    least: true,
+    colour: 'theme.judgement.meh',
+  }),
+  row({
+    id: 'unstable-rate',
+    label: 'Unstable rate',
+    name: 'play.unstableRate',
+    least: true,
+    written: (value) => `fixed(${value}, 1)`,
+  }),
+];

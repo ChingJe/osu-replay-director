@@ -5,6 +5,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { elementClipsOf, newElementLook } from '../src/edit/element-look.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { ELEMENT_TYPES, THUMBNAIL_TYPE } from '../src/styles/element-types.ts';
 import type { StyledType } from '../src/styles/element-types.ts';
 import type { FrameShape } from '../src/styles/reference-frame.ts';
@@ -54,9 +55,12 @@ const offered = (type: StyledType, shape: FrameShape): string[] =>
     .map((style) => style.id);
 
 /** The styles for videos of two plays, which no project lists yet. */
-const FOR_TWO_PLAYS = TWO_PLAY_LOOKS.flatMap(({ look, shape }) =>
-  ['accuracy', 'comparison', 'mapInfo', 'playerInfo'].map((type) => packIdOf(type, look, shape)),
-);
+const FOR_TWO_PLAYS = [
+  ...TWO_PLAY_LOOKS.flatMap(({ look, shape }) =>
+    ['accuracy', 'comparison', 'mapInfo', 'playerInfo'].map((type) => packIdOf(type, look, shape)),
+  ),
+  ...CARD_MANIFESTS.filter(({ plays }) => plays === 2).map(({ id }) => id),
+];
 
 const stylesOf = (type: StyledType) =>
   BUILTIN_STYLES.stylesOf(type).filter(({ id }) => !FOR_TWO_PLAYS.includes(id));

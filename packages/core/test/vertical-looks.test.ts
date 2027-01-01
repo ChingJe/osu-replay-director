@@ -31,7 +31,7 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   ({ orientation }) => orientation === 'vertical',
 );
 /** The styles for a project of one play. */
-const OF_ONE_PLAY = VERTICAL.filter((style) => !isUnlisted(style));
+const OF_ONE_PLAY = VERTICAL.filter((style) => !isUnlisted(style) && style.plays === undefined);
 const pack = (id: string): StylePackManifest =>
   VERTICAL.find((manifest) => manifest.id === `builtin:${id}`)!;
 

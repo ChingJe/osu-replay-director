@@ -3,13 +3,14 @@
  * the osu! API, as Auto and with parts of its data missing, and the frame of a card pack at a
  * moment of its own time.
  */
+import type { CardState } from '../src/style-folders/card-states.ts';
+import { cardValues } from '../src/style-folders/look-request.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
-import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import { themeColour, themeValues } from '../src/style-packs/run/theme-values.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -34,8 +35,9 @@ export function lookOfCard(id: string): CheckedLook {
   return CHECKED_LOOKS.find((look) => look.tokens.id === lookOfPack(id))!;
 }
 
+/** The horizontal cards of one play. */
 export const HORIZONTAL_CARDS = CARD_MANIFESTS.filter(
-  (manifest) => manifest.orientation === undefined,
+  ({ orientation, plays }) => orientation === undefined && plays === undefined,
 );
 
 // The sample plays are data the command that draws a folder of styles uses as well: they live in the
@@ -52,11 +54,12 @@ export {
 /**
  * The frame of a card pack at `time` ms of its own time, for a play and a theme, with the texts
  * measured by `measurer` (the fixed-width one of the fixtures when left out); `shown` are values of
- * the clip (`scene.finalTag`).
+ * the clip (`scene.finalTag`). A card of two plays has the one play on both sides, unless the state
+ * names a second.
  */
 export function cardFrame(
   manifest: StylePackManifest,
-  data: SceneData,
+  given: SceneData | Pick<CardState, 'data' | 'second'>,
   options: Record<string, boolean | string>,
   time: number,
   theme: Readonly<ComponentTheme>,
@@ -65,7 +68,12 @@ export function cardFrame(
   hiddenMods: readonly string[] = [],
   shown: Readonly<Record<string, Value>> = {},
 ): FrameNode[] {
-  const values = sceneValues(data, icons, hiddenMods);
+  const plays = 'data' in given ? given : { data: given };
+  const values = cardValues(
+    manifest.plays === undefined ? { data: plays.data } : { second: plays.data, ...plays },
+    icons,
+    hiddenMods,
+  );
   values.set('scene.time', time);
   values.set('scene.length', manifest.scene!.natural);
   const params: Record<string, Value> = {};

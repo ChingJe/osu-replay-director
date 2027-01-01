@@ -189,7 +189,7 @@ function* framesOf(
       // What is on its way in passes over other texts.
       if (/, \d+$/.test(state.name)) continue;
       const time = timeOf(state, manifest);
-      const frame = cardFrame(manifest, state.data, state.options, time, theme);
+      const frame = cardFrame(manifest, state, state.options, time, theme);
       yield { frame, theme, state: state.name };
     }
     return;

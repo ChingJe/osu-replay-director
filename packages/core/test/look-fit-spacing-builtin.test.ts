@@ -50,6 +50,7 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
 };
 /** The results card; the beatmap card for vertical videos has no spaced label. */
 const VERTICAL_CARDS = VERTICAL_LOOKS.length;
+const RESULTS_OF_TWO = 2;
 const SETS_BY_LOOK: Record<LookId, number> = {
   // With its optional Rank chase, Combo track, Histogram and Difficulty badge, the vertical combo
   // and pp of the looks that have them, the vertical counts and hit error, and what some looks
@@ -140,7 +141,7 @@ describe('the styles looked at with the letters spaced wide', () => {
       'builtin:strainGraph.area',
     ]);
     expect(ids.filter((id) => /^builtin:(playerCard|beatmapCard|results)\./.test(id))).toHaveLength(
-      3 * LOOK_IDS.length + VERTICAL_CARDS,
+      3 * LOOK_IDS.length + VERTICAL_CARDS + RESULTS_OF_TWO,
     );
     const sets = ids.filter(
       (id) => lookOfPack(id) !== null && !/^builtin:(playerCard|beatmapCard|results)\./.test(id),

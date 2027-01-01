@@ -54,5 +54,11 @@
   "builtin:results.visor-vertical|bracketsClose": "574bf6ef2049e794",
   "builtin:results.visor-vertical|bracketsOpen": "4393aac68a2085c8",
   "builtin:results.facet-vertical|split": "cd53fc3bea0e4f44",
-  "builtin:results.facet-vertical|slideOut": "e22b8f108f23153b"
+  "builtin:results.facet-vertical|slideOut": "e22b8f108f23153b",
+  "builtin:beatmapCard.arc-pair|rewind": "5c13664f8f0ea518",
+  "builtin:beatmapCard.arc-pair|sink": "51dec59973c158ae",
+  "builtin:results.arc-pair|rewind": "ce9b1111631d3911",
+  "builtin:results.arc-pair|sink": "b2db377a1d2c1880",
+  "builtin:results.arc-pair-vertical|rewind": "f1323027233e6519",
+  "builtin:results.arc-pair-vertical|sink": "17fe25469dc54824"
 }

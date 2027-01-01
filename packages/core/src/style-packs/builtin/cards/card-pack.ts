@@ -26,6 +26,18 @@ function exitKind(spec: CardPackSpec): CardKind {
   return spec.type === 'beatmapCard' ? 'beatmap' : 'player';
 }
 
+/** What a card's id and name say besides its look: that it is of two plays, or for vertical videos. */
+function variantOf({ plays, vertical }: CardPackSpec): { suffix: string; words: string } {
+  if (plays === undefined) {
+    return vertical === true
+      ? { suffix: '-vertical', words: ': Vertical' }
+      : { suffix: '', words: '' };
+  }
+  return vertical === true
+    ? { suffix: '-pair-vertical', words: ': Two plays, vertical' }
+    : { suffix: '-pair', words: ': Two plays' };
+}
+
 export interface CardPackSpec {
   readonly tokens: CardTokens;
   readonly type: StylePackManifest['type'];
@@ -33,6 +45,8 @@ export interface CardPackSpec {
   readonly kind: string;
   /** Made for vertical videos (`builtin:results.arc-vertical`). */
   readonly vertical?: true;
+  /** Of two plays side by side (`builtin:results.arc-pair`). */
+  readonly plays?: 2;
   readonly description: string;
   readonly params: readonly StyleParam[];
   /** The length the card is made for, ms. */
@@ -51,6 +65,7 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
   const children = spec.nodes(context);
   const frame = REFERENCE_FRAMES[spec.vertical === true ? 'vertical' : 'horizontal'];
   const { id, name } = spec.tokens;
+  const variant = variantOf(spec);
   // A vertical beatmap card fades where it stands: the elements under it come in as it goes.
   const stays = spec.vertical === true && spec.type === 'beatmapCard';
   const card: StyleNode = {
@@ -83,11 +98,12 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
         early: OUT_EARLY_MS[spec.type] ?? 0,
       });
   return builtinManifest({
-    styleId: `${spec.kind}.${id}${spec.vertical === true ? '-vertical' : ''}`,
+    styleId: `${spec.kind}.${id}${variant.suffix}`,
     type: spec.type,
-    name: spec.vertical === true ? `${name}: Vertical` : name,
+    name: `${name}${variant.words}`,
     description: spec.description,
     ...(spec.vertical === true ? { orientation: 'vertical' } : {}),
+    ...(spec.plays === undefined ? {} : { plays: spec.plays }),
     box: { width: frame.width, height: frame.height },
     place: { x: 0, y: 0 },
     scene: {

@@ -122,6 +122,17 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
+  ...['left-name', 'right-name'].flatMap((a) =>
+    ['beatmapCard', 'results'].flatMap((kind) =>
+      allow(`builtin:${kind}`, ['arc-pair', 'arc-pair-vertical'], {
+        rule: 'squashed',
+        a,
+        measurers: ['real-font'],
+        tiers: ['extreme'],
+        reason: NAME_SHRUNK_TO_FIT,
+      }),
+    ),
+  ),
   ...allow('builtin:results', ['arcade'], {
     rule: 'squashed',
     a: 'creator',
