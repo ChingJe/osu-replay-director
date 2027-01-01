@@ -10,7 +10,9 @@ import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { partFailSounds } from '../src/edit/fail-sound-track.ts';
 import { withoutPlayerNames } from '../src/edit/two-plays-names.ts';
+import type { PlayNames } from '../src/edit/two-plays-names.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -105,6 +107,77 @@ describe('the tracks of two plays in a layout preset', () => {
     expect(tracks.groups.map(({ name }) => name)).toEqual(['', 'The rival']);
     const made = newVideo(PASSED, PASSED, { tracks, players: ['Nobody', 'Someone'] });
     expect(made.groups.map(({ name }) => name)).toEqual(['Nobody', 'The rival']);
+  });
+
+  describe('with the track of a failure sound that holds something else now', () => {
+    const LONG = [
+      'Somebody With A Name Longer Than Any · HD',
+      'Somebody Else · HD · 98.52%',
+    ] as const;
+    const FAILS = [
+      ['the first', FAILED, PASSED, 1],
+      ['the second', PASSED, FAILED, 2],
+    ] as const;
+    const soundOf = (timeline: EditTimeline) =>
+      timeline.audio.find(({ id }) => id.startsWith('gameplay-audio-fail'));
+    const emptied = (timeline: EditTimeline): EditTimeline => {
+      soundOf(timeline)!.clips = [];
+      return timeline;
+    };
+    /** A video whose failure sound is on a track of its own, under the other play. */
+    const failing = (
+      first: PlayFacts,
+      second: PlayFacts,
+      players: PlayNames,
+      tracks?: LayoutPresetTracks,
+    ) => {
+      const made = newVideo(first, second, { players, ...(tracks && { tracks }) });
+      partFailSounds(made, players);
+      return made;
+    };
+    const fromOf = (timeline: EditTimeline, players: PlayNames) =>
+      withoutPlayerNames(layoutPresetTracksOf(timeline, 20), players);
+
+    it.each(FAILS)(
+      'keep no name of %s, and take that of who plays',
+      (_which, first, second, play) => {
+        for (const players of [PLAYERS, LONG]) {
+          const made = emptied(failing(first, second, players));
+          const saved = fromOf(made, players);
+          const text = JSON.stringify(saved);
+          for (const name of ['Made Up', 'Invented', 'Somebody']) expect(text).not.toContain(name);
+          const there = newVideo(PASSED, PASSED, { tracks: saved, players: ['Nobody', 'Someone'] });
+          expect(soundOf(there)!.name).toBe(`Fail sound · ${['Nobody', 'Someone'][play - 1]!}`);
+          const applied = applyLayoutPresetTracks(newVideo(PASSED, PASSED, { players }), saved, {
+            appears: {},
+            two: { players, appears: {} },
+          });
+          expect(soundOf(applied.timeline)!.name).toBe(soundOf(made)!.name);
+        }
+      },
+    );
+
+    it('keep no name beside the same track of a video laid out by such a layout preset', () => {
+      const saved = fromOf(emptied(failing(FAILED, PASSED, PLAYERS)), PLAYERS);
+      const again = failing(FAILED, PASSED, PLAYERS, saved);
+      const sounds = again.audio.filter(({ id }) => id.startsWith('gameplay-audio-fail'));
+      expect(sounds.map(({ name }) => name)).toEqual(Array(2).fill('Fail sound · Made Up'));
+      for (const track of sounds) track.clips = [];
+      const text = JSON.stringify(fromOf(again, PLAYERS));
+      for (const name of PLAYERS) expect(text).not.toContain(name);
+    });
+
+    it('keep the name that a user gave the track', () => {
+      for (const name of ['', 'Fail sound', 'Boo, Made Up']) {
+        const made = emptied(failing(FAILED, PASSED, PLAYERS));
+        soundOf(made)!.name = name;
+        const there = newVideo(PASSED, PASSED, {
+          tracks: save(made),
+          players: ['Nobody', 'Someone'],
+        });
+        expect(soundOf(there)!.name).toBe(name);
+      }
+    });
   });
 });
 

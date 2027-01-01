@@ -42,30 +42,6 @@ export const PLAYER_FOLDERS: readonly string[] = ([1, 2] as const).map(
   (play) => folderOf(play, '').id,
 );
 
-interface Folders {
-  readonly groups: readonly Readonly<Group>[];
-}
-
-function renamed<T extends Folders>(from: T, nameOf: (group: Readonly<Group>) => string): T {
-  return { ...from, groups: from.groups.map((group) => ({ ...group, name: nameOf(group) })) };
-}
-
-/** `from` with no name for a folder that has that of its player; one that the user named keeps it. */
-export function withoutPlayerNames<T extends Folders>(from: T, names: PlayNames): T {
-  return renamed(from, ({ id, name }) => {
-    const play = PLAYER_FOLDERS.indexOf(id);
-    return play >= 0 && name === folderOf(1, names[play]!).name ? '' : name;
-  });
-}
-
-/** `from` with the names of these players for the folders `withoutPlayerNames` left without. */
-export function withPlayerNames<T extends Folders>(from: T, names: PlayNames): T {
-  return renamed(from, ({ id, name }) => {
-    const play = PLAYER_FOLDERS.indexOf(id);
-    return play >= 0 && name === '' ? folderOf(1, names[play]!).name : name;
-  });
-}
-
 /** The track of `play` in a new video of two, played by `player`. The first play's has the id every time line has. */
 export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Named {
   const { id, name } = TRACKS[what];
@@ -75,17 +51,68 @@ export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Na
   };
 }
 
+type NameNow = (one: Readonly<Named>) => string;
+
+/**
+ * The names of folders and tracks that were made for `was`, as they are made for `now`. A track laid
+ * beside one of its id has a number after it (`uniqueId`).
+ */
+function namesFor(was: PlayNames, now: PlayNames): { folder: NameNow; track: NameNow } {
+  const made = ([1, 2] as const).map((play) => ({
+    folder: [folderOf(play, was[play - 1]!), folderOf(play, now[play - 1]!)] as const,
+    tracks: (Object.keys(TRACKS) as TrackOfPlay[]).map(
+      (what) => [trackOf(what, play, was[play - 1]!), trackOf(what, play, now[play - 1]!)] as const,
+    ),
+  }));
+  const folders = made.map(({ folder }) => folder);
+  const tracks = made.flatMap((of) => of.tracks);
+  const numbered = (id: string, of: string): boolean =>
+    id.startsWith(`${of}-`) && /^\d+$/u.test(id.slice(of.length + 1));
+  return {
+    folder: ({ id, name }) =>
+      folders.find(([from]) => from.id === id && from.name === name)?.[1].name ?? name,
+    track: ({ id, name }) =>
+      tracks.find(([from]) => from.name === name && (from.id === id || numbered(id, from.id)))?.[1]
+        .name ?? name,
+  };
+}
+
+interface WithNames {
+  readonly groups: readonly Readonly<Group>[];
+  readonly video: readonly object[];
+  readonly audio: readonly object[];
+}
+
+function renamed<T extends WithNames>(from: T, was: PlayNames, now: PlayNames): T {
+  const { folder, track } = namesFor(was, now);
+  const named = (one: object): object =>
+    'name' in one ? { ...one, name: track(one as Named) } : one;
+  return {
+    ...from,
+    groups: from.groups.map((group) => ({ ...group, name: folder(group) })),
+    video: from.video.map(named),
+    audio: from.audio.map(named),
+  };
+}
+
+const NOBODY: PlayNames = ['', ''];
+
+/**
+ * `from` with the names of folders and tracks that say who plays as they are made for players
+ * without a name; one that the user gave stays.
+ */
+export function withoutPlayerNames<T extends WithNames>(from: T, names: PlayNames): T {
+  return renamed(from, names, NOBODY);
+}
+
+/** `from` with the names of these players in what `withoutPlayerNames` took them out of. */
+export function withPlayerNames<T extends WithNames>(from: T, names: PlayNames): T {
+  return renamed(from, NOBODY, names);
+}
+
 /** Gives the folders and tracks that are named as they were made for `was` the names for `now`. */
 export function renamePlays(timeline: EditTimeline, was: PlayNames, now: PlayNames): void {
-  const rename = (all: readonly Named[], from: Named, to: Named): void => {
-    for (const one of all) if (one.id === from.id && one.name === from.name) one.name = to.name;
-  };
-  for (const [index, play] of ([1, 2] as const).entries()) {
-    const [from, to] = [was[index]!, now[index]!];
-    rename(timeline.groups, folderOf(play, from), folderOf(play, to));
-    for (const what of Object.keys(TRACKS) as TrackOfPlay[]) {
-      const tracks = [...timeline.video, ...timeline.audio];
-      rename(tracks, trackOf(what, play, from), trackOf(what, play, to));
-    }
-  }
+  const { folder, track } = namesFor(was, now);
+  for (const group of timeline.groups) group.name = folder(group);
+  for (const one of [...timeline.video, ...timeline.audio]) one.name = track(one);
 }
