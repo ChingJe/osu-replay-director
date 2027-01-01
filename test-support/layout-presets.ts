@@ -14,11 +14,15 @@ import {
 } from '../packages/core/src/index.ts';
 import type { LayoutPreset } from '../packages/core/src/index.ts';
 import type { ElementClipType } from '../packages/core/src/edit/edit-timeline.ts';
-import type { LayoutPresetVideoTrack } from '../packages/core/src/edit/preset-tracks.ts';
+import type {
+  LayoutPresetTrackPlace,
+  LayoutPresetVideoTrack,
+} from '../packages/core/src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
+  kindFields,
 } from '../packages/core/src/layout-presets/layout-preset.ts';
 import { newElement, newThumbnailDesign } from '../packages/core/src/edit/thumbnail-edit.ts';
 
@@ -88,6 +92,25 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
     assets: [],
     stylePacks: [],
   };
+}
+
+/** {@link sampleLayoutPreset} for a video of two plays: the second's playfield, sound and skin beside the first's. */
+export function samplePairPreset(name = 'Sample pair'): LayoutPreset {
+  const preset = sampleLayoutPreset(name);
+  const { tracks, skin, timeline } = preset.parts;
+  const field = tracks!.video.findIndex((entry) => 'role' in entry && entry.role === 'playfield');
+  const { transform } = tracks!.video[field] as LayoutPresetTrackPlace;
+  tracks!.video.splice(field + 1, 0, {
+    role: 'playfield',
+    id: 'playfield-of-2',
+    play: 2,
+    transform: structuredClone(transform!),
+  });
+  tracks!.audio.splice(1, 0, { role: 'gameplayAudio', id: 'gameplay-audio-of-2', play: 2 });
+  const stems = { musicDb: -60, hitsoundsDb: -60, effectsDb: 0 };
+  timeline!.mix = { ...timeline!.mix, others: [{ play: 2, volumeDb: -3, stems }] };
+  skin!.others = [{ play: 2, name: 'Other Skin', gameplay: { ...skin!.gameplay, cursorSize: 1 } }];
+  return { ...preset, ...kindFields({ shape: 'horizontal', plays: 2 }) };
 }
 
 /** A 1×1 PNG of one opaque colour (`solidPng(1, 1, [32, 96, 255, 255])` of `images.ts`). */

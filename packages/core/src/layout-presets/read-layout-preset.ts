@@ -1,8 +1,8 @@
 /**
  * Reading a layout preset's JSON (`layout-preset.json` of an `.ordlayout` file, or a layout preset saved in the
- * library): the size is checked before it is parsed, only a layout preset of the current format
- * version is read (one of the version before is upgraded first, `upgradeLayoutPreset`), and it
- * must pass `checkLayoutPreset`. A layout preset of any other version is refused.
+ * library): the size is checked before it is parsed, one of version 1 is upgraded first
+ * (`upgradeLayoutPreset`), one of a version after the latest is refused, and it must pass
+ * `checkLayoutPreset`.
  */
 
 import { isPlainObject } from '../field-checks.ts';
@@ -16,7 +16,7 @@ import { upgradeLayoutPreset } from './upgrade.ts';
 import { isNewerFile, madeByNewer } from '../newer-version.ts';
 import {
   LAYOUT_PRESET_FORMAT,
-  LAYOUT_PRESET_FORMAT_VERSION,
+  LATEST_LAYOUT_PRESET_VERSION,
   LAYOUT_PRESET_LIMITS,
 } from './layout-preset.ts';
 import type { LayoutPreset } from './layout-preset.ts';
@@ -71,7 +71,7 @@ export function readLayoutPresetJson(
   } catch {
     return { error: 'layout-preset.json is not valid JSON' };
   }
-  if (isNewerFile(value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {
+  if (isNewerFile(value, LAYOUT_PRESET_FORMAT, LATEST_LAYOUT_PRESET_VERSION)) {
     return { error: madeByNewer('This layout preset'), newer: true };
   }
   const refused = versionProblem(value);

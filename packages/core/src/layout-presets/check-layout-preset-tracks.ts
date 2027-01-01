@@ -25,6 +25,7 @@ import {
 import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { LayoutPresetElementClip } from '../edit/preset-tracks.ts';
 import type { MediaAudioClip } from '../edit/edit-timeline.ts';
+import type { VideoKind } from '../edit/video-kind.ts';
 import {
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
@@ -43,11 +44,23 @@ const ROLES = {
   audio: ['gameplayAudio', 'cardMusic'],
 } as const;
 
-function checkAnchor(value: unknown, path: string): void {
+const OF_THE_PLAY: readonly unknown[] = ['gameplayStart', 'gameplayEnd', 'playEnd'];
+
+/** The fields that name a play where a layout preset of `plays` may have them. */
+const playKeys = (plays: VideoKind['plays'], may = true): string[] =>
+  plays === 2 && may ? ['play'] : [];
+
+function checkAnchor(value: unknown, path: string, plays: VideoKind['plays']): void {
   if (typeof value !== 'object' || value === null) fail(path, 'an anchor');
   const to = (value as { to?: unknown }).to;
   const scene = to === 'sceneStart' || to === 'sceneEnd';
-  const fields = object(value, path, scene ? ['to', 'scene', 'offset'] : ['to', 'offset']);
+  const fields = object(
+    value,
+    path,
+    scene ? ['to', 'scene', 'offset'] : ['to', 'offset'],
+    playKeys(plays, OF_THE_PLAY.includes(to)),
+  );
+  if (Object.hasOwn(fields, 'play')) oneOf(fields.play, `${path}.play`, [1, 2]);
   oneOf(fields.to, `${path}.to`, [
     'gameplayStart',
     'gameplayEnd',
@@ -62,39 +75,43 @@ function checkAnchor(value: unknown, path: string): void {
 }
 
 /** A clip's timing; its length when given as one, else null. */
-function checkTiming(value: unknown, path: string): number | null {
+function checkTiming(value: unknown, path: string, plays: VideoKind['plays']): number | null {
   const fields = object(value, path, ['start', 'end']);
-  checkAnchor(fields.start, `${path}.start`);
+  checkAnchor(fields.start, `${path}.start`, plays);
   if (typeof fields.end === 'object' && fields.end !== null && 'duration' in fields.end) {
     const end = object(fields.end, `${path}.end`, ['duration']);
     return number(end.duration, `${path}.end.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
   }
-  checkAnchor(fields.end, `${path}.end`);
+  checkAnchor(fields.end, `${path}.end`, plays);
   return null;
 }
 
 const CLIP_KEYS = ['id', 'kind', 'disabled', 'name', 'timing', 'fadeInMs', 'fadeOutMs'];
 
+const isComparison = (clip: unknown): boolean =>
+  typeof clip === 'object' && clip !== null && (clip as { type?: unknown }).type === 'comparison';
+
 function checkElementClip(
   value: unknown,
   path: string,
-  counts: CheckCounts,
+  { counts, plays }: Pick<ListContext, 'counts' | 'plays'>,
 ): LayoutPresetElementClip {
   const fields = object(
     value,
     path,
     [...CLIP_KEYS, 'type', 'styleId', 'options', 'theme', 'anchor', 'replay', 'media', 'transform'],
-    ['skinName', 'ignoreBeatmapSkin'],
+    ['skinName', 'ignoreBeatmapSkin', ...playKeys(plays, !isComparison(value))],
   );
   oneOf(fields.kind, `${path}.kind`, ['element']);
   if (fields.skinName !== undefined) text(fields.skinName, `${path}.skinName`, SKIN_NAME_LENGTH, 1);
   if (fields.ignoreBeatmapSkin !== undefined) {
     boolean(fields.ignoreBeatmapSkin, `${path}.ignoreBeatmapSkin`);
   }
-  checkClipShared(fields, path);
+  if (Object.hasOwn(fields, 'play')) oneOf(fields.play, `${path}.play`, [2]);
+  checkClipShared(fields, path, plays);
   checkElementIdentity(fields, path);
-  if (fields.type === 'comparison') {
-    fail(`${path}.type`, 'one that shows one play: a layout preset is of one');
+  if (fields.type === 'comparison' && plays === 1) {
+    fail(`${path}.type`, 'one that shows one play: this layout preset is of one');
   }
   if (fields.replay !== null) {
     const replay = object(fields.replay, `${path}.replay`, ['offset']);
@@ -107,7 +124,11 @@ function checkElementClip(
   return value as LayoutPresetElementClip;
 }
 
-function checkMediaClip(value: unknown, path: string): MediaAudioClip {
+function checkMediaClip(
+  value: unknown,
+  path: string,
+  { plays }: Pick<ListContext, 'plays'>,
+): MediaAudioClip {
   const fields = object(
     value,
     path,
@@ -115,7 +136,7 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
     ['streams'],
   );
   oneOf(fields.kind, `${path}.kind`, ['media']);
-  checkClipShared(fields, path);
+  checkClipShared(fields, path, plays);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
   checkVolumeLine(fields.volume, `${path}.volume`);
   checkMediaSource(fields.source, `${path}.source`);
@@ -131,11 +152,11 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
  * The fields every saved clip has; its fades are held to the clip's length when its timing gives
  * one (placing it on a play cuts them to fit the length it has there).
  */
-function checkClipShared(fields: Fields, path: string): void {
+function checkClipShared(fields: Fields, path: string, plays: VideoKind['plays']): void {
   checkId(fields.id, `${path}.id`);
   boolean(fields.disabled, `${path}.disabled`);
   if (fields.name !== null) text(fields.name, `${path}.name`, NAME_LIMITS.clip, 0);
-  const length = checkTiming(fields.timing, `${path}.timing`) ?? MAX_VIDEO_MS;
+  const length = checkTiming(fields.timing, `${path}.timing`, plays) ?? MAX_VIDEO_MS;
   checkFades(fields, path, length);
 }
 
@@ -146,13 +167,23 @@ interface SavedTracks {
   sounds: { clip: MediaAudioClip; at: string }[];
 }
 
+interface ListContext {
+  readonly unique: Unique;
+  readonly counts: CheckCounts;
+  readonly clips: { count: number };
+  readonly plays: VideoKind['plays'];
+}
+
+/** What each play of a video has a place of, as `2:playfield` for that of the second. */
+const PLACES_OF_PLAYS: readonly string[] = ['playfield', 'gameplayAudio'];
+
 /** One list of tracks: saved tracks and the places of `roles`, each place exactly once. */
 function checkTrackList(
   value: unknown,
   path: string,
   kind: 'video' | 'audio',
   saved: SavedTracks,
-  context: { unique: Unique; counts: CheckCounts; clips: { count: number } },
+  context: ListContext,
 ): Fields[] {
   const roles = ROLES[kind] as readonly string[];
   const max = kind === 'video' ? EDIT_LIMITS.videoTracks : EDIT_LIMITS.audioTracks;
@@ -162,11 +193,20 @@ function checkTrackList(
     if (typeof entry === 'object' && entry !== null && 'role' in entry) {
       // The playfield's place carries the transform its clips are given (with its keyframes).
       const isPlayfield = (entry as { role?: unknown }).role === 'playfield';
-      const place = object(entry, at, isPlayfield ? ['role', 'id', 'transform'] : ['role', 'id']);
+      const ofAPlay = PLACES_OF_PLAYS.includes(String((entry as { role?: unknown }).role));
+      const place = object(
+        entry,
+        at,
+        isPlayfield ? ['role', 'id', 'transform'] : ['role', 'id'],
+        playKeys(context.plays, ofAPlay),
+      );
       const role = oneOf(place.role, `${at}.role`, roles);
       if (isPlayfield) checkTransform(place.transform, `${at}.transform`, context.counts);
-      if (seen.has(role)) fail(`${at}.role`, 'a place not given before');
-      seen.add(role);
+      const second = Object.hasOwn(place, 'play');
+      if (second) oneOf(place.play, `${at}.play`, [2]);
+      const key = second ? `2:${role}` : role;
+      if (seen.has(key)) fail(`${at}.role`, 'a place not given before');
+      seen.add(key);
       context.unique(place.id, `${at}.id`);
       return place;
     }
@@ -192,12 +232,12 @@ function checkTrackList(
     clips.forEach((clip, n) => {
       const clipAt = `${at}.clips[${n}]`;
       if (kind === 'video') {
-        const checked = checkElementClip(clip, clipAt, context.counts);
+        const checked = checkElementClip(clip, clipAt, context);
         saved.elementClips.push({ clip: checked, at: clipAt });
         saved.clips.add(context.unique(checked.id, `${clipAt}.id`));
         clipIds.add(checked.id);
       } else {
-        const checked = checkMediaClip(clip, clipAt);
+        const checked = checkMediaClip(clip, clipAt, context);
         saved.sounds.push({ clip: checked, at: clipAt });
         saved.clips.add(context.unique(checked.id, `${clipAt}.id`));
       }
@@ -207,7 +247,12 @@ function checkTrackList(
     }
     return fields;
   });
-  for (const role of roles) if (!seen.has(role)) fail(path, `a list with the place of ${role}`);
+  for (const role of roles) {
+    if (!seen.has(role)) fail(path, `a list with the place of ${role}`);
+    if (context.plays === 2 && PLACES_OF_PLAYS.includes(role) && !seen.has(`2:${role}`)) {
+      fail(path, `a list with the place of ${role} of the second play`);
+    }
+  }
   return entries;
 }
 
@@ -219,6 +264,7 @@ export function checkLayoutPresetTracks(
   value: unknown,
   path: string,
   context: EditCheckContext,
+  plays: VideoKind['plays'] = 1,
 ): void {
   // Earlier builds wrote `horizontalPicture`; layout presets stored by them carry it still.
   const fields = object(value, path, ['video', 'audio', 'groups', 'links'], ['horizontalPicture']);
@@ -227,9 +273,10 @@ export function checkLayoutPresetTracks(
   }
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
-  const kinds = checkGroups(fields.groups, `${path}.groups`, unique);
+  // A folder named after a player is stored without a name.
+  const kinds = checkGroups(fields.groups, `${path}.groups`, unique, plays === 2 ? 0 : 1);
   const saved: SavedTracks = { clips: new Set(), elementClips: [], sounds: [] };
-  const lists = { unique, counts, clips: { count: 0 } };
+  const lists = { unique, counts, clips: { count: 0 }, plays };
   const video = checkTrackList(fields.video, `${path}.video`, 'video', saved, lists);
   const audio = checkTrackList(fields.audio, `${path}.audio`, 'audio', saved, lists);
   const groups = (fields.groups as { id: string; kind: 'video' | 'audio' }[]).map(

@@ -20,17 +20,18 @@ import type {
   Group,
   Link,
   MediaAudioClip,
+  OtherPlay,
   VideoTrack,
 } from './edit-timeline.ts';
+import type { PlayNumber } from './plays.ts';
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
 export type ClipAnchor =
   /**
-   * The start of the playfield track's first playfield clip; the end of its last playfield clip
-   * or failure effect (`gameplayEnd`), or of its last playfield clip alone (`playEnd`: where a
-   * failed play stops, before the failure effect; the same as `gameplayEnd` for a passed play).
+   * The first playfield clip's start; the end of the last one, without (`playEnd`) and with the
+   * failure effect after it. Of two plays the first start and the last end; with `play`, its own.
    */
-  | { to: 'gameplayStart' | 'gameplayEnd' | 'playEnd'; offset: number }
+  | { to: 'gameplayStart' | 'gameplayEnd' | 'playEnd'; play?: PlayNumber; offset: number }
   /** The start or end of the first card of `scene` on any video track. */
   | { to: 'sceneStart' | 'sceneEnd'; scene: SceneKind; offset: number }
   /** The video's start (0), or the end of the structure's last clip. */
@@ -76,6 +77,8 @@ export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> &
 export interface LayoutPresetTrackPlace {
   role: 'background' | 'playfield' | 'cards' | 'gameplayAudio' | 'cardMusic';
   id: string;
+  /** Only on a place of the playfield or of the gameplay audio: the play whose it is; absent: the first. */
+  play?: OtherPlay;
   /**
    * Only on the playfield's place: the transform (place, scale, keyframes…) of the playfield's
    * clips, from the first playfield clip of the track it was saved from.
@@ -90,10 +93,8 @@ export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips'> & {
 export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: LayoutPresetMediaClip[] };
 
 /**
- * The tracks part: video tracks bottom to top with the places of the background, the playfield
- * and the cards (each exactly once), audio tracks with the gameplay audio's and the cards' music's
- * places (each exactly once), the groups,
- * and the links whose two clips are both saved (sorted by id).
+ * The tracks part, video tracks bottom to top, with each place of the structure exactly once (of two
+ * plays, the playfield's and the gameplay audio's once for each).
  */
 export interface LayoutPresetTracks {
   video: (LayoutPresetVideoTrack | LayoutPresetTrackPlace)[];

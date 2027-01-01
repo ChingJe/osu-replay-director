@@ -17,6 +17,7 @@ import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
+import type { VideoKind } from '../edit/video-kind.ts';
 import type { SceneLooks } from '../style-packs/scene-styles.ts';
 import type { FrameShape } from '../styles/reference-frame.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -27,11 +28,16 @@ import type { YoutubeTemplates } from '../thumbnail/youtube-text.ts';
 /** What every layout preset's `format` says. */
 export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
 /**
- * The version of the layout preset format (not of the application). Version 1, which 0.1.0 to
- * 0.2.2 wrote, is upgraded when it is read (`readLayoutPresetJson`: the content is the same, every
- * clip keeps its own options); any other version is refused.
+ * The version of the format (not of the application) that a layout preset of one play is written as.
+ * Version 1, which 0.1.0 to 0.2.2 wrote, is upgraded when it is read (`readLayoutPresetJson`: the
+ * content is the same, every clip keeps its own options).
  */
 export const LAYOUT_PRESET_FORMAT_VERSION = 2;
+/**
+ * The latest version read. One of two plays is written as it, so that an application that knows
+ * nothing of a second play refuses it.
+ */
+export const LATEST_LAYOUT_PRESET_VERSION = 3;
 
 /**
  * The parts a layout preset can have:
@@ -77,6 +83,12 @@ export interface LayoutPresetManifest {
   baseLayoutPreset: string | null;
 }
 
+interface SkinPart {
+  /** The skin's name as `skin.ini` gives it (or its folder's); the library looks it up. */
+  name: string;
+  gameplay: GameplayLook;
+}
+
 export interface LayoutPresetParts {
   /**
    * Only in a layout preset that version 1 (0.1.0 to 0.2.2) wrote with a theme but without all of
@@ -90,10 +102,9 @@ export interface LayoutPresetParts {
   scenes?: SceneLooks;
   timeline?: TimelineRules;
   tracks?: LayoutPresetTracks;
-  skin?: {
-    /** The skin's name as `skin.ini` gives it (or its folder's); the library looks it up. */
-    name: string;
-    gameplay: GameplayLook;
+  skin?: SkinPart & {
+    /** Only in a layout preset of two plays: the second's. */
+    others?: [SkinPart & { play: 2 }];
   };
   cursor?: { auto: NormalizedAutoCursor };
   export?: { video: VideoSettings; fileNameTemplate: string };
@@ -127,11 +138,16 @@ export interface LayoutPresetStylePack {
   sha256: string;
 }
 
+type LayoutPresetVersion =
+  typeof LAYOUT_PRESET_FORMAT_VERSION | typeof LATEST_LAYOUT_PRESET_VERSION;
+
 export interface LayoutPreset {
   format: typeof LAYOUT_PRESET_FORMAT;
-  version: typeof LAYOUT_PRESET_FORMAT_VERSION;
+  version: LayoutPresetVersion;
   /** Absent: horizontal. */
   shape?: 'vertical';
+  /** Of a video of two plays side by side. Absent: of one. */
+  plays?: 2;
   manifest: LayoutPresetManifest;
   parts: LayoutPresetParts;
   /**
@@ -155,12 +171,38 @@ export function shapeOfLayoutPreset(layoutPreset: Pick<LayoutPreset, 'shape'>): 
   return layoutPreset.shape ?? 'horizontal';
 }
 
+export function kindOfLayoutPreset({
+  shape,
+  plays,
+}: Readonly<Pick<LayoutPreset, 'shape' | 'plays'>>): VideoKind {
+  return { shape: shape ?? 'horizontal', plays: plays ?? 1 };
+}
+
+/** The fields that say what videos a layout preset is for, and the version that goes with them. */
+export function kindFields({
+  shape,
+  plays,
+}: VideoKind): Pick<LayoutPreset, 'version' | 'shape' | 'plays'> {
+  return {
+    version: plays === 1 ? LAYOUT_PRESET_FORMAT_VERSION : LATEST_LAYOUT_PRESET_VERSION,
+    ...(shape === 'vertical' ? { shape } : {}),
+    ...(plays === 1 ? {} : { plays }),
+  };
+}
+
+export function layoutPresetOfKind(
+  layoutPreset: Readonly<LayoutPreset>,
+  kind: VideoKind,
+): LayoutPreset {
+  const { shape: _shape, plays: _plays, ...rest } = layoutPreset;
+  return { ...rest, ...kindFields(kind) };
+}
+
 export function layoutPresetOfShape(
   layoutPreset: Readonly<LayoutPreset>,
   shape: FrameShape,
 ): LayoutPreset {
-  const { shape: _shape, ...rest } = layoutPreset;
-  return shape === 'vertical' ? { ...rest, shape } : rest;
+  return layoutPresetOfKind(layoutPreset, { ...kindOfLayoutPreset(layoutPreset), shape });
 }
 
 /** The limits of a layout preset; data beyond them is refused, never cut. */

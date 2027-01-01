@@ -27,7 +27,7 @@ import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { misfitOf } from '../../project/look-fit.ts';
-import type { ShapedParts } from '../../project/look-fit.ts';
+import type { PartsOfKind } from '../../project/look-fit.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openDialog } from '../../ui/dialog.ts';
@@ -59,7 +59,7 @@ const BUILT_IN = 'built-in:';
 const MINE = 'mine:';
 
 /** The shape of the project the starts are for. */
-type Shaped = Readonly<Pick<EditTimeline, 'shape'>>;
+type Shaped = Readonly<Pick<EditTimeline, 'shape' | 'others'>>;
 
 /**
  * The starts the project can take.
@@ -69,7 +69,7 @@ export function startOptions(
   saved: readonly StoredLayoutPreset[],
   timeline: Shaped,
 ): { value: string; label: string }[] {
-  const fits = (preset: Pick<LayoutPreset, 'shape'>): boolean =>
+  const fits = (preset: Pick<LayoutPreset, 'shape' | 'plays'>): boolean =>
     misfitOf(preset, timeline) === null;
   return [
     ...BUILTIN_LAYOUT_PRESETS.filter(fits).map(({ id, name }) => ({
@@ -144,7 +144,7 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
     });
     cancel.addEventListener('click', dialog.close);
 
-    const lookOf = (value: string): ShapedParts | null => {
+    const lookOf = (value: string): PartsOfKind | null => {
       const id = value.slice((value.startsWith(BUILT_IN) ? BUILT_IN : MINE).length);
       const preset = value.startsWith(BUILT_IN)
         ? BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)

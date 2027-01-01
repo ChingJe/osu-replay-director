@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  LATEST_LAYOUT_PRESET_VERSION,
   MAX_ASSETS,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
@@ -34,8 +35,6 @@ let library: string;
 let changes: number;
 let warnings: string[];
 let skins: SkinInfo[];
-/** The current format version. */
-const LAYOUT_PRESET_FORMAT_VERSION = sampleLayoutPreset().version;
 
 function service(): LayoutPresetService {
   return new LayoutPresetService({
@@ -126,7 +125,7 @@ describe('the layout preset store', () => {
     await writeFile(path.join(folder, 'current.json'), JSON.stringify(sampleLayoutPreset()));
     await writeFile(
       path.join(folder, 'old.json'),
-      JSON.stringify({ ...sampleLayoutPreset(), version: LAYOUT_PRESET_FORMAT_VERSION + 1 }),
+      JSON.stringify({ ...sampleLayoutPreset(), version: LATEST_LAYOUT_PRESET_VERSION + 1 }),
     );
     const listed = await layoutPresets.list();
     expect(listed.map((entry) => entry.id)).toEqual(['current']);
@@ -477,7 +476,7 @@ describe('.ordlayout files', () => {
 
   it('refuse a file of a newer format version, saying so', async () => {
     const layoutPresets = service();
-    for (const version of [LAYOUT_PRESET_FORMAT_VERSION + 1, LAYOUT_PRESET_FORMAT_VERSION + 2]) {
+    for (const version of [LATEST_LAYOUT_PRESET_VERSION + 1, LATEST_LAYOUT_PRESET_VERSION + 2]) {
       const old = { ...sampleLayoutPreset(), version } as unknown as LayoutPreset;
       const file = await writeArchive(`v${version}.ordlayout`, layoutPresetArchive(old));
       await expect(layoutPresets.previewImport(file)).rejects.toMatchObject({
@@ -790,7 +789,7 @@ describe('a malicious or broken .ordlayout', () => {
     [
       'a newer format version',
       () =>
-        layoutPresetArchive({ ...sampleLayoutPreset(), version: LAYOUT_PRESET_FORMAT_VERSION + 1 }),
+        layoutPresetArchive({ ...sampleLayoutPreset(), version: LATEST_LAYOUT_PRESET_VERSION + 1 }),
       /made by a newer version of osu-replay-director/,
     ],
     [

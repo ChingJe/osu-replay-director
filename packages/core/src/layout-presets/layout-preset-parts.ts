@@ -135,6 +135,7 @@ export function layoutPresetWithParts(
     format: layoutPreset.format,
     version: layoutPreset.version,
     ...(layoutPreset.shape === undefined ? {} : { shape: layoutPreset.shape }),
+    ...(layoutPreset.plays === undefined ? {} : { plays: layoutPreset.plays }),
     manifest: { ...layoutPreset.manifest },
     parts: kept,
     assets: layoutPreset.assets

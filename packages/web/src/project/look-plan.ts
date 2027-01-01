@@ -24,7 +24,7 @@ import {
 } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
 import { misfitOf } from './look-fit.ts';
-import type { ShapedParts } from './look-fit.ts';
+import type { PartsOfKind } from './look-fit.ts';
 import type { StudioState } from './studio-state.ts';
 import { cardBackgroundOf } from './project.ts';
 import { shownPlaces, shownStyles, shownVersion } from './style-link-states.ts';
@@ -130,7 +130,7 @@ function lookOf(
   text: string,
   styles: Readonly<Record<string, string>>,
   pack: (id: string) => InstalledStylePack | undefined,
-): ShapedParts | null {
+): PartsOfKind | null {
   const layout = layoutOf(text);
   if (layout === null) return null;
   const held = new Map<string, FolderStyle>();
@@ -159,13 +159,13 @@ export function appliedStyles(state: StyleFolderState): Record<string, string> {
 
 type FindPack = (id: string) => InstalledStylePack | undefined;
 
-function shownLook(state: StyleFolderState, pack: FindPack): ShapedParts | null {
+function shownLook(state: StyleFolderState, pack: FindPack): PartsOfKind | null {
   const shown = shownVersion(state);
   if (state.kind !== 'look' || shown === undefined || state.shownLayout === null) return null;
   return lookOf(state.shownLayout, shown.styles, pack);
 }
 
-function appliedLook(state: StyleFolderState, pack: FindPack): ShapedParts | null {
+function appliedLook(state: StyleFolderState, pack: FindPack): PartsOfKind | null {
   return state.applied === null ? null : lookOf(state.applied.layout, appliedStyles(state), pack);
 }
 
@@ -177,7 +177,7 @@ function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape'> {
 /** Why the version shown cannot be put in a project of `timeline`; null when it can. */
 export function lookMisfit(
   state: StyleFolderState,
-  timeline: Readonly<Pick<EditTimeline, 'shape'>>,
+  timeline: Readonly<Pick<EditTimeline, 'shape' | 'others'>>,
 ): string | null {
   return state.kind === 'look' ? misfitOf(shapeOfShown(state), timeline) : null;
 }

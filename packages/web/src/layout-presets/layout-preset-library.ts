@@ -4,8 +4,10 @@
  * made with as `layoutPreset:<id>`.
  */
 
-import { shapeOfLayoutPreset } from '@ord/core';
-import type { FrameShape, LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
+import { kindOfLayoutPreset } from '@ord/core';
+import { sameKind } from '@ord/core/edit';
+import type { VideoKind } from '@ord/core/edit';
+import type { LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
@@ -68,26 +70,27 @@ export class LayoutPresetLibrary {
   }
 
   /**
-   * The user's layout preset for videos of `shape` called `name` (case and the spaces around it do
+   * The user's layout preset for videos of `kind` called `name` (case and the spaces around it do
    * not count), if any.
    */
-  findByName(name: string, shape: FrameShape): StoredLayoutPreset | null {
+  findByName(name: string, kind: VideoKind): StoredLayoutPreset | null {
     const wanted = name.trim().toLowerCase();
     if (wanted === '') return null;
     return (
       this.layoutPresets.find(
         ({ layoutPreset }) =>
           layoutPreset.manifest.name.trim().toLowerCase() === wanted &&
-          shapeOfLayoutPreset(layoutPreset) === shape,
+          sameKind(kindOfLayoutPreset(layoutPreset), kind),
       ) ?? null
     );
   }
 
-  /** Why a look of `shape` cannot be saved as `name`; null when it can. */
-  nameRefusal(name: string, shape: FrameShape): string | null {
-    if (this.findByName(name, shape) !== null) return null;
-    const vertical = shape === 'horizontal';
-    if (this.findByName(name, vertical ? 'vertical' : 'horizontal') === null) return null;
+  /** Why a look of `kind` cannot be saved as `name`; null when it can. */
+  nameRefusal(name: string, kind: VideoKind): string | null {
+    if (this.findByName(name, kind) !== null) return null;
+    const vertical = kind.shape === 'horizontal';
+    const other = { ...kind, shape: vertical ? 'vertical' : 'horizontal' } as const;
+    if (this.findByName(name, other) === null) return null;
     const what = vertical
       ? 'a vertical layout preset, listed only in 9:16 projects'
       : 'a horizontal layout preset';

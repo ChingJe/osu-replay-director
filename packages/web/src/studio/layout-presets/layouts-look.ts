@@ -21,7 +21,7 @@ import { lookChanges, nowPartsOf } from '../../layout-presets/look-changes.ts';
 import type { ComparedLookSource } from '../../layout-presets/look-changes.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { misfitOf } from '../../project/look-fit.ts';
-import type { ShapedParts } from '../../project/look-fit.ts';
+import type { PartsOfKind } from '../../project/look-fit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /** What the look is read from. */
@@ -77,11 +77,11 @@ export class LayoutsLook {
   }
 
   /**
-   * None of a layout preset of the other shape, which was never applied here. Asked for on every
+   * None of a layout preset for other videos, which was never applied here. Asked for on every
    * redraw (a drag redraws each frame), so worked out again only when the project, the parts, the
    * skins or the settings changed.
    */
-  changesOf(preset: ShapedParts): LayoutPresetChange[] {
+  changesOf(preset: PartsOfKind): LayoutPresetChange[] {
     const { project } = this.source.state;
     const prefs = JSON.stringify(this.source.prefs());
     const { parts } = preset;

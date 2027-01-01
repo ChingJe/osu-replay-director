@@ -1,5 +1,7 @@
-import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
-import type { FrameShape, LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, kindOfLayoutPreset } from '@ord/core';
+import { sameKind } from '@ord/core/edit';
+import type { VideoKind } from '@ord/core/edit';
+import type { LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { el } from '../../dom.ts';
 import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
@@ -19,7 +21,7 @@ export interface LayoutListSource {
   /** Why they could not be read; null when they were. */
   readonly problem: string | null;
   readonly bins: BinState;
-  readonly shape: FrameShape;
+  readonly kind: VideoKind;
   readonly current: { readonly id: string; readonly modified: boolean } | null;
   readonly applyBuiltin: (id: string, name: string) => void;
   readonly apply: (stored: StoredLayoutPreset) => void;
@@ -31,14 +33,16 @@ export interface LayoutListSource {
 interface Row {
   readonly id: string;
   readonly name: string;
-  readonly preset: Pick<LayoutPreset, 'shape'> & { parts: Pick<LayoutPreset['parts'], 'tracks'> };
+  readonly preset: Pick<LayoutPreset, 'shape' | 'plays'> & {
+    parts: Pick<LayoutPreset['parts'], 'tracks'>;
+  };
   readonly description?: string;
   readonly tip?: string;
   readonly apply: () => void;
   readonly menu?: HTMLElement;
 }
 
-function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
+function rowOf({ current, kind: { shape } }: LayoutListSource, row: Row): HTMLElement {
   const isCurrent = row.id === current?.id;
   const button = el(
     'button',
@@ -73,8 +77,8 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
 }
 
 function builtinRows(source: LayoutListSource): HTMLElement[] {
-  return BUILTIN_LAYOUT_PRESETS.filter(
-    (preset) => shapeOfLayoutPreset(preset) === source.shape,
+  return BUILTIN_LAYOUT_PRESETS.filter((preset) =>
+    sameKind(kindOfLayoutPreset(preset), source.kind),
   ).map((preset) =>
     rowOf(source, {
       id: preset.id,
@@ -88,7 +92,7 @@ function builtinRows(source: LayoutListSource): HTMLElement[] {
 
 function ownRows(source: LayoutListSource): HTMLElement[] {
   return source.presets
-    .filter((stored) => shapeOfLayoutPreset(stored.layoutPreset) === source.shape)
+    .filter((stored) => sameKind(kindOfLayoutPreset(stored.layoutPreset), source.kind))
     .map((stored) => {
       const { manifest } = stored.layoutPreset;
       const by = manifest.author === '' ? '' : ` · by ${manifest.author}`;

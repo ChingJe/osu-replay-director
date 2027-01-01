@@ -1,13 +1,13 @@
 import type { SkinInfo } from '@ord/core';
 import type { EditContext } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
-import type { ShapedParts } from '../project/look-fit.ts';
+import type { PartsOfKind } from '../project/look-fit.ts';
 import type { StudioProject } from '../project/project.ts';
 import { projectFromParts } from './layout-preset-look.ts';
 
 /** `project` with `preset`, of the project's shape, applied. */
 export function withPreset(
-  preset: ShapedParts,
+  preset: PartsOfKind,
   project: StudioProject,
   on: {
     /** Null: the library's skins are not known. */

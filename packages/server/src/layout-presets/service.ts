@@ -14,6 +14,7 @@ import {
   checkLayoutPreset,
   layoutPresetWithParts,
   savedElementClips,
+  kindOfLayoutPreset,
   shapeOfLayoutPreset,
   shownName,
   skinByName,
@@ -588,6 +589,8 @@ export class LayoutPresetService {
     // The user's own come before the built-in ones of the same name; an exact name before one
     // that differs in case.
     const own = (await this.#store.list()).map((entry) => entry.layoutPreset);
+    // One of two plays, which may have the name of one of one play, only says why it does not fit.
+    const fitting = own.filter((entry) => kindOfLayoutPreset(entry).plays === 1);
     const builtins = BUILTIN_LAYOUT_PRESETS.map(builtinAsLayoutPreset);
     const folded = nameOrFile.toLowerCase();
     const named = (from: LayoutPreset[], same: (name: string) => boolean) =>
@@ -596,10 +599,12 @@ export class LayoutPresetService {
     const loosely = (name: string) => name.toLowerCase() === folded;
     const matches =
       [
-        named(own, exactly),
+        named(fitting, exactly),
         named(builtins, exactly),
-        named(own, loosely),
+        named(fitting, loosely),
         named(builtins, loosely),
+        named(own, exactly),
+        named(own, loosely),
       ].find((found) => found.length > 0) ?? [];
     if (matches.length === 0) {
       throw new OrdError('NOT_FOUND', `There is no layout preset called "${nameOrFile}".`);
