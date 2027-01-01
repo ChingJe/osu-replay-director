@@ -40,10 +40,8 @@ const FACTS_HEIGHT = 88;
 const FACTS_GAP = 44;
 /** The least share of its size a title of two lines is written at, clear of the artist under it. */
 const TITLE_FLOOR = 0.62;
-/** What a text on the banner leaves free of its width. */
 const SIDE_ROOM = 64;
 
-/** The stars, the tempo and the length, with what the look sets between them. */
 function factsRow(context: PartContext, look: PairOpeningLook, at: SongPlate): StyleNode[] {
   const { separator } = look;
   const figure = (id: string, text: string, when: string): StyleNode =>
@@ -87,7 +85,6 @@ function factsRow(context: PartContext, look: PairOpeningLook, at: SongPlate): S
   ];
 }
 
-/** Black as strong as `title` at the top, and as `lines` from a little over the middle down. */
 function shadeOf({ title, lines }: { readonly title: number; readonly lines: number }): string {
   const black = (alpha: number): string =>
     `#000000${Math.round(alpha * 255)
@@ -97,11 +94,12 @@ function shadeOf({ title, lines }: { readonly title: number; readonly lines: num
   return `linear-gradient(180deg, ${stops.join(', ')}, ${black(lines)} 100%)`;
 }
 
-/** The song on its picture, and its facts on a panel under it. */
 function songPlate(context: PartContext, look: PairOpeningLook, at: SongPlate): StyleNode[] {
   const { motions } = context;
   const { width, height } = at;
   const room = width - SIDE_ROOM;
+  const quiet = look.bannerShade === undefined || look.bannerShade.quietLines === true;
+  const lineInk = look.bannerInk ?? (quiet ? SECONDARY_TEXT : 'theme.text');
   const floorOf = (size: number) =>
     at.least === undefined ? cutFloor(size) : { minShrink: at.least / size };
   const gap = Math.round(at.line * 0.52);
@@ -112,7 +110,6 @@ function songPlate(context: PartContext, look: PairOpeningLook, at: SongPlate): 
     gap,
     capitals: at.least !== undefined,
   });
-  /** A height on the banner, and the one where the mapper has a line under the others. */
   const shares = (share: number, above: number): string =>
     `${mapperBelow} ? ${Math.round(height * above)} : ${Math.round(height * share)}`;
   const credit = (
@@ -129,7 +126,7 @@ function songPlate(context: PartContext, look: PairOpeningLook, at: SongPlate): 
       valign: 'middle',
       size: at.line,
       weight: 700,
-      colour: look.bannerInk ?? (look.bannerShade === undefined ? SECONDARY_TEXT : 'theme.text'),
+      colour: lineInk,
       extra: { textEdge: 'cap' },
       ...extra,
     });
@@ -148,7 +145,7 @@ function songPlate(context: PartContext, look: PairOpeningLook, at: SongPlate): 
       valign: 'middle',
       size,
       weight: 700,
-      colour: look.bannerInk ?? (look.bannerShade === undefined ? SECONDARY_TEXT : 'theme.text'),
+      colour: lineInk,
       cut: room,
       extra: { textEdge: 'cap', ...floorOf(size) },
     });
@@ -331,7 +328,6 @@ function widePlayer(context: PartContext, look: PairOpeningLook, side: Side): St
   ]);
 }
 
-/** The player in a column with the other: both as wide as the wider, in the middle of the frame. */
 function tallPlayer(context: PartContext, look: PairOpeningLook, side: Side): StyleNode {
   const { step, height, picture, text, room, name, standing, mods } = TALL;
   const [player] = sided(context, side, (own) => [
@@ -376,7 +372,6 @@ function tallPlayer(context: PartContext, look: PairOpeningLook, side: Side): St
   return player!;
 }
 
-/** The ticks of a ruled line, which come in as the line grows. */
 function tickMarks(
   { every, length, width }: NonNullable<PairOpeningLook['divider']['ticks']>,
   fill: string,
@@ -405,7 +400,6 @@ function tickMarks(
   });
 }
 
-/** The line between the players, which grows from its middle, with its shadow where it has one. */
 function divider(
   context: PartContext,
   { divider: line }: PairOpeningLook,
@@ -459,10 +453,7 @@ function divider(
   };
 }
 
-/**
- * A line whose two ends come to a point, grown from its middle. Its two heads keep their shape and
- * move apart, so that no picture of a shape is drawn again while it grows.
- */
+/** In pieces that keep their shape: one outline that grows would be drawn again in every frame. */
 function pointed(
   { width, fill }: PairOpeningLook['divider'],
   point: NonNullable<PairOpeningLook['divider']['point']>,
@@ -527,7 +518,6 @@ function pointed(
 const DESCRIBES =
   'The song with its difficulty, mapper, stars, tempo and length, and the two players with their ranks and mods.';
 
-/** The two shapes of the opening card of two plays in `look`. */
 export function pairOpening(look: PairOpeningLook): {
   readonly horizontal: VerticalCardDrawing;
   readonly vertical: VerticalCardDrawing;

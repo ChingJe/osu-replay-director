@@ -25,7 +25,6 @@ const INKS: Readonly<Record<Side, string>> = { left: ACCENT, right: secondInk };
 /** Which way the ink of a side is slipped: to the outer side of the card. */
 const OUT: Readonly<Record<Side, number>> = { left: -1, right: 1 };
 
-/** The frame of paper round a picture, and how far the ink shows beyond it. */
 const FRAME = 7;
 const SLIP = 10;
 
@@ -51,7 +50,6 @@ interface Box {
   readonly height: number | string;
 }
 
-/** A plate of paper at `box`, with both inks slipped behind it. */
 const printed = (
   id: string,
   { x, y, width, height }: Box,
@@ -88,7 +86,6 @@ const OPENING: PairOpeningLook = {
   },
 };
 
-/** The picture of the beatmap on a square of paper, the letter printed over it in both inks. */
 function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const inside = size - 2 * FRAME - 6;
   const letter = gradeLetter(context, {
@@ -130,7 +127,6 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
 }
 
 const HOLE = { width: 8, height: 4, every: 15, inset: 6 } as const;
-/** The ticket of a pp or a score: the figure on paper, a perforation, and a stub of the side's ink. */
 function ticket(context: PartContext, side: Side, spec: FigureSpec): StyleNode[] {
   const { width, height } = spec;
   const stub = Math.round(height * 0.17);
@@ -174,7 +170,6 @@ function ticket(context: PartContext, side: Side, spec: FigureSpec): StyleNode[]
   ];
 }
 
-/** The strips of the two inks from the middle, as far as each leads, and where they print over each other. */
 const STRIPS = { y: 510, height: 70, core: 330, least: 40, reach: 375, off: 5, size: 50 } as const;
 
 function strips(context: PartContext, counting: Timing): StyleNode[] {

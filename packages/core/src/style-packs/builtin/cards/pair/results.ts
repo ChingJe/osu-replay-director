@@ -18,7 +18,6 @@ const TALL_WIDTH = 1080;
 
 const COUNTING = { delay: 700, duration: 700 } as const;
 
-/** What a plate reaches beyond the title it stands behind, over and under it. */
 const TITLE_PAD = 7;
 
 /** The places of the parts of the left play; the right one's mirror them. */
@@ -177,7 +176,6 @@ function table(context: PartContext, look: PairResultsLook): StyleNode {
   );
 }
 
-/** The song at the head of the wide card, on the look's plate where it has one. */
 function wideTitle(context: PartContext, look: PairResultsLook): StyleNode {
   const { titlePlate } = look.wide;
   const song = songHead(context, {
@@ -204,10 +202,23 @@ function wideTitle(context: PartContext, look: PairResultsLook): StyleNode {
   );
 }
 
+function finalCaption(context: PartContext, width: number, size: number): StyleNode {
+  const { label } = context.tokens;
+  return finalTag(context, {
+    x: 0,
+    y: 0,
+    width,
+    height: 40,
+    size,
+    // A look with brackets writes a small label at a size of its own.
+    ...(label.kind === 'bracket' ? { brackets: label.small } : {}),
+  });
+}
+
 const wide = (context: PartContext, look: PairResultsLook): StyleNode[] => [
   wideTitle(context, look),
   placed('middle-final', { x: 0, y: 'var(--mapperBelow) ? 222 : 196', width: WIDTH, height: 40 }, [
-    finalTag(context, { x: 0, y: 0, width: WIDTH, height: 40, size: 24 }),
+    finalCaption(context, WIDTH, 24),
   ]),
   ...SIDES.flatMap((side) => wideSide(context, look, side)),
   ...look.wide.difference(context, COUNTING),
@@ -229,7 +240,6 @@ const TALL = {
   mods: { size: 31, dateSize: 35, height: 43 },
   grade: 164,
   table: { height: 252, value: 60, label: 34, first: 56, step: 70, gap: 46 },
-  /** What the plate of a player's rows reaches beyond them, over and under. */
   rowsPad: 10,
 } as const;
 
@@ -242,7 +252,6 @@ const ROWS_GAP = 10;
 /** More mods than this leave the day of the play no room beside them under the name. */
 const MODS_BESIDE_DATE = 3;
 
-/** The player over or under the figures of the play, in the middle: two lines beside the picture, or three rows. */
 function tallHead(
   context: PartContext,
   look: PairResultsLook,
@@ -444,7 +453,6 @@ function tallTable(context: PartContext, look: PairResultsLook, delay: number): 
   ]);
 }
 
-/** The song at the head of the column, on the look's plate. */
 function tallTitle(context: PartContext, look: PairResultsLook): StyleNode {
   const { plates, mapperBelow } = look.tall;
   const song = songHead(context, {
@@ -479,7 +487,6 @@ function tallTitle(context: PartContext, look: PairResultsLook): StyleNode {
   );
 }
 
-/** The column of the parts of a card of two plays over each other. */
 function tall(context: PartContext, look: PairResultsLook): StyleNode[] {
   const { tests } = context;
   const { step, plates } = look.tall;
@@ -487,7 +494,7 @@ function tall(context: PartContext, look: PairResultsLook): StyleNode[] {
     step === undefined ? tests.named('space', look.tall.space ?? TALL_SPACE) : String(step);
   const between = (id: string, share = 1): StyleNode =>
     strut(`${id}-strut`, 1, step ?? (share === 1 ? space : `${space} * ${share}`));
-  const tag = finalTag(context, { x: 0, y: 0, width: TALL_WIDTH, height: 40, size: 28 });
+  const tag = finalCaption(context, TALL_WIDTH, 28);
   const credit = plates?.credit;
   const creditHeight = credit === undefined ? 28 : 40;
   return [
@@ -533,7 +540,6 @@ function tall(context: PartContext, look: PairResultsLook): StyleNode[] {
   ];
 }
 
-/** The two shapes of the results card of two plays in `look`. */
 export function pairResults(look: PairResultsLook): {
   readonly horizontal: VerticalCardDrawing;
   readonly vertical: VerticalCardDrawing;

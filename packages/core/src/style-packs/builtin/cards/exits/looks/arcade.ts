@@ -1,7 +1,16 @@
 /** Arcade pulls its plates off along their slant, to both sides or all up to the right. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { find, idOf, inUpperHalf, isGrade, isPanel, partsOf, sideOf } from '../card-parts.ts';
+import {
+  find,
+  idOf,
+  inUpperHalf,
+  isGrade,
+  isPanel,
+  partsOf,
+  sideOf,
+  sideOfPlayer,
+} from '../card-parts.ts';
 import type { ExitScene, Step } from '../writer.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
@@ -50,7 +59,9 @@ function split({ kind, card, move, vanish }: ExitScene): void {
         pull(upper ? 1150 : -1150, upper ? 0 : 60);
       }
     } else {
-      pull(isPanel(part) ? -1700 : 1700, isPanel(part) ? 60 : 0);
+      // A long name of the left of two players starts too far left to be out by the usual way.
+      const out = sideOfPlayer(part) === null ? 1700 : 1900;
+      pull(isPanel(part) ? -1700 : out, isPanel(part) ? 60 : 0);
     }
   }
 }

@@ -43,9 +43,13 @@ export interface PairOpeningLook extends PairLook {
   /**
    * The black laid over the banner at the title and from under it on, 0 to 1, where the banner's
    * own tint leaves the words unreadable on a white picture. The lines under the title are then
-   * written in the text colour.
+   * written in the text colour, unless the shade is deep enough for them to stay quiet.
    */
-  readonly bannerShade?: { readonly title: number; readonly lines: number };
+  readonly bannerShade?: {
+    readonly title: number;
+    readonly lines: number;
+    readonly quietLines?: true;
+  };
   /** The corners of a frame round the banner stand as far from the picture over it as under it. */
   readonly evenFrame?: true;
   /** The words on the banner, where the text colour is not what reads on it. */
@@ -83,7 +87,6 @@ export interface PairOpeningLook extends PairLook {
   };
 }
 
-/** The value of a row of the table that its mark is drawn under. */
 export interface MarkedValue {
   readonly id: string;
   readonly side: Side;

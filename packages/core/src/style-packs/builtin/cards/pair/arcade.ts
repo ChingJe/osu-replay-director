@@ -21,10 +21,8 @@ import type { FigureSpec, MarkedValue, PairOpeningLook, PairResultsLook } from '
 const SURFACE = 'theme.surfaceSolid';
 const SHADOW = '#000000';
 const QUIET = 'theme.muted';
-/** What a ring that says nothing and a notch that is not lit are drawn in, as the comparison's. */
 const OFF = '#3a3a3a';
 
-/** What the released ring of Arcade reaches outside a picture, and its shadow under it. */
 const PICTURE_RING = { over: 4, foot: 8 } as const;
 
 const OPENING: PairOpeningLook = {
@@ -59,7 +57,6 @@ const OPENING: PairOpeningLook = {
   divider: { width: 10, fill: ACCENT, shadow: { along: 6, beside: 2 } },
 };
 
-/** The picture in a thick ring on a hard shadow, in the accent round the play that leads. */
 function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const ring = Math.round(size * 0.06);
   const drop = Math.round(size * 0.025);
@@ -97,11 +94,9 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   ];
 }
 
-/** How far the shadow of a slab lies, and how far the sides of an upright card's slabs lean. */
 const DROP = 6;
 const TALL_LEAN = 18;
 
-/** The slab of a pp or a score: the accent for the leader, black with an accent edge for the other. */
 function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleNode[] {
   const { width, height } = spec;
   const plate = leads(side);
@@ -138,7 +133,6 @@ function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleN
 /** Where the ring of notches stands, between the slabs; `disc` is the dark circle round it. */
 const RING = { x: 960, y: 375, radius: 92, inner: 0.76, disc: 100, notches: 24 } as const;
 
-/** The ring of notches, lit from the top towards the leader, round the difference. */
 function ring(context: PartContext, counting: Timing): StyleNode[] {
   const { tests, motions } = context;
   const { x, y, radius, inner, disc, notches } = RING;
@@ -218,7 +212,6 @@ function ring(context: PartContext, counting: Timing): StyleNode[] {
   ];
 }
 
-/** A short leaning bar on its shadow under the better value, as wide as the value. */
 function bar(context: PartContext, value: MarkedValue): StyleNode[] {
   const one = (id: string, by: number, fill: string): StyleNode => ({
     ...onChip(
@@ -244,7 +237,6 @@ function bar(context: PartContext, value: MarkedValue): StyleNode[] {
   return [one(`${value.id}-drop`, 3, SHADOW), one(value.id, 0, ACCENT)];
 }
 
-/** A plate with its top-left and bottom-right corners cut, as the released panels. */
 const cut = (width: number, height: number): StyleNode => ({
   type: 'polygon',
   id: 'table-plate',
@@ -259,10 +251,8 @@ const cut = (width: number, height: number): StyleNode => ({
   fill: SURFACE,
 });
 
-/** The column of the upright card, and how far its plates lean. */
 const PLATE = { x: 200, width: 680, lean: 16 } as const;
 
-/** A plate under the song, which is as high as its lines turn out to be: one long slab, cut off. */
 const titlePlate = (id: string, by: number, fill: string): StyleNode => {
   const reach = 360;
   // The sides lean by about the plate's lean over the height of the plate with a title of one line.
@@ -292,7 +282,6 @@ const titlePlate = (id: string, by: number, fill: string): StyleNode => {
   };
 };
 
-/** The plate under a player's picture and name, `height` (an expression) high. */
 const headPlate = (id: string, by: number, height: string, fill: string): StyleNode => ({
   type: 'polygon',
   id,

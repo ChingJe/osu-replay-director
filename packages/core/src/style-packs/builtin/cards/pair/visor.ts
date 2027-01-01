@@ -19,7 +19,6 @@ import type { FigureSpec, MarkedValue, PairOpeningLook, PairResultsLook } from '
 
 const INK = 'theme.text';
 const ACCENT = 'theme.accent';
-/** The brackets and scales of the play that does not lead. */
 const BEHIND = 'alpha(theme.muted, 0.55)';
 const DIM = 'alpha(theme.accent, 0.42)';
 
@@ -33,7 +32,6 @@ const LOOK = {
   quiet: 'theme.muted',
 } as const;
 
-/** Brackets round a box, in the accent for the play ahead and the miss colour for a failed one. */
 function framed(
   id: string,
   side: Side,
@@ -63,7 +61,6 @@ const OPENING: PairOpeningLook = {
   divider: { width: 4, fill: ACCENT, ticks: { every: 30, length: 18, width: 3 } },
 };
 
-/** The beatmap's picture in brackets, the letter in a ring of ticks. */
 function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const inner = Math.round(size * 0.92);
   const inset = (size - inner) / 2;
@@ -164,7 +161,6 @@ const SCALE = {
   text: { y: 454, size: 44, between: [570, 1350] },
 } as const;
 
-/** The scale of the gameplay comparison: zero in the middle, a hollow pointer at the difference. */
 function ruler(context: PartContext, counting: Timing): StyleNode[] {
   const { tests, motions } = context;
   const progress = motions.progress(counting);
@@ -206,7 +202,6 @@ function ruler(context: PartContext, counting: Timing): StyleNode[] {
   ];
 }
 
-/** The lower corners of a bracket under the better figure. */
 function corners(_: PartContext, value: MarkedValue): StyleNode[] {
   const line = value.reach + 21;
   const up = { y: line - 9, width: 3, height: 12, fill: ACCENT };

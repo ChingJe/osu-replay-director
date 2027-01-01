@@ -134,10 +134,10 @@ export function cardScenes(
   };
 }
 
-/** The style of `look` for a card of two plays, else Arc's; the player card has one for one play only. */
+/** The style of `look` for a card of two plays; the player card has one for one play only. */
 function styleForTwo(kind: SceneKind, look: LookId): string {
-  const styles = [`${look}-pair`, 'arc-pair', look].map((name) => `builtin:${kind}.${name}`);
-  return styles.find((id) => BUILTIN_STYLES.get(id) !== undefined)!;
+  const pair = `builtin:${kind}.${look}-pair`;
+  return BUILTIN_STYLES.get(pair) === undefined ? `builtin:${kind}.${look}` : pair;
 }
 
 const STABLE_PLUS = preset(

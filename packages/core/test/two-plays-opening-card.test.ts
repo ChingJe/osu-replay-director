@@ -51,13 +51,51 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
       }
     };
     for (const state of statesOf(manifest)) {
-      // More mods than six are drawn smaller, as on every vertical card.
+      // More mods than six are drawn smaller, as on every vertical card, and so are three of which
+      // one writes a speed of its own (see the next test).
       if (state.time !== 'settle' || state.data.play.mods.length > 6) continue;
       for (const countryAs of ['flag', 'code']) {
         walk(settled(manifest, state.name, { countryAs }), 1, state.name);
       }
     }
     expect([...small]).toEqual([]);
+  });
+
+  it('writes three mods with a speed of their own at about 25 px or more', () => {
+    const state = statesOf(manifest).find((one) => one.name === 'two plays, settle')!;
+    const { theme } = lookOfCard(manifest.id);
+    const mods = [
+      { acronym: 'HD' },
+      { acronym: 'DT', settings: { speed_change: 1.75 } },
+      { acronym: 'HR' },
+    ];
+    const data = { ...state.data, play: { ...state.data.play, mods } };
+    const measurer = fontMeasurer(theme.fonts);
+    const time = manifest.scene!.settle!;
+    const frame = cardFrame(manifest, { ...state, data }, state.options, time, theme, measurer);
+    const sizes: number[] = [];
+    const walk = (nodes: readonly FrameNode[], scale: number): void => {
+      for (const node of nodes) {
+        if (node.type === 'group') walk(node.children, scale * node.scaleX);
+        else if (node.type === 'text' && node.text === 'DT(1.75x)') {
+          sizes.push(node.size * node.shrink * scale);
+        }
+      }
+    };
+    walk(frame, 1);
+    expect(sizes).not.toEqual([]);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+  });
+
+  it('writes a username of fifteen wide letters whole', () => {
+    const state = statesOf(manifest).find((one) => one.name === 'two plays, settle')!;
+    const { theme } = lookOfCard(manifest.id);
+    const name = 'W'.repeat(15);
+    const data = { ...state.data, player: { ...state.data.player, name } };
+    const measurer = fontMeasurer(theme.fonts);
+    const time = manifest.scene!.settle!;
+    const frame = cardFrame(manifest, { ...state, data }, state.options, time, theme, measurer);
+    expect(textOf(frame, 'left-name')).toBe(name);
   });
 
   it('writes the beatmap once, and each player with the rank, the country and the mods', () => {
@@ -196,16 +234,18 @@ function onWhite(frame: readonly FrameNode[], id: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe.each(
-  PAIRS.filter(({ id }) => !id.includes('.arc-pair')).map((one) => [one.id, one] as const),
-)('%s', (_id, manifest) => {
+describe.each(PAIRS.map((one) => [one.id, one] as const))('%s', (_id, manifest) => {
   it.each(['two plays, settle', 'long names and many mods, settled'])(
     'can be read on a white picture (%s)',
     (name) => {
       const frame = settled(manifest, name);
       expect(onWhite(frame, 'title')).toBeGreaterThanOrEqual(3);
-      expect(onWhite(frame, 'artist')).toBeGreaterThanOrEqual(4.5);
-      expect(onWhite(frame, 'version')).toBeGreaterThanOrEqual(4.5);
+      // The mapper stands beside the difficulty, or under it where the two do not fit a line.
+      const mapper = ['mapper', 'mapper-below'].filter((id) => byId(frame, id) !== undefined);
+      expect(mapper).toHaveLength(1);
+      for (const id of ['artist', 'version', ...mapper]) {
+        expect(onWhite(frame, id), id).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
 });

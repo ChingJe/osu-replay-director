@@ -40,7 +40,6 @@ const OPENING: PairOpeningLook = {
   divider: { width: 3, fill: 'theme.text' },
 };
 
-/** A thin ring round the picture with a fainter one outside; the leader's are in the accent. */
 function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const radius = size / 2;
   const inner = Math.round(radius * 0.9);
@@ -74,7 +73,6 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
 /** How large each figure is beside the size of one figure: the leader's, level ones, the other. */
 const SHARE = { leader: 1.08, level: 0.95, behind: 0.84 } as const;
 
-/** No plate: the leader's figure is the larger and in the accent, and both stand on one line. */
 function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleNode[] {
   const plate = leads(side);
   // Both are variables of the pack: written out where they are used, the size is too long.
@@ -101,10 +99,8 @@ function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleN
   );
 }
 
-/** Where the rule the two figures stand on lies, and the middle of the difference under it. */
 const ON = { x: 450, y: 445, width: 1020, difference: 510 } as const;
 
-/** A long rule under the figures, and the difference under it in the display face. */
 function onRule(context: PartContext, counting: Timing): StyleNode[] {
   const { motions } = context;
   const difference = countedDifference(context.tests, motions.progress(counting), ' pp');
@@ -155,7 +151,6 @@ const underline = (_: PartContext, value: MarkedValue): StyleNode[] => [
   },
 ];
 
-/** The lines over and under the table. */
 const between = (width: number, height: number): StyleNode[] => [
   { type: 'rect', id: 'table-top', y: -1, width, height: 2, fill: RULE },
   { type: 'rect', id: 'table-bottom', y: height - 1, width, height: 2, fill: RULE },

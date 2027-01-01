@@ -32,9 +32,11 @@ function frameOfState(
   manifest: StylePackManifest,
   state: CardState,
   time = manifest.scene!.settle!,
+  shown: Readonly<Record<string, boolean>> = {},
 ): FrameNode[] {
   const { theme } = lookOfCard(manifest.id);
-  return cardFrame(manifest, state, state.options, time, theme, fontMeasurer(theme.fonts));
+  const measurer = fontMeasurer(theme.fonts);
+  return cardFrame(manifest, state, state.options, time, theme, measurer, null, [], shown);
 }
 
 const settled = (manifest: StylePackManifest, name: string): FrameNode[] =>
@@ -223,6 +225,36 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     expect(drawn('failed, settled', 'right', 'accuracy')).toEqual([weak, 1]);
     expect(drawn('failed, settled', 'left', 'accuracy')).toEqual([strong, 1]);
     expect(drawn('the first failed, settled', 'left', 'miss')).toEqual([strong, 0.6]);
+  });
+
+  it('writes a failed figure in the text colour: it is dimmed once, as a whole', () => {
+    // These two write the unit of a figure as they write the figure; the others have a quiet unit.
+    const plainUnit = tokens.id === 'arcade' || tokens.id === 'hairline';
+    for (const name of ['failed, settled', 'failed, by score, settled']) {
+      const frame = settled(manifest, name);
+      const ids = plainUnit && !name.includes('score') ? ['figure', 'figure-unit'] : ['figure'];
+      for (const id of ids) {
+        const node = byId(frame, `right-${id}`)!.node as TextFrame;
+        expect(node.colour, `${name}: ${id}`).toEqual(colourOfHex(theme.colours.text));
+        expect(node.opacity, `${name}: ${id}`).toBeCloseTo(0.55);
+      }
+    }
+  });
+
+  it('writes a username of fifteen wide letters whole', () => {
+    const state = stateOf(manifest, 'two plays, settle');
+    const name = 'W'.repeat(15);
+    const data = { ...state.data, player: { ...state.data.player, name } };
+    expect(textOf(frameOfState(manifest, { ...state, data }), 'left-name')).toBe(name);
+  });
+
+  it('says that the clip holds the final result', () => {
+    const state = stateOf(manifest, 'two plays, settle');
+    const frame = frameOfState(manifest, state, undefined, { 'scene.finalTag': true });
+    const { node } = byId(frame, 'final-tag-text')!;
+    if (node.type !== 'text') throw new Error('final-tag-text');
+    expect(node.text).toMatch(/^final result$/iu);
+    expect(node.size * node.shrink).toBeGreaterThanOrEqual(wide ? 24 : 28);
   });
 
   it('writes both names at the size the longer one fits in', () => {

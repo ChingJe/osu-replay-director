@@ -22,9 +22,9 @@ const OPENING: PairOpeningLook = {
   quiet: SECONDARY_TEXT,
   nameWeight: 800,
   divider: { width: 4, fill: SECONDARY_TEXT },
+  bannerShade: { title: 0.2, lines: 0.38, quietLines: true },
 };
 
-/** The grade on the beatmap's picture in a ring: the accent's for the play that leads. */
 function ringedGrade(context: PartContext, side: Side, size: number): StyleNode[] {
   const line = 12;
   const quiet = 'mix(theme.surfaceSolid, theme.text, 0.3)';
@@ -51,7 +51,6 @@ function ringedGrade(context: PartContext, side: Side, size: number): StyleNode[
   ];
 }
 
-/** The pp or the score of a side, on a block of the accent for the play that leads. */
 function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleNode[] {
   const plate = leads(side);
   const ink = `${plate} ? ${inkOn(ACCENT)} : theme.text`;
@@ -74,7 +73,6 @@ const TRACKS = { x: 380, y: 505, width: 440, height: 10 } as const;
 /** How much of its track the play behind loses at a whole lead. */
 const LOST = 0.6;
 
-/** The tracks of the comparison in the play, the difference between them. */
 function tracks(context: PartContext, counting: Timing): StyleNode[] {
   const { motions } = context;
   const { x, y, width, height } = TRACKS;
@@ -127,7 +125,6 @@ function tracks(context: PartContext, counting: Timing): StyleNode[] {
   ];
 }
 
-/** The lines over and under the table, their upper edges at `top` and `bottom`. */
 const rules = (width: number, top: number, bottom: number): StyleNode[] => [
   { type: 'rect', id: 'table-top', y: top, width, height: 2, fill: LINES },
   { type: 'rect', id: 'table-bottom', y: bottom, width, height: 2, fill: LINES },

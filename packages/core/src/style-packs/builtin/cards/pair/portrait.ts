@@ -8,7 +8,6 @@ import type { PartContext } from '../parts/index.ts';
 import { num } from '../expr.ts';
 import type { PairLook } from './style.ts';
 
-/** The picture of a player, with the look's frame of it inside a square of `size`. */
 export function portrait(
   context: PartContext,
   look: PairLook,

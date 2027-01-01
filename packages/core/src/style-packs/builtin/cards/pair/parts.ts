@@ -25,7 +25,6 @@ export const HALF_CAPITAL = 0.355;
 const baselineOf = (middle: number, size: number): number =>
   Math.round(middle + size * HALF_CAPITAL);
 
-/** The rating as a look without plates writes it: a star and the number over a line in their colour. */
 function underlinedStars(context: PartContext, height: number): StyleNode {
   const size = Math.round(height * 0.76);
   return {
@@ -67,7 +66,6 @@ function underlinedStars(context: PartContext, height: number): StyleNode {
   };
 }
 
-/** The rating after a diamond, on a chip with two cut corners. */
 function cutStarChip(
   context: PartContext,
   height: number,
@@ -120,7 +118,6 @@ function cutStarChip(
   };
 }
 
-/** The rating on a chip in the colour of the stars, or over a line of it where the look has no chips. */
 export function starChip(
   context: PartContext,
   height: number,
@@ -239,7 +236,6 @@ export function creditRooms(
 /** The least share of its size a title that is kept whole is written at: down to 28 px, and readably. */
 export const wholeFloor = (size: number): number => Math.max(READABLE_SHRINK, 28 / size);
 
-/** The song over its difficulty, stars and mapper, in the middle of `width`. */
 export function songHead(
   context: PartContext,
   at: {
@@ -360,7 +356,6 @@ export function songHead(
   };
 }
 
-/** `children` in a row in the middle of `width`, drawn smaller where they are wider than `room`. */
 export function centredRow(
   id: string,
   at: {
@@ -384,7 +379,6 @@ export function centredRow(
   };
 }
 
-/** `children` in a row as wide as they are, drawn smaller where they are wider than `room`. */
 function fittedRow(
   id: string,
   at: {
@@ -407,7 +401,6 @@ function fittedRow(
   };
 }
 
-/** The shadow of `node`, if it has one, in another colour. */
 export function shadowOf(node: StyleNode, colour: (own: string) => string): Partial<StyleNode> {
   const shadow = node.shadow as { readonly colour: string } | undefined;
   return shadow === undefined ? {} : { shadow: { ...shadow, colour: colour(shadow.colour) } };
@@ -443,7 +436,6 @@ export function pairName(
       font: 'display',
       extra: { textEdge: 'cap' },
     });
-  /** `node` on the look's plate, with the plate in the side's ink slipped under it. */
   const plated = (node: StyleNode): StyleNode[] => {
     if (plate === undefined) return [node];
     const box = (fill: string) => ({
@@ -492,7 +484,6 @@ export function pairName(
   };
 }
 
-/** The mods of a play and the day of it, which a row without the room for both leaves out. */
 export function modsAndDate(
   context: PartContext,
   at: {
@@ -540,7 +531,6 @@ export function modsAndDate(
   };
 }
 
-/** The global rank and the country of a player, or the day of the play where the website gives neither. */
 export function rankOrDay(
   context: PartContext,
   at: {
@@ -548,7 +538,7 @@ export function rankOrDay(
     readonly room: number;
     readonly align: 'center' | 'start';
     readonly colour: string;
-    /** The least the code of the country is written at. */
+    /** The least the code of the country is written at, px. */
     readonly least?: number;
   },
 ): StyleNode {

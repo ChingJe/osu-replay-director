@@ -68,7 +68,6 @@ const shape = (
   more: Readonly<Record<string, unknown>>,
 ): StyleNode => ({ type: 'polygon', id, points, ...more });
 
-/** The beatmap's picture in the diamond of half diagonal `half` round `centre`. */
 function diamondPicture(side: Side, centre: number, half: number): StyleNode {
   const turned = Math.floor((2 * half) / Math.SQRT2);
   const whole = 2 * half;
@@ -107,7 +106,6 @@ function diamondPicture(side: Side, centre: number, half: number): StyleNode {
   };
 }
 
-/** A cut stone's setting round the grade of the play ahead, two thin lines round the other. */
 function grade(context: PartContext, side: Side, size: number, tall?: boolean): StyleNode[] {
   const centre = size / 2;
   // Side by side the rhombus stands out of its square, as on the card of one play.
@@ -174,7 +172,6 @@ function grade(context: PartContext, side: Side, size: number, tall?: boolean): 
 const CUT = 28;
 const STONE_GAP = 5;
 
-/** The stone under the figure of the play ahead, its lower faces kept clear of what is written. */
 function stone(spec: FigureSpec): StyleNode[] {
   const { width, height, tall } = spec;
   const corners = tall === true ? (['tl', 'bl'] as const) : (['tl', 'br'] as const);
@@ -259,7 +256,6 @@ function figure(context: PartContext, side: Side, spec: FigureSpec): StyleNode[]
 
 const CHIP = { x: 926, width: 68, height: 50, cut: 9 } as const;
 
-/** A tie alone has a chip of its own, between the two plates. */
 function tie(context: PartContext, counting: Timing): StyleNode[] {
   const { motions } = context;
   const middle = 295 + 80;
@@ -294,7 +290,6 @@ function tie(context: PartContext, counting: Timing): StyleNode[] {
   ];
 }
 
-/** A short bar with pointed ends under the better figure, as wide as the figure. */
 function bar(_: PartContext, value: MarkedValue): StyleNode[] {
   const fill = 'theme.accent';
   const y = value.reach + 18;

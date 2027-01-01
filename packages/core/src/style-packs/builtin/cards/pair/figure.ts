@@ -45,7 +45,6 @@ export interface FigureInks {
   };
 }
 
-/** The difference on two inks, one printed over the other. */
 function printedChip(
   node: StyleNode,
   before: number,
@@ -80,7 +79,6 @@ function printedChip(
   };
 }
 
-/** The figure, its unit, the difference and what stands under them, in a box of the spec. */
 export function figureContent(
   context: PartContext,
   side: Side,

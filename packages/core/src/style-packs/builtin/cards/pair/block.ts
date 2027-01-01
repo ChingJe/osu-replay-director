@@ -3,6 +3,7 @@
 import { SCORED, leads } from '../../sets/pair/compare-vars.ts';
 import type { Side } from '../../sets/pair/compare-vars.ts';
 import type { StyleNode } from '../../../types.ts';
+import { rect } from '../../paper-draw.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, strut } from '../parts/index.ts';
@@ -16,11 +17,9 @@ import { pairResults } from './results.ts';
 import type { FigureSpec, MarkedValue, PairOpeningLook, PairResultsLook } from './style.ts';
 
 const SURFACE = 'theme.surfaceSolid';
-/** Where the blocks of the figures stand, side by side. */
 const FIGURE = { y: 305, height: 160 } as const;
 const QUIET = 'theme.muted';
 
-/** What the released frame of Block reaches outside a picture: the frame, and the bar under it. */
 const PICTURE_FRAME = { over: 6, foot: 16 } as const;
 
 const OPENING: PairOpeningLook = {
@@ -43,25 +42,6 @@ const OPENING: PairOpeningLook = {
   divider: { width: 12, fill: 'theme.text' },
 };
 
-const rect = (
-  id: string,
-  box: {
-    readonly x?: number;
-    readonly y?: number | string;
-    readonly width: number | string;
-    readonly height: number | string;
-  },
-  fill: string,
-  visible?: string,
-): StyleNode => ({
-  type: 'rect',
-  id,
-  ...(visible === undefined ? {} : { visible }),
-  ...box,
-  fill,
-});
-
-/** A square frame on a bar: the accent's under the play that leads. */
 function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const bar = Math.round(size * 0.055);
   const square = size - bar;
@@ -69,7 +49,7 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   const inside = square - 2 * frame;
   const quiet = 'mix(theme.surfaceSolid, theme.text, 0.3)';
   return [
-    rect('grade-frame', { x: bar / 2, width: square, height: square }, SURFACE),
+    rect('grade-frame', { x: bar / 2, width: square, height: square, fill: SURFACE }),
     {
       type: 'group',
       id: 'grade-inside',
@@ -80,11 +60,13 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
       clip: true,
       children: gradePicture({ width: inside, height: inside }),
     },
-    rect(
-      'grade-bar',
-      { x: bar / 2, y: square, width: square, height: bar },
-      `${playFailed(side)} ? ${DANGER} : ${leads(side)} ? ${ACCENT} : ${quiet}`,
-    ),
+    rect('grade-bar', {
+      x: bar / 2,
+      y: square,
+      width: square,
+      height: bar,
+      fill: `${playFailed(side)} ? ${DANGER} : ${leads(side)} ? ${ACCENT} : ${quiet}`,
+    }),
     gradeLetter(context, {
       x: size / 2,
       y: square / 2,
@@ -94,11 +76,9 @@ function grade(context: PartContext, side: Side, size: number): StyleNode[] {
   ];
 }
 
-/** How much shorter the block of the play behind is, side by side. */
 const SHORT = 28;
 const UNDER_SIZE = 68;
 
-/** The block of a pp or a score: yellow for the leader, black with a yellow edge for the other. */
 function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleNode[] {
   const { width, height } = spec;
   const plate = leads(side);
@@ -122,9 +102,9 @@ function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleN
     return { ...node, y: `${short} ? ${by} : 0` };
   };
   return [
-    rect('figure-base', { y: top, width, height: tall }, SURFACE),
-    { ...rect('figure-plate', { y: top, width, height: tall }, ACCENT), visible: plate },
-    rect('figure-edge', { y: top, width, height: 5 }, ACCENT, `not (${plate})`),
+    rect('figure-base', { y: top, width, height: tall, fill: SURFACE }),
+    rect('figure-plate', { visible: plate, y: top, width, height: tall, fill: ACCENT }),
+    rect('figure-edge', { visible: `not (${plate})`, y: top, width, height: 5, fill: ACCENT }),
     ...figureContent(
       context,
       side,
@@ -140,7 +120,6 @@ function figureBlock(context: PartContext, side: Side, spec: FigureSpec): StyleN
   ];
 }
 
-/** The difference on a small block with a yellow edge, over the leader's block, or between two level ones. */
 function margin(context: PartContext, counting: Timing): StyleNode[] {
   const { motions } = context;
   const difference = countedDifference(context.tests, motions.progress(counting), ' pp');
@@ -162,8 +141,8 @@ function margin(context: PartContext, counting: Timing): StyleNode[] {
         padding: [0, 18, 0, 18],
         children: [
           strut(`margin-${id}-strut`, 0, height),
-          rect(`margin-${id}-plate`, { width: '100%', height }, SURFACE),
-          rect(`margin-${id}-edge`, { width: '100%', height: 5 }, ACCENT),
+          rect(`margin-${id}-plate`, { width: '100%', height, fill: SURFACE }),
+          rect(`margin-${id}-edge`, { width: '100%', height: 5, fill: ACCENT }),
           {
             ...cardText(context, {
               id: `difference-${id}`,
@@ -216,7 +195,7 @@ const underline = (_: PartContext, value: MarkedValue): StyleNode[] => [
 ];
 
 const plate = (id: string, width: number, height: number | string): StyleNode =>
-  rect(id, { x: (1080 - width) / 2, width, height }, SURFACE);
+  rect(id, { x: (1080 - width) / 2, width, height, fill: SURFACE });
 
 const RESULTS: PairResultsLook = {
   quiet: QUIET,
@@ -231,7 +210,7 @@ const RESULTS: PairResultsLook = {
     gradeY: 385,
     figureY: FIGURE.y,
     difference: margin,
-    table: (width, height) => [rect('table-plate', { width, height }, SURFACE)],
+    table: (width, height) => [rect('table-plate', { width, height, fill: SURFACE })],
     rowRule: { height: 2, fill: 'alpha(theme.text, 0.1)' },
     creditCaption: true,
   },
@@ -248,7 +227,7 @@ const RESULTS: PairResultsLook = {
       head: (_, height) => [plate('head-plate', 680, height)],
       credit: () => [plate('credit-plate', 680, 40)],
     },
-    frame: (width, height) => [rect('table-plate', { width, height }, SURFACE)],
+    frame: (width, height) => [rect('table-plate', { width, height, fill: SURFACE })],
   },
 };
 
