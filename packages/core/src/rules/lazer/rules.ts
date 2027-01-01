@@ -10,6 +10,7 @@ import {
   numberSetting,
 } from '../../mods.ts';
 import type { AppliedMod } from '../../mods.ts';
+import type { ProcessedBeatmap } from '../../objects/types.ts';
 import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
 import {
@@ -191,6 +192,15 @@ export function createLazerRules(
   const classicHealth = classic !== undefined && booleanSetting(classic, 'classic_health', true);
   const rate = clockRate(mods);
   const rebalanced = rebalancedMultipliers(release, replayVersion);
+  const scoreProcessor = (beatmap: ProcessedBeatmap, newest: boolean): LazerScoreProcessor =>
+    new LazerScoreProcessor(beatmap, {
+      sliders,
+      silver: hasSilverGrades(mods),
+      multiplier: lazerScoreMultiplier(mods, newest || rebalanced, beatmap.baseDifficulty),
+      roundOnce: !newest && release !== null && release < RELEASE_2024_519,
+      spinnerRequirement: (spinner) =>
+        lazerSpinnerRequirement(spinner, beatmap.difficulty.overallDifficulty),
+    });
   return {
     client: 'lazer',
     mods,
@@ -238,15 +248,8 @@ export function createLazerRules(
           },
         ),
     },
-    createScoreProcessor: (beatmap) =>
-      new LazerScoreProcessor(beatmap, {
-        sliders,
-        silver: hasSilverGrades(mods),
-        multiplier: lazerScoreMultiplier(mods, rebalanced, beatmap.baseDifficulty),
-        roundOnce: release !== null && release < RELEASE_2024_519,
-        spinnerRequirement: (spinner) =>
-          lazerSpinnerRequirement(spinner, beatmap.difficulty.overallDifficulty),
-      }),
+    createScoreProcessor: (beatmap) => scoreProcessor(beatmap, false),
+    createNewestScoreProcessor: (beatmap) => scoreProcessor(beatmap, true),
     createHealthProcessor: (beatmap) =>
       new LazerHealthProcessor(beatmap, {
         classicHealth,

@@ -16,7 +16,7 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, barLength, leads, ppText } from './compare-vars.ts';
+import { GAP_TEXT, PP_ONLY, barLength, figureText, leads, unitAfter } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { FAILED, beside, failedLine, failedWordsIn } from './failed.ts';
@@ -93,7 +93,7 @@ const figure = (
     onBaseline(
       setText(tokens, {
         id: `${side}-pp`,
-        text: ppText(side),
+        text: figureText(side),
         y,
         size: at.size,
         weight: tokens.primaryWeight,
@@ -107,6 +107,7 @@ const figure = (
         size: at.unitSize,
         weight: tokens.numberWeight,
         colour: 'theme.muted',
+        visible: PP_ONLY,
       }),
     ),
   ];
@@ -175,7 +176,7 @@ function besideEachOther(tokens: SetTokens, pair: PairPlain): StyleNode[] {
       {
         ...gapText(tokens, {
           id: 'gap',
-          text: `${GAP_TEXT} ${tokens.units.pp}`,
+          text: `${GAP_TEXT}${unitAfter(` ${tokens.units.pp}`)}`,
           x: gap.x,
           y: centredOn(gap.middle, gap.size),
           size: gap.size,

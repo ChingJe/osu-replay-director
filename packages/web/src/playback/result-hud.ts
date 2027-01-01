@@ -6,7 +6,7 @@
  */
 
 import { NO_KEYS, widgetFrameAt } from '@ord/core';
-import type { Game, WidgetSources } from '@ord/core';
+import type { Game, ValueEntry, WidgetSources } from '@ord/core';
 import type { HudState } from '../render/types.ts';
 
 /**
@@ -18,6 +18,7 @@ export function resultHud(
   result: Readonly<Game>,
   sources: Readonly<WidgetSources> | null,
   time: number,
+  standardisedScores: () => readonly ValueEntry[],
 ): HudState {
   const live = {
     score: result.score,
@@ -43,5 +44,6 @@ export function resultHud(
     judgements: { ...result.counts },
     widgets: sources === null ? null : widgetFrameAt(sources, live, time),
     widgetSources: sources,
+    standardisedScores,
   };
 }

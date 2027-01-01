@@ -94,6 +94,14 @@ function sidePp(side: string, inVertical: string): ValueInfo {
   };
 }
 
+function sideScore(side: string, inVertical: string): ValueInfo {
+  const description = `The score so far of the play on the ${side} (${inVertical} in a vertical video) out of a million, as osu!lazer scores: a lazer replay’s judgements, and a stable replay’s counted by lazer’s formula, which is not the score osu!stable showed. Both get today’s mod multipliers, as on the website, so a lazer replay of an older release may have shown another total. Mods can take it above a million.`;
+  return {
+    ...only('comparison', 'number', description, { need: 'hits' }),
+    since: FORMAT_VERSION_6,
+  };
+}
+
 function sideFailedTime(side: string, inVertical: string): ValueInfo {
   const description = `\`failed.time\` of the play on the ${side} (${inVertical} in a vertical video).`;
   return { ...only('comparison', 'number', description, { unit: 'ms' }), since: FORMAT_VERSION_6 };
@@ -478,6 +486,8 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   },
   'left.pp': sidePp('left', 'above'),
   'right.pp': sidePp('right', 'below'),
+  'left.score': sideScore('left', 'above'),
+  'right.score': sideScore('right', 'below'),
   'left.failed.time': sideFailedTime('left', 'above'),
   'right.failed.time': sideFailedTime('right', 'below'),
   ...FOLLOW_VALUES,
@@ -497,6 +507,8 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'pp.fcNow',
   'left.pp',
   'right.pp',
+  'left.score',
+  'right.score',
   'accuracy',
   'count.great',
   'count.ok',

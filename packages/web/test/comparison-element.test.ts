@@ -109,6 +109,58 @@ function writing(type: StylePackManifest['type'], texts: readonly string[]) {
   return { manifest, sha256: null };
 }
 
+/**
+ * A play whose score out of a million goes from `from` to `to` at 1,000 ms; the client's own
+ * score, which `score` alone is, is another number.
+ */
+function scored(from: number, to: number) {
+  const data = new PackPlayData(
+    1,
+    new Map(),
+    new Map([
+      ['score', { initial: 0, times: [1000], values: [7] }],
+      ['score.standardised', { initial: from, times: [1000], values: [to] }],
+    ]),
+    null,
+  );
+  const standardisedScores = () => [
+    { time: 0, value: from },
+    { time: 1000, value: to },
+  ];
+  return (glideTime: number) => ({
+    glideTime,
+    state: {
+      client: 'stable',
+      packPlay: { get: () => data },
+      standardisedScores,
+    } as unknown as HudState,
+  });
+}
+
+describe('the score of each side of a comparison', () => {
+  const SIDES = writing('comparison', [
+    '{left.score}',
+    '{round(transition(right.score, 400ms, linear))}',
+  ]);
+  beforeAll(() => preparePacks([SIDES]));
+  afterAll(() => packResources(SIDES).retire(true));
+
+  it('is its play’s score out of a million, gliding by the history of that score', () => {
+    const sides = elementOf(SIDES);
+    const [one, two] = [scored(100_000, 300_000), scored(200_000, 600_000)];
+    for (const [time, left, right] of [
+      [500, 100_000, 200_000],
+      [1200, 300_000, 400_000],
+      [5000, 300_000, 600_000],
+    ] as const) {
+      const hud = { left: one(time), right: two(time) };
+      update(sides, { time, hud: { ...hud.left.state, sides: hud } });
+      expect(numbers(sides), `at ${time}`).toEqual([left, right]);
+    }
+    sides.destroy();
+  });
+});
+
 /** A play that stops on a fail at `stoppedAt`, or goes on failed from there when null. */
 function failedPlay(failedAt: number, stoppedAt: number | null) {
   const data = new PackPlayData(

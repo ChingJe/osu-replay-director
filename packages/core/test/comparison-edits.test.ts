@@ -6,6 +6,8 @@ import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts
 import { stepOfClip } from '../src/edit/replay.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { createStyleRegistry } from '../src/styles/registry.ts';
 import { element, transition, videoTrack } from './edit-fixtures.ts';
 import { clipOf, CTX, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 import { fields, to } from './two-plays-fixtures.ts';
@@ -169,5 +171,61 @@ describe('a comparison of plays of different lengths', () => {
     expect(shorter).toMatchObject({ start: 3000, duration: 60_000, replay: { inPoint: 1000 } });
     const longer = versusIn(fitTimelineToPlay(value, to(FIRST, [1000, 70_000])));
     expect(longer).toMatchObject({ start: 3000, duration: 69_000, replay: { inPoint: 1000 } });
+  });
+});
+
+describe('what a comparison compares', () => {
+  const both = (): EditTimeline => {
+    const value = compared(3000, 5000, 1000);
+    value.video.push(videoTrack('other-track', [versus(9000, 10_000, 7000, 'other')]));
+    expect(problemOf(value)).toBeNull();
+    return value;
+  };
+  const scored = (value: EditTimeline): EditTimeline =>
+    ok(
+      value,
+      { op: 'setLook', clips: ['versus'], option: { key: 'compare', value: 'score' } },
+      CONTEXT,
+    ).timeline;
+
+  it('is chosen on one clip, and no other changes', () => {
+    const before = both();
+    const after = scored(before);
+    expect(versusIn(after).options.compare).toBe('score');
+    expect(clipOf(after, 'other')).toEqual(clipOf(before, 'other'));
+  });
+
+  it('stays for another built-in style, and when the options are reset', () => {
+    const value = scored(both());
+    const styled = edited(value, {
+      op: 'setLook',
+      clips: ['versus'],
+      styleId: 'builtin:comparison.riso',
+    });
+    expect([styled.styleId, styled.options.compare]).toEqual(['builtin:comparison.riso', 'score']);
+    const reset = edited(value, { op: 'setLook', clips: ['versus'], resetOptions: true });
+    expect(reset.options.compare).toBe('score');
+  });
+
+  it('is an option like the others on an element of another type', () => {
+    const arc = BUILTIN_STYLES.get('builtin:comparison.arc')!;
+    const compare = arc.options.filter(({ key }) => key === 'compare');
+    const own = { ...BUILTIN_STYLES.defaultOf('pp')!, id: 'example:pp.own', options: compare };
+    const styles = createStyleRegistry([...BUILTIN_STYLES.styles, own]);
+    const value = both();
+    const chosen = { styleId: own.id, options: { compare: 'score' } };
+    value.video.push(videoTrack('own-track', [element('figure', 'pp', 3000, 1000, chosen)]));
+    const reset: TimelineEdit = { op: 'setLook', clips: ['figure'], resetOptions: true };
+    const after = ok(value, reset, { ...CONTEXT, styles }).timeline;
+    expect((clipOf(after, 'figure') as ElementClip).options).toEqual({ compare: 'pp' });
+  });
+
+  it('is the pp for a clip that never chose, also in another style', () => {
+    const styled = edited(both(), {
+      op: 'setLook',
+      clips: ['versus'],
+      styleId: 'builtin:comparison.riso',
+    });
+    expect(styled.options.compare).toBe('pp');
   });
 });

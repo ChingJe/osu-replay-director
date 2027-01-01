@@ -5,8 +5,8 @@ import type { StyleNode } from '../../../types.ts';
 import { setText, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from '../vertical/geometry.ts';
-import { EDGE, cap } from './parts.ts';
-import type { Rect } from './parts.ts';
+import { EDGE, cap, shifted } from './parts.ts';
+import type { LiveRect } from './parts.ts';
 
 export const ACCENT = 'theme.accent';
 export const SURFACE = 'theme.surface';
@@ -39,7 +39,7 @@ export const flat = ({ shadow: _, ...text }: Record<string, unknown>): StyleNode
 export const leaning = (
   tokens: SetTokens,
   id: string,
-  { x, y, width, height }: Rect,
+  { x, y, width, height }: LiveRect,
   look: { readonly lean: number; readonly fill: string },
 ): StyleNode => ({
   ...slantedPlate(tokens, { id, side: 'left', width, height, ...look }),
@@ -51,13 +51,13 @@ export const leaning = (
 export const slab = (
   tokens: SetTokens,
   id: string,
-  rect: Rect,
+  rect: LiveRect,
   look: { readonly lean: number; readonly fill: string; readonly shadow: string },
 ): StyleNode[] => [
   leaning(
     tokens,
     `${id}-shadow`,
-    { ...rect, x: rect.x + SHADOW, y: rect.y + SHADOW },
+    { ...rect, x: shifted(rect.x, SHADOW), y: rect.y + SHADOW },
     { lean: look.lean, fill: look.shadow },
   ),
   leaning(tokens, id, rect, look),

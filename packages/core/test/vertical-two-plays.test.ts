@@ -83,7 +83,7 @@ describe('the vertical version of two plays', () => {
 
   it('keeps the options of the user, but which play stands where', () => {
     const changed = {
-      'comparison-clip': { ink: 'accent' },
+      'comparison-clip': { ink: 'accent', compare: 'score' },
       'accuracy-1-clip': { ink: 'muted' },
       'player-info-2-clip': { avatar: false, showMods: false },
       'map-info-clip': { stars: false },

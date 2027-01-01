@@ -195,6 +195,76 @@ group#plays 2,2 0x0
         text#right-pp 0,41.6 0x0 "—" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#right-unit 36.24,41.6 0x0 "pp" numbers 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
 
+## score-far-ahead
+group#plays 2,2 0x0
+  group#left-line 0,0 680x146
+    group#left-fit 260.88,6.86 158.24x52
+      group#left-figure 0,0 158.24x52
+        text#left-pp 0,41.6 0x0 "12,040" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  rect#left-bar-edge -1.5,57.5 683x15 fill none stroke 1.5 #000000
+  rect#left-bed 0,59 680x12 fill #ffffff@0.2
+  rect#left-bar 204,59 272x12 fill #c4cbd4
+  rect#right-bar-edge -1.5,73.5 683x15 fill none stroke 1.5 #000000
+  rect#right-bed 0,75 680x12 fill #ffffff@0.2
+  rect#right-bar 0,75 680x12 fill #4aa3df
+  group#right-line 0,0 680x146
+    group#right-fit 116.76,92.86 446.47x52
+      group#right-figure 0,0 236.24x52
+        text#right-pp 0,41.6 0x0 "1,234,567" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+      text#right-gap 254.24,40.63 0x0 "+1,222,527" numbers 38 w800 left/baseline #4aa3df shadow 1,2 blur 0 #000000
+
+## score-level
+group#plays 2,2 0x0
+  group#left-line 0,0 680x146
+    group#left-fit 247.88,6.86 184.24x52
+      group#left-figure 0,0 184.24x52
+        text#left-pp 0,41.6 0x0 "500,000" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  rect#left-bar-edge -1.5,57.5 683x15 fill none stroke 1.5 #000000
+  rect#left-bed 0,59 680x12 fill #ffffff@0.2
+  rect#left-bar 0,59 680x12 fill #c4cbd4
+  rect#right-bar-edge -1.5,73.5 683x15 fill none stroke 1.5 #000000
+  rect#right-bed 0,75 680x12 fill #ffffff@0.2
+  rect#right-bar 0,75 680x12 fill #c4cbd4
+  group#right-line 0,0 680x146
+    group#right-fit 247.88,92.86 184.24x52
+      group#right-figure 0,0 184.24x52
+        text#right-pp 0,41.6 0x0 "500,999" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## score-one-unknown
+group#plays 2,2 0x0
+  group#left-line 0,0 680x146
+    group#left-fit 247.88,6.86 184.24x52
+      group#left-figure 0,0 184.24x52
+        text#left-pp 0,41.6 0x0 "968,240" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  rect#left-bar-edge -1.5,57.5 683x15 fill none stroke 1.5 #000000
+  rect#left-bed 0,59 680x12 fill #ffffff@0.2
+  rect#left-bar 0,59 680x12 fill #c4cbd4
+  rect#right-bar-edge -1.5,73.5 683x15 fill none stroke 1.5 #000000
+  rect#right-bed 0,75 680x12 fill #ffffff@0.2
+  rect#right-bar 0,75 680x12 fill #c4cbd4
+  group#right-line 0,0 680x146
+    group#right-fit 325.88,92.86 28.24x52
+      group#right-figure 0,0 28.24x52
+        text#right-pp 0,41.6 0x0 "—" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## score-left-failed
+group#plays 2,2 0x0
+  group#left-line 0,0 680x146
+    group#left-fit 171.26,6.86 337.47x52
+      group#left-figure 0,0 184.24x52
+        text#left-pp 0,41.6 0x0 "968,240" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 opacity 0.6
+      text#left-gap 202.24,40.63 0x0 "+16,450" numbers 38 w800 left/baseline #4aa3df shadow 1,2 blur 0 #000000
+  rect#left-bar-edge -1.5,57.5 683x15 fill none stroke 1.5 #000000
+  rect#left-bed 0,59 680x12 fill #ffffff@0.2
+  rect#left-bar 0,59 680x12 fill #4aa3df
+  rect#right-bar-edge -1.5,73.5 683x15 fill none stroke 1.5 #000000
+  rect#right-bed 0,75 680x12 fill #ffffff@0.2
+  rect#right-bar 17.33,75 645.34x12 fill #c4cbd4
+  group#right-line 0,0 680x146
+    group#right-fit 247.88,92.86 184.24x52
+      group#right-figure 0,0 184.24x52
+        text#right-pp 0,41.6 0x0 "951,790" numbers 52 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
 ## left-failed
 group#plays 2,2 0x0
   group#left-line 0,0 680x146

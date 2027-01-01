@@ -125,6 +125,48 @@ group#right-line 0,0 1080x150
     text#right-pp 0,44 0x0 "—" numbers 55 w300 left/baseline #f2efe8
     text#right-unit 43.5,44 0x0 "PP" numbers 28 w500 left/baseline #f2efe8@0.75
 
+## score-far-ahead
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 471,16.9 138x46
+    text#left-pp 0,36.8 0x0 "12,040" numbers 46 w300 left/baseline #f2efe8@0.75
+group#right-line 0,0 1080x150
+  group#right-fit 287.5,83.12 505x62
+    text#right-pp 0,49.6 0x0 "1,234,567" numbers 62 w300 left/baseline #ff4f1f
+    text#right-gap 295,49.6 0x0 "+1,222,527" display 42 w400 italic left/baseline #ff4f1f
+
+## score-level
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 443.75,9.7 192.5x55
+    text#left-pp 0,44 0x0 "500,000" numbers 55 w300 left/baseline #f2efe8
+group#right-line 0,0 1080x150
+  group#right-fit 443.75,83.75 192.5x55
+    text#right-pp 0,44 0x0 "500,999" numbers 55 w300 left/baseline #f2efe8
+
+## score-one-unknown
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 443.75,9.7 192.5x55
+    text#left-pp 0,44 0x0 "968,240" numbers 55 w300 left/baseline #f2efe8
+group#right-line 0,0 1080x150
+  group#right-fit 526.25,83.75 27.5x55
+    text#right-pp 0,44 0x0 "—" numbers 55 w300 left/baseline #f2efe8
+
+## score-left-failed
+rect#line-edge 0,71.7 1080x6 fill #000000
+rect#line 0,73.2 1080x3 fill #f2efe8
+group#left-line 0,0 1080x150
+  group#left-fit 361.21,9.22 357.58x55.59
+    text#left-pp 0,44.48 0x0 "968,240" numbers 55.59 w300 left/baseline #fb825f opacity 0.6
+    text#left-gap 210.58,44.48 0x0 "+16,450" display 42 w400 italic left/baseline #ff4f1f
+group#right-line 0,0 1080x150
+  group#right-fit 445.09,83.82 189.82x54.24
+    text#right-pp 0,43.39 0x0 "951,790" numbers 54.24 w300 left/baseline #f2efe8@0.83
+
 ## left-failed
 rect#line-edge 0,71.7 1080x6 fill #000000
 rect#line 0,73.2 1080x3 fill #f2efe8

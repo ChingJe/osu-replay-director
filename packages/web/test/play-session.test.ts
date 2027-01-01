@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STANDARDISED_SCORE_TRACK } from '../../core/src/style-packs/sided-names.ts';
 import {
   autoKeyFrames,
   createGame,
@@ -28,6 +29,7 @@ import {
   STALE_SOUND_MS,
 } from '../src/playback/session.ts';
 import type { SessionHitSounds, SessionMusic, SessionOptions } from '../src/playback/session.ts';
+import { PreviewResult } from '../src/studio/preview/preview-result.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
@@ -483,6 +485,29 @@ describe('the HUD widgets of a session', () => {
     expect(values.get('keys.usedPresses')).toMatchObject(
       [1, 2, 3, 4].map((lane, at) => ({ lane, beatmapStart: 1000 + 100 * at })),
     );
+  });
+
+  it('gives a comparison the score out of a million of the whole play, and its glide', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(13000);
+    const { standardisedScores, packPlay } = renderer.last!.hud;
+    const total = standardisedScores!().at(-1)!.value;
+    // Every object hit: 985,000 for Classic's 0.985, more by what the spinner gives.
+    expect(total).toBeGreaterThan(985_000);
+    expect(packPlay!.get().valueAt(STANDARDISED_SCORE_TRACK, 13000)).toBe(total);
+    const result = new PreviewResult().of(session, 13000);
+    expect(result.standardisedScores!().at(-1)!.value).toBe(total);
+  });
+
+  it('counts that score with the mods of the play, as its client judges', () => {
+    const rules = createRules({ client: 'lazer', mods: [{ acronym: 'HD' }] });
+    const { session, run, renderer } = setup({ rules });
+    session.start(-1000);
+    run(13000);
+    // A lazer play’s total is its own score: Hidden’s 1.04, and no Classic.
+    expect(renderer.last!.hud.standardisedScores!().at(-1)!.value).toBe(session.result.score);
+    expect(session.result.score).toBeGreaterThan(1_040_000);
   });
 
   it('shows the same at a time whether played or moved there', () => {
@@ -1297,9 +1322,13 @@ describe('a session that only advances', () => {
     return { ...made, notified };
   }
 
-  /** What a frame shows, but for the lazily built history, which is a different object each time. */
+  /**
+   * What a frame shows, but for what is worked out when first read (the history and the score
+   * out of a million), which is a different object each time.
+   */
   function shown(frame: RenderFrame) {
-    return { ...frame, hud: { ...frame.hud, packPlay: null }, notifications: [] };
+    const hud = { ...frame.hud, packPlay: null, standardisedScores: null };
+    return { ...frame, hud, notifications: [] };
   }
 
   const MAP = makeMap([CIRCLE, SLIDER, SPINNER]);

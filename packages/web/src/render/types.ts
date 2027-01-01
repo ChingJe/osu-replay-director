@@ -29,6 +29,7 @@ import type {
   RulesClient,
   SkinIni,
   SliderState,
+  ValueEntry,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
@@ -250,6 +251,11 @@ export interface HudState {
    * never happened.
    */
   packPlay?: LazyPackPlay | null;
+  /**
+   * The play's score out of a million over time, which a comparison shows: worked out when
+   * first read. Absent or null without a play.
+   */
+  standardisedScores?: (() => readonly ValueEntry[]) | null;
   /**
    * What a style pack reads of the beatmap (its beat, kiai, breaks and settings); the same
    * object on every frame of a playback. Absent or null without a beatmap to look at.

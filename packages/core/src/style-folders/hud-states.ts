@@ -374,6 +374,32 @@ export const PACK_STATES: readonly PackState[] = [
   { name: 'level', only: ['comparison'], values: { 'left.pp': 400, 'right.pp': 400 } },
   { name: 'far-ahead', only: ['comparison'], values: { 'left.pp': 640, 'right.pp': 12 } },
   { name: 'one-unknown', only: ['comparison'], values: { 'right.pp': NOTHING } },
+  // A comparison of scores: widest and unevenly long, level by less than it tells apart, one
+  // unknown, and one play failed.
+  {
+    name: 'score-far-ahead',
+    only: ['comparison'],
+    values: { 'left.score': 12_040, 'right.score': 1_234_567 },
+    params: { compare: 'score' },
+  },
+  {
+    name: 'score-level',
+    only: ['comparison'],
+    values: { 'left.score': 500_000, 'right.score': 500_999 },
+    params: { compare: 'score' },
+  },
+  {
+    name: 'score-one-unknown',
+    only: ['comparison'],
+    values: { 'right.score': NOTHING },
+    params: { compare: 'score' },
+  },
+  {
+    name: 'score-left-failed',
+    only: ['comparison'],
+    values: { 'left.failed.time': FAILED_AT },
+    params: { compare: 'score' },
+  },
   // A play that failed: the one an element is of, on either side of the frame, or one of the two a
   // comparison is between.
   { ...OF_A_PLAY, name: 'failed', values: FAILED_VALUES },

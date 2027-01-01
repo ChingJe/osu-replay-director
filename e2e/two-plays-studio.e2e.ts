@@ -71,6 +71,14 @@ function playfieldOf(timeline: EditTimeline, play: 1 | 2): PlayfieldClip {
   return found;
 }
 
+/** The ids of the comparison clips, by where they start. */
+const comparisonsOf = (timeline: EditTimeline): string[] =>
+  timeline.video
+    .flatMap((track) => track.clips as EditTimeline['video'][number]['clips'][number][])
+    .filter((clip) => clip.kind === 'element' && clip.type === 'comparison')
+    .sort((a, b) => a.start - b.start)
+    .map((clip) => clip.id);
+
 const soundOf = (timeline: EditTimeline, play: 1 | 2): string =>
   timeline.audio
     .flatMap((track) => track.clips)
@@ -140,6 +148,14 @@ describe('the preview of two plays', () => {
       both.video = { ...both.video, width, height };
       if (shape === 'vertical') both.timeline.shape = shape;
       const { timeline } = arrangedJob(both, arrangeTwoPlays(shape), BUILTIN_THEMES.arc);
+      // One shape compares the scores, which the preview and the export count each on its own.
+      if (shape === 'vertical') {
+        for (const clip of timeline.video.flatMap((track) => [...track.clips])) {
+          if (clip.kind === 'element' && clip.type === 'comparison') {
+            clip.options = { ...clip.options, compare: 'score' };
+          }
+        }
+      }
       await openBoth(plays.stable, plays.fails, timeline);
       const { start, failTime } = plays.fails.facts.play;
       const span = lastOnGrid(timeline);
@@ -226,6 +242,43 @@ describe('what is changed of a clip of one play', () => {
       const after = await halvesAt(DRAWN_AT);
       expect(after.left.equals(before.left)).toBe(true);
       expect(after.right.equals(before.right)).toBe(true);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'changes nothing of another comparison by what one compares',
+    async () => {
+      const { both } = pairJobs(
+        path.join(launched.tempDir, 'out'),
+        'compared',
+        plays.stable,
+        plays.lazer,
+      );
+      const arranged = arrangedJob(both, arrangeTwoPlays('horizontal'), BUILTIN_THEMES.arc);
+      await openBoth(plays.stable, plays.lazer, arranged.timeline);
+      const before = await timelineNow();
+      const [whole] = comparisonsOf(before);
+      const span = lastOnGrid(before);
+      await edit({ op: 'split', clips: [whole!], at: onFrameGrid(span / 2), alone: true });
+      const [first, second] = comparisonsOf(await timelineNow());
+      expect(second).toBeDefined();
+      const times = [onFrameGrid(span / 4), onFrameGrid((span * 3) / 4)] as const;
+      const pictures = async () => [await halvesAt(times[0]), await halvesAt(times[1])] as const;
+      const same = (a: Awaited<ReturnType<typeof halvesAt>>, b: typeof a): boolean =>
+        a.left.equals(b.left) && a.right.equals(b.right);
+      let drawn = await pictures();
+      for (const [clip, at] of [
+        [second!, 1],
+        [first!, 0],
+      ] as const) {
+        await edit({ op: 'setLook', clips: [clip], option: { key: 'compare', value: 'score' } });
+        await waitForPreview(page, (now) => now.ready);
+        const now = await pictures();
+        expect(same(now[at], drawn[at]), `${clip}: its own`).toBe(false);
+        expect(same(now[1 - at]!, drawn[1 - at]!), `${clip}: the other`).toBe(true);
+        drawn = now;
+      }
     },
     TIMEOUT,
   );

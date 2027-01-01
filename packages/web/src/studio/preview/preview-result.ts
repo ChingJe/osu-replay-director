@@ -14,10 +14,13 @@ export class PreviewResult {
   private readonly texts = new JsonTexts<HudState>();
 
   /** The result of `session` at `end` (the play's end, ms). */
-  of(session: Pick<PlayRun, 'widgetSources' | 'result'>, end: number): HudState {
+  of(
+    session: Pick<PlayRun, 'widgetSources' | 'result' | 'standardisedScores'>,
+    end: number,
+  ): HudState {
     const sources = session.widgetSources;
     if (this.kept === null || this.kept.sources !== sources || this.kept.session !== session) {
-      const made = resultHud(session.result, sources, end);
+      const made = resultHud(session.result, sources, end, session.standardisedScores);
       // In the same session, a result that says what the one before said stays the same object:
       // the renderer is made again for another result (its element layers and frames), not for
       // one made again as a board answered. Another session has sources of its own (the text of a

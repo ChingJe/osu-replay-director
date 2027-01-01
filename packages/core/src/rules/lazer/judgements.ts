@@ -69,6 +69,11 @@ export function maxResultOf(judged: LazerJudged, style: LazerSliderStyle): HitRe
   }
 }
 
+/** A tail judged by stable's rules as Classic judges it: a small tick. */
+export function classicTail(hit: boolean): HitResult {
+  return hit ? 'smallTickHit' : 'smallTickMiss';
+}
+
 /** `judgement` as lazer sees it. */
 export function lazerJudgement(judgement: Judgement, style: LazerSliderStyle): LazerJudgement {
   let judged: LazerJudged;

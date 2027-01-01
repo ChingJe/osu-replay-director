@@ -97,7 +97,7 @@ class ExportFrameRenderer implements FrameRenderer {
         scenes,
         sceneData: loaded.scenes?.data ?? null,
         results: loaded.plays.map(({ play, widgets, facts }) =>
-          resultHud(play.result, widgets, facts.play.end),
+          resultHud(play.result, widgets, facts.play.end, play.standardisedScores),
         ),
       },
     );

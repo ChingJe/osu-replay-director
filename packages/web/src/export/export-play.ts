@@ -13,6 +13,7 @@ import {
   findListed,
   framesWithUpdates,
   jobDifficulty,
+  lazyStandardisedScores,
   recordPlay,
   skipTargetTime,
 } from '@ord/core';
@@ -24,6 +25,7 @@ import type {
   PlayRecord,
   Replay,
   ReplayInfo,
+  ValueEntry,
 } from '@ord/core';
 import type { PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { cursorPathOf, playAppearances } from '@ord/core/edit';
@@ -50,6 +52,8 @@ export interface ExportPlay {
   readonly record: PlayRecord;
   /** The engine of that run, at its end (or at the fail). */
   readonly result: Game;
+  /** The play's score out of a million over time, as a session works it out. */
+  readonly standardisedScores: () => readonly ValueEntry[];
   /** The play's extent and speed: what the job's time line is cut from. */
   readonly extent: PlayExtent;
 }
@@ -120,7 +124,12 @@ export async function loadExportPlay(job: PlaySpec, beside?: PlayBeside): Promis
     failTime(events),
     clockRate(rules.mods),
   );
-  return { job, target, replayInfo, play, events, record, result, extent };
+  const standardisedScores = lazyStandardisedScores({
+    rules: result.rules,
+    beatmap: data.beatmap,
+    events,
+  });
+  return { job, target, replayInfo, play, events, record, result, standardisedScores, extent };
 }
 
 /**

@@ -19,7 +19,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
-- Version 6 adds `failed.time`, `player.flag`, `player.flag.ratio`, `k1.sinceDown`, `k2.sinceDown`, `k1.sinceUp`, `k2.sinceUp`, `cursor.x`, `cursor.y`, `left.pp`, `right.pp`, `left.failed.time`, `right.failed.time`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, `optional` of a child of a row that hugs and has `fitWidth`, `scene.fade`, an expression as `scene.out`, the element types `character` and `comparison`; a pack of this version needs osu-replay-director 0.5.0 or later.
+- Version 6 adds `failed.time`, `player.flag`, `player.flag.ratio`, `k1.sinceDown`, `k2.sinceDown`, `k1.sinceUp`, `k2.sinceUp`, `cursor.x`, `cursor.y`, `left.pp`, `right.pp`, `left.score`, `right.score`, `left.failed.time`, `right.failed.time`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, `optional` of a child of a row that hugs and has `fitWidth`, `scene.fade`, an expression as `scene.out`, the element types `character` and `comparison`; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -144,15 +144,17 @@ Lists and an element’s own layout data, open only to the element named.
 | `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
 | `left.failed.time` | `comparison` | `number` | ms | - | `failed.time` of the play on the left (above in a vertical video). Needs `formatVersion` 6. |
 | `left.pp` | `comparison` | `number` | pp | `performance` | The pp so far of the play on the left (above in a vertical video). A value without a side is the first play’s, whichever side that is on. Needs `formatVersion` 6. |
+| `left.score` | `comparison` | `number` | - | `hits` | The score so far of the play on the left (above in a vertical video) out of a million, as osu!lazer scores: a lazer replay’s judgements, and a stable replay’s counted by lazer’s formula, which is not the score osu!stable showed. Both get today’s mod multipliers, as on the website, so a lazer replay of an older release may have shown another total. Mods can take it above a million. Needs `formatVersion` 6. |
 | `right.failed.time` | `comparison` | `number` | ms | - | `failed.time` of the play on the right (below in a vertical video). Needs `formatVersion` 6. |
 | `right.pp` | `comparison` | `number` | pp | `performance` | The pp so far of the play on the right (below in a vertical video). A value without a side is the first play’s, whichever side that is on. Needs `formatVersion` 6. |
+| `right.score` | `comparison` | `number` | - | `hits` | The score so far of the play on the right (below in a vertical video) out of a million, as osu!lazer scores: a lazer replay’s judgements, and a stable replay’s counted by lazer’s formula, which is not the score osu!stable showed. Both get today’s mod multipliers, as on the website, so a lazer replay of an older release may have shown another total. Mods can take it above a million. Needs `formatVersion` 6. |
 | `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
 | `strains.position` | `strainGraph` | `number` | - | `performance` | Where the time is on the strain graph, 0 to 1 of its width. |
 | `strains.readingPeak` | `strainGraph` | `number` | - | `performance` | The highest reading strain on the strain graph, 0 to 1 of its height. |
 
 ### Values `transition()` can smooth
 
-`hp`, `combo`, `combo.max`, `score`, `pp`, `pp.fcNow`, `left.pp`, `right.pp`, `accuracy`, `count.great`, `count.ok`, `count.meh`, `count.miss`, `count.sliderBreak`, `k1.count`, `k2.count`
+`hp`, `combo`, `combo.max`, `score`, `pp`, `pp.fcNow`, `left.pp`, `right.pp`, `left.score`, `right.score`, `accuracy`, `count.great`, `count.ok`, `count.meh`, `count.miss`, `count.sliderBreak`, `k1.count`, `k2.count`
 
 ### Names that are not play values
 

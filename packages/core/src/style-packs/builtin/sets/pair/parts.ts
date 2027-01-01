@@ -13,6 +13,10 @@ export const EDGE = '#000000';
 
 export const EDGE_WIDTH = 1.5;
 
+/** `value`, `by` further on: a number stays one. */
+export const shifted = (value: number | string, by: number): number | string =>
+  typeof value === 'number' ? value + by : `${value} + ${by}`;
+
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -108,3 +112,11 @@ export const ruleAcross = (
   },
   rule: { type: 'rect', id, y, width, height, fill: colours.fill },
 });
+
+/** A rectangle whose place across and width may follow the data. */
+export interface LiveRect {
+  readonly x: number | string;
+  readonly y: number;
+  readonly width: number | string;
+  readonly height: number;
+}

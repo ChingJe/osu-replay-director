@@ -394,7 +394,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.type === 'thumbnail' ? 'thumbnail' : 'clip',
       ),
     );
-    if (hasOptionsToReset(input.state.timeline, schema)) {
+    if (hasOptionsToReset(input.state.timeline, input.type, schema)) {
       parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
     }
   }

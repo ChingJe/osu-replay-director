@@ -6,7 +6,7 @@ import type { LineEdge } from '../../line-edges.ts';
 import { inkText, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { VERTICAL } from '../vertical/geometry.ts';
-import { COMPARE_VARS, SIDES } from './compare-vars.ts';
+import { COMPARE_PARAM, COMPARE_VARS, SIDES } from './compare-vars.ts';
 import type { PairDrawing } from './drawing.ts';
 import { dimmed, isPpOf, sideFailed } from './failed.ts';
 import { pairPlace } from './geometry.ts';
@@ -27,6 +27,7 @@ export function comparisonStyle(
   const spec = {
     description: drawing.describes[shape].comparison,
     ...pairPlace(drawing.boxes[shape].comparison, shape),
+    params: [COMPARE_PARAM],
     vars: { ...COMPARE_VARS, ...drawing.vars?.(shape) },
     root: drawing.bareComparison === true && edge !== undefined ? withEdges(root, edge, use) : root,
   };

@@ -17,6 +17,7 @@ import type { GameEvent } from '../game/types.ts';
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
+import { classicTail } from '../rules/lazer/judgements.ts';
 import type { HitResult } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
 
@@ -45,11 +46,6 @@ function statisticOf(result: HitResult): keyof ScoreStatistics | null {
     case 'largeBonus':
       return null;
   }
-}
-
-/** A stable tail as Classic judges it: a small tick. */
-function classicTail(hit: boolean): HitResult {
-  return hit ? 'smallTickHit' : 'smallTickMiss';
 }
 
 function emptyStatistics(): ScoreStatistics {

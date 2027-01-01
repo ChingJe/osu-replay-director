@@ -311,6 +311,109 @@ group#right-line 535,820 267x80
       text#right-pp 0,57.6 0x0 "—" numbers 72 w700 left/baseline #f3efff
       text#right-unit 44,57.6 0x0 "pp" numbers 32 w700 left/baseline #a49dbb
 
+## score-far-ahead
+polygon#divider 0,0 0x0 6 points 520,4..513,22 #ea5feccb3b closed fill #d9cbff stroke 2 #5a48a0
+polygon#setting-edge 0,0 0x0 6 points 132,860..163,918 #7f07f02bca closed fill none stroke 4.5 #15111f
+polygon#setting 0,0 0x0 6 points 132,860..163,918 #7f07f02bca closed fill none stroke 1.5 #d9cbff
+polygon#left-stone 0,0 0x0 5 points 517,808..517,912 #1e0c660991 closed fill #15111f stroke 1.5 #5a48a0
+polygon#right-stone 0,0 0x0 5 points 523,808..523,912 #a4896721eb closed fill #15111f stroke 1.5 #5a48a0
+group#right-lit-half 0,0 0x0
+  polygon#right-table 0,0 0x0 5 points 523,808..523,912 #a4896721eb closed fill #a47dff
+  polygon#right-face-upper 0,0 0x0 3 points 1008,860..961.8,860 #faf9a4eac1 closed fill #9e78f5
+  polygon#right-face-top 0,0 0x0 3 points 982,808..961.8,860 #57c14ce175 closed fill #c2a8ff
+  polygon#right-face-lower 0,0 0x0 3 points 1008,860..982,912 #1e22bcaa9c closed fill #8a69d6
+  polygon#right-face-bottom 0,0 0x0 3 points 982,912..945.8,912 #c0f3b9c324 closed fill #906edf
+  polygon#right-lit-line 0,0 0x0 4 points 982,808..982,811 #bf05858fff closed fill #d9cbff
+group#left-line 178,820 327x80
+  group#left-fit 73.5,13.3 180x60
+    group#left-sum 0,0 180x60
+      text#left-pp 0,48 0x0 "12,040" numbers 60 w700 left/baseline #f3efff
+group#right-line 535,820 402.8x80
+  group#right-fit -43.6,13.3 490x60 scale 0.82,0.82 origin 245,30
+    group#right-sum 0,0 270x60
+      text#right-pp 0,48 0x0 "1,234,567" numbers 60 w700 left/baseline #111111
+    group#right-chip 284,1.7 206x50
+      group#right-chip-left 0,0 9x50
+        polygon#right-chip-left-fill 0,0 0x0 4 points 0,9..0,50 #ff4ea69997 closed fill #15111f
+        polygon#right-chip-left-line 0,0 0x0 4 points 9,0.75..9,49.25 #f98381509d open fill none stroke 1.5 #5a48a0
+      group#right-chip-body 8,0 190x50
+        rect#right-chip-fill 0,0 190x50 fill #15111f
+        rect#right-chip-rule 10,0 0x50 fill none
+        rect#right-chip-over 0,0 190x1.5 fill #5a48a0
+        rect#right-chip-under 0,48.5 190x1.5 fill #5a48a0
+        text#right-gap 10,37.07 0x0 "+1,222,527" numbers 34 w700 left/baseline #d9cbff
+      group#right-chip-right 197,0 9x50
+        polygon#right-chip-right-fill 0,0 0x0 4 points 0,0..0,50 #a18cf1e7a4 closed fill #15111f
+        polygon#right-chip-right-line 0,0 0x0 4 points 0,0.75..0,49.25 #348f7bdc1a open fill none stroke 1.5 #5a48a0
+
+## score-level
+polygon#divider 0,0 0x0 6 points 520,4..513,22 #ea5feccb3b closed fill #d9cbff stroke 2 #5a48a0
+polygon#setting-edge 0,0 0x0 6 points 132,860..163,918 #98dcf8ebc9 closed fill none stroke 4.5 #15111f
+polygon#setting 0,0 0x0 6 points 132,860..163,918 #98dcf8ebc9 closed fill none stroke 1.5 #d9cbff
+polygon#left-stone 0,0 0x0 5 points 517,808..517,912 #1e0c660991 closed fill #15111f stroke 1.5 #5a48a0
+polygon#right-stone 0,0 0x0 5 points 523,808..523,912 #ce91a41d3b closed fill #15111f stroke 1.5 #5a48a0
+group#left-line 178,820 327x80
+  group#left-fit 58.5,13.3 210x60
+    group#left-sum 0,0 210x60
+      text#left-pp 0,48 0x0 "500,000" numbers 60 w700 left/baseline #f3efff
+group#right-line 535,820 327x80
+  group#right-fit 58.5,13.3 210x60
+    group#right-sum 0,0 210x60
+      text#right-pp 0,48 0x0 "500,999" numbers 60 w700 left/baseline #f3efff
+group#even 482,835 0x0
+  polygon#level-plate 0,0 0x0 6 points 0.75,9.75..0.75,49.25 #5f1179598f closed fill #15111f stroke 1.5 #5a48a0
+  text#level 38,37.07 0x0 "=" numbers 34 w700 center/baseline #d9cbff
+
+## score-one-unknown
+polygon#divider 0,0 0x0 6 points 520,4..513,22 #ea5feccb3b closed fill #d9cbff stroke 2 #5a48a0
+polygon#setting-edge 0,0 0x0 6 points 132,860..163,918 #98dcf8ebc9 closed fill none stroke 4.5 #15111f
+polygon#setting 0,0 0x0 6 points 132,860..163,918 #98dcf8ebc9 closed fill none stroke 1.5 #d9cbff
+polygon#left-stone 0,0 0x0 5 points 517,808..517,912 #1e0c660991 closed fill #15111f stroke 1.5 #5a48a0
+polygon#right-stone 0,0 0x0 5 points 523,808..523,912 #ce91a41d3b closed fill #15111f stroke 1.5 #5a48a0
+group#left-line 178,820 327x80
+  group#left-fit 58.5,13.3 210x60
+    group#left-sum 0,0 210x60
+      text#left-pp 0,48 0x0 "968,240" numbers 60 w700 left/baseline #f3efff
+group#right-line 535,820 327x80
+  group#right-fit 148.5,13.3 30x60
+    group#right-sum 0,0 30x60
+      text#right-pp 0,48 0x0 "—" numbers 60 w700 left/baseline #f3efff
+
+## score-left-failed
+polygon#divider 0,0 0x0 6 points 520,4..513,22 #ea5feccb3b closed fill #d9cbff stroke 2 #5a48a0
+polygon#setting-edge 0,0 0x0 6 points 69.31,860..100.31,918 #5c9c8321d1 closed fill none stroke 4.5 #15111f
+polygon#setting 0,0 0x0 6 points 69.31,860..100.31,918 #5c9c8321d1 closed fill none stroke 1.5 #d9cbff
+polygon#left-stone 0,0 0x0 5 points 517,808..517,912 #84e87c156c closed fill #15111f stroke 1.5 #5a48a0
+group#left-lit-half 0,0 0x0 opacity 0.68
+  polygon#left-table 0,0 0x0 5 points 517,808..517,912 #84e87c156c closed fill #a47dff
+  polygon#left-face-upper 0,0 0x0 3 points 77.31,860..116.71,860 #ce493fda02 closed fill #d9c9ff
+  polygon#left-face-top 0,0 0x0 3 points 103.31,808..116.71,860 #dd3b6cd8ff closed fill #c2a8ff
+  polygon#left-face-lower 0,0 0x0 3 points 77.31,860..103.31,912 #93dc4cd9c8 closed fill #9e78f5
+  polygon#left-face-bottom 0,0 0x0 3 points 103.31,912..132.71,912 #4d19c84f68 closed fill #906edf
+  polygon#left-lit-line 0,0 0x0 4 points 103.31,808..103.31,811 #007c37b54e closed fill #d9cbff
+polygon#right-stone 0,0 0x0 5 points 523,808..523,912 #ce91a41d3b closed fill #15111f stroke 1.5 #5a48a0
+group#left-line 140.71,820 364.29x80
+  group#left-fit -7.36,13.3 379x60 scale 0.96,0.96 origin 189.5,30
+    group#left-sum 0,0 210x60
+      text#left-pp 0,48 0x0 "968,240" numbers 60 w700 left/baseline #111111 opacity 0.55
+    group#left-chip 224,1.7 155x50 opacity 0.68
+      group#left-chip-left 0,0 9x50
+        polygon#left-chip-left-fill 0,0 0x0 4 points 0,9..0,50 #ff4ea69997 closed fill #15111f
+        polygon#left-chip-left-line 0,0 0x0 4 points 9,0.75..9,49.25 #f98381509d open fill none stroke 1.5 #5a48a0
+      group#left-chip-body 8,0 139x50
+        rect#left-chip-fill 0,0 139x50 fill #15111f
+        rect#left-chip-rule 10,0 0x50 fill none
+        rect#left-chip-over 0,0 139x1.5 fill #5a48a0
+        rect#left-chip-under 0,48.5 139x1.5 fill #5a48a0
+        text#left-gap 10,37.07 0x0 "+16,450" numbers 34 w700 left/baseline #d9cbff
+      group#left-chip-right 146,0 9x50
+        polygon#left-chip-right-fill 0,0 0x0 4 points 0,0..0,50 #a18cf1e7a4 closed fill #15111f
+        polygon#left-chip-right-line 0,0 0x0 4 points 0,0.75..0,49.25 #348f7bdc1a open fill none stroke 1.5 #5a48a0
+group#right-line 535,820 327x80
+  group#right-fit 58.5,13.3 210x60
+    group#right-sum 0,0 210x60
+      text#right-pp 0,48 0x0 "951,790" numbers 60 w700 left/baseline #f3efff
+
 ## left-failed
 polygon#divider 0,0 0x0 6 points 520,4..513,22 #ea5feccb3b closed fill #d9cbff stroke 2 #5a48a0
 polygon#setting-edge 0,0 0x0 6 points 105.83,860..136.83,918 #7d41272aa5 closed fill none stroke 4.5 #15111f
