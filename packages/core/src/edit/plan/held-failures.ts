@@ -31,7 +31,8 @@ function goneAt(spans: readonly Span[], from: number): number {
   return gone;
 }
 
-// Never stored: a clip saved longer than this would read past the range of its play (`rangeRead`).
+// Never stored: once the second replay is changed to one that passes, clips saved longer would keep
+// the video going after its plays.
 export function shownTracks(timeline: Readonly<EditTimeline>): readonly VideoTrack[] {
   if (timeline.others === undefined) return timeline.video;
   const plays = picturesOf(timeline, 'playfield');
@@ -43,6 +44,7 @@ export function shownTracks(timeline: Readonly<EditTimeline>): readonly VideoTra
     !plays.some((play) => play.start <= end && play.end > end + TIME_EPSILON);
   return timeline.video.map((track) => {
     const clips = track.clips.map((clip: VideoClip, index): VideoClip => {
+      if (track.disabled || clip.disabled) return clip;
       const end = clipEnd(clip, timeline.clockRate);
       const held =
         clip.kind === 'fail' || (clip.kind === 'element' && readsAPlay(clip) && withLastPlay(end));
@@ -55,6 +57,12 @@ export function shownTracks(timeline: Readonly<EditTimeline>): readonly VideoTra
     });
     return { ...track, clips } as VideoTrack;
   });
+}
+
+/** The last video time at which `clip` is on the picture: its end, or later where it is held. */
+export function shownEnd(timeline: Readonly<EditTimeline>, clip: Readonly<VideoClip>): number {
+  const clips = shownTracks(timeline).flatMap((track): readonly VideoClip[] => track.clips);
+  return clipEnd(clips.find(({ id }) => id === clip.id) ?? clip, timeline.clockRate);
 }
 
 /** How long the effect of the failure clip `shown` runs, video ms: what the clip itself lasts. */

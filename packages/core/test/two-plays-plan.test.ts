@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lookKey } from '../src/edit/clip-look.ts';
+import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import type {
   EditTimeline,
   ElementClip,
@@ -22,6 +23,7 @@ import {
   transition,
   videoTrack,
 } from './edit-fixtures.ts';
+import { CTX, ok, refused } from './edit-ops-fixtures.ts';
 import { FRAME, input, layersAt, ofKind, planAt } from './edit-plan-fixtures.ts';
 import {
   alone,
@@ -261,6 +263,24 @@ describe('the frame plan of two plays', () => {
       }
     });
 
+    it('reads the pictures of plays and failures that lie apart in the order of time', () => {
+      // Between two parts of play 1, at 40 s and 40.8 s, only the effect of play 2 is on.
+      const late = twoPlays(facts({}), facts({ end: 40_500, failTime: 40_500 }));
+      const value = newVideo(late.first, late.others[0]!.facts);
+      const track = trackOfClip(value, 'playfield-1');
+      const [field] = track.clips as PlayfieldClip[];
+      const rest = { ...structuredClone(field!), id: 'rest', start: 40_800, inPoint: 41_800 };
+      field!.outPoint = 41_000;
+      (track.clips as VideoClip[]).push(rest);
+      track.transitions = [];
+      const clip = value.video
+        .flatMap((one): VideoClip[] => one.clips)
+        .find((one): one is ElementClip => one.id === 'accuracy-1-clip')!;
+      clip.duration = 40_000;
+      const shown = ofKind(planned(value, late, 45_000), 'element').map((layer) => layer.clipId);
+      expect(shown).toContain(clip.id);
+    });
+
     it('changes nothing of the stored time line', () => {
       const value = video();
       const before = structuredClone(value);
@@ -347,6 +367,14 @@ describe('the frame plan of two plays', () => {
       expect(shown(value, played, 49_500)).not.toContain('words');
     });
 
+    it('keeps to where a person ended an element, which is no end of a play', () => {
+      const { played, value } = failing(40_000, 50_000);
+      // Half a second into the last effect, which starts at 49 s.
+      clipOf(value, 'accuracy-1-clip').duration = 49_500;
+      expect(shown(value, played, 49_499)).toContain('accuracy-1-clip');
+      expect(shown(value, played, 49_500)).not.toContain('accuracy-1-clip');
+    });
+
     it('stops at the next clip of its track that is on', () => {
       const { played, value } = failing(40_000, 50_000);
       const track = value.video.find((one) => one.clips.some((c) => c.id === 'accuracy-1-clip'))!;
@@ -354,6 +382,64 @@ describe('the frame plan of two plays', () => {
       (track.clips as VideoClip[]).push({ ...next, start: 50_000, duration: 100 });
       expect(shown(value, played, 49_999)).toContain('accuracy-1-clip');
       expect(shown(value, played, 50_200)).not.toContain('accuracy-1-clip');
+    });
+  });
+
+  describe('an edit on the picture of what is drawn past its end', () => {
+    // The plays end at 39 s and 49 s of the video, where the elements are stored to end.
+    const played = twoPlays(
+      facts({ end: 40_000, failTime: 40_000 }),
+      facts({ end: 50_000, failTime: 50_000 }),
+    );
+    const video = () => newVideo(played.first, played.others[0]!.facts);
+    const clipOf = (value: EditTimeline, id: string) =>
+      value.video
+        .flatMap((track): VideoClip[] => track.clips)
+        .find((clip): clip is ElementClip | FailClip => clip.id === id)!;
+    const ctx = { ...CTX, facts: played, frameMs: FRAME };
+    const drag = (id: string, at: number): TimelineEdit => ({
+      op: 'monitorDrag',
+      clips: [id],
+      at,
+      drag: { kind: 'move', delta: [10, 20] },
+    });
+
+    it.each([
+      ['the dimmed half', 'fail', 45_000],
+      ['an element of a play', 'accuracy-1-clip', 49_500],
+      ['the comparison', 'comparison-clip', 50_000],
+    ])('drags %s', (_name, id, at) => {
+      const moved = clipOf(ok(video(), drag(id, at), ctx).timeline, id);
+      expect(moved.transform.position.value).toEqual([10, 20]);
+    });
+
+    it('writes a keyframe at the last moment of the clip itself', () => {
+      const value = video();
+      const stored = clipOf(value, 'accuracy-1-clip');
+      stored.transform.position.keys = [{ id: 'k1', at: 0, value: [0, 0], curve: 'hold' }];
+      const set: TimelineEdit = {
+        op: 'setProperty',
+        clip: stored.id,
+        property: 'position',
+        at: 49_500,
+        value: [10, 20],
+      };
+      for (const edit of [drag(stored.id, 49_500), set]) {
+        const edited = ok(value, edit, ctx);
+        const { keys } = clipOf(edited.timeline, stored.id).transform.position;
+        expect(keys.map(({ at, value: to }) => [at, to])).toEqual([
+          [0, [0, 0]],
+          [stored.duration, [10, 20]],
+        ]);
+      }
+    });
+
+    it('refuses what is not drawn there', () => {
+      const value = video();
+      const refusal = /^Move the playhead onto /u;
+      expect(refused(value, drag('accuracy-1-clip', 50_600), ctx)).toMatch(refusal);
+      clipOf(value, 'accuracy-1-clip').disabled = true;
+      expect(refused(value, drag('accuracy-1-clip', 49_500), ctx)).toMatch(refusal);
     });
   });
 
