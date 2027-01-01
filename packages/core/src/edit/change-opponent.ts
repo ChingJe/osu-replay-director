@@ -41,6 +41,7 @@ import { renamePlays } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
 
 type AnyClip = VideoClip | AudioClip;
+type AnyTrack = Readonly<VideoTrack | AudioTrack>;
 type PlaySound = Extract<GameplayAudioClip, { part: 'play' }>;
 
 const SECOND = 2;
@@ -78,25 +79,27 @@ export function withOpponent(
     endAsBefore(timeline, after, ends, files);
     followEnd(timeline, after, ends, rules);
     endAsBefore(timeline, after, ends, files);
-    coverPlays(timeline, after, files);
+    coverPlays(timeline, after, ends, files);
   }
   movePlaySide(timeline, after);
   endInFile(timeline, after, files);
   return after;
 }
 
-/** When the pictures of the plays are in the video: `end` of the last, `playsEnd` without a failure effect, `ends` of each. */
+/** When the pictures of the plays are over; `playsEnd` leaves out the failure effects. */
 function shownIn(timeline: Readonly<EditTimeline>) {
-  const clips = timeline.video.flatMap((track) => track.clips).filter(({ disabled }) => !disabled);
+  const on = clipsOf(timeline).filter(isOn);
   const endsOfKind = (kind: 'playfield' | 'fail'): number[] =>
-    playsOf(timeline).map((play) => {
-      const own = clips.filter((clip) => clip.kind === kind && playOf(clip) === play);
-      return Math.max(0, ...own.map((clip) => clipEnd(clip, timeline.clockRate)));
-    });
+    playsOf(timeline).map((play) =>
+      lastEnd(
+        on.filter((clip) => clip.kind === kind && playOf(clip) === play),
+        timeline.clockRate,
+      ),
+    );
   const fields = endsOfKind('playfield');
   const ends = [...fields, ...endsOfKind('fail')];
   return {
-    first: inOrder(clips.filter((clip) => clip.kind === 'playfield'))[0],
+    first: inOrder(on.filter((clip) => clip.kind === 'playfield'))[0],
     playsEnd: Math.max(...fields),
     end: Math.max(...ends),
     ends,
@@ -108,7 +111,7 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
   const rate = timeline.clockRate;
   const originOf = ({ start, inPoint }: Readonly<PlaySound | PlayfieldClip>): number =>
     start - inPoint / rate;
-  const on = clipsOf(timeline).filter(({ disabled }) => !disabled);
+  const on = clipsOf(timeline).filter(isOn);
   const fields = on.filter((clip) => clip.kind === 'playfield');
   const { end } = extentOfAll(timeline);
   return on.find(
@@ -121,8 +124,17 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
   );
 }
 
-const clipsOf = ({ video, audio }: Readonly<EditTimeline>): AnyClip[] =>
-  [...video, ...audio].flatMap(({ clips }) => clips as readonly AnyClip[]);
+const tracksOf = ({ video, audio }: Readonly<EditTimeline>): AnyTrack[] => [...video, ...audio];
+
+const clipsOf = (timeline: Readonly<EditTimeline>): AnyClip[] =>
+  tracksOf(timeline).flatMap(({ clips }) => clips as readonly AnyClip[]);
+
+const isOn = ({ disabled }: Readonly<AnyClip>): boolean => !disabled;
+
+const hasRoom = (clips: readonly AnyClip[], start: number, end: number, rate: number): boolean =>
+  clips.every(
+    (clip) => clip.start >= end - TIME_EPSILON || clipEnd(clip, rate) <= start + TIME_EPSILON,
+  );
 
 const inOrder = <C extends AnyClip>(clips: readonly C[]): C[] =>
   clips.toSorted((a, b) => a.start - b.start);
@@ -193,29 +205,24 @@ function endAsBefore(
   const { was, now, card, from, placeOf } = ends;
   const olds = clipPlaces(before);
   const withPictures = endsOfPlays(before, was.playsEnd);
-  for (const track of [...after.video, ...after.audio]) {
+  for (const track of tracksOf(after)) {
     const clips = track.clips as AnyClip[];
     for (const [n, clip] of clips.entries()) {
       const old = olds.get(clip.id)?.clip;
       const isUnder = isUnderPlays(clip, track);
       const later = card?.start ?? (isUnder ? was.end : Infinity);
       if (old === undefined || old.start >= later - TIME_EPSILON) continue;
-      const room = {
-        start: n === 0 ? 0 : clipEnd(clips[n - 1]!, rate),
-        end: clips[n + 1]?.start ?? Infinity,
-      };
+      const next = clips[n + 1]?.start ?? Infinity;
+      const room = { start: n === 0 ? 0 : clipEnd(clips[n - 1]!, rate), end: next };
       showWithBoth(clip, old, ends, room, rate);
-      const wasOver = clipEnd(old, rate);
-      const belongs = wasOver >= from - TIME_EPSILON;
       if (!isUnder && !followsPlay(clip)) continue;
+      const wasOver = clipEnd(old, rate);
       const together = withPictures.some((end) => at(wasOver, end));
       const place = together ? now.playsEnd : placeOf(wasOver);
       const isOver = clipEnd(clip, rate);
-      const mayGrow = clip.kind !== 'gameplayAudio' && (together || belongs);
-      const end = mayGrow
-        ? Math.max(isOver, Math.min(place, room.end, fileEnd(files, clip)))
-        : isOver;
-      const length = Math.min(end, place) - clip.start;
+      const mayGrow = clip.kind !== 'gameplayAudio' && (together || wasOver >= from - TIME_EPSILON);
+      const upTo = mayGrow ? Math.min(place, next, fileEnd(files, clip)) : 0;
+      const length = Math.min(place, Math.max(isOver, upTo)) - clip.start;
       const shortest = lengthLimits(clip, rate).minVideoMs;
       if (length < shortest && !isUnder) clip.disabled = true;
       else if (!at(clip.start + length, isOver)) lastFor(clip, Math.max(shortest, length), rate);
@@ -224,44 +231,64 @@ function endAsBefore(
 }
 
 /**
- * Closes each gap in what is under the plays, unless the user had left one in `before`. The elements
- * tell: a picture that was moved leaves them and what is under it where they were.
+ * Switches off a rest of what is under the plays that has nothing over it any more, and closes each
+ * gap but one the user left under the elements, which stay where they were when a picture is moved.
  */
-function coverPlays(before: Readonly<EditTimeline>, after: EditTimeline, files: FileLengths): void {
-  const olds = new Map([...before.video, ...before.audio].map((track) => [track.id, track]));
-  for (const track of [...after.video, ...after.audio]) {
-    const old = olds.get(track.id);
-    if (old !== undefined && gapsUnder(before, old, ['element'], files).length > 0) continue;
+function coverPlays(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  { was, now }: Ends,
+  files: FileLengths,
+): void {
+  const rate = after.clockRate;
+  const olds = clipPlaces(before);
+  const isElement = (clip: AnyClip): boolean => clip.kind === 'element' && readsReplay(clip);
+  const told = lastEnd(clipsOf(before).filter(isElement), rate) || was.playsEnd;
+  const isOwn = ([start]: readonly [number, number]): boolean =>
+    start < told - TIME_EPSILON && !at(start, was.end);
+  const heard = clipsOf(after).filter((clip) => clip.kind === 'gameplayAudio' || isElement(clip));
+  const shown = Math.max(now.end, lastEnd(heard, rate));
+  const under = new Set([before, after].flatMap(tracksOf).flatMap(underIn));
+  const aboveOver = (timeline: Readonly<EditTimeline>): number => {
+    const above = clipsOf(timeline).filter((clip) => !under.has(clip));
+    return lastEnd(above, rate) - TIME_EPSILON;
+  };
+  const [allWasOver, allIsOver] = [aboveOver(before), aboveOver(after)];
+  for (const track of tracksOf(after)) {
     const clips = track.clips as AnyClip[];
-    const shown = ['playfield', 'fail', 'element', 'gameplayAudio'];
+    for (const clip of underIn(track)) {
+      const start = olds.get(clip.id)?.clip.start ?? Infinity;
+      if (start < allWasOver && clip.start >= allIsOver) clip.disabled = true;
+    }
+    const old = tracksOf(before).find(({ id }) => id === track.id) ?? track;
+    if (gapsUnder(before, old, told, files).some(isOwn)) continue;
     for (const [start, end] of gapsUnder(after, track, shown, files)) {
-      const n = clips.findLastIndex((clip) => clip.start < start);
-      const last = clips[n];
+      const last = clips.findLast((clip) => clip.start < start);
       if (last === undefined || last.disabled) continue;
-      const over = Math.min(end, clips[n + 1]?.start ?? Infinity, fileEnd(files, last));
-      if (over > start) lastFor(last, over - last.start, after.clockRate);
+      const next = clips.find((clip) => clip.start >= start)?.start ?? Infinity;
+      const over = Math.min(end, next, fileEnd(files, last));
+      if (over > start) lastFor(last, over - last.start, rate);
     }
   }
 }
 
-/** Where neither a card nor what `track` has under the plays is on, until the last of `kinds` is over. */
+const lastEnd = (clips: readonly AnyClip[], rate: number): number =>
+  Math.max(0, ...clips.filter(isOn).map((clip) => clipEnd(clip, rate)));
+
+/** Where neither a card nor what `track` has under the plays is on, up to `over`. */
 function gapsUnder(
   timeline: Readonly<EditTimeline>,
-  track: Readonly<VideoTrack | AudioTrack>,
-  kinds: readonly string[],
+  track: AnyTrack,
+  over: number,
   files: FileLengths,
 ): [start: number, end: number][] {
-  const endOf = (clip: Readonly<AnyClip>): number => clipEnd(clip, timeline.clockRate);
-  const all = clipsOf(timeline).filter(({ disabled }) => !disabled);
-  const own = new Set<AnyClip>(track.clips);
-  const under = all.filter((clip) => own.has(clip) && isUnderPlays(clip, track));
-  const ofPlays = all.filter((clip) => clip.kind !== 'element' || readsReplay(clip));
-  const over = Math.max(...ofPlays.filter(({ kind }) => kinds.includes(kind)).map(endOf));
+  const cards = clipsOf(timeline).filter(({ kind }) => kind === 'scene');
   const gaps: [number, number][] = [];
-  let covered = under[0]?.start ?? Infinity;
-  for (const clip of inOrder([...under, ...all.filter(({ kind }) => kind === 'scene')])) {
+  let covered = underIn(track).find(isOn)?.start ?? Infinity;
+  for (const clip of inOrder([...underIn(track), ...cards].filter(isOn))) {
     if (clip.start > covered + TIME_EPSILON) gaps.push([covered, clip.start]);
-    covered = Math.max(covered, at(endOf(clip), fileEnd(files, clip)) ? Infinity : endOf(clip));
+    const end = clipEnd(clip, timeline.clockRate);
+    covered = Math.max(covered, at(end, fileEnd(files, clip)) ? Infinity : end);
   }
   return over > covered + TIME_EPSILON ? [...gaps, [covered, over]] : gaps;
 }
@@ -332,7 +359,7 @@ function shiftFrom(timeline: EditTimeline, from: number, to: number): void {
     !['playfield', 'fail', 'gameplayAudio'].includes(kind) && start >= from - TIME_EPSILON;
   const moved: AnyClip[] = [];
   let by = to - from;
-  for (const track of [...timeline.video, ...timeline.audio]) {
+  for (const track of tracksOf(timeline)) {
     const clips = track.clips as AnyClip[];
     const first = clips.findIndex(goes);
     if (first === -1) continue;
@@ -358,14 +385,9 @@ function addSong(
   rules: Readonly<TimelineRules>,
 ): void {
   const song = songOfCard(card, from, rules);
-  const end = clipEnd(song, timeline.clockRate);
   const track = timeline.audio.find(({ id }) => id === structureTracks(timeline).cardMusic);
-  const taken = track?.clips.some(
-    (clip) =>
-      clip.start < end - TIME_EPSILON &&
-      clipEnd(clip, timeline.clockRate) > song.start + TIME_EPSILON,
-  );
-  if (track === undefined || taken) return;
+  const rate = timeline.clockRate;
+  if (track === undefined || !hasRoom(track.clips, song.start, clipEnd(song, rate), rate)) return;
   song.id = uniqueId(takenIds(timeline), song.id);
   track.clips = inOrder([...track.clips, song]);
   const link = linkOf(timeline, card.id);
@@ -421,13 +443,16 @@ function endInFile(before: Readonly<EditTimeline>, after: EditTimeline, files: F
 }
 
 /** What a new video has under the plays from the first start to the last end. */
-const isUnderPlays = (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | AudioTrack>): boolean =>
+const isUnderPlays = (clip: Readonly<AnyClip>, track: AnyTrack): boolean =>
   clip.kind === 'background' ||
   clip.kind === 'storyboard' ||
   clip.kind === 'storyboardAudio' ||
   (clip.kind === 'element' && clip.type === 'video' && isBeatmapVideoTrack(track));
 
-/** Shows the name of the song, `clip`, from the first start to the last end, as far as its track has `room`, where `old` was on as long as the plays. */
+const underIn = (track: AnyTrack): AnyClip[] =>
+  (track.clips as AnyClip[]).filter((clip) => isUnderPlays(clip, track));
+
+/** Keeps the name of the song on as long as the plays, where it was. */
 function showWithBoth(
   clip: AnyClip,
   old: Readonly<AnyClip>,
@@ -448,11 +473,9 @@ function showWithBoth(
 }
 
 function removeFailure(timeline: EditTimeline): void {
-  const gone = clipsOf(timeline)
-    .filter(
-      (clip) => clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail'),
-    )
-    .filter((clip) => playOf(clip) === SECOND);
+  const isFailure = (clip: AnyClip): boolean =>
+    clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail');
+  const gone = clipsOf(timeline).filter((clip) => isFailure(clip) && playOf(clip) === SECOND);
   removeClipsAndEmptyTracks(timeline, new Set(gone.map(({ id }) => id)));
 }
 
@@ -468,18 +491,12 @@ function addFailure(
     playOf(clip) === SECOND &&
     !clip.disabled &&
     clip.outPoint >= end - TIME_EPSILON;
-  const hasRoom = (clips: readonly AnyClip[], start: number): boolean =>
-    clips.every(
-      (clip) =>
-        clip.start >= start + effectMs - TIME_EPSILON ||
-        clipEnd(clip, rate) <= start + TIME_EPSILON,
-    );
   const track = timeline.video.find(({ clips }) => clips.some(isLast));
   const field = track?.clips.find((clip) => clip.kind === 'playfield' && isLast(clip)) as
     PlayfieldClip | undefined;
   if (track === undefined || field === undefined) return;
   const start = clipEnd(field, rate);
-  if (!hasRoom(track.clips, start)) return;
+  if (!hasRoom(track.clips, start, start + effectMs, rate)) return;
   const taken = takenIds(timeline);
   const fail: FailClip = {
     id: uniqueId(taken, 'fail-2'),
@@ -494,7 +511,8 @@ function addFailure(
   const heard = timeline.audio.flatMap(({ clips }) => clips).filter(isLast) as PlaySound[];
   const sound = heard.find(({ id }) => link?.clips.includes(id)) ?? heard[0];
   const soundTrack = timeline.audio.find(({ clips }) => clips.some((clip) => clip === sound));
-  if (sound === undefined || soundTrack === undefined || !hasRoom(soundTrack.clips, start)) return;
+  if (sound === undefined || soundTrack === undefined) return;
+  if (!hasRoom(soundTrack.clips, start, start + effectMs, rate)) return;
   const failSound = {
     id: uniqueId(taken, 'fail-audio-2'),
     ...gameplayAudioClip(
