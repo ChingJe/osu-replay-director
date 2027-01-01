@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_USER, sampleSceneData } from '../../../test-support/scene-data.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { facts } from '../../core/test/edit-fixtures.ts';
-import { withCards, pairCard } from '../../core/test/two-plays-card-fixtures.ts';
 import { PlaysShown } from '../src/export/compose/plays-shown.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -85,7 +84,7 @@ const view = (options: Record<string, string> = {}, own: CardChanges = {}): Prom
     },
     {
       kind: 'results',
-      choice: { styleId: ID, options: { left: 'first', ...options }, theme: CLASSIC_THEME },
+      choice: { styleId: ID, options: { 'left-play': 'first', ...options }, theme: CLASSIC_THEME },
       own,
     },
   );
@@ -159,7 +158,7 @@ describe('a card of two plays', () => {
 
   it('has what the card typed for each player, and stands by the option without a clip', async () => {
     const own = { player: { name: 'Typed One' }, secondPlayer: { name: 'Typed Two' } };
-    const card = await view({ left: 'second' }, own);
+    const card = await view({ 'left-play': 'second' }, own);
     card.update(3000, 4000);
     expect(textsOf(card).map((text) => text.split(' | ')[0])).toEqual(['Typed Two', 'Typed One']);
     card.update(3000, 4000, {

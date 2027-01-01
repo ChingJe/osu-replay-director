@@ -149,7 +149,7 @@ describe('a card of two plays', () => {
 
   it('has a section for each player, the left one first, each with its own values', () => {
     const card = {
-      ...pairCard('card', 0, null, { left: 'second' }),
+      ...pairCard('card', 0, null, { 'left-play': 'second' }),
       player: { name: 'Typed One' },
     };
     const { heads, edit } = open(card);

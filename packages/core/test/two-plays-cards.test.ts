@@ -34,7 +34,7 @@ describe('what a card of two plays reads', () => {
     const layer = layerAt(withCards(pairCard('card', 63_000, 61_000)), 64_000);
     expect(layer.sides).toEqual([{ kind: 'result' }, { kind: 'result', play: 2 }]);
     expect(layer.data).toBeUndefined();
-    const swapped = withCards(pairCard('card', 63_000, 61_000, { left: 'second' }));
+    const swapped = withCards(pairCard('card', 63_000, 61_000, { 'left-play': 'second' }));
     expect(layerAt(swapped, 64_000).sides).toEqual([
       { kind: 'result', play: 2 },
       { kind: 'result' },
@@ -125,27 +125,26 @@ describe('who a card of two plays has on its left', () => {
     const after = edited(two(), {
       op: 'setLook',
       clips: ['card'],
-      option: { key: 'left', value: 'second' },
+      option: { key: 'left-play', value: 'second' },
     });
-    expect(cardOf(after).options.left).toBe('second');
+    expect(cardOf(after).options['left-play']).toBe('second');
     expect(cardOf(after, 'other')).toEqual(cardOf(two(), 'other'));
   });
 
   it('goes over with Swap sides, and back', () => {
     const before = two();
     const swapped = edited(before, { op: 'swapSides' });
-    expect([cardOf(swapped), cardOf(swapped, 'other')].map(({ options }) => options.left)).toEqual([
-      'second',
-      'second',
-    ]);
+    expect(
+      [cardOf(swapped), cardOf(swapped, 'other')].map(({ options }) => options['left-play']),
+    ).toEqual(['second', 'second']);
     expect(edited(swapped, { op: 'swapSides' })).toEqual(before);
   });
 
   it('stays, as what it compares, in another style and when its options are reset', () => {
     const before = withCards(
-      pairCard('card', 63_000, 61_000, { left: 'second', compare: 'score', lines: false }),
+      pairCard('card', 63_000, 61_000, { 'left-play': 'second', compare: 'score', lines: false }),
     );
-    const kept = { left: 'second', compare: 'score', lines: true };
+    const kept = { 'left-play': 'second', compare: 'score', lines: true };
     const styled = edited(before, { op: 'setLook', clips: ['card'], styleId: OTHER_PAIR.id });
     expect(cardOf(styled).options).toEqual(kept);
     const reset = edited(before, { op: 'setLook', clips: ['card'], resetOptions: true });
@@ -161,16 +160,18 @@ describe('who a card of two plays has on its left', () => {
       }),
     );
     const styled = (timeline: EditTimeline) =>
-      cardOf(edited(timeline, { op: 'setLook', clips: ['card'], styleId: PAIR.id })).options.left;
+      cardOf(edited(timeline, { op: 'setLook', clips: ['card'], styleId: PAIR.id })).options[
+        'left-play'
+      ];
     expect(styled(one)).toBe('first');
     expect(styled(edited(one, { op: 'swapSides' }))).toBe('second');
   });
 
   const choice = { ...builtinSceneChoices().results, styleId: PAIR.id };
-  const look = { ...choice, options: { compare: 'score', lines: true, left: 'first' } };
+  const look = { ...choice, options: { compare: 'score', lines: true, 'left-play': 'first' } };
 
   it('is its own when a layout preset gives it its look', () => {
-    const before = withCards(pairCard('card', 63_000, 61_000, { left: 'second' }));
+    const before = withCards(pairCard('card', 63_000, 61_000, { 'left-play': 'second' }));
     const choices = builtinSceneChoices();
     const after = applyLayoutPresetScenes(
       before,
@@ -181,7 +182,7 @@ describe('who a card of two plays has on its left', () => {
       },
       () => DEFAULT_BACKGROUNDS.cards.results,
     );
-    expect(cardOf(after).options).toEqual({ compare: 'score', lines: true, left: 'second' });
+    expect(cardOf(after).options).toEqual({ compare: 'score', lines: true, 'left-play': 'second' });
   });
 
   it('is the play on the left of the video on a card put in from the Media tab', () => {
@@ -199,7 +200,10 @@ describe('who a card of two plays has on its left', () => {
         { look: { skinId: 'x' } } as never,
       )!.video[0] as SceneClip;
     const before = apart(withCards());
-    expect(put(before)).toMatchObject({ options: { left: 'first' }, replay: { inPoint: 61_000 } });
-    expect(put(edited(before, { op: 'swapSides' })).options.left).toBe('second');
+    expect(put(before)).toMatchObject({
+      options: { 'left-play': 'first' },
+      replay: { inPoint: 61_000 },
+    });
+    expect(put(edited(before, { op: 'swapSides' })).options['left-play']).toBe('second');
   });
 });

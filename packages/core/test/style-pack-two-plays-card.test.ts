@@ -10,6 +10,7 @@ import { sceneValues, setSidedValues } from '../src/style-packs/run/scene-values
 import { COMPARED_VALUES, SIDED_SCENE_NAMES } from '../src/style-packs/sided-scene-names.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import { LEFT_PLAY_KEY } from '../src/styles/comparison-option.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, programOf } from './style-pack-run-fixtures.ts';
 
@@ -38,8 +39,8 @@ function problems(pack: Json): string[] {
   return result.ok ? [] : result.errors.map(formatStylePackError);
 }
 
-const checked = (root: Json[]): StylePackManifest => {
-  const result = validateStylePack(card(root), ['style.json']);
+const checked = (root: Json[], change?: Json): StylePackManifest => {
+  const result = validateStylePack(card(root, change), ['style.json']);
   if (!result.ok) throw new Error(result.errors.map(formatStylePackError).join('\n'));
   return result.pack.manifest;
 };
@@ -105,13 +106,15 @@ describe('a card of two plays', () => {
     expect(schemaAccepts(schema, schema, card([text('a')], { plays: 1 }))).toBe(false);
   });
 
-  it('has the choice of the play on the left, which a pack cannot declare again', () => {
+  it('has the choice of the play on the left, beside an option a pack names left', () => {
     const own = { key: 'left', label: 'Left', kind: 'boolean', default: true };
-    const style = packStyleDefinition(checked([text('a')]), [], 'a'.repeat(64));
-    expect(style.options.map(({ key }) => key)).toContain('left');
+    const pack = checked([text("{var(--left) ? left.player.name : ''}")], { params: [own] });
+    const style = packStyleDefinition(pack, [], 'a'.repeat(64));
+    expect(style.options.map(({ key }) => key)).toEqual(['left', LEFT_PLAY_KEY]);
     expect(style.plays).toBe(2);
-    expect(problems(card([text('a')], { params: [own] }))).toEqual([
-      expect.stringMatching(/card of two plays has already/),
+    const again = { ...own, key: LEFT_PLAY_KEY };
+    expect(problems(card([text('a')], { params: [again] }))).toEqual([
+      expect.stringMatching(/must start with a lower-case letter/),
     ]);
   });
 

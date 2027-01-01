@@ -141,7 +141,7 @@ describe('the results of two plays', () => {
       const whole = { x: 0, y: 0, width: 1920, height: 1080 };
       const [card] = resultsOf(timeline);
       card!.styleId = written('results').id;
-      card!.options = { left: 'first' };
+      card!.options = { 'left-play': 'first' };
       for (const track of timeline.video) {
         for (const clip of track.clips) {
           // Nothing but the two texts is in the corner that is compared.
@@ -154,7 +154,7 @@ describe('the results of two plays', () => {
       const comparison = elementClipsOf(timeline).find(({ type }) => type === 'comparison')!;
       comparison.disabled = false;
       comparison.styleId = written('comparison').id;
-      comparison.options = { left: 'first' };
+      comparison.options = { 'left-play': 'first' };
       comparison.transform.rect = whole;
       for (const track of timeline.video) track.transitions = [];
       await openProjectOfTwo(page, base, pair, timeline, PLAYERS);
@@ -193,7 +193,7 @@ describe('the results of two plays', () => {
       let drawn = await pictures();
       const changes = [
         [1, { key: 'compare', value: 'score' }],
-        [1, { key: 'left', value: 'second' }],
+        [1, { key: 'left-play', value: 'second' }],
         [0, { key: 'compare', value: 'score' }],
       ] as const;
       for (const [index, option] of changes) {

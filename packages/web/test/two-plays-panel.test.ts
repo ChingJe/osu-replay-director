@@ -57,7 +57,7 @@ const PASSED = facts({});
 const FAILED = facts({ end: 40_000, failTime: 40_000 });
 const NEON = 'builtin:neon';
 const LEFT_PLAY = BUILTIN_STYLES.get('builtin:comparison.arc')!.options.find(
-  ({ key }) => key === 'left',
+  ({ key }) => key === 'left-play',
 )!;
 const NAMES = [
   { play: 1, name: 'Ostrelle · HD' },
@@ -219,15 +219,15 @@ describe('the sides of a comparison', () => {
   ] as const)('are named by the players: %s', (shape, side) => {
     const state = studio({ shape });
     const { picker, row, text } = panel(state, ['comparison-clip']);
-    expect(row('option:left')!.textContent).toContain(side);
+    expect(row('option:left-play')!.textContent).toContain(side);
     expect(text).not.toContain('Left or top play');
-    expect(picker('option:left')!.options.map(({ label }) => label)).toEqual([
+    expect(picker('option:left-play')!.options.map(({ label }) => label)).toEqual([
       'Ostrelle · HD',
       'Marlowick · HR',
     ]);
-    picker('option:left')!.onChange('second');
+    picker('option:left-play')!.onChange('second');
     expect(clipsIn(state.timeline).get('comparison-clip')).toMatchObject({
-      options: { left: 'second' },
+      options: { 'left-play': 'second' },
     });
   });
 });
@@ -276,7 +276,7 @@ describe('Reset options', () => {
     state.edit({ op: 'setLook', clips: [clip], option: { key: 'ink', value: 'accent' } });
     reset(state, clip)!.click();
     expect(state.timeline).toEqual(before);
-    expect(clipsIn(before).get(clip)).toMatchObject({ options: { left: 'second' } });
+    expect(clipsIn(before).get(clip)).toMatchObject({ options: { 'left-play': 'second' } });
   });
 });
 

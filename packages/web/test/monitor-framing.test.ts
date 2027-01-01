@@ -135,7 +135,7 @@ describe('the frames the monitor offers', () => {
       ...own,
       kind: 'scene',
       scene: 'results',
-      options: { left: 'second' },
+      options: { 'left-play': 'second' },
       player: { avatar: avatar(SHA) },
       secondPlayer: { avatar: avatar(other) },
     } as unknown as SceneClip;

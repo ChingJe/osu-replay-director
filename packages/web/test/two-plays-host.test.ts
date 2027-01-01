@@ -306,7 +306,7 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
   expect(card).toMatchObject({
     start: results.start,
     styleId: 'builtin:results.arc-pair-vertical',
-    options: { compare: 'score', left: 'second' },
+    options: { compare: 'score', 'left-play': 'second' },
     finalTag: true,
   });
   expect(styleOf('comparison-clip')).toContain('riso');

@@ -1,6 +1,7 @@
 import type { OptionSpec } from './option-schema.ts';
 
-export const LEFT_PLAY_KEY = 'left';
+/** No style of a pack can have an option of this name: what has it in a saved file is of two plays. */
+export const LEFT_PLAY_KEY = 'left-play';
 export const FIRST_PLAY = 'first';
 export const SECOND_PLAY = 'second';
 /** Which side of the frame a style of one play is drawn out from. */

@@ -316,7 +316,7 @@ describe('a layout preset saved from two plays', () => {
       card.player = { name: 'Typed One' };
       card.secondPlayer = { name: 'Typed Two' };
       const compare = card.scene === 'results' ? { compare: 'score' } : {};
-      card.options = { ...card.options, left: 'second', ...compare };
+      card.options = { ...card.options, 'left-play': 'second', ...compare };
     }
     const stored = await savedFrom({ timeline });
     expect(JSON.stringify(stored)).not.toContain('Typed');

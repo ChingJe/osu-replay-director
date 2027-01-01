@@ -44,7 +44,7 @@ export const pairCard = (
   scene(id, start, 5000, {
     scene: 'results',
     styleId: PAIR.id,
-    options: { compare: 'pp', lines: true, left: 'first', ...options },
+    options: { compare: 'pp', lines: true, 'left-play': 'first', ...options },
     ...(inPoint === null ? {} : { replay: { inPoint } }),
   });
 

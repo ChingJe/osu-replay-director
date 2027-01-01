@@ -22,10 +22,10 @@ export function isKeptKey(key: string): boolean {
   return KEPT_KEY.test(key);
 }
 
-/** The reserved key that holds the value of the option `key`; null when the key would be too long. */
+/** The reserved key that holds the value of the option `key`; null when it would be no option key. */
 export function keptKeyOf(key: string): string | null {
   const made = `${PREFIX}${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-  return made.length <= MAX_KEY ? made : null;
+  return made.length <= MAX_KEY && isKeptKey(made) ? made : null;
 }
 
 /** The value kept for the option `key`, when there is one. */
