@@ -446,8 +446,8 @@ export type TimelineEdit =
   | { op: 'swapSides' }
   /**
    * Another replay as the second play, `facts` the ones of it; `names` are what both plays were
-   * called and what they are called now, for the folders and tracks named after them; `failure` is
-   * how it fails if it does.
+   * called and what they are called now, for the folders and tracks named after them; `rules`
+   * say how it fails if it does, and whether the song runs on under the results.
    */
   | {
       op: 'setOpponent';
