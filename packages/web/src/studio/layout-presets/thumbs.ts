@@ -45,7 +45,7 @@ function miniBox(
   return box;
 }
 
-/** A miniature of the gameplay of `tracks`, for videos of `shape`: the playfield's box and the box of each element track. */
+/** A miniature of the gameplay of `tracks`, for videos of `shape`: the box of each playfield and of each element track. */
 export function layoutThumb(
   tracks: Readonly<LayoutPresetTracks> | undefined,
   shape: FrameShape,
@@ -53,17 +53,12 @@ export function layoutThumb(
   const vertical = shape === 'vertical' ? ' studio-mini--vertical' : '';
   const frame = el('div', { class: `studio-mini${vertical}`, attrs: { 'aria-hidden': 'true' } });
   if (tracks === undefined) return frame;
-  const playfield = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
-  frame.append(
-    miniBox(
-      playfield !== undefined && 'transform' in playfield && playfield.transform?.rect != null
-        ? playfield.transform.rect
-        : playfieldIn(shape),
-      shape,
-      0,
-      true,
-    ),
+  const playfields = tracks.video.flatMap((entry) =>
+    'role' in entry && entry.role === 'playfield' ? [entry.transform?.rect] : [],
   );
+  for (const rect of playfields.length === 0 ? [null] : playfields) {
+    frame.append(miniBox(rect ?? playfieldIn(shape), shape, 0, true));
+  }
   for (const track of tracks.video) {
     if (!('clips' in track)) continue;
     const clip = track.clips[0];

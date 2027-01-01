@@ -566,10 +566,13 @@ export {
 export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
-  builtinLayoutPresetById,
   builtinLookNamesForText,
   defaultPresetTracks,
 } from './layout-presets/builtin-layout-presets.ts';
+export {
+  BUILTIN_TWO_PLAYS_PRESETS,
+  builtinLayoutPresetById,
+} from './layout-presets/builtin-two-plays-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,

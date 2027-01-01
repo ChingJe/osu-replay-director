@@ -9,7 +9,7 @@
  * scenes fall back to their type's default style, and the warnings say so.
  */
 
-import { LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION } from './layout-preset.ts';
+import { LAYOUT_PRESET_FORMAT, kindFields, kindOfLayoutPreset } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../style-packs/scene-styles.ts';
@@ -24,9 +24,12 @@ export interface BuiltinLayoutPreset {
   id: string;
   /** English, for the library. */
   name: string;
+  /** Empty for those of two plays, which are the looks of one play side by side. */
   description: string;
   /** Absent: for horizontal videos, as a saved layout preset's. */
   shape?: 'vertical';
+  /** Absent: for videos of one play. */
+  plays?: 2;
   /**
    * The tracks and the scenes (each one's style, option values and theme); the thumbnail's
    * design when the preset has a look of its own for it (without one the project keeps its own).
@@ -73,8 +76,7 @@ export function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): L
   const { tracks, scenes, thumb } = builtin.parts;
   return {
     format: LAYOUT_PRESET_FORMAT,
-    version: LAYOUT_PRESET_FORMAT_VERSION,
-    ...(builtin.shape === undefined ? {} : { shape: builtin.shape }),
+    ...kindFields(kindOfLayoutPreset(builtin)),
     manifest: {
       name: builtin.name,
       author: '',

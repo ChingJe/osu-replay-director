@@ -1,4 +1,4 @@
-import { BUILTIN_LAYOUT_PRESETS, kindOfLayoutPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, BUILTIN_TWO_PLAYS_PRESETS, kindOfLayoutPreset } from '@ord/core';
 import { sameKind } from '@ord/core/edit';
 import type { VideoKind } from '@ord/core/edit';
 import type { LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
@@ -77,17 +77,17 @@ function rowOf({ current, kind: { shape } }: LayoutListSource, row: Row): HTMLEl
 }
 
 function builtinRows(source: LayoutListSource): HTMLElement[] {
-  return BUILTIN_LAYOUT_PRESETS.filter((preset) =>
-    sameKind(kindOfLayoutPreset(preset), source.kind),
-  ).map((preset) =>
-    rowOf(source, {
-      id: preset.id,
-      name: preset.name,
-      preset,
-      tip: preset.description,
-      apply: () => source.applyBuiltin(preset.id, preset.name),
-    }),
-  );
+  return [...BUILTIN_LAYOUT_PRESETS, ...BUILTIN_TWO_PLAYS_PRESETS]
+    .filter((preset) => sameKind(kindOfLayoutPreset(preset), source.kind))
+    .map((preset) =>
+      rowOf(source, {
+        id: preset.id,
+        name: preset.name,
+        preset,
+        ...(preset.description === '' ? {} : { tip: preset.description }),
+        apply: () => source.applyBuiltin(preset.id, preset.name),
+      }),
+    );
 }
 
 function ownRows(source: LayoutListSource): HTMLElement[] {

@@ -1,6 +1,6 @@
 /** The Layouts tab of a project of two plays. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks, kindOfLayoutPreset } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneLooks, kindOfLayoutPreset } from '@ord/core';
 import type { LayoutPreset, SkinInfo, StoredLayoutPreset } from '@ord/core';
 import { cardClipsOf, elementClipsOf, playOf, playfieldClipsOf } from '@ord/core/edit';
 import type { EditContext, EditTimeline, PlayNames, PlayNumber } from '@ord/core/edit';
@@ -10,9 +10,16 @@ import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { forgetLayoutPreset, setFollowsAppliedLayoutPreset } from '../src/prefs/prefs-store.ts';
+import {
+  forgetLayoutPreset,
+  rememberLayoutPreset,
+  selectedLayoutPreset,
+  setFollowsAppliedLayoutPreset,
+} from '../src/prefs/prefs-store.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
+import type { FakeElement } from './fake-dom.ts';
+import { allOf, installFakeDom } from './fake-dom.ts';
 import { STYLE_CONTEXT, loadProject, projectMemory } from './project-fixtures.ts';
 
 fakeTextMeasuring();
@@ -43,10 +50,12 @@ const WHOLE = facts({});
 const SHORT = facts({ start: 2500, end: 47_000 });
 
 interface Tab {
+  applyBuiltin(id: string, name: string): void;
   applyLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
   applyDialog(preset: StoredLayoutPreset): void;
   revertLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
   saveAsNew(): Promise<void>;
+  render(): FakeElement[];
   status(): { name: string | null; modified: boolean };
 }
 
@@ -133,6 +142,12 @@ async function savedFrom(opened: Opened): Promise<StoredLayoutPreset> {
   await tab.saveAsNew();
   return { id: '5', modifiedAt: 0, layoutPreset: saves[0]!.layoutPreset };
 }
+
+const namesIn = (tab: Tab): string[] =>
+  tab
+    .render()
+    .flatMap((part) => allOf(part, '.studio-layout-preset__name'))
+    .map((name) => name.textContent ?? '');
 
 beforeEach(() => {
   asks.apply.mockReset();
@@ -251,7 +266,43 @@ describe('a layout preset saved from two plays', () => {
   });
 });
 
-describe('a project of two plays', () => {
+describe('the list of a project of two plays', () => {
+  beforeEach(() => installFakeDom());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('has the built-in looks by their names, and the layout presets of two alone', async () => {
+    const pair = await savedFrom({});
+    const one = { id: '6', modifiedAt: 0, layoutPreset: sampleLayoutPreset('Of one') };
+    for (const shape of ['horizontal', 'vertical'] as const) {
+      const { tab } = await open({
+        timeline: newVideo(WHOLE, SHORT, { shape }),
+        presets: [pair, one],
+      });
+      const ending = shape === 'vertical' ? ' Vertical' : '';
+      const looks = ['Arc', 'Block', 'Hairline', 'Arcade', 'Riso', 'Visor', 'Facet'];
+      expect(namesIn(tab)).toEqual([
+        ...looks.map((look) => `${look}${ending}`),
+        ...(shape === 'horizontal' ? ['Brand new'] : []),
+      ]);
+      const fields = tab.render().flatMap((part) => allOf(part, '.studio-mini__playfield'));
+      expect(fields).toHaveLength(2 * namesIn(tab).length);
+    }
+  });
+
+  it('applies a built-in look with a click, and starts no new project from it', async () => {
+    rememberLayoutPreset({ id: 'builtin:block', name: 'Block' });
+    const { state, tab, toast } = await open();
+    tab.applyBuiltin('builtin:visor-of-two', 'Visor');
+    expect(toast).toHaveBeenLastCalledWith('Applied Visor', 'success');
+    const styles = elementClipsOf(state.project.timeline).map(({ styleId }) => styleId);
+    expect(styles.every((id) => id.includes('visor'))).toBe(true);
+    expect(styles.every((id) => BUILTIN_STYLES.get(id) !== undefined)).toBe(true);
+    expect(state.project.timeline.groups.map(({ name }) => name)).toEqual([...HERE]);
+    expect(cardClipsOf(state.project.timeline)).toEqual([]);
+    expect(tab.status()).toEqual({ name: 'Visor', modified: false });
+    expect(selectedLayoutPreset()?.id).toBe('builtin:block');
+  });
+
   it('refuses one of a single play, and says why', async () => {
     const { state, tab, toast } = await open();
     const before = state.committed;

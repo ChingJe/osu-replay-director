@@ -7,10 +7,8 @@ import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  builtinLayoutPresetById,
-} from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
 import {
   applyBuiltinLayoutPreset,
   builtinAsLayoutPreset,
