@@ -13,12 +13,11 @@ import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { styleKey } from '../edit/clip-look.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import { PRESET_LOOK_FIELDS, presetLookValue } from '../edit/preset-clip-look.ts';
-import { resolveAnchors } from '../edit/preset-tracks.ts';
+import { playfieldPlaceOf, resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
   LayoutPresetElementClip,
   LayoutPresetMediaClip,
-  LayoutPresetTrackPlace,
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
   TimelineStructure,
@@ -51,6 +50,8 @@ export interface TracksContext {
    * `timeline` and no name, when there is a time line.
    */
   skinFallback?: Readonly<SkinFallback>;
+  /** `skinFallback` of the clips of the second of two plays. */
+  secondSkinFallback?: Readonly<SkinFallback> | undefined;
   /** The styles the clips are drawn in; absent: the application's own. */
   styles?: StyleRegistry;
 }
@@ -73,15 +74,6 @@ function seenOnlyAtTimes(track: SavedTrack): boolean {
   return (
     clips.length > 0 &&
     clips.every((clip) => clip.kind === 'element' && SEEN_AT_TIMES.includes(clip.type))
-  );
-}
-
-function placeOf(
-  tracks: Readonly<LayoutPresetTracks>,
-  role: LayoutPresetTrackPlace['role'],
-): LayoutPresetTrackPlace | undefined {
-  return [...tracks.video, ...tracks.audio].find(
-    (entry): entry is LayoutPresetTrackPlace => 'role' in entry && entry.role === role,
   );
 }
 
@@ -132,6 +124,8 @@ function sameClip(a: SavedClip, b: SavedClip, context: TracksContext, memory: Ma
     const was = { ...saved, options: had } as LayoutPresetElementClip;
     const is = { ...now, options: has } as LayoutPresetElementClip;
     if (
+      // The name of the song is of both plays, and reads the one that opens the video.
+      (a.play !== b.play && a.type !== 'mapInfo') ||
       styleKey(was) !== styleKey(is) ||
       !sameData(a.replay, b.replay) ||
       PRESET_LOOK_FIELDS.some(
@@ -188,6 +182,7 @@ function trackContent(
       ...same,
       type: look.type,
       replay: clip.replay,
+      ...(clip.play === undefined ? {} : { play: clip.play }),
       ...Object.fromEntries(PRESET_LOOK_FIELDS.map((f) => [f, presetLookValue(look, f)])),
       options: ownOptions(look.options, look.styleId, styles),
       theme: ownTheme(look.theme),
@@ -218,7 +213,10 @@ export function tracksChange(
   const fallback =
     context.skinFallback ??
     (first === null ? null : { ignoreBeatmapSkin: first.ignoreBeatmapSkin });
-  const saved = fallback === null ? given : withSkinFallback(given, fallback, context.styles);
+  const saved =
+    fallback === null
+      ? given
+      : withSkinFallback(given, fallback, context.styles, context.secondSkinFallback);
   const after = savedTracks(now);
   // A track of what is seen only at times (the skip button, the countdown) is not made on a play
   // that never shows it: its absence is the play's, not a change.
@@ -237,10 +235,14 @@ export function tracksChange(
       if (!made(id, track)) added++;
     } else if (!sameTrack(was, track, context, [saved, now], memory) && !made(id, track)) changed++;
   }
-  // The playfield keeps its clips' look in its place.
-  const place = placeOf(now, 'playfield')?.transform;
-  if (!sameData(placeOf(saved, 'playfield')?.transform, place)) {
-    if (!memory.has('tracks:playfield', () => place ?? null)) changed++;
+  // A playfield keeps its clips' look in its place.
+  for (const [play, key] of [
+    [1, 'tracks:playfield'],
+    [2, 'tracks:playfield:2'],
+  ] as const) {
+    const place = playfieldPlaceOf(now, play)?.transform;
+    if (sameData(playfieldPlaceOf(saved, play)?.transform, place)) continue;
+    if (!memory.has(key, () => place ?? null)) changed++;
   }
   const removed = [...before.keys()].filter((id) => !after.has(id) && !made(id, null)).length;
   // The places too: a track can be moved past one.

@@ -8,6 +8,7 @@
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipDrawsSkin } from '../styles/skin-reads.ts';
+import type { PlayNumber } from './plays.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from './preset-tracks.ts';
 
 /**
@@ -20,9 +21,13 @@ export function withSkinIds(
   tracks: Readonly<LayoutPresetTracks>,
   skinIdOf: (name: string) => string | null,
   styles: StyleRegistry = BUILTIN_STYLES,
-): { tracks: LayoutPresetTracks; missing: string[]; missingElements: string[] } {
+): {
+  tracks: LayoutPresetTracks;
+  missing: string[];
+  missingElements: { name: string; play: PlayNumber }[];
+} {
   const missing: string[] = [];
-  const missingElements: string[] = [];
+  const missingElements: { name: string; play: PlayNumber }[] = [];
   const video = tracks.video.map((entry) => {
     if (!('clips' in entry)) return entry;
     const clips = entry.clips.map((clip): LayoutPresetElementClip => {
@@ -30,8 +35,11 @@ export function withSkinIds(
       if (skinName === undefined) return rest;
       const skinId = skinIdOf(skinName);
       if (skinId !== null) return { ...rest, skinId };
-      const list = clipDrawsSkin(styles, clip) ? missingElements : missing;
-      if (!list.includes(skinName)) list.push(skinName);
+      if (!clipDrawsSkin(styles, clip)) {
+        if (!missing.includes(skinName)) missing.push(skinName);
+      } else if (!missingElements.some(({ name }) => name === skinName)) {
+        missingElements.push({ name: skinName, play: clip.play ?? 1 });
+      }
       return rest;
     });
     return { ...entry, clips };

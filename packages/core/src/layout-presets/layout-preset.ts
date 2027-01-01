@@ -83,7 +83,7 @@ export interface LayoutPresetManifest {
   baseLayoutPreset: string | null;
 }
 
-interface SkinPart {
+export interface SkinPart {
   /** The skin's name as `skin.ini` gives it (or its folder's); the library looks it up. */
   name: string;
   gameplay: GameplayLook;

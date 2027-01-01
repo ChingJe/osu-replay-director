@@ -39,12 +39,15 @@ type ExportItem =
 type ThumbnailItem =
   'style' | 'styleOptions' | 'theme' | 'modIcons' | 'styleHidden' | 'order' | `layer:${string}`;
 
+/** What a key has before the item of the second of two plays. */
+type OfSecond = '2:';
+
 // Stored in project files: a key that is renamed or reused makes stored projects say "Modified".
 export type MadeKey =
   | `scenes:${SceneKind}:${number}:${CardItem}`
-  | `timeline:${RuleItem}`
-  | `tracks:${'playfield' | 'order' | `track:${string}`}`
-  | `skin:${'name' | keyof GameplayLook}`
+  | `timeline:${'' | OfSecond}${RuleItem}`
+  | `tracks:${'playfield' | 'playfield:2' | 'order' | `track:${string}`}`
+  | `skin:${'' | OfSecond}${'name' | keyof GameplayLook}`
   | `cursor:${'style' | 'options'}`
   | `export:${ExportItem}`
   | `thumb:${ThumbnailItem}`

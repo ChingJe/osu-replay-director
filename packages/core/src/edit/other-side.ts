@@ -1,4 +1,5 @@
 import { LEFT_PLAY_KEY, SECOND_PLAY, SIDE_KEY } from '../styles/comparison-option.ts';
+import { lookKey } from './clip-look.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
 import type {
   EditTimeline,
@@ -23,6 +24,11 @@ import { HORIZONTAL_PLAYFIELD } from './vertical-frame.ts';
 export interface DrawnBoxes {
   readonly playfield?: Readonly<LayoutRect> | undefined;
   element(clip: Readonly<ElementClip>): Readonly<LayoutRect> | undefined;
+}
+
+/** The boxes of `rects`, by look key (`PlanInput.resolvedRects`). */
+export function drawnBoxes(rects: ReadonlyMap<string, LayoutRect>): DrawnBoxes {
+  return { playfield: rects.get('playfield'), element: (clip) => rects.get(lookKey(clip)) };
 }
 
 type Sided = PlayfieldClip | FailClip | ElementClip;

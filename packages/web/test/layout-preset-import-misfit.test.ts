@@ -22,7 +22,7 @@ const PREVIEW: LayoutPresetImportPreview = {
   bytes: 1000,
   sha256: 'a'.repeat(64),
   layoutPreset: sampleLayoutPreset(),
-  missingSkin: null,
+  missingSkins: [],
   ffmpegReady: true,
   unknownStyles: [],
   stylePacks: [],

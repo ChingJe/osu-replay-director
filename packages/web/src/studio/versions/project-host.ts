@@ -35,6 +35,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import type {
   EditContext,
   PlayFacts,
+  PlayNames,
   PlaysFacts,
   TimelineEdit,
   TimelineRules,
@@ -53,6 +54,7 @@ import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.t
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
 import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts';
+import { playerNames } from '../../ui/replay-names.ts';
 import type { NamedReplay } from '../../ui/replay-names.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
@@ -250,11 +252,7 @@ export class ProjectHost {
       facts: () => this.facts,
       shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
-      replaysOf: ({ others = [] }) =>
-        [
-          this.describe().replay,
-          ...others.map(({ replay }) => this.replays.get(replay.hash)),
-        ].filter((replay) => replay !== undefined),
+      replaysOf: (timeline) => this.replaysOf(timeline),
       writeUnwritten: (state) => this.writes.writeUnwritten(state),
       created: (project) => {
         this.follow.created(this.ident.name!);
@@ -536,6 +534,7 @@ export class ProjectHost {
       boxOnStyleChange,
       keepsAspect: sizeKeepsAspect,
       facts,
+      players: this.playersOf(this.current!.project.timeline),
       frameMs: this.frameLength(),
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
@@ -694,6 +693,16 @@ export class ProjectHost {
   /** Applies `edit` to the project the studio has open, as an edit of the user's; null: none open. */
   editOpen(edit: TimelineEdit): EditOutcome | null {
     return this.current?.edit(edit) ?? null;
+  }
+
+  private replaysOf({ others = [] }: Readonly<EditTimeline>): NamedReplay[] {
+    const second = others.map(({ replay }) => this.replays.get(replay.hash));
+    return [this.describe().replay, ...second].filter((replay) => replay !== undefined);
+  }
+
+  private playersOf(timeline: Readonly<EditTimeline>): PlayNames | undefined {
+    const [one, two] = playerNames(this.replaysOf(timeline));
+    return one === undefined || two === undefined ? undefined : [one, two];
   }
 
   private metaOf(project: StudioProject): ProjectMeta {

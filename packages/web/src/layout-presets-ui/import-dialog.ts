@@ -91,13 +91,13 @@ function note(kind: 'warn' | 'info', text: string): HTMLElement {
 /** What the part `part` of the previewed file says besides its summary. */
 function partNotes(preview: LayoutPresetImportPreview, part: LayoutPresetPart): HTMLElement[] {
   const { layoutPreset } = preview;
-  if (part === 'skin' && preview.missingSkin !== null) {
-    return [
+  if (part === 'skin') {
+    return preview.missingSkins.map((name) =>
       note(
         'warn',
-        `The skin “${preview.missingSkin}” is not in your library: the default skin is used until you import it. Skins are never packed in layout presets; they belong to their authors.`,
+        `The skin “${name}” is not in your library: the default skin is used until you import it. Skins are never packed in layout presets; they belong to their authors.`,
       ),
-    ];
+    );
   }
   if (
     part === 'export' &&

@@ -246,7 +246,7 @@ describe('the skin part of a layout preset', () => {
 
   it('gives the library’s skin of that name and its gameplay look to be copied into the clips', () => {
     const given = skinFromParts(parts, skins)!;
-    expect(given.missingSkin).toBeNull();
+    expect(given.missingSkins).toEqual([]);
     expect(given.skin.seed).toEqual({
       look: {
         skinId: 'imported:named',
@@ -263,7 +263,7 @@ describe('the skin part of a layout preset', () => {
 
   it('names the skin the library lacks and uses the default one', () => {
     const given = skinFromParts({ skin: { name: 'Gone', gameplay } }, skins)!;
-    expect(given.missingSkin).toBe('Gone');
+    expect(given.missingSkins).toEqual(['Gone']);
     expect(given.skin.seed.look.skinId).toBe(DEFAULT_PREFS.skinId);
   });
 

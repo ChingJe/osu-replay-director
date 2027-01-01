@@ -1,0 +1,266 @@
+/** The Layouts tab of a project of two plays. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { builtinSceneLooks, kindOfLayoutPreset } from '@ord/core';
+import type { LayoutPreset, SkinInfo, StoredLayoutPreset } from '@ord/core';
+import { cardClipsOf, elementClipsOf, playOf, playfieldClipsOf } from '@ord/core/edit';
+import type { EditContext, EditTimeline, PlayNames, PlayNumber } from '@ord/core/edit';
+import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { forgetLayoutPreset, setFollowsAppliedLayoutPreset } from '../src/prefs/prefs-store.ts';
+import { StudioState } from '../src/project/studio-state.ts';
+import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
+import { STYLE_CONTEXT, loadProject, projectMemory } from './project-fixtures.ts';
+
+fakeTextMeasuring();
+
+const asks = vi.hoisted(() => ({
+  apply: vi.fn<(stored: unknown, run: (parts: string[]) => void) => void>(),
+}));
+vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) => ({
+  ...(await original<object>()),
+  openApplyDialog: asks.apply,
+}));
+vi.mock('../src/project/pack-list.ts', () => ({ refreshStylePacks: async () => {} }));
+vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
+  chooseLookToSave: async (input: { now: unknown }) => ({
+    name: 'Brand new',
+    parts: input.now,
+    files: [],
+  }),
+}));
+
+const skin = (id: string, name: string): SkinInfo => ({ id, name, author: '', builtin: false });
+const SKINS = [skin('imported:one', 'One Skin'), skin('imported:two', 'Two Skin')];
+const SKIN_OF = { 1: 'imported:one', 2: 'imported:two' } as const;
+
+const HERE: PlayNames = ['Made Up', 'Invented'];
+const THERE: PlayNames = ['Nobody', 'Someone'];
+const WHOLE = facts({});
+const SHORT = facts({ start: 2500, end: 47_000 });
+
+interface Tab {
+  applyLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
+  applyDialog(preset: StoredLayoutPreset): void;
+  revertLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
+  saveAsNew(): Promise<void>;
+  status(): { name: string | null; modified: boolean };
+}
+
+/** `timeline` with a skin and a sound of its own for each play. */
+function dressed(timeline: EditTimeline): EditTimeline {
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield' && clip.kind !== 'gameplayAudio') continue;
+      const play = playOf(clip);
+      if (clip.kind === 'playfield') {
+        clip.look = { ...clip.look, skinId: SKIN_OF[play], cursorSize: play === 1 ? 0.8 : 1.3 };
+      } else {
+        clip.skinId = SKIN_OF[play];
+        if ('stems' in clip) clip.stems.musicDb = play === 1 ? -2 : -60;
+      }
+    }
+  }
+  for (const track of timeline.audio) {
+    if (track.clips.some((clip) => 'play' in clip && clip.play === 2)) track.volumeDb = -7;
+  }
+  return timeline;
+}
+
+interface Opened {
+  readonly timeline?: EditTimeline;
+  readonly players?: PlayNames;
+  readonly first?: typeof WHOLE;
+  readonly second?: typeof WHOLE;
+  readonly presets?: StoredLayoutPreset[];
+  readonly skins?: readonly SkinInfo[];
+}
+
+async function open({
+  players = HERE,
+  first = WHOLE,
+  second = SHORT,
+  timeline = newVideo(first, second, { players }),
+  presets = [],
+  skins = SKINS,
+}: Opened = {}) {
+  const saves: { id: string | null; layoutPreset: LayoutPreset }[] = [];
+  const answers: Record<string, unknown> = { 'library.listSkins': skins };
+  const ord = {
+    invoke: async (channel: string, request: (typeof saves)[number]) => {
+      if (channel !== 'layoutPresets.save') return { ok: true, value: answers[channel] ?? [] };
+      saves.push(request);
+      return { ok: true, value: { ...request, id: request.id ?? '99', modifiedAt: 0 } };
+    },
+    on: () => () => {},
+  };
+  (globalThis as unknown as { window: unknown }).window = { ord, addEventListener: () => {} };
+  const context: EditContext = {
+    ...STYLE_CONTEXT,
+    facts: twoPlays(first, second),
+    frameMs: 1000 / 60,
+    mediaLengths: new Map(),
+    resolvedRects: new Map(),
+    players,
+  };
+  const one = loadProject('replay:1', builtinSceneLooks(), projectMemory());
+  const state = new StudioState({ ...one, timeline, layoutPresetId: null }, () => context);
+  const layoutPresets = new LayoutPresetLibrary();
+  layoutPresets.layoutPresets = presets;
+  layoutPresets.loaded = true;
+  layoutPresets.refresh = async () => {};
+  const toast = vi.fn();
+  const made = new LayoutsTab({
+    state,
+    bins: { isOpen: () => true, setOpen: () => {} },
+    layoutPresets,
+    prefs: () => DEFAULT_PREFS,
+    applyPrefs: () => {},
+    toast,
+    changed: () => {},
+  });
+  await (made as unknown as { readSkins(): Promise<unknown> }).readSkins();
+  const tab = made as unknown as Tab;
+  return { state, tab, toast, saves, layoutPresets };
+}
+
+/** The project `opened` saved as a layout preset. */
+async function savedFrom(opened: Opened): Promise<StoredLayoutPreset> {
+  const { tab, saves } = await open(opened);
+  await tab.saveAsNew();
+  return { id: '5', modifiedAt: 0, layoutPreset: saves[0]!.layoutPreset };
+}
+
+beforeEach(() => {
+  asks.apply.mockReset();
+  forgetLayoutPreset();
+  setFollowsAppliedLayoutPreset(true);
+});
+afterEach(() => {
+  delete (globalThis as unknown as { window?: unknown }).window;
+});
+
+const mine = () => dressed(newVideo(WHOLE, SHORT));
+
+describe('a layout preset saved from two plays', () => {
+  it('is one of two, with what each play has and nothing of who plays', async () => {
+    const { layoutPreset } = await savedFrom({ timeline: mine() });
+    expect(layoutPreset).toMatchObject({ version: 3, plays: 2 });
+    const { skin: saved, timeline } = layoutPreset.parts;
+    expect([saved!.name, saved!.others![0]!.name]).toEqual(['One Skin', 'Two Skin']);
+    expect(saved!.others![0]!.gameplay.cursorSize).toBe(1.3);
+    expect(timeline!.mix.others![0]).toMatchObject({ volumeDb: -7, stems: { musicDb: -60 } });
+    const text = JSON.stringify(layoutPreset);
+    for (const name of [...HERE, 'imported:']) expect(text).not.toContain(name);
+  });
+
+  it('changes nothing of the project it is from, in one step, and leaves it as applied', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const { state, tab } = await open({ timeline: mine(), presets: [stored] });
+    const before = state.project;
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    expect(state.project.timeline).toEqual(before.timeline);
+    expect(tab.status()).toEqual({ name: 'Brand new', modified: false });
+    state.undo();
+    expect(state.project).toEqual(before);
+  });
+
+  it('gives each play of another project what it gave that play, and the names of its players', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const other = { first: SHORT, second: WHOLE, players: THERE };
+    const { state, tab, toast } = await open({
+      ...other,
+      timeline: newVideo(SHORT, WHOLE, { players: THERE, look: 'riso' }),
+      presets: [stored],
+    });
+    await tab.applyLayoutPreset(stored);
+    expect(toast).toHaveBeenLastCalledWith('Applied Brand new', 'success');
+    const { timeline } = state.project;
+    const wanted = dressed(newVideo(SHORT, WHOLE, { players: THERE }));
+    const songs = (one: EditTimeline) =>
+      elementClipsOf(one).filter(({ type }) => type === 'mapInfo');
+    // The name of the song reads the play that opens the video.
+    for (const clip of [...songs(timeline), ...songs(wanted)]) delete clip.play;
+    expect(timeline).toEqual(wanted);
+    expect(tab.status().modified).toBe(false);
+  });
+
+  it('is told as changed by what either play changes, and given back by Revert', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const { state, tab } = await open({ timeline: mine(), presets: [stored] });
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    const applied = state.project.timeline;
+    for (const play of [1, 2] as PlayNumber[]) {
+      const timeline = structuredClone(applied) as EditTimeline;
+      const field = playfieldClipsOf(timeline).find((clip) => playOf(clip) === play)!;
+      field.look.cursorSize = 2;
+      expect(state.commit({ timeline }, 'Change')).toMatchObject({ ok: true });
+      expect(tab.status().modified).toBe(true);
+      await tab.revertLayoutPreset(stored);
+      await vi.waitFor(() => expect(tab.status().modified).toBe(false));
+      expect(state.project.timeline).toEqual(applied);
+    }
+  });
+
+  it('is no change of a project whose plays have changed sides', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const { state, tab } = await open({ timeline: mine(), presets: [stored] });
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    expect(state.edit({ op: 'swapSides' })).toMatchObject({ ok: true });
+    const swapped = state.project.timeline;
+    expect(tab.status().modified).toBe(false);
+    await tab.revertLayoutPreset(stored);
+    expect(state.project.timeline).toEqual(swapped);
+  });
+
+  it('gives a part of it alone', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const { state, tab } = await open({ presets: [stored] });
+    const before = structuredClone(state.project.timeline);
+    asks.apply.mockImplementation((_stored, run) => run(['skin']));
+    tab.applyDialog(stored);
+    await vi.waitFor(() => expect(state.project.timeline).not.toEqual(before));
+    const skins = playfieldClipsOf(state.project.timeline).map((clip) => [
+      playOf(clip),
+      clip.look.skinId,
+    ]);
+    expect(skins).toEqual([
+      [1, SKIN_OF[1]],
+      [2, SKIN_OF[2]],
+    ]);
+    expect(state.project.timeline.audio.map(({ volumeDb }) => volumeDb)).toEqual(
+      before.audio.map(({ volumeDb }) => volumeDb),
+    );
+    expect(state.project.layoutPresetId).toBeNull();
+  });
+
+  it('names each skin that the library lacks', async () => {
+    const stored = await savedFrom({ timeline: mine() });
+    const { tab, toast } = await open({ presets: [stored], skins: [SKINS[0]!] });
+    await tab.applyLayoutPreset(stored);
+    expect(toast).toHaveBeenLastCalledWith(
+      'Applied Brand new · the skin “Two Skin” is not in the library',
+      'warning',
+    );
+  });
+});
+
+describe('a project of two plays', () => {
+  it('refuses one of a single play, and says why', async () => {
+    const { state, tab, toast } = await open();
+    const before = state.committed;
+    const one = { id: '6', modifiedAt: 0, layoutPreset: sampleLayoutPreset('Of one') };
+    expect(kindOfLayoutPreset(one.layoutPreset).plays).toBe(1);
+    await tab.applyLayoutPreset(one);
+    expect(state.committed).toBe(before);
+    expect(toast.mock.calls).toEqual([
+      ['This layout preset is for videos of one play, and this project is of two.', 'error'],
+    ]);
+  });
+});

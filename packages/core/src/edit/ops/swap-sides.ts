@@ -1,6 +1,5 @@
-import { lookKey } from '../clip-look.ts';
 import type { VideoClip } from '../edit-timeline.ts';
-import { otherSideOf } from '../other-side.ts';
+import { drawnBoxes, otherSideOf } from '../other-side.ts';
 import { refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
@@ -11,11 +10,7 @@ import type { Outcome } from './outcome.ts';
  */
 export function swapSides(draft: Draft): Outcome {
   if (draft.tl.others === undefined) refuse('Only a video of two plays has sides to swap');
-  const rects = draft.ctx.resolvedRects;
-  const otherSide = otherSideOf(draft.tl, {
-    playfield: rects.get('playfield'),
-    element: (clip) => rects.get(lookKey(clip)),
-  });
+  const otherSide = otherSideOf(draft.tl, drawnBoxes(draft.ctx.resolvedRects));
   const sided = draft.tl.video.flatMap((track) =>
     (track.clips as VideoClip[]).filter((clip) => otherSide.hasSide(clip)),
   );

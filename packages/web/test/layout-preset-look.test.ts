@@ -148,7 +148,7 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
   return {
     project: next,
     prefs: prefsFromParts(layoutPreset.parts, prefs),
-    missingSkin: skin?.missingSkin ?? null,
+    missingSkins: skin?.missingSkins ?? [],
   };
 }
 
@@ -298,8 +298,8 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
 describe('a layout preset applied, and the look saved again', () => {
   it('gives back every part as it was', () => {
     const layoutPreset = sampleLayoutPreset();
-    const { project: next, prefs, missingSkin } = applied(layoutPreset);
-    expect(missingSkin).toBeNull();
+    const { project: next, prefs, missingSkins } = applied(layoutPreset);
+    expect(missingSkins).toEqual([]);
     expect(firstSkinOf(next)).toBe('imported:some');
     const now = currentParts({
       project: next,
@@ -389,8 +389,8 @@ describe('a layout preset applied, and the look saved again', () => {
   it('gives the skin part to the project, not to the settings, and names a skin the library lacks', () => {
     const layoutPreset = sampleLayoutPreset();
     layoutPreset.parts.skin!.name = 'Not Here';
-    const { project: next, prefs, missingSkin } = applied(layoutPreset);
-    expect(missingSkin).toBe('Not Here');
+    const { project: next, prefs, missingSkins } = applied(layoutPreset);
+    expect(missingSkins).toEqual(['Not Here']);
     expect(firstSkinOf(next)).toBe(DEFAULT_PREFS.skinId);
     expect(currentParts({ project: next, prefs, skinName: 'Clean' }).skin!.gameplay).toEqual(
       layoutPreset.parts.skin!.gameplay,

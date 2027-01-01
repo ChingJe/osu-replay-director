@@ -306,7 +306,7 @@ describe('.ordlayout files', () => {
     const preview = await layoutPresets.previewImport(file);
     expect(preview).toMatchObject({
       fileName: 'Look.ordlayout',
-      missingSkin: 'Some Skin',
+      missingSkins: ['Some Skin'],
       ffmpegReady: false,
       unknownStyles: ['builtin:image.logo'],
     });

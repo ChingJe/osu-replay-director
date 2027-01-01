@@ -26,7 +26,7 @@ export interface LayoutsApplySource {
 }
 
 export interface Applied {
-  readonly missingSkin: string | null;
+  readonly missingSkins: readonly string[];
   /** What could not be done as the layout preset has it. */
   readonly notes: readonly string[];
   readonly said: readonly string[];
@@ -105,7 +105,7 @@ export class LayoutsApply {
       return null;
     }
     if (next !== prefs) this.source.applyPrefs(next);
-    return { missingSkin: skin?.missingSkin ?? null, notes, said };
+    return { missingSkins: skin?.missingSkins ?? [], notes, said };
   }
 
   private leftDifferent(
@@ -132,9 +132,9 @@ export class LayoutsApply {
     this.tell(`Applied ${count} part${count === 1 ? '' : 's'} of ${name}`, applied);
   }
 
-  private tell(text: string, { missingSkin, notes, said }: Applied, more = ''): void {
+  private tell(text: string, { missingSkins, notes, said }: Applied, more = ''): void {
     const problems = [
-      ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
+      ...missingSkins.map((name) => `the skin “${name}” is not in the library`),
       ...notes,
     ];
     const message = [`${text}${more}`, ...said, ...problems].join(' · ');

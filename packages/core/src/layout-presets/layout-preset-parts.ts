@@ -280,3 +280,12 @@ export function skinByName<T extends Pick<SkinInfo, 'id' | 'name'>>(
     null
   );
 }
+
+/** The names of `part` that none of `skins` has, each once. */
+export function missingSkinsOf(
+  part: Readonly<NonNullable<LayoutPresetParts['skin']>>,
+  skins: readonly SkinInfo[],
+): string[] {
+  const names = [part, ...(part.others ?? [])].map(({ name }) => name);
+  return [...new Set(names)].filter((name) => skinByName(skins, name) === null);
+}

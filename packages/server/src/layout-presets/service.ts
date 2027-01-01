@@ -17,7 +17,7 @@ import {
   kindOfLayoutPreset,
   shapeOfLayoutPreset,
   shownName,
-  skinByName,
+  missingSkinsOf,
 } from '@ord/core';
 import type {
   LayoutPreset,
@@ -335,17 +335,15 @@ export class LayoutPresetService {
     );
     const stylePacks = await this.#packStatuses(layoutPreset.stylePacks, scratch);
     const skin = layoutPreset.parts.skin;
-    const missingSkin =
-      skin === undefined || skinByName(await this.#options.skins(), skin.name) !== null
-        ? null
-        : skin.name;
+    const missingSkins =
+      skin === undefined ? [] : missingSkinsOf(skin, await this.#options.skins());
     return {
       fileName: path.basename(file),
       bytes: (await stat(file)).size,
       layoutPreset,
       // Taken after the read, so that it is the hash of what was read.
       sha256: await fileSha256(file),
-      missingSkin,
+      missingSkins,
       ffmpegReady: await this.#options.ffmpegReady(),
       unknownStyles: unknownStyles(layoutPreset),
       stylePacks: stylePacks.map((entry) => entry.status),

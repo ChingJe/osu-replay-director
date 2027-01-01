@@ -5,7 +5,7 @@
  */
 
 import { cardClipsOf } from '../edit/card-look.ts';
-import type { CardRule } from '../edit/rules.ts';
+import type { CardRule, GameplayMix } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { builtInEncoder } from '../export/job.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
@@ -16,7 +16,7 @@ import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
+import type { LayoutPresetPart, LayoutPresetParts, SkinPart } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
 import { sameAsPreset } from '../theme/style-themes.ts';
 import { comparedSinceMade, madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
@@ -57,6 +57,9 @@ function words(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'on' : 'off';
   return String(value);
 }
+
+type PlayLevel = 'gameplayVolume' | 'musicVolume' | 'hitSoundsVolume' | 'effectsVolume';
+type LevelKey = 'cardMusicVolume' | PlayLevel | `2:${PlayLevel}`;
 
 /** A card's length on a new time line, ms; null: it has none. */
 const slot = (card: Readonly<CardRule>): number | null => (card.enabled ? card.duration : null);
@@ -291,48 +294,26 @@ function compare(
     if (!sameData(before.transitions, after.transitions)) {
       told('timeline', 'timeline:cardTransitions', 'Card transitions', after.transitions);
     }
-    const { gameplay: playBefore, master: masterBefore } = before.mix;
-    const { gameplay: playAfter, master: masterAfter } = after.mix;
-    push(
-      'timeline',
-      'timeline:gameplayVolume',
-      'Game sound level',
-      playBefore.volumeDb,
-      playAfter.volumeDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:cardMusicVolume',
-      'Card music level',
-      before.mix.cardMusic.volumeDb,
-      after.mix.cardMusic.volumeDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:musicVolume',
-      'Music level',
-      playBefore.stems.musicDb,
-      playAfter.stems.musicDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:hitSoundsVolume',
-      'Hit sounds level',
-      playBefore.stems.hitsoundsDb,
-      playAfter.stems.hitsoundsDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:effectsVolume',
-      'Effects level',
-      playBefore.stems.effectsDb,
-      playAfter.stems.effectsDb,
-      level,
-    );
+    const { master: masterBefore } = before.mix;
+    const { master: masterAfter } = after.mix;
+    const pushLevel = (item: LevelKey, label: string, from: number, to: number): void =>
+      push('timeline', `timeline:${item}`, label, from, to, level);
+    const pushFader = (of: '' | '2:', was: GameplayMix, is: GameplayMix): void =>
+      pushLevel(`${of}gameplayVolume`, 'Game sound level', was.volumeDb, is.volumeDb);
+    const pushStems = (of: '' | '2:', { stems: was }: GameplayMix, { stems: is }: GameplayMix) => {
+      pushLevel(`${of}musicVolume`, 'Music level', was.musicDb, is.musicDb);
+      pushLevel(`${of}hitSoundsVolume`, 'Hit sounds level', was.hitsoundsDb, is.hitsoundsDb);
+      pushLevel(`${of}effectsVolume`, 'Effects level', was.effectsDb, is.effectsDb);
+    };
+    pushFader('', before.mix.gameplay, after.mix.gameplay);
+    const [cards, cardsNow] = [before.mix.cardMusic.volumeDb, after.mix.cardMusic.volumeDb];
+    pushLevel('cardMusicVolume', 'Card music level', cards, cardsNow);
+    pushStems('', before.mix.gameplay, after.mix.gameplay);
+    const [was, is] = [before.mix.others?.[0], after.mix.others?.[0]];
+    if (was !== undefined && is !== undefined) {
+      pushFader('2:', was, is);
+      pushStems('2:', was, is);
+    }
     push(
       'timeline',
       'timeline:masterVolume',
@@ -361,11 +342,17 @@ function compare(
     if (to !== null) changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to });
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
-    push('skin', 'skin:name', 'Skin', saved.skin.name, now.skin.name);
-    for (const key of Object.keys(GAMEPLAY_NAMES) as (keyof GameplayLook)[]) {
-      const [was, is] = [saved.skin.gameplay[key], now.skin.gameplay[key]];
-      push('skin', `skin:${key}`, GAMEPLAY_NAMES[key], was, is);
-    }
+    const pushSkin = (of: '' | '2:', had: Readonly<SkinPart>, has: Readonly<SkinPart>): void => {
+      push('skin', `skin:${of}name`, 'Skin', had.name, has.name);
+      for (const key of Object.keys(GAMEPLAY_NAMES) as (keyof GameplayLook)[]) {
+        // The intro is the video's, not a play's.
+        if (of !== '' && key === 'skipIntro') continue;
+        push('skin', `skin:${of}${key}`, GAMEPLAY_NAMES[key], had.gameplay[key], has.gameplay[key]);
+      }
+    };
+    pushSkin('', saved.skin, now.skin);
+    const [had, has] = [saved.skin.others?.[0], now.skin.others?.[0]];
+    if (had !== undefined && has !== undefined) pushSkin('2:', had, has);
   }
   if (saved.cursor !== undefined && now.cursor !== undefined) {
     const before = saved.cursor.auto;

@@ -587,6 +587,7 @@ export type {
   LayoutPresetPart,
   LayoutPresetParts,
   LayoutPresetStylePack,
+  SkinPart,
 } from './layout-presets/layout-preset.ts';
 export { checkLayoutPreset } from './layout-presets/check-layout-preset.ts';
 export { packingBlock, packingBlockText, planPacking } from './layout-presets/packing.ts';
@@ -611,6 +612,7 @@ export {
   layoutPresetWithParts,
   legacyThemePaste,
   holdsOnlyLegacyTheme,
+  missingSkinsOf,
   skinByName,
 } from './layout-presets/layout-preset-parts.ts';
 export { gameplayOfSeed, seedOfSkinPart } from './layout-presets/skin-part.ts';

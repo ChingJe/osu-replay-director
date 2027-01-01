@@ -6,7 +6,7 @@
 
 import type { SkinInfo } from '@ord/core';
 import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed } from '@ord/core/edit';
-import type { EditTimeline, SkinFallback } from '@ord/core/edit';
+import type { EditTimeline, PlayNumber, SkinFallback } from '@ord/core/edit';
 import type { LayoutPresetParts } from '@ord/core';
 import { skinFromParts } from './layout-preset-look.ts';
 
@@ -20,10 +20,12 @@ export function savedSkinFallback(
   saved: Readonly<LayoutPresetParts>,
   timeline: Readonly<EditTimeline>,
   skins: readonly SkinInfo[],
+  play?: PlayNumber,
 ): SkinFallback {
-  const given = skinFromParts(saved, skins);
+  const given = skinFromParts(saved, skins)?.skin;
   const { skinId, ignoreBeatmapSkin } =
-    given?.skin.seed.look ?? newPlayfieldSeed(timeline, DEFAULT_PLAYFIELD_SEED).look;
+    (play === 2 ? given?.secondSeed : given?.seed)?.look ??
+    newPlayfieldSeed(timeline, DEFAULT_PLAYFIELD_SEED, play).look;
   const name = skins.find((entry) => entry.id === skinId)?.name;
   return { ...(name === undefined ? {} : { skinName: name }), ignoreBeatmapSkin };
 }

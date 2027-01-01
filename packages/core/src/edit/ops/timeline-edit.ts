@@ -457,6 +457,8 @@ export interface EditContext {
   /** Whether a box of the style keeps its proportions when it is sized (a skin's style, a type sized uniformly). */
   keepsAspect(type: ElementClipType, styleId: string): boolean;
   facts: PlaysFacts;
+  /** What the plays of a video of two are called in it. */
+  players?: PlayNames | undefined;
   /**
    * The theme a clip put in takes when no clip of the time line has one (the classic theme in the
    * accent of the export settings); otherwise it takes that of the first (`newClipTheme`).

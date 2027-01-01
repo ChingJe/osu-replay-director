@@ -174,7 +174,7 @@ describeWithFfmpeg('A layout preset imported into another installation', () => {
     // As a file dropped on the page: the main process gives a token for its path.
     const token = await dropLayoutPresetFile(page, copy);
     const preview = await invoke(page, 'layoutPresets.previewImport', { token });
-    expect(preview.missingSkin).toBeNull();
+    expect(preview.missingSkins).toEqual([]);
     expect(preview.unknownStyles.filter((id) => BUILTIN_STYLES.get(id) === undefined)).toEqual([]);
     const { stored } = await invoke(page, 'layoutPresets.import', {
       token,

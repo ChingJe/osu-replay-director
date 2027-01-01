@@ -43,9 +43,18 @@ export function nameSkinsAsSaved(
     }
   }
   if (parts.thumb !== undefined) name(parts.thumb, saved?.thumb);
-  if (parts.skin?.name === UNNAMED_SKIN) {
-    if (saved?.skin === undefined) delete parts.skin;
-    else parts.skin.name = saved.skin.name;
+  if (parts.skin === undefined) return;
+  const skins = [
+    [parts.skin, saved?.skin],
+    [parts.skin.others?.[0], saved?.skin?.others?.[0]],
+  ] as const;
+  for (const [skin, before] of skins) {
+    if (skin?.name !== UNNAMED_SKIN) continue;
+    if (before === undefined) {
+      delete parts.skin;
+      return;
+    }
+    skin.name = before.name;
   }
 }
 
