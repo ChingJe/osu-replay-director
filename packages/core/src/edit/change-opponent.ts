@@ -120,6 +120,9 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
     );
 }
 
+const inOrder = <C extends AnyClip>(clips: readonly C[]): C[] =>
+  clips.toSorted((a, b) => a.start - b.start);
+
 const at = (time: number, moment: number): boolean => Math.abs(time - moment) <= TIME_EPSILON;
 
 /** When what lasts as long as the plays in `timeline` is over: with their pictures, at `end`, or with {@link songToTheEnd}. */
@@ -311,7 +314,7 @@ function addSong(
   );
   if (track === undefined || taken) return;
   song.id = uniqueId(takenIds(timeline), song.id);
-  track.clips = [...track.clips, song].toSorted((a, b) => a.start - b.start);
+  track.clips = inOrder([...track.clips, song]);
   const link = linkOf(timeline, card.id);
   if (link === undefined) timeline.links.push(linkOfNew(card, song));
   else link.clips = [...link.clips, song.id].sort();
@@ -391,29 +394,32 @@ function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline, files: F
   );
   for (const track of [...after.video, ...after.audio]) {
     const clips = track.clips as AnyClip[];
-    const upToNext = (clip: Readonly<AnyClip>, end: number): number => {
-      const later = clips.filter(({ start }) => start > clip.start).map(({ start }) => start);
-      return Math.max(MIN_CLIP_MS, Math.min(end, ...later) - clip.start);
-    };
-    for (const clip of clips) {
+    for (const [n, clip] of clips.entries()) {
       const old = olds.get(clip.id);
       if (old === undefined) continue;
+      const earlier = clips[n - 1];
+      const room = {
+        start: earlier === undefined ? 0 : clipEnd(earlier, rate),
+        end: clips[n + 1]?.start ?? Infinity,
+      };
       if (
         isUnderPlays(clip, track) &&
         ends.some((end) => at(clipEnd(old, rate), Math.min(end, fileEnd(files, old))))
       ) {
-        (clip as Extract<AnyClip, { duration: number }>).duration = upToNext(clip, now.end);
+        const length = Math.max(MIN_CLIP_MS, Math.min(now.end, room.end) - clip.start);
+        (clip as Extract<AnyClip, { duration: number }>).duration = length;
       } else if (
         clip.kind === 'element' &&
         clip.type === 'mapInfo' &&
         at(old.start, was.first.start) &&
         at(clipEnd(old, rate), was.playsEnd)
       ) {
+        const start = Math.max(now.first.start, room.start);
+        const length = Math.min(now.playsEnd, room.end) - start;
+        if (length < MIN_CLIP_MS) continue;
         delete clip.play;
-        Object.assign(clip, playField(playOf(now.first)));
-        clip.start = now.first.start;
-        clip.duration = upToNext(clip, now.playsEnd);
-        clip.replay = { inPoint: now.first.inPoint };
+        Object.assign(clip, playField(playOf(now.first)), { start, duration: length });
+        clip.replay = { inPoint: now.first.inPoint + (start - now.first.start) * rate };
       }
     }
   }
@@ -460,7 +466,7 @@ function addFailure(
     ...playField(SECOND),
     transform: atItsEnd(field.transform),
   };
-  track.clips.splice(track.clips.indexOf(field) + 1, 0, fail);
+  track.clips = inOrder([...track.clips, fail]);
   transitionWriter(timeline).edge({ track, clip: fail }, 'end', out, 'failure-out');
 
   const link = linkOf(timeline, field.id);
@@ -479,7 +485,7 @@ function addFailure(
     ),
     ...playField(SECOND),
   } as GameplayAudioClip;
-  soundTrack.clips.splice(soundTrack.clips.indexOf(sound) + 1, 0, failSound);
+  soundTrack.clips = inOrder([...soundTrack.clips, failSound]);
   timeline.links.push(linkOfNew(fail, failSound));
   sortLinksById(timeline.links);
 }

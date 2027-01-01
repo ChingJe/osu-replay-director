@@ -166,6 +166,37 @@ describe('another opponent after the last picture of the one before was cut', ()
     }
   });
 
+  it.each<[string, PlayFacts, PlayFacts, PlayFacts, TimelineEdit[]]>([
+    [
+      'a failure before a sound that stays later than the picture',
+      facts({ end: 9000, failTime: 9000 }),
+      facts({ end: 70_000 }),
+      facts({ end: 9000, failTime: 9000 }),
+      [
+        { op: 'move', clips: ['playfield-2'], delta: 3006, alone: true },
+        { op: 'startVideoAt', at: 6809 },
+        { op: 'splitAll', at: 8183 },
+      ],
+    ],
+    [
+      'the name of the song in two, the first picture switched off',
+      facts({ end: 9000, failTime: 9000 }),
+      facts({ start: 4000 }),
+      facts({}),
+      [
+        { op: 'splitAll', at: 4400 },
+        { op: 'setEnabled', clips: ['playfield-1'], enabled: false, alone: true },
+      ],
+    ],
+  ])('succeeds with %s', (_, first, was, now, edits) => {
+    const context = { ...CTX, facts: twoPlays(first, was) };
+    const video = edits.reduce(
+      (timeline, edit) => ok(timeline, edit, context).timeline,
+      newVideo(first, was, { cards: CARDS }),
+    );
+    expect(problemOf(changed(video, was, now, first))).toBeNull();
+  });
+
   it('switches no song off when no picture of a play is left', () => {
     const start = edited(
       { op: 'setEnabled', clips: ['playfield-1'], enabled: false, alone: true },
