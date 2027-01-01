@@ -138,10 +138,7 @@ export function boardQueriesOf(styles: StyleRegistry, owners: Iterable<BoardOwne
 
 /**
  * What a clip drawn in a style that fell back (its own is not installed) keeps of what it stored:
- * the board data, which the fallback style has the options for, and of two plays which one is on
- * the left and what they are compared by. The rest is the style's defaults, as it is drawn, but
- * the place on a leaderboard is the clip's own, so that the drawing, the loading of the website's
- * data and an export job all ask for the same board.
+ * the board it asks for, and of two plays the one on the left and what they are compared by.
  */
 export function keptByStandIn(
   style: Pick<StyleDefinition, 'options'>,

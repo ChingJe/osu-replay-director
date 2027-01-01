@@ -67,10 +67,9 @@ export function builtinSceneChoice(
 }
 
 /**
- * One scene's choice resolved against `registry`: a style the registry has (a style it does not
- * have, or one of another scene, falls back to the scene's default in a video of `shape`, and then
- * the options start from their defaults), every option complete. `warning` says what the style fell back from; null
- * when it did not.
+ * One scene's choice resolved against `registry`, every option complete. A style it does not have,
+ * or one of another scene, falls back to the scene's default in a video of `shape`, whose options
+ * start from their defaults; `warning` says from what, and is null when it did not.
  */
 export function resolveSceneChoice(
   kind: SceneKind,
