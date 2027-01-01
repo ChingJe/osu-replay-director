@@ -48,7 +48,6 @@ import {
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
-  drawnBoxes,
   withSceneSkinIds,
   withSceneSkinNames,
   layoutPresetTracksOf,
@@ -79,6 +78,7 @@ import { layingNotes } from '../project/laying-notes.ts';
 import { cardBackgroundOf } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
+import { boxesBeforeDrawing } from './places-before-drawing.ts';
 import { withAwaySceneSkins } from './unnamed-skins.ts';
 
 /**
@@ -453,7 +453,7 @@ export function projectFromParts(
         ...(second === undefined || context.players === undefined
           ? {}
           : {
-              boxes: drawnBoxes(context.resolvedRects),
+              boxes: boxesBeforeDrawing(context.resolvedRects, timeline),
               two: {
                 players: context.players,
                 appears: second.facts.appears,

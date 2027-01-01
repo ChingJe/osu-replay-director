@@ -1,4 +1,9 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import { layoutPresetTracksOf, withoutPlayerNames } from '@ord/core/edit';
+import type { PlayNames } from '@ord/core/edit';
+import { partFailSounds } from '../../core/src/edit/fail-sound-track.ts';
+import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo } from '../../core/test/two-plays-fixtures.ts';
 import { playerNames, replayInWords, replayNames } from '../src/ui/replay-names.ts';
 import type { NamedReplay } from '../src/ui/replay-names.ts';
 
@@ -12,6 +17,8 @@ const replay = (over: Partial<NamedReplay> = {}): NamedReplay => ({
   timestamp: PLAYED,
   ...over,
 });
+afterEach(() => vi.unstubAllEnvs());
+
 const FULL = { n300: 100, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 };
 
 it('names replays by player and mods where that tells them apart', () => {
@@ -58,3 +65,26 @@ it('says which replay a message is about by its player, mods and date', () => {
     'The replay of Marlowick (HDHR, 2026-11-02)',
   );
 });
+
+it.each(['Ostrelle', 'Ostrelle The Unusually Long Of Name'])(
+  'stays out of a layout preset saved in another time zone than the project was made in: %s',
+  (playerName) => {
+    const mods = ['HD', 'DT', 'HR', 'FL'].map((acronym) => ({ acronym }));
+    const plays = [replay({ playerName, mods }), replay({ playerName, mods, timestamp: 0 })];
+    const namesIn = (zone: string): PlayNames => {
+      vi.stubEnv('TZ', zone);
+      const [first, second] = playerNames(plays);
+      return [first!, second!];
+    };
+    const [there, here] = [namesIn('Pacific/Kiritimati'), namesIn('Pacific/Pago_Pago')];
+    expect(there[0]).not.toBe(here[0]);
+    const failed = facts({ end: 30_000, failTime: 30_000 });
+    const video = newVideo(failed, facts({}), { players: there });
+    partFailSounds(video, there);
+    for (const track of video.audio) if (track.id.endsWith('-fail')) track.clips = [];
+    expect(JSON.stringify([video.groups, video.audio])).toContain('Ostrelle');
+    const saved = withoutPlayerNames(layoutPresetTracksOf(video, 20), here);
+    expect(JSON.stringify(saved)).not.toContain('Ostrelle');
+    expect(saved).toEqual(withoutPlayerNames(layoutPresetTracksOf(video, 20), there));
+  },
+);

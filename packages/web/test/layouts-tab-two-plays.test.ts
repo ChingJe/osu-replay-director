@@ -35,6 +35,7 @@ import {
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
@@ -132,7 +133,12 @@ const boxesOf = (timeline: EditTimeline): Map<string, LayoutRect> =>
       .filter(({ transform }) => transform.rect === null)
       .map((clip) => [
         lookKey(clip),
-        { x: 1500, y: 90, width: 40 * (clip.skinId ?? '').length, height: 60 },
+        styleDefaultBox(clip, 'horizontal') ?? {
+          x: 1500,
+          y: 90,
+          width: 40 * (clip.skinId ?? '').length,
+          height: 60,
+        },
       ]),
   );
 
@@ -479,6 +485,58 @@ describe('the skin elements of two plays', () => {
       expect(tab.status().modified).toBe(false);
     },
   );
+});
+
+describe('a look changed in a project whose plays have changed sides', () => {
+  /** Such a project, and its time line with another look for the accuracy of the second play, which is then put back. */
+  async function changed(dress: (timeline: EditTimeline) => void, change: Partial<ElementClip>) {
+    const made = mine();
+    dress(made);
+    const stored = await savedFrom({ timeline: made });
+    const { state, tab } = await open({ timeline: made, presets: [stored] });
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    expect(state.edit({ op: 'swapSides' })).toMatchObject({ ok: true });
+    const swapped = state.project.timeline;
+    const other = structuredClone(swapped) as EditTimeline;
+    Object.assign(accuracyOf(other, 2), change);
+    state.commit({ timeline: other }, 'Change');
+    expect(tab.status().modified).toBe(true);
+    return { state, tab, swapped, revert: () => tab.revertLayoutPreset(stored) };
+  }
+  const STYLE = 'builtin:accuracy.block';
+
+  it('is put back at once where its style has a place', async () => {
+    const dress = (timeline: EditTimeline) => {
+      const options = defaultOptions(BUILTIN_STYLES.get(STYLE)!.options);
+      const transform = restingTransform();
+      Object.assign(accuracyOf(timeline, 2), { styleId: STYLE, options, transform });
+    };
+    const options = defaultOptions(BUILTIN_STYLES.get(SKIN_STYLE)!.options);
+    const change = { styleId: SKIN_STYLE, options, skinId: SKIN_OF[2], ignoreBeatmapSkin: false };
+    const { state, tab, swapped, revert } = await changed(dress, change);
+    await revert();
+    expect(state.project.timeline).toEqual(swapped);
+    expect(tab.status().modified).toBe(false);
+  });
+
+  it('is put back on its side where it is as large as its skin has it', async () => {
+    const dress = (timeline: EditTimeline) => {
+      for (const play of [1, 2] as const) inSkin(timeline, play, SKIN_OF[play]);
+    };
+    for (const change of [{ skinId: SKIN_OF[1] }, { ignoreBeatmapSkin: true }]) {
+      const { state, tab, swapped, revert } = await changed(dress, change);
+      const placeIn = (timeline: EditTimeline) =>
+        accuracyOf(timeline, 2).transform.position.value[0];
+      await revert();
+      expect(Math.abs(placeIn(state.project.timeline) - placeIn(swapped))).toBeLessThan(300);
+      expect(Math.abs(placeIn(swapped))).toBeGreaterThan(1200);
+      // Drawn by now, and how large it is known.
+      await revert();
+      expect(state.project.timeline).toEqual(swapped);
+      expect(tab.status().modified).toBe(false);
+    }
+  });
 });
 
 /** Two plays that start, end and fail as `r` has it. */

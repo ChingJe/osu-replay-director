@@ -56,11 +56,17 @@ export function trackOf(what: TrackOfPlay, play: PlayNumber, player: string): Na
   };
 }
 
+/** When a play was made is written in the time of the computer that named it, which may be another. */
+const timeless = (name: string): string =>
+  name.replace(/ · \d+-\d\d-\d\d \d\d:\d\d$/u, `${SEPARATOR}played at`);
+
+const sameName = (one: string, other: string): boolean => timeless(one) === timeless(other);
+
 type NameNow = (one: Readonly<Named>) => string;
 
 /**
  * The names of folders and tracks that were made for `was`, as they are made for `now`. A track laid
- * beside one of its id has a number after it (`uniqueId`).
+ * beside one of its id has a number after it (`uniqueId`), or more when that one had one.
  */
 function namesFor(was: PlayNames, now: PlayNames): { folder: NameNow; track: NameNow } {
   const made = ([1, 2] as const).map((play) => ({
@@ -72,13 +78,14 @@ function namesFor(was: PlayNames, now: PlayNames): { folder: NameNow; track: Nam
   const folders = made.map(({ folder }) => folder);
   const tracks = made.flatMap((of) => of.tracks);
   const numbered = (id: string, of: string): boolean =>
-    id.startsWith(`${of}-`) && /^\d+$/u.test(id.slice(of.length + 1));
+    id.startsWith(of) && /^(-\d+)+$/u.test(id.slice(of.length));
   return {
     folder: ({ id, name }) =>
-      folders.find(([from]) => from.id === id && from.name === name)?.[1].name ?? name,
+      folders.find(([from]) => from.id === id && sameName(from.name, name))?.[1].name ?? name,
     track: ({ id, name }) =>
-      tracks.find(([from]) => from.name === name && (from.id === id || numbered(id, from.id)))?.[1]
-        .name ?? name,
+      tracks.find(
+        ([from]) => sameName(from.name, name) && (from.id === id || numbered(id, from.id)),
+      )?.[1].name ?? name,
   };
 }
 

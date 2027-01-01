@@ -230,6 +230,18 @@ describe('a look for two plays', () => {
       await page.click('[data-studio="revert-layout-preset"]');
       await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
       expect(await timelineOf(page)).toEqual(swapped);
+      await edit(page, { op: 'setClipSkin', clips: [accuracy.id], skinId: 'builtin:clean' });
+      await page.waitForSelector('[data-studio="modified"]');
+      await page.click('[data-studio="revert-layout-preset"]');
+      await expect
+        .poll(async () => ofSecond(await timelineOf(page), 'accuracy').skinId)
+        .toBe('builtin:flat');
+      const back = ofSecond(await timelineOf(page), 'accuracy').transform.position.value[0];
+      expect(Math.abs(back - movedTo.position.value[0])).toBeLessThan(100);
+      await page.waitForSelector('[data-studio="modified"]');
+      await page.click('[data-studio="revert-layout-preset"]');
+      await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+      expect(await timelineOf(page)).toEqual(swapped);
       await edit(page, { op: 'swapSides' });
       expect(await timelineOf(page)).toEqual(before);
     },
