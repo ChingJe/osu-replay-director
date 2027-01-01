@@ -47,6 +47,7 @@ import type {
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
 import { replaceableTrack, structureTracks } from './structure-tracks.ts';
+import { arrangementOf, isShared } from './two-plays-sides.ts';
 import { withPlayerNames } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
 
@@ -266,6 +267,7 @@ function lookOfPrepared(
   const where = timelineStructure(timeline);
   const rate = timeline.clockRate;
   const isStructure = (id: string): boolean => Object.values(structure).includes(id);
+  const arrangementFor = arrangementOf(timeline);
 
   /** The saved tracks the project has too (same id), saved id → saved track. */
   const matched = new Map<string, LayoutPresetVideoTrack>();
@@ -314,7 +316,10 @@ function lookOfPrepared(
     if (entry === undefined) return null;
     const ofType = counterparts(entry).filter((candidate) => candidate.saved.type === clip.type);
     const ofPlay = ofType.filter(({ saved }) => (saved.play ?? 1) === playOf(clip));
-    const same = ofPlay.length > 0 ? ofPlay : ofType;
+    const same =
+      ofPlay.length > 0
+        ? ofPlay
+        : ofType.filter(({ saved }) => isShared(saved as unknown as ElementClip, arrangementFor));
     const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
     if (taken === null) return null;
     const copy = copyData(clip) as ElementClip;

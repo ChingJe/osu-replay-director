@@ -12,8 +12,7 @@ import { shapeOf } from './frame-shape.ts';
 import { comparesPlays } from './plays.ts';
 import {
   arrangementOf,
-  isOfBoth,
-  isOfOnePlay,
+  isShared,
   mirroredCrop,
   mirroredTransform,
   placesOfType,
@@ -78,11 +77,8 @@ export function otherSideOf(
   };
 
   return {
-    hasSide: (clip): clip is Sided => {
-      if (clip.kind !== 'element') return isOfOnePlay(clip);
-      if (comparesPlays(clip)) return true;
-      return isOfOnePlay(clip) && !isOfBoth(arrangementFor(clip.styleId), clip.type);
-    },
+    hasSide: (clip): clip is Sided =>
+      (clip.kind === 'element' && comparesPlays(clip)) || !isShared(clip, arrangementFor),
     of: (clip) => (clip.kind === 'element' ? ofElement(clip) : ofPlay(clip)),
   };
 }

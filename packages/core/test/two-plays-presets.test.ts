@@ -331,6 +331,44 @@ describe('a failure effect', () => {
 });
 
 describe('the clips of one play', () => {
+  /** A video with an accuracy of each play on the track of the first, one after the other. */
+  const sharing = (): EditTimeline => {
+    const video = newVideo(PASSED, PASSED);
+    const own = elementOf(video, 'accuracy', 1);
+    const other = structuredClone(elementOf(video, 'accuracy', 2));
+    const half = own.duration / 2;
+    own.duration = half;
+    const track = video.video.find(({ id }) => id === 'accuracy-1')!;
+    (track.clips as ElementClip[]).push({ ...other, id: 'late', start: half, duration: half });
+    return video;
+  };
+
+  it('stay as they are where the layout preset has the other play alone', () => {
+    const { timeline } = applyLayoutPresetTracks(
+      sharing(),
+      save(newVideo(PASSED, PASSED, { look: 'block' })),
+      { appears: {}, two: { players: PLAYERS, appears: {} } },
+    );
+    const clips = timeline.video.find(({ id }) => id === 'accuracy-1')!.clips as ElementClip[];
+    expect(clips[0]!.styleId).toContain('block');
+    expect(clips[1]).toEqual(sharing().video.find(({ id }) => id === 'accuracy-1')!.clips[1]);
+  });
+
+  it('take what is of both plays whichever of them it reads', () => {
+    for (const [first, second] of [
+      [PASSED, LATE],
+      [LATE, PASSED],
+    ] as const) {
+      const { timeline } = applyLayoutPresetTracks(
+        newVideo(first, second),
+        save(newVideo(second, first, { look: 'block' })),
+        { appears: {}, two: { players: PLAYERS, appears: {} } },
+      );
+      const song = elementClipsOf(timeline).find(({ type }) => type === 'mapInfo')!;
+      expect(song.styleId).toContain('block');
+    }
+  });
+
   it('take the skin of their own playfield, whichever play starts first', () => {
     for (const [first, second] of [
       [PASSED, LATE],
