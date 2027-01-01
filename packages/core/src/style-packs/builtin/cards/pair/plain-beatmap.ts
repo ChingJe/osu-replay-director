@@ -183,7 +183,7 @@ function widePlayer(context: PartContext, side: Side): StyleNode[] {
         placed('avatar-at', { x: -picture / 2, y: 0, width: picture, height: picture }, [
           ...avatar(own, 'avatar', picture, { kind: 'none' }),
         ]),
-        pairName(own, { x: 0, y: name.y, align: 'center', size: name.size, room }),
+        pairName(own, side, { x: 0, y: name.y, align: 'center', size: name.size, room }),
         {
           ...rankOrDay(own, { size: standing.size, room, align: 'center' }),
           x: -room / 2,
@@ -207,7 +207,7 @@ function tallPlayer(context: PartContext, side: Side): StyleNode {
       ...own.motions.from(0, 30, { delay: side === 'left' ? 480 : 600, duration: 520 }),
       children: [
         ...avatar(own, 'avatar', picture, { kind: 'none' }),
-        pairName(own, { x: text, y: name.y, size: name.size, room }),
+        pairName(own, side, { x: text, y: name.y, size: name.size, room }),
         {
           ...rankOrDay(own, { size: standing.size, room, align: 'start' }),
           x: text,

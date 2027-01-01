@@ -17,7 +17,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0 translate -40,0 opacity 0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -44,7 +47,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0 translate 40,0 opacity 0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -163,7 +169,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0 translate -5,0 opacity 0.88
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -190,7 +199,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0 translate 5,0 opacity 0.88
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -309,7 +321,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -336,7 +351,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -455,7 +473,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -482,7 +503,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -601,7 +625,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -628,7 +655,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -747,7 +777,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Quillfeatherbay" display 48.97 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 34.28 shift 0,2.45
+    group#left-name-at 148,9.8 392x36.4
+      group#left-name-fit 0,0 392x36.4
+        text#left-name 0,18.2 0x0 "Quillfeatherbay" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Wanderingmoss_7" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 387x33.6
         group#left-played-mods 0,0 232x33.6
@@ -790,7 +823,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Wanderingmoss_7" display 48.97 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 34.28 shift 0,2.45
+    group#right-name-at -420,9.8 392x36.4
+      group#right-name-fit 0,0 392x36.4
+        text#right-name 392,18.2 0x0 "Wanderingmoss_7" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 392,18.2 0x0 "Quillfeatherbay" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 33,0.2 387x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -926,7 +962,10 @@ group#card 0,0 1920x1080
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     rect#left-avatar-standin 0,0 120x120 fill #5a8580
     text#left-avatar-initial 60,60 0x0 "O" display 60 w900 center/middle #ffffff
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -954,7 +993,10 @@ group#card 0,0 1920x1080
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     rect#right-avatar-standin 0,0 120x120 fill #8a6a4f
     text#right-avatar-initial 60,60 0x0 "M" display 60 w900 center/middle #ffffff
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1073,7 +1115,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1100,7 +1145,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1219,7 +1267,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,7.55 137x18.9
         text#left-played-date 0,9.45 0x0 "2026-12-21" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1239,7 +1290,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 283,7.55 137x18.9
         text#right-played-date 0,9.45 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1351,7 +1405,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1378,7 +1435,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1497,7 +1557,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1525,7 +1588,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1561,7 +1627,7 @@ group#card 0,0 1920x1080
     group#right-accuracy-cell 750,0 330x0
       group#right-accuracy-value 0,0 120x64
         rect#right-accuracy-strut 0,0 1x64 fill none
-        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#accuracy-label 540,43 0x0 "Accuracy" body 30 w800 center/baseline #9aa0a6
     rect#accuracy-rule 50,73 980x2 fill #f0f0f0@0.12
     group#left-combo-cell 0,0 330x0
@@ -1572,7 +1638,7 @@ group#card 0,0 1920x1080
     group#right-combo-cell 750,0 330x0
       group#right-combo-value 0,68 80x64
         rect#right-combo-strut 0,0 1x64 fill none
-        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#combo-label 540,111 0x0 "Combo / 1,538x" body 30 w800 center/baseline #9aa0a6
     rect#combo-rule 50,141 980x2 fill #f0f0f0@0.12
     group#left-miss-cell 0,0 330x0
@@ -1583,7 +1649,7 @@ group#card 0,0 1920x1080
     group#right-miss-cell 750,0 330x0
       group#right-miss-value 0,136 20x64
         rect#right-miss-strut 0,0 1x64 fill none
-        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#miss-label 540,179 0x0 "Miss" body 30 w800 center/baseline #ff6b6b
     rect#miss-rule 50,209 980x2 fill #f0f0f0@0.12
     group#left-count100-cell 0,0 330x0
@@ -1594,7 +1660,7 @@ group#card 0,0 1920x1080
     group#right-count100-cell 750,0 330x0
       group#right-count100-value 0,204 40x64
         rect#right-count100-strut 0,0 1x64 fill none
-        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count100-label 540,247 0x0 "100" body 30 w800 center/baseline #7fdc8a
     rect#count100-rule 50,277 980x2 fill #f0f0f0@0.12
     group#left-count50-cell 0,0 330x0
@@ -1605,7 +1671,7 @@ group#card 0,0 1920x1080
     group#right-count50-cell 750,0 330x0
       group#right-count50-value 0,272 20x64
         rect#right-count50-strut 0,0 1x64 fill none
-        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count50-label 540,315 0x0 "50" body 30 w800 center/baseline #e8c23a
     rect#count50-rule 50,345 980x2 fill #f0f0f0@0.12
     group#left-unstable-rate-cell 0,0 330x0
@@ -1616,7 +1682,7 @@ group#card 0,0 1920x1080
     group#right-unstable-rate-cell 750,0 330x0
       group#right-unstable-rate-value 0,340 100x64
         rect#right-unstable-rate-strut 0,0 1x64 fill none
-        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#unstable-rate-label 540,383 0x0 "Unstable rate" body 30 w800 center/baseline #9aa0a6
   text#credit 80,1050 0x0 "made with osu-replay-director" body 28 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
 
@@ -1639,7 +1705,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1667,7 +1736,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1698,67 +1770,61 @@ group#card 0,0 1920x1080
     group#left-accuracy-cell 0,0 330x0
       group#left-accuracy-value 210,0 120x64
         rect#left-accuracy-strut 0,0 1x64 fill none
-        text#left-accuracy 0,46 0x0 "98.74%" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-accuracy-better 0,56 120x5 fill #4aa3df
+        text#left-accuracy 0,46 0x0 "98.74%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-accuracy-cell 750,0 330x0
       group#right-accuracy-value 0,0 120x64
         rect#right-accuracy-strut 0,0 1x64 fill none
-        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#accuracy-label 540,43 0x0 "Accuracy" body 30 w800 center/baseline #9aa0a6
     rect#accuracy-rule 50,73 980x2 fill #f0f0f0@0.12
     group#left-combo-cell 0,0 330x0
       group#left-combo-value 210,68 120x64
         rect#left-combo-strut 0,0 1x64 fill none
-        text#left-combo 0,46 0x0 "1,204x" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-combo-better 0,56 120x5 fill #4aa3df
+        text#left-combo 0,46 0x0 "1,204x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-combo-cell 750,0 330x0
       group#right-combo-value 0,68 80x64
         rect#right-combo-strut 0,0 1x64 fill none
-        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#combo-label 540,111 0x0 "Combo / 1,538x" body 30 w800 center/baseline #9aa0a6
     rect#combo-rule 50,141 980x2 fill #f0f0f0@0.12
     group#left-miss-cell 0,0 330x0
       group#left-miss-value 310,136 20x64
         rect#left-miss-strut 0,0 1x64 fill none
-        text#left-miss 0,46 0x0 "1" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-miss-better 0,56 20x5 fill #4aa3df
+        text#left-miss 0,46 0x0 "1" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-miss-cell 750,0 330x0
       group#right-miss-value 0,136 20x64
         rect#right-miss-strut 0,0 1x64 fill none
-        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#miss-label 540,179 0x0 "Miss" body 30 w800 center/baseline #ff6b6b
     rect#miss-rule 50,209 980x2 fill #f0f0f0@0.12
     group#left-count100-cell 0,0 330x0
       group#left-count100-value 290,204 40x64
         rect#left-count100-strut 0,0 1x64 fill none
-        text#left-count100 0,46 0x0 "14" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-count100-better 0,56 40x5 fill #4aa3df
+        text#left-count100 0,46 0x0 "14" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-count100-cell 750,0 330x0
       group#right-count100-value 0,204 40x64
         rect#right-count100-strut 0,0 1x64 fill none
-        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count100-label 540,247 0x0 "100" body 30 w800 center/baseline #7fdc8a
     rect#count100-rule 50,277 980x2 fill #f0f0f0@0.12
     group#left-count50-cell 0,0 330x0
       group#left-count50-value 310,272 20x64
         rect#left-count50-strut 0,0 1x64 fill none
-        text#left-count50 0,46 0x0 "0" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-count50-better 0,56 20x5 fill #4aa3df
+        text#left-count50 0,46 0x0 "0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-count50-cell 750,0 330x0
       group#right-count50-value 0,272 20x64
         rect#right-count50-strut 0,0 1x64 fill none
-        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count50-label 540,315 0x0 "50" body 30 w800 center/baseline #e8c23a
     rect#count50-rule 50,345 980x2 fill #f0f0f0@0.12
     group#left-unstable-rate-cell 0,0 330x0
       group#left-unstable-rate-value 250,340 80x64
         rect#left-unstable-rate-strut 0,0 1x64 fill none
-        text#left-unstable-rate 0,46 0x0 "84.2" numbers 40 w900 left/baseline #f0f0f0 opacity 0.55
-        rect#left-unstable-rate-better 0,56 80x5 fill #4aa3df
+        text#left-unstable-rate 0,46 0x0 "84.2" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     group#right-unstable-rate-cell 750,0 330x0
       group#right-unstable-rate-value 0,340 100x64
         rect#right-unstable-rate-strut 0,0 1x64 fill none
-        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#unstable-rate-label 540,383 0x0 "Unstable rate" body 30 w800 center/baseline #9aa0a6
   text#credit 80,1050 0x0 "made with osu-replay-director" body 28 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
 
@@ -1781,7 +1847,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1808,7 +1877,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -1926,7 +1998,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -1953,7 +2028,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -2072,7 +2150,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -2100,7 +2181,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -2135,7 +2219,7 @@ group#card 0,0 1920x1080
     group#right-accuracy-cell 750,0 330x0
       group#right-accuracy-value 0,0 120x64
         rect#right-accuracy-strut 0,0 1x64 fill none
-        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-accuracy 0,46 0x0 "96.31%" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#accuracy-label 540,43 0x0 "Accuracy" body 30 w800 center/baseline #9aa0a6
     rect#accuracy-rule 50,73 980x2 fill #f0f0f0@0.12
     group#left-combo-cell 0,0 330x0
@@ -2146,7 +2230,7 @@ group#card 0,0 1920x1080
     group#right-combo-cell 750,0 330x0
       group#right-combo-value 0,68 80x64
         rect#right-combo-strut 0,0 1x64 fill none
-        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-combo 0,46 0x0 "612x" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#combo-label 540,111 0x0 "Combo / 1,538x" body 30 w800 center/baseline #9aa0a6
     rect#combo-rule 50,141 980x2 fill #f0f0f0@0.12
     group#left-miss-cell 0,0 330x0
@@ -2157,7 +2241,7 @@ group#card 0,0 1920x1080
     group#right-miss-cell 750,0 330x0
       group#right-miss-value 0,136 20x64
         rect#right-miss-strut 0,0 1x64 fill none
-        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-miss 0,46 0x0 "9" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#miss-label 540,179 0x0 "Miss" body 30 w800 center/baseline #ff6b6b
     rect#miss-rule 50,209 980x2 fill #f0f0f0@0.12
     group#left-count100-cell 0,0 330x0
@@ -2168,7 +2252,7 @@ group#card 0,0 1920x1080
     group#right-count100-cell 750,0 330x0
       group#right-count100-value 0,204 40x64
         rect#right-count100-strut 0,0 1x64 fill none
-        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count100 0,46 0x0 "22" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count100-label 540,247 0x0 "100" body 30 w800 center/baseline #7fdc8a
     rect#count100-rule 50,277 980x2 fill #f0f0f0@0.12
     group#left-count50-cell 0,0 330x0
@@ -2179,7 +2263,7 @@ group#card 0,0 1920x1080
     group#right-count50-cell 750,0 330x0
       group#right-count50-value 0,272 20x64
         rect#right-count50-strut 0,0 1x64 fill none
-        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-count50 0,46 0x0 "3" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#count50-label 540,315 0x0 "50" body 30 w800 center/baseline #e8c23a
     rect#count50-rule 50,345 980x2 fill #f0f0f0@0.12
     group#left-unstable-rate-cell 0,0 330x0
@@ -2190,7 +2274,7 @@ group#card 0,0 1920x1080
     group#right-unstable-rate-cell 750,0 330x0
       group#right-unstable-rate-value 0,340 100x64
         rect#right-unstable-rate-strut 0,0 1x64 fill none
-        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.55
+        text#right-unstable-rate 0,46 0x0 "131.0" numbers 40 w700 left/baseline #9aa0a6 opacity 0.6
     text#unstable-rate-label 540,383 0x0 "Unstable rate" body 30 w800 center/baseline #9aa0a6
   text#credit 80,1050 0x0 "made with osu-replay-director" body 28 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
 
@@ -2213,7 +2297,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -2240,7 +2327,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -2359,7 +2449,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -2385,7 +2478,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35
@@ -2495,7 +2591,10 @@ group#card 0,0 1920x1080
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover
-    text#left-name 148,28 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#left-name-at 148,9.8 236x36.4
+      group#left-name-fit 0,0 236x36.4
+        text#left-name 0,18.2 0x0 "Ostrelle" display 52 w800 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#left-name-other 0,18.2 0x0 "Marlowick" display 52 w800 left/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#left-played-line 148,83 420x34
       group#left-played-line-fit 0,0.2 198.2x33.6
         group#left-played-mods 0,0 43.2x33.6
@@ -2522,7 +2621,10 @@ group#card 0,0 1920x1080
   group#right-player-row 1720,44 0x0
     rect#right-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#right-avatar-picture 0,0 120x120 avatar:4200000012 cover
-    text#right-name -28,28 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+    group#right-name-at -264,9.8 236x36.4
+      group#right-name-fit 0,0 236x36.4
+        text#right-name 236,18.2 0x0 "Marlowick" display 52 w800 right/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55 cap 36.4 shift 0,2.6
+        text#right-name-other 236,18.2 0x0 "Ostrelle" display 52 w800 right/middle #000000@0 shadow 0,2 blur 0 #000000@0 cap 36.4 shift 0,2.6
     group#right-played-line -448,83 420x34
       group#right-played-line-fit 221.8,0.2 198.2x33.6
         text#right-played-date 0,16.8 0x0 "2026-12-23" body 27 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 18.9 shift 0,1.35

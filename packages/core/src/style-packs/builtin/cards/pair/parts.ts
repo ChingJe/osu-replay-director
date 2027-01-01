@@ -7,17 +7,17 @@ import { FLAG_FRAMES, codeShown, flagShown, flagUnit } from '../../flag-draw.ts'
 import { CLEAR, ONE_LINE_FLOOR, SECONDARY_TEXT, onChip, starPoints } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, cornerRadius, inkOn, num, present } from '../expr.ts';
-import { lookNameGlyph } from '../look-faces.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, label, linesHeight, modChips, placed, strut } from '../parts/index.ts';
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
 import { gradeDisc, gradeLetter } from '../vertical/results-parts.ts';
 import { cutFloor } from '../vertical/drawing.ts';
-import { APART, differenceText, LEVEL, otherSide } from './compared.ts';
+import { APART, BOTH_FAILED, differenceText, LEVEL, otherSide } from './compared.ts';
 import type { ComparedRow } from './compared.ts';
 
-/** How strong the figures of a play that failed are: they stopped. */
+/** How strong the pp or score of a play that failed is, and its row in the table: they stopped. */
 const STOPPED = 0.55;
+const STOPPED_ROW = 0.6;
 
 /** Half the height of a capital, as a share of the size of its text. */
 const HALF_CAPITAL = 0.355;
@@ -195,25 +195,61 @@ function fittedRow(
   };
 }
 
-/** The name of a player, at the size at which the longer of both fits `room`. */
+/** The shadow of `node`, if it has one, in another colour. */
+function shadowOf(node: StyleNode, colour: (own: string) => string): Partial<StyleNode> {
+  const shadow = node.shadow as { readonly colour: string } | undefined;
+  return shadow === undefined ? {} : { shadow: { ...shadow, colour: colour(shadow.colour) } };
+}
+
+/** The name of the player on `side`, as large as the longer name of the two can be in `room`. */
 export function pairName(
   context: PartContext,
-  at: Pick<CardTextSpec, 'x' | 'y' | 'align'> & { readonly size: number; readonly room: number },
+  side: Side,
+  at: {
+    readonly id?: string;
+    readonly x?: number;
+    readonly y: number;
+    readonly size: number;
+    readonly room: number;
+    readonly align?: 'start' | 'center' | 'end';
+  },
 ): StyleNode {
-  const { size, room, ...text } = at;
-  const longest = context.tests.use('max(length(left.player.name), length(right.player.name), 1)');
-  return cardText(context, {
-    id: 'name',
-    text: '{player.name}',
-    ...text,
-    valign: 'middle',
-    size: `min(${size}, ${room} / (${num(lookNameGlyph(context.tokens))} * ${longest}))`,
-    weight: 800,
-    colour: 'theme.text',
-    font: 'display',
-    evenFit: room,
-    extra: { textEdge: 'cap' },
-  });
+  const { id = 'name', size, room, align = 'start' } = at;
+  const written = (own: string, player: string): StyleNode =>
+    cardText(context, {
+      id: own,
+      text: `{${player}.name}`,
+      ...(align === 'start' ? {} : { align: align === 'end' ? 'right' : 'center' }),
+      valign: 'middle',
+      size,
+      weight: 800,
+      colour: 'theme.text',
+      font: 'display',
+      extra: { textEdge: 'cap' },
+    });
+  const other = written(`${id}-other`, `${otherSide(side)}.player`);
+  const fitted: StyleNode = {
+    type: 'group',
+    id: `${id}-fit`,
+    hug: true,
+    fitWidth: room,
+    origin: [{ start: 0, center: '50%', end: '100%' }[align], '50%'],
+    children: [
+      written(id, 'player'),
+      // Not seen: it makes the group as wide as the longer name, so both are drawn at one size.
+      { ...other, colour: CLEAR, ...shadowOf(other, () => CLEAR) },
+    ],
+  };
+  return {
+    type: 'group',
+    id: `${id}-at`,
+    ...(at.x === undefined ? {} : { x: at.x }),
+    y: at.y,
+    // What is drawn smaller is still as wide as before to the row it stands in.
+    hug: true,
+    maxWidth: room,
+    children: [fitted],
+  };
 }
 
 /** The mods of a play and the day of it, which a row without the room for both leaves out. */
@@ -379,13 +415,10 @@ export function figureBlock(
   const soft = `${plate} ? ${inkOn(ACCENT)} : ${SECONDARY_TEXT}`;
   const text = (spec: Omit<CardTextSpec, 'valign'>): StyleNode => {
     const node = cardText(context, { ...spec, valign: 'baseline' });
-    const shadow = node.shadow as { readonly colour: string } | undefined;
     return {
       ...node,
       onChip: plate,
-      ...(shadow === undefined
-        ? {}
-        : { shadow: { ...shadow, colour: `${plate} ? ${CLEAR} : ${shadow.colour}` } }),
+      ...shadowOf(node, (colour) => `${plate} ? ${CLEAR} : ${colour}`),
     };
   };
   const stopped = `${out} ? ${STOPPED} : 1`;
@@ -491,7 +524,8 @@ export function rowValue(
 ): StyleNode {
   const { tests, motions } = context;
   const id = `${side}-${row.id}`;
-  const behind = tests.use(row.better(otherSide(side)));
+  // Two plays that failed have no better one.
+  const quiet = tests.use(`(${row.better(otherSide(side))}) or (${BOTH_FAILED})`);
   const value = row.text(side);
   const { line } = at;
   const reach = Math.round(at.size * 0.8);
@@ -509,12 +543,12 @@ export function rowValue(
         valign: 'baseline',
         size: at.size,
         weight: 900,
-        colour: `${behind} ? theme.muted : theme.text`,
+        colour: `${quiet} ? theme.muted : theme.text`,
         font: 'numbers',
         flat: true,
         extra: {
-          weight: `${behind} ? 700 : 900`,
-          opacity: `${sideFailed(side)} ? ${STOPPED} : 1`,
+          weight: `${quiet} ? 700 : 900`,
+          opacity: `${sideFailed(side)} ? ${STOPPED_ROW} : 1`,
         },
       }),
       ...(line === undefined
@@ -523,13 +557,13 @@ export function rowValue(
             {
               type: 'rect',
               id: `${id}-better`,
-              visible: tests.use(row.better(side)),
+              visible: tests.use(`(${row.better(side)}) and not (${BOTH_FAILED})`),
               // Measured from the box that the strut opens.
               y: reach + line.y,
               width: '100%',
               height: line.height,
               fill: ACCENT,
-              opacity: `${motions.progress(line.enter)} * (${sideFailed(side)} ? ${STOPPED} : 1)`,
+              opacity: `${motions.progress(line.enter)} * (${sideFailed(side)} ? ${STOPPED_ROW} : 1)`,
             } satisfies StyleNode,
           ]),
     ],

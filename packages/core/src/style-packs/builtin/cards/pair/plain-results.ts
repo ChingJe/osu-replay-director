@@ -61,10 +61,10 @@ function wideSide(context: PartContext, side: Side): StyleNode[] {
       motions.from(way * 40, 0, { delay: 150, duration: 500 }),
       [
         ...avatar(own, 'avatar', picture.size, { kind: 'none' }),
-        pairName(own, {
+        pairName(own, side, {
           x: textAt,
           y: name.y,
-          ...(left ? {} : { align: 'right' as const }),
+          align: end,
           size: name.size,
           room: name.room,
         }),
@@ -312,10 +312,8 @@ function tallHead(context: PartContext, side: Side, delay: number): StyleNode[] 
     ],
   });
   const text = (room: number, y: number, id: string) => ({ room, y, id });
-  const nameIn = (own: PartContext, { room, y, id }: ReturnType<typeof text>): StyleNode => ({
-    ...pairName(own, { y, size: name, room }),
-    id,
-  });
+  const nameIn = (own: PartContext, { room, y, id }: ReturnType<typeof text>): StyleNode =>
+    pairName(own, side, { id, y, size: name, room });
   return sided(context, side, (own) => [
     entering(
       'player-row',

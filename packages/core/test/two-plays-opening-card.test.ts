@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { statesOf } from '../src/style-folders/card-states.ts';
 import type { CardState } from '../src/style-folders/card-states.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { byId, cardFrame, lookOfCard, placed } from './card-fixtures.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -82,11 +82,13 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
 
   it('writes both names at one size, however long the longer is', () => {
     const frame = settled(manifest, 'long names and many mods, settled');
-    const sizes = ['left-name', 'right-name'].map((id) => {
-      const node = byId(frame, id)!.node;
-      return node.type === 'text' ? node.size : null;
+    const scales = ['left-name-fit', 'right-name-fit'].map((id) => {
+      const fit = byId(frame, id)!.node as GroupFrame;
+      return [fit.scaleX, fit.width * fit.scaleX];
     });
-    expect(sizes[0]).not.toBeNull();
-    expect(sizes[0]).toBe(sizes[1]);
+    expect(scales[0]).toEqual(scales[1]);
+    expect(scales[0]![1]).toBeLessThanOrEqual(
+      manifest.orientation === 'vertical' ? 440.01 : 760.01,
+    );
   });
 });

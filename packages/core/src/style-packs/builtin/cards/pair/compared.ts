@@ -7,6 +7,8 @@ import type { TestStore } from '../tests.ts';
 
 const ANY_FAILED = SIDES.map(sideFailed).join(' or ');
 
+export const BOTH_FAILED = SIDES.map(sideFailed).join(' and ');
+
 /** Writes the variables of the comparison: that of the elements, of the two results, and of plays that failed. */
 export function compareResults(tests: TestStore): void {
   const { gap, leader, lead } = COMPARE_VARS as Record<'gap' | 'leader' | 'lead', string>;

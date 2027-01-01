@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { statesOf } from '../src/style-folders/card-states.ts';
 import type { CardState } from '../src/style-folders/card-states.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { byId, cardFrame, lookOfCard, placed } from './card-fixtures.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -117,11 +117,24 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     const both = settled(manifest, 'both failed, settled');
     expect(textsOf(both)).toEqual(expect.arrayContaining(['Failed 0:41', 'Failed 1:24']));
     for (const side of SIDES) expect(byId(both, `${side}-figure-plate`)).toBeUndefined();
-    if (!wide) return;
-    for (const id of ['left-accuracy', 'left-accuracy-better']) {
-      expect(byId(frame, id)!.node.opacity, id).toBe(1);
-      expect(byId(both, id)!.node.opacity, id).toBeLessThan(0.6);
+    for (const side of SIDES) {
+      const { weight, opacity } = byId(both, `${side}-accuracy`)!.node as TextFrame;
+      expect([weight, opacity]).toEqual([700, 0.6]);
+      expect(byId(both, `${side}-accuracy-better`)).toBeUndefined();
     }
+  });
+
+  it('writes both names at the size the longer one fits in', () => {
+    const scales = SIDES.map((side) => {
+      const row = wide ? '' : 'row-';
+      const fit = byId(
+        settled(manifest, 'long names and many mods, settled'),
+        `${side}-${row}name-fit`,
+      )!.node as GroupFrame;
+      expect(fit.width * fit.scaleX).toBeLessThanOrEqual(wide ? 404.01 : 570.01);
+      return fit.scaleX;
+    });
+    expect(scales[0]).toBe(scales[1]);
   });
 
   it('has neither a leader nor a tie without the figures to compare', () => {
