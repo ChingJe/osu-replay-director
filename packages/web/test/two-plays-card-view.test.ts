@@ -10,7 +10,6 @@ import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { withCards, pairCard } from '../../core/test/two-plays-card-fixtures.ts';
 import { PlaysShown } from '../src/export/compose/plays-shown.ts';
-import { listsBestScores } from '../src/export/job-online.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { HudState } from '../src/render/types.ts';
 import type { CardSide, SceneView } from '../src/scenes/scene-view.ts';
@@ -195,14 +194,5 @@ describe('what a card shows of the plays', () => {
   it('is nothing where a playback is not there', () => {
     const none = new PlaysShown({ facts: played, results: ends }, () => null);
     expect(none.cardSide(replay, 0)).toBeNull();
-  });
-});
-
-describe('the player’s best scores', () => {
-  it('are not asked for by a video whose cards are of two plays', () => {
-    const pair = pairCard('card', 63_000, null);
-    expect(listsBestScores(withCards(pair))).toBe(false);
-    const one = { ...pair, id: 'one', styleId: 'builtin:results.arc', options: {} };
-    expect(listsBestScores(withCards(pair, one))).toBe(true);
   });
 });

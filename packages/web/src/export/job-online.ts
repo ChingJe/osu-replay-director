@@ -22,7 +22,7 @@ import type {
   OsuUser,
   SceneData,
 } from '@ord/core';
-import { cardClipsOf, comparesPlays } from '@ord/core/edit';
+import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -43,9 +43,9 @@ export function timelineNeedsScenes(timeline: Readonly<EditTimeline>): boolean {
   );
 }
 
-/** Whether a card of `timeline` may list the player's best scores: one of two plays has none. */
-export function listsBestScores(timeline: Readonly<EditTimeline>): boolean {
-  return cardClipsOf(timeline).some((card) => !comparesPlays(card));
+/** Whether a project of `timeline` asks for the player's best scores: one of two plays lists none. */
+export function asksBestScores({ others }: Readonly<Pick<EditTimeline, 'others'>>): boolean {
+  return others === undefined;
 }
 
 /** The element clips that are drawn: enabled, on a track that is on. */
@@ -155,7 +155,7 @@ export async function jobOnline(
   if (!timelineNeedsScenes(timeline)) {
     return structuredClone({ ...parts, boards: [...boards], topPlays: null, pictures: [] });
   }
-  const topPlays = listsBestScores(timeline) ? await bestScores() : null;
+  const topPlays = asksBestScores(timeline) ? await bestScores() : null;
   const place =
     play === null
       ? null

@@ -24,7 +24,7 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
-import { listsBestScores } from '../export/job-online.ts';
+import { asksBestScores } from '../export/job-online.ts';
 import {
   PlayScenesCache,
   loadPlayScenes,
@@ -153,7 +153,7 @@ export function mountStudio(host: StudioHost): Studio {
         setup,
         target: host.target,
         signal,
-        bestScores: listsBestScores(project.timeline),
+        bestScores: asksBestScores(project.timeline),
         session: () => controller.current?.session ?? null,
       });
       const others = host.others.map(({ parts, session }) =>
