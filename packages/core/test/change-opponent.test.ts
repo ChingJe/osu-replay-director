@@ -379,6 +379,30 @@ describe('another opponent', () => {
     expect(videosOf(withOpponent(video, change('same', 'shorter')))).toEqual([held]);
   });
 
+  it.each(['a picture on black after the plays', 'results moved later'])(
+    'ends the video of the beatmap with the plays, its file over before them, with %s',
+    (ending) => {
+      const [first, length] = [facts({ end: 30_000 }), 50_000];
+      const plays = { was: twoPlays(first, PLAYS.same), now: twoPlays(first, first) };
+      const hasResults = ending === 'results moved later';
+      const made = withBeatmapMedia(first, PLAYS.same, 0, { ...(hasResults && { cards: CARDS }) });
+      const [clip] = videosOf(made);
+      clip!.duration = length - clip!.media.inPoint;
+      const files = { styles: CTX.styles, mediaLengths: new Map([[CLIP_FILE.sha256, length]]) };
+      const later: TimelineEdit = { op: 'move', clips: ['results'], delta: 5000, alone: false };
+      const video = hasResults
+        ? ok(made, later, { ...CTX, ...files, facts: plays.was }).timeline
+        : made;
+      const over = clipEnd(clipOf(video, 'playfield-2'), 1);
+      const own = element('own', 'image', over, 10_000, { replay: null });
+      if (!hasResults) video.video.push(videoTrack('own-track', [own]));
+      expect(clipEnd(videosOf(video)[0]!, 1)).toBeLessThan(over);
+      const changed = withOpponent(video, change('same', 'same', { facts: plays, files }));
+      const end = clipEnd(clipOf(changed, 'playfield-2'), 1);
+      expect(clipEnd(videosOf(changed)[0]!, 1)).toBe(end);
+    },
+  );
+
   it('takes the video of the beatmap away when its file is over before the plays start', () => {
     const length = 3500;
     const edit: TimelineEdit = { op: 'delete', clips: ['playfield-1'], alone: true };

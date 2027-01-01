@@ -261,7 +261,7 @@ function coverGaps(
     const old = tracksOf(before).find(({ id }) => id === track.id) ?? track;
     const left = gapsUnder(before, old, elementsOver, files);
     if (left.some(([from]) => from < elementsOver - TIME_EPSILON && !at(from, was.end))) continue;
-    const wasUnderAll = gapsUnder(before, old, wereOver, files).length === 0;
+    const wasUnderAll = gapsUnder(before, old, wereOver).length === 0;
     const clips = track.clips as AnyClip[];
     for (const [start, end] of gapsUnder(after, track, wasUnderAll ? areOver : playsOver, files)) {
       const last = clips.findLast((clip) => clip.start < start);
@@ -284,12 +284,15 @@ function othersEnd(timeline: Readonly<EditTimeline>): number {
 const lastEnd = (clips: readonly AnyClip[], rate: number): number =>
   Math.max(0, ...clips.filter(isOn).map((clip) => clipEnd(clip, rate)));
 
-/** Where neither a card nor what `track` has under the plays is on, up to `over`. */
+/**
+ * Where neither a card nor what `track` has under the plays is on, up to `over`. With `files`, a
+ * clip that plays to the end of its file leaves no gap after it.
+ */
 function gapsUnder(
   timeline: Readonly<EditTimeline>,
   track: AnyTrack,
   over: number,
-  files: FileLengths,
+  files?: FileLengths,
 ): [start: number, end: number][] {
   const cards = clipsOf(timeline).filter(({ kind }) => kind === 'scene');
   const gaps: [number, number][] = [];
@@ -297,7 +300,8 @@ function gapsUnder(
   for (const clip of inOrder([...underIn(track), ...cards].filter(isOn))) {
     if (clip.start > covered + TIME_EPSILON) gaps.push([covered, clip.start]);
     const end = clipEnd(clip, timeline.clockRate);
-    covered = Math.max(covered, at(end, fileEnd(files, clip)) ? Infinity : end);
+    const isPlayedOut = files !== undefined && at(end, fileEnd(files, clip));
+    covered = Math.max(covered, isPlayedOut ? Infinity : end);
   }
   return over > covered + TIME_EPSILON ? [...gaps, [covered, over]] : gaps;
 }
