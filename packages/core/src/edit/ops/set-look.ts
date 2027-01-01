@@ -9,13 +9,21 @@
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
-import { COMPARE_KEY, SIDE_KEY, SIDE_KEYS } from '../../styles/comparison-option.ts';
+import {
+  COMPARE_KEY,
+  FIRST_PLAY,
+  LEFT_PLAY_KEY,
+  SECOND_PLAY,
+  SIDE_KEY,
+  SIDE_KEYS,
+} from '../../styles/comparison-option.ts';
 import { withOption, withoutOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../../styles/option-schema.ts';
 import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
 import { newElementSkin } from '../clip-skins.ts';
 import { keptBoxOf, withKeptBox } from '../kept-box.ts';
+import type { StyleDefinition } from '../../styles/registry.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
@@ -53,36 +61,41 @@ function subject(clips: readonly LookClip[]): string {
 }
 
 /**
- * Whether the option `key` of a clip of `type` says which play stands where in a video of two, or
- * what a comparison compares of the two, which a new style and a reset leave.
+ * Whether the option `key` of a style with `options` says which play stands where in a video of
+ * two, or what is compared of the two, which a new style and a reset leave.
  */
 const isOfPlays = (
   { others }: Readonly<Pick<EditTimeline, 'others'>>,
-  type: string,
+  options: readonly OptionSpec[],
   key: string,
 ): boolean =>
   others !== undefined &&
-  (SIDE_KEYS.includes(key) || (type === 'comparison' && key === COMPARE_KEY));
+  (SIDE_KEYS.includes(key) ||
+    (key === COMPARE_KEY && options.some((option) => option.key === LEFT_PLAY_KEY)));
 
-/**
- * Whether "Reset options" has an option to put back in clips of `timeline` of the style type
- * `type` drawn with `options`.
- */
+/** Whether "Reset options" has an option to put back in clips of `timeline` in a style with `options`. */
 export function hasOptionsToReset(
   timeline: Readonly<Pick<EditTimeline, 'others'>>,
-  type: string,
   options: readonly OptionSpec[],
 ): boolean {
-  return options.some(({ key }) => !isOfPlays(timeline, type, key));
+  return options.some(({ key }) => !isOfPlays(timeline, options, key));
 }
 
 /** What `clip` keeps for the option `key` whatever its style: see {@link freshOptions}. */
-function keptValue({ tl }: Draft, clip: Readonly<LookClip>, key: string): OptionValue | undefined {
+function keptValue(
+  { tl }: Draft,
+  clip: Readonly<LookClip>,
+  { options }: Readonly<Pick<StyleDefinition, 'options'>>,
+  key: string,
+): OptionValue | undefined {
   const own = clip.options[key];
   if (isBoardDataKey(key)) return own;
-  if (!isOfPlays(tl, styleTypeOf(clip), key)) return undefined;
+  if (!isOfPlays(tl, options, key)) return undefined;
+  if (own !== undefined) return own;
   // The style before may have had no side.
-  return own ?? (key !== SIDE_KEY || playOf(clip) === leftPlayOf(tl) ? undefined : 'right');
+  const left = leftPlayOf(tl);
+  if (key === LEFT_PLAY_KEY) return left === 1 ? FIRST_PLAY : SECOND_PLAY;
+  return key !== SIDE_KEY || playOf(clip) === left ? undefined : 'right';
 }
 
 /**
@@ -99,7 +112,7 @@ function freshOptions(
   if (style === undefined) refuse(`There is no style ${styleId}`);
   const options: Record<string, OptionValue> = defaultOptions(style.options);
   for (const spec of style.options) {
-    const kept = keptValue(draft, clip, spec.key);
+    const kept = keptValue(draft, clip, style, spec.key);
     if (kept !== undefined && acceptsValue(spec, kept)) options[spec.key] = kept;
   }
   return clip.styleId === styleId ? withKeptBox(options, keptBoxOf(clip.options) ?? null) : options;

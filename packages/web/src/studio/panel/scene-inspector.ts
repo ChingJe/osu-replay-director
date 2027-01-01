@@ -8,7 +8,7 @@
 
 import { isBoardDataKey, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { SceneKind } from '@ord/core';
-import { letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { comparesPlays, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -25,6 +25,7 @@ import { sourceRows } from './clip-replay.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
+import { namedSide } from './play-rows.ts';
 import { styleSection } from './style-section.ts';
 import { clipFolderTarget } from '../style/clip-folder-target.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
@@ -137,6 +138,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
       shownUnderCountry(spec, first) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
+    named: (spec) => (comparesPlays(first) ? namedSide(ctx, spec) : spec),
     before: () =>
       clipBoardDataRows(
         state,

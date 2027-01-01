@@ -39,7 +39,7 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
-import { comparesPlays, extentOf, playOf, rangeRead, sidesOf } from './plays.ts';
+import { comparesPlays, playOf, rangeRead, sidesOf } from './plays.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { usedSkinEnvironments } from './clip-skins.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
@@ -322,7 +322,7 @@ function checkSimultaneousPlays(
   /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
   const draws = (clip: VideoClip, from: number, to: number): void => {
     // The play's end stands for the last judgement, which the time line does not know.
-    const { end } = extentOf(timeline, playOf(clip));
+    const { end } = rangeRead(timeline, clip);
     if (clip.disabled || !needsPlayback(clip, end) || !(to > from)) return;
     for (const play of comparesPlays(clip) ? sidesOf(clip) : [playOf(clip)]) {
       const session = replaySession(clip, clockRate, play);

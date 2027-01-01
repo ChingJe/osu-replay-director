@@ -43,11 +43,12 @@ import { linkOf } from './links.ts';
 import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
-import { extentOf, factsOf, playsOf, soundExtentOf } from './plays.ts';
+import { extentOf, factsOf, playsOf, soundExtentOf, withLeftPlay } from './plays.ts';
 import type { PlaysFacts } from './plays.ts';
-import { stepWithPlay } from './replay.ts';
+import { stepOfClip } from './replay.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
+import { leftPlayOf } from './two-plays-sides.ts';
 
 /** The items of the project's own media, in the order the Media tab lists them. */
 export const PROJECT_MEDIA = [
@@ -351,11 +352,13 @@ export function projectMediaClips(
         : scene === 'playerCard'
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
-    const card = sceneClip(scene, params.cards[scene], at, rule.duration);
+    const look = params.cards[scene];
+    const options = withLeftPlay(look.options, leftPlayOf(timeline));
+    const card = sceneClip(scene, { ...look, options }, at, rule.duration);
     const results = {
       ...card,
       finalTag: true as const,
-      replay: { inPoint: stepWithPlay(timeline, card.start, 1) },
+      replay: { inPoint: stepOfClip(timeline, card) },
     };
     return { video: [scene === 'results' ? results : card], audio: [] };
   }

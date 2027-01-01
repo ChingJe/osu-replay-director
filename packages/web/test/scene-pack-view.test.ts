@@ -145,6 +145,7 @@ describe('a pack of the first format version in a card that counts on with the r
       combo: 12,
       maxCombo: 34,
       judgements: { count300: 9, count100: 1, count50: 0, countMiss: 0 },
+      hitError: { unstableRate: null },
       widgets: { time: 0, grade: 'A', pp: { current: 12, fcNow: 34 } },
       widgetSources: {
         markedFailTime: null,

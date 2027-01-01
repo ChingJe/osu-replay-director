@@ -10,6 +10,8 @@ import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import { backgroundsOfCards, darkeningBackgrounds, layBehind } from './card-backgrounds.ts';
 import { orderedCardsOf } from './card-look.ts';
+import { comparesPlays, sidesOf, withLeftPlay } from './plays.ts';
+import { leftPlayOf } from './two-plays-sides.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
 import { shapeOf } from './frame-shape.ts';
 import { structureTracks } from './structure-tracks.ts';
@@ -50,8 +52,9 @@ export function presetScenesLookOf(
     // The n-th card of a kind takes the n-th look; the cards past the last look take the last.
     for (const [n, card] of orderedCardsOf(work, kind).entries()) {
       const choice = looks[Math.min(n, looks.length - 1)]!;
+      const left = comparesPlays(card) ? sidesOf(card)[0] : leftPlayOf(timeline);
       card.styleId = choice.styleId;
-      card.options = copyData(choice.options);
+      card.options = copyData(withLeftPlay(choice.options, left));
       card.theme = copyData(choice.theme);
       // The skin of the mod icons, as `withSceneSkinIds` made it (a name no skin has: text badges).
       if (choice.skinId === undefined) delete card.skinId;

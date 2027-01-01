@@ -248,14 +248,14 @@ describe('Reset options', () => {
   });
 
   it('is there in a video of one play, where a side is an option like the others', () => {
-    expect(hasOptionsToReset(studio().timeline, 'player-info', [LEFT_PLAY])).toBe(false);
-    expect(hasOptionsToReset({}, 'player-info', [LEFT_PLAY])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
+    expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
   });
 
-  it('keeps what is compared only for a comparison', () => {
+  it('keeps what is compared only where the plays have sides', () => {
     const compare = { ...LEFT_PLAY, key: 'compare' };
-    expect(hasOptionsToReset(studio().timeline, 'comparison', [compare])).toBe(false);
-    expect(hasOptionsToReset(studio().timeline, 'pp', [compare])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY, compare])).toBe(false);
+    expect(hasOptionsToReset(studio().timeline, [compare])).toBe(true);
   });
 
   it('asks for another opponent by the name of the one there is, and changes nothing itself', () => {

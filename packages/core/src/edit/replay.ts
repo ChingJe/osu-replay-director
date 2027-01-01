@@ -8,8 +8,8 @@
 
 import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import { comparesPlays, extentOf, factsOf, playOf, rangeRead } from './plays.ts';
-import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
+import { extentOf, factsOf, playOf, playsRead, rangeRead } from './plays.ts';
+import type { PlayClip, PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 /** A clip that reads the replay. */
 export type ReplayClip =
@@ -44,6 +44,15 @@ export function replayTime(
 export function finalFromOf(facts: PlaysFacts, extents: PlayExtents, play: PlayNumber): number {
   const { end } = extentOf(extents, play);
   return Math.min(factsOf(facts, play).decidedAt ?? end, end);
+}
+
+/** From which beatmap time every play `clip` shows is final (see `finalFromOf`). */
+export function finalFromOfClip(
+  facts: PlaysFacts,
+  extents: PlayExtents,
+  clip: Readonly<PlayClip>,
+): number {
+  return Math.max(...playsRead(clip).map((play) => finalFromOf(facts, extents, play)));
 }
 
 /**
@@ -150,17 +159,7 @@ export function playMomentAt(
   return last === null ? null : last.outPoint;
 }
 
-/** The beatmap time a clip of `play` at video time `at` would start at in step with it. */
-export function stepWithPlay(
-  timeline: Readonly<EditTimeline>,
-  at: number,
-  play: PlayNumber,
-): number {
-  const { start } = extentOf(timeline, play);
-  return Math.max(start, playMomentAt(timeline, at, play) ?? start);
-}
-
-/** The beatmap time under `clip`, as `playfieldTimeAt`: under a comparison, of the first play that is there. */
+/** The beatmap time under `clip`, as `playfieldTimeAt`: under what shows both plays, of the first that is there. */
 export function timeUnder(
   timeline: Readonly<EditTimeline>,
   clip: Readonly<ElementClip | SceneClip>,
@@ -173,22 +172,32 @@ export function timeUnder(
 }
 
 /**
- * The beatmap time `clip` would start at in step with what it shows. A comparison goes on with the
- * play that is still there, and past both from where the later one stopped.
+ * The beatmap time what `clip` shows is at, at video time `t`; null when none of it has started. One
+ * of both plays goes on with the play that is still there, and past both from where the later one
+ * stopped.
  */
-export function stepOfClip(
+export function momentOfClip(
   timeline: Readonly<EditTimeline>,
-  clip: Readonly<ElementClip | SceneClip>,
-): number {
-  const { start } = rangeRead(timeline, clip);
-  const under = timeUnder(timeline, clip);
-  if (under !== null) return Math.max(start, under);
-  const moments = playsRead(clip).map((play) => playMomentAt(timeline, clip.start, play) ?? start);
-  return Math.max(start, ...moments);
+  clip: Readonly<PlayClip>,
+  t: number,
+): number | null {
+  const plays = playsRead(clip);
+  for (const play of plays) {
+    const under = playfieldTimeAt(timeline, t, play);
+    if (under !== null) return under;
+  }
+  const moments = plays.flatMap((play) => playMomentAt(timeline, t, play) ?? []);
+  return moments.length === 0 ? null : Math.max(...moments);
 }
 
-const playsRead = (clip: Readonly<ElementClip | SceneClip>): readonly PlayNumber[] =>
-  comparesPlays(clip) ? [1, 2] : [playOf(clip)];
+/** The beatmap time `clip` would start at in step with what it shows (see `momentOfClip`). */
+export function stepOfClip(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<PlayClip & { start: number }>,
+): number {
+  const { start } = rangeRead(timeline, clip);
+  return Math.max(start, momentOfClip(timeline, clip, clip.start) ?? start);
+}
 
 /**
  * `replay` for every results card of `timeline` that shows the result, so that it reads the replay
@@ -198,7 +207,7 @@ export function followPlayOnResults(timeline: EditTimeline): void {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'scene' || clip.scene !== 'results' || clip.replay !== undefined) continue;
-      clip.replay = { inPoint: stepWithPlay(timeline, clip.start, playOf(clip)) };
+      clip.replay = { inPoint: stepOfClip(timeline, clip) };
     }
   }
 }

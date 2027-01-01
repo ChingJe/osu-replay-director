@@ -353,6 +353,9 @@ export function checkVideoClip(
     case 'scene': {
       const scene = oneOf(fields.scene, `${path}.scene`, SCENE_KINDS);
       checkStyleOf(fields, scene, path);
+      if (plays.size === 0 && comparesPlays(value as VideoClip)) {
+        fail(`${path}.styleId`, 'that of a card of one play: this one needs a second play');
+      }
       checkComponentTheme(fields.theme, `${path}.theme`);
       length = number(
         fields.duration,

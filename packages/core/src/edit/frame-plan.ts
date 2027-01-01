@@ -162,6 +162,8 @@ export type ClipLayer =
       own?: OwnValues;
       /** The play as it stands at a time, in place of its result; absent: the result. */
       data?: ReplayData;
+      /** The plays of a card of two, as a comparison's; absent on a card of one. */
+      sides?: readonly [SideData, SideData];
       /** It shows the result before the play is over, and says so; absent: it does not. */
       finalTag?: true;
     }
@@ -198,7 +200,7 @@ export type ClipLayer =
       sides?: readonly [SideData, SideData];
     };
 
-/** One side of a comparison: a play at a time, or its result. */
+/** One side of a comparison or of a card of two plays: a play at a time, or its result. */
 export type SideData =
   | (ReplayData & {
       /** As `time`, going on past the end of the play, where `time` stays: a glide comes to its end. */

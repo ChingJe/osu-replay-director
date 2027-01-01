@@ -27,7 +27,7 @@ import type {
   SideData,
 } from '../frame-plan.ts';
 import {
-  finalFromOf,
+  finalFromOfClip,
   needsPlayback,
   readsReplay,
   replayInPoint,
@@ -114,9 +114,10 @@ export function planOfSelection(
     return past > extentOf(timeline, play).end ? { ...data, glideTime: past } : data;
   };
 
-  const sidesAt = (clip: Readonly<ElementClip>): [SideData, SideData] => {
+  const sidesAt = (clip: Readonly<ElementClip | SceneClip>): [SideData, SideData] => {
+    const reads = needsPlayback(clip, finalFromOfClip(input.facts, timeline, clip));
     const sideOf = (play: PlayNumber): SideData => {
-      if (!readsReplay(clip)) return { kind: 'result', ...playField(play) };
+      if (!reads) return { kind: 'result', ...playField(play) };
       const data = elementReadAt(clip, play);
       return { ...data, glideTime: data.glideTime ?? data.time };
     };
@@ -209,9 +210,10 @@ export function planOfSelection(
           sceneDuration,
           ...(timedLength > sceneDuration ? { timedLength } : {}),
           placement: place(clip),
-          ...(needsPlayback(clip, finalFromOf(input.facts, timeline, playOf(clip)))
+          ...(needsPlayback(clip, finalFromOfClip(input.facts, timeline, clip))
             ? { data: readAt(clip) }
             : {}),
+          ...(comparesPlays(clip) ? { sides: sidesAt(clip) } : {}),
           ...(showsFinalTag(timeline, clip, input.facts) ? { finalTag: true as const } : {}),
         };
       }
