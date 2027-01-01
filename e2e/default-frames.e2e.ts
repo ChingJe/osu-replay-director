@@ -447,7 +447,7 @@ let uncutTimeline: EditTimeline | null = null;
 
 /**
  * `job` without the element tracks (the HUD, the widgets, the user's own): the cards and the
- * picture. Without a leaderboard to list them, a job may not carry the library's replays.
+ * picture. A job that lists the library's replays nowhere is refused when it carries them.
  */
 function withoutElements(job: ExportJob, timeline: EditTimeline): ExportJob {
   const copy = structuredClone({ ...job, timeline, local: null });

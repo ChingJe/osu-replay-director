@@ -31,8 +31,8 @@ afterEach(async () => {
 const WAIT_MS = 20_000;
 
 /**
- * One listing on Windows takes a second or two when the machine is busy and is ended after 15 s,
- * so polling that often only piles queries up: the wait below asks once a second there.
+ * One listing on Windows takes a second or two when the machine is busy, so asking more often
+ * only piles queries up.
  */
 const POLL_MS = process.platform === 'win32' ? 1000 : 200;
 
