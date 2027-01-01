@@ -70,7 +70,7 @@ function readBoth(first: PlayRead, second: PlayRead): Map<string, Value> {
     ['right', second],
   ] as const) {
     const pp = (own.get('play.pp') ?? null) as number | null;
-    setSidedValues(values, side, own, { pp, score: null, failedAt: null });
+    setSidedValues(values, side, own, { pp, score: null });
   }
   return values;
 }

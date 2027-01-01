@@ -12,8 +12,8 @@ import type { SceneNameInfo } from './scene-names.ts';
 import { sidedName } from './sided-names.ts';
 import { FORMAT_VERSION_6 } from './types.ts';
 
-/** The values of a comparison that a card of two plays has too: of the end of a play that is over. */
-export const COMPARED_VALUES = ['pp', 'score', 'failed.time'] as const;
+/** The values of a comparison that a card of two plays has too; it reads when a play failed as `play.failedAt`. */
+export const COMPARED_VALUES = ['pp', 'score'] as const;
 
 /** Each client counts its own score, which `left.score` makes comparable. */
 const NOT_COMPARABLE: readonly string[] = ['play.score', 'play.score.text'];

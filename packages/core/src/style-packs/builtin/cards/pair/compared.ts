@@ -2,12 +2,14 @@
 
 import { COMPARE_VARS, SCORED, SIDES } from '../../sets/pair/compare-vars.ts';
 import type { Side } from '../../sets/pair/compare-vars.ts';
-import { sideFailed } from '../../sets/pair/failed.ts';
 import type { TestStore } from '../tests.ts';
 
-const ANY_FAILED = SIDES.map(sideFailed).join(' or ');
+/** True once the play on `side` has failed, as its own card tells it. */
+export const playFailed = (side: Side): string => `${side}.play.failedAt != null`;
 
-export const BOTH_FAILED = SIDES.map(sideFailed).join(' and ');
+const ANY_FAILED = SIDES.map(playFailed).join(' or ');
+
+export const BOTH_FAILED = SIDES.map(playFailed).join(' and ');
 
 /**
  * Writes the variables of the comparison: that of the elements, of the two results, and of plays
@@ -25,7 +27,7 @@ export function compareResults(tests: TestStore): void {
   tests.named('apart', `var(--known) and not (${ANY_FAILED})`);
   tests.named(
     'leader',
-    `${sideFailed('left')} ? (${sideFailed('right')} ? 'none' : 'right') : ${sideFailed('right')} ? 'left' : var(--known) ? (${leader}) : 'none'`,
+    `${playFailed('left')} ? (${playFailed('right')} ? 'none' : 'right') : ${playFailed('right')} ? 'left' : var(--known) ? (${leader}) : 'none'`,
   );
   tests.named('lead', lead);
 }

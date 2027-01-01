@@ -433,12 +433,10 @@ export function sceneValues(
   return values;
 }
 
-/** What two plays are compared by: the pp up to a failure, the score out of a million, and when it failed. */
+/** What two plays are compared by: the pp up to a failure, and the score out of a million. */
 export interface ComparedPlay {
   readonly pp: number | null;
   readonly score: number | null;
-  /** Beatmap ms; null for a play that has not failed. */
-  readonly failedAt: number | null;
 }
 
 /**
@@ -454,5 +452,4 @@ export function setSidedValues(
   for (const name of SIDED_SCENE_NAMES) values.set(`${side}.${name}`, own.get(name) ?? null);
   values.set(`${side}.pp`, compared.pp);
   values.set(`${side}.score`, compared.score);
-  values.set(`${side}.failed.time`, compared.failedAt);
 }

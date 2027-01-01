@@ -1,4 +1,4 @@
-import { hasFailedBy, sceneValues } from '@ord/core';
+import { sceneValues } from '@ord/core';
 import type { BoardQuery, ComparedPlay, ImageRef, SceneData, Value } from '@ord/core';
 import { withoutUnreadableFlags } from '../render/media/held-flags.ts';
 import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
@@ -74,14 +74,8 @@ export class CardPlay {
    * data tells it.
    */
   compared(side: HudSide | undefined): ComparedPlay {
-    if (side === undefined) return { pp: this.data.play.pp, score: null, failedAt: null };
-    const { widgets, widgetSources: sources } = side.state;
-    const failed = sources != null && hasFailedBy(sources, side.glideTime);
-    return {
-      pp: widgets?.pp.current ?? null,
-      score: sideScore(side),
-      failedAt: failed ? sources.markedFailTime : null,
-    };
+    if (side === undefined) return { pp: this.data.play.pp, score: null };
+    return { pp: side.state.widgets?.pp.current ?? null, score: sideScore(side) };
   }
 
   private valuesOf(data: SceneData): Map<string, Value> {

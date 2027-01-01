@@ -2,7 +2,6 @@
 
 import { PP_ONLY, SCORED, leads } from '../../sets/pair/compare-vars.ts';
 import type { Side } from '../../sets/pair/compare-vars.ts';
-import { failedLine, sideFailed } from '../../sets/pair/failed.ts';
 import { FLAG_FRAMES, codeShown, flagShown, flagUnit } from '../../flag-draw.ts';
 import { CLEAR, ONE_LINE_FLOOR, SECONDARY_TEXT, onChip, starPoints } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
@@ -12,7 +11,7 @@ import { cardText, label, linesHeight, modChips, placed, strut } from '../parts/
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
 import { gradeDisc, gradeLetter } from '../vertical/results-parts.ts';
 import { cutFloor } from '../vertical/drawing.ts';
-import { APART, BOTH_FAILED, countedDifference, LEVEL, otherSide } from './compared.ts';
+import { APART, BOTH_FAILED, countedDifference, LEVEL, otherSide, playFailed } from './compared.ts';
 import type { ComparedRow } from './compared.ts';
 
 /** How strong the pp or score of a play that failed is, and its row in the table: they stopped. */
@@ -372,7 +371,7 @@ export function ringedGrade(context: PartContext, side: Side, size: number): Sty
       height: size,
       stroke: {
         width: line,
-        colour: `${sideFailed(side)} ? ${failed} : ${leads(side)} ? ${ACCENT} : ${quiet}`,
+        colour: `${playFailed(side)} ? ${failed} : ${leads(side)} ? ${ACCENT} : ${quiet}`,
         align: 'inside',
       },
     },
@@ -402,7 +401,7 @@ export function figureBlock(
 ): StyleNode[] {
   const { width, height, smallSize } = at;
   const { tests, motions, tokens } = context;
-  const out = sideFailed(side);
+  const out = playFailed(side);
   const figure = `var(--${side}Figure)`;
   const size = tests.named(
     'size',
@@ -489,16 +488,14 @@ export function figureBlock(
       ),
     ]),
     centredRow('under-figure', { width, height, room, gap: 26 }, [
-      failedLine(
-        text({
-          id: 'failed',
-          text: '',
-          ...small,
-          weight: 800,
-          colour: 'theme.judgement.miss',
-        }),
-        `${side}.failed.time`,
-      ),
+      text({
+        id: 'failed',
+        visible: out,
+        text: `Failed {${side}.play.failedAt.text}`,
+        ...small,
+        weight: 800,
+        colour: 'theme.judgement.miss',
+      }),
       text({
         id: 'figure-pp',
         visible: `${SCORED} and not (${out}) and ${side}.pp != null`,
@@ -553,7 +550,7 @@ export function rowValue(
         flat: true,
         extra: {
           weight: `${quiet} ? 700 : 900`,
-          opacity: `${sideFailed(side)} ? ${STOPPED_ROW} : 1`,
+          opacity: `${playFailed(side)} ? ${STOPPED_ROW} : 1`,
         },
       }),
       ...(line === undefined
@@ -568,7 +565,7 @@ export function rowValue(
               width: '100%',
               height: line.height,
               fill: ACCENT,
-              opacity: `${motions.progress(line.enter)} * (${sideFailed(side)} ? ${STOPPED_ROW} : 1)`,
+              opacity: `${motions.progress(line.enter)} * (${playFailed(side)} ? ${STOPPED_ROW} : 1)`,
             } satisfies StyleNode,
           ]),
     ],

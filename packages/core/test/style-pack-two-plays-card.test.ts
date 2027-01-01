@@ -145,12 +145,10 @@ describe('a card of two plays', () => {
     setSidedValues(values, 'left', sceneValues(left), {
       pp: null,
       score: 0,
-      failedAt: null,
     });
     setSidedValues(values, 'right', sceneValues(right), {
       pp: 88.4,
       score: 412_000,
-      failedAt: 84_000,
     });
     const drawn = (value: string): unknown =>
       frameOf(checked([text(value)]), { values: Object.fromEntries(values) as never });
@@ -162,9 +160,7 @@ describe('a card of two plays', () => {
     expect(drawn('{right.play.accuracy.text}')).toEqual(writes('95.12%'));
     expect(drawn('{left.play.unstableRate.text}')).toEqual(writes('98.2'));
     expect(drawn("{right.play.unstableRate == null ? 'none' : 'some'}")).toEqual(writes('none'));
-    expect(
-      drawn('{fixed(right.pp, 1)} {fixed(right.score, 0)} {right.failed.time / 1000}'),
-    ).toEqual(writes('88.4 412000 84'));
+    expect(drawn('{fixed(right.pp, 1)} {fixed(right.score, 0)}')).toEqual(writes('88.4 412000'));
     expect(drawn("{left.pp == null ? 'none' : 'some'}")).toEqual(writes('none'));
   });
 });

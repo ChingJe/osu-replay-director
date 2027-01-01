@@ -85,7 +85,6 @@ export function momentsOf(request: LookRequest): string[] {
 const comparedResult = ({ play }: SceneData): ComparedPlay => ({
   pp: play.pp,
   score: play.client === 'lazer' ? play.score : null,
-  failedAt: play.failed?.atMs ?? null,
 });
 
 /** What a card's style reads of the play it is of, or of the two (the first on the left). */

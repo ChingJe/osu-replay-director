@@ -37,7 +37,7 @@ const sideText = (side: string): string =>
     `{${side}.play.grade}`,
     `{${side}.pp == null ? 'no pp' : fixed(${side}.pp, 1)}`,
     `{${side}.score == null ? 'no score' : fixed(${side}.score, 0)}`,
-    `{${side}.failed.time == null ? 'not failed' : fixed(${side}.failed.time, 0)}`,
+    `{${side}.play.failedAt == null ? 'not failed' : fixed(${side}.play.failedAt, 0)}`,
   ].join(' | ');
 const MANIFEST = {
   format: 'osu-replay-director/style',
@@ -74,13 +74,17 @@ function dataOf(name: string, accuracy: number, userId: number): SceneData {
 const FIRST = dataOf('Ostrelle', 0.98, 4_200_000_001);
 const SECOND = dataOf('Marlowick', 0.91, 4_200_000_002);
 
-const view = (options: Record<string, string> = {}, own: CardChanges = {}): Promise<SceneView> =>
+const view = (
+  options: Record<string, string> = {},
+  own: CardChanges = {},
+  other = SECOND,
+): Promise<SceneView> =>
   viewOfCard(
     {
       data: FIRST,
       dataFor: () => FIRST,
       avatarUrl: null,
-      second: { data: SECOND, dataFor: () => SECOND, avatarUrl: null },
+      second: { data: other, dataFor: () => other, avatarUrl: null },
     },
     {
       kind: 'results',
@@ -134,7 +138,8 @@ describe('a card of two plays', () => {
   });
 
   it('writes one play at a moment beside the result of the other, and where one failed', async () => {
-    const card = await view();
+    const stopped = { ...SECOND.play, failed: { atMs: 56_000, fraction: 0.84 } };
+    const card = await view({}, {}, { ...SECOND, play: stopped });
     const failed = hud(88.8, 701_000, {
       widgetSources: {
         markedFailTime: 84_000,
@@ -151,7 +156,7 @@ describe('a card of two plays', () => {
     });
     expect(textsOf(card)).toEqual([
       'Ostrelle | 50.00% | B | 100.0 | 250000 | not failed',
-      'Marlowick | 91.00% | A | 88.8 | 701000 | 84000',
+      'Marlowick | 91.00% | A | 88.8 | 701000 | 56000',
     ]);
     card.destroy();
   });
