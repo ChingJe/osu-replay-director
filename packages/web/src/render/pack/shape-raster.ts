@@ -259,11 +259,10 @@ function drawPolygon(context: Context, shape: PolygonShape): void {
   }
 }
 
-/** Draws `plan`'s shape alone on `canvas`, which has the plan's size. */
-function drawPlan(plan: TexturePlan, canvas: ICanvas): void {
-  const context = canvas.getContext('2d', { willReadFrequently: true }) as Context;
-  // Not a clear alone: the line caps and joins of the last shape would stay.
-  context.reset();
+const contextOf = (canvas: ICanvas): Context =>
+  canvas.getContext('2d', { willReadFrequently: true }) as Context;
+
+function drawPlan(plan: TexturePlan, context: Context): void {
   // The shape's pixels are `density` texels; its top left is a whole texel in.
   context.setTransform(plan.density, 0, 0, plan.density, plan.originX, plan.originY);
   const { shape } = plan;
@@ -278,13 +277,16 @@ function drawPlan(plan: TexturePlan, canvas: ICanvas): void {
  */
 export function rasterise(plan: TexturePlan, used: Texture | null = null): Texture {
   if (used !== null) {
-    drawPlan(plan, used.source.resource as ICanvas);
+    const context = contextOf(used.source.resource as ICanvas);
+    // Not a clear alone: the line caps and joins of the last shape would stay.
+    context.reset();
+    drawPlan(plan, context);
     used.source.update();
     used.label = plan.key;
     return used;
   }
   const canvas = DOMAdapter.get().createCanvas(plan.width, plan.height);
-  drawPlan(plan, canvas);
+  drawPlan(plan, contextOf(canvas));
   const source = new ImageSource({
     resource: canvas,
     scaleMode: 'linear',
