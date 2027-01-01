@@ -1,4 +1,4 @@
-import { builtinLayoutPresetById, shapeOfLayoutPreset } from '@ord/core';
+import { builtinLayoutPresetById, kindOfLayoutPreset } from '@ord/core';
 import type { BuiltinLayoutPreset, FrameShape, LayoutPreset } from '@ord/core';
 import { describeFailure } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
@@ -54,9 +54,12 @@ export async function readStart(
   if (found === null) {
     return none(true, (instead) => `is not available (deleted or unreadable); ${instead}`);
   }
-  const its = shapeOfLayoutPreset(found.preset);
-  if (its !== shape) {
-    return none(false, (instead) => `is for ${VIDEOS[its]} videos; ${instead}`);
+  const its = kindOfLayoutPreset(found.preset);
+  if (its.plays !== 1) {
+    return none(false, (instead) => `is for videos of two plays; ${instead}`);
+  }
+  if (its.shape !== shape) {
+    return none(false, (instead) => `is for ${VIDEOS[its.shape]} videos; ${instead}`);
   }
   return found;
 }

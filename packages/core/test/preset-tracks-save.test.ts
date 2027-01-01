@@ -1,5 +1,5 @@
 import { onePlay } from '../src/edit/plays.ts';
-import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
+import { DEFAULT_PLAYFIELD_SEED, playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,9 @@ import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { timelineAssets } from '../src/edit/media-assets.ts';
 import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { audioTrack, CLIP_FILE, facts, media } from './edit-fixtures.ts';
+import { restingTransform } from '../src/edit/element-tracks.ts';
+import { playfieldPlaceOf } from '../src/edit/preset-tracks.ts';
+import { audioTrack, CLIP_FILE, facts, media, videoTrack } from './edit-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
 const CONTEXT: EditContext = {
@@ -191,6 +193,27 @@ describe('layoutPresetTracksOf', () => {
     const order = roles(bare);
     expect(order.slice(0, 2)).toEqual(['background', 'playfield']);
     expect(order.indexOf('cards')).toBeGreaterThan(1);
+  });
+
+  it('saves a place for the playfield whatever its track still holds', () => {
+    const placed = (timeline: EditTimeline) => {
+      const saved = save(timeline);
+      const assets = timelineAssets(timeline);
+      const check = () => checkLayoutPresetTracks(saved, 'tracks', { looks: 'stored', assets });
+      expect(firstProblem(check)).toBe(null);
+      return playfieldPlaceOf(saved, 1)?.transform;
+    };
+    const emptied = (timeline: EditTimeline): EditTimeline => {
+      const track = timeline.video.find(({ id }) => id === 'playfield')!;
+      track.clips = track.clips.filter(({ kind }) => kind !== 'playfield');
+      return timeline;
+    };
+    expect(placed(emptied(base()))).toEqual(restingTransform());
+    const elsewhere = base();
+    const clip = playfieldClipsOf(elsewhere)[0]!;
+    clip.transform.rect = { x: 10, y: 20, width: 800, height: 600 };
+    emptied(elsewhere).video.push(videoTrack('second-screen', [clip]));
+    expect(placed(elsewhere)).toEqual(clip.transform);
   });
 
   it('saves what a clip reads of the replay as an offset from the playfield', () => {

@@ -4,6 +4,7 @@
  * as `Default`), and the two rows of Video export that the layout preset's own rules grey out.
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES, layoutPresetOfShape } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
@@ -85,6 +86,25 @@ describe('the list of the layout preset new projects start from', () => {
     expect(value).toBe('default');
     expect(ownRulesOf(chosen, [MINE])).toBe('Mine');
     expect(ownRulesOf(chosen, [tall])).toBeNull();
+  });
+
+  it('has none for videos of two plays, and no rows of one that was chosen', () => {
+    const pair = { ...MINE, layoutPreset: samplePairPreset('Pair') };
+    const chosen = { id: 'layoutPreset:7', name: 'Pair' };
+    for (const shape of ['horizontal', 'vertical'] as const) {
+      const { options, value } = startChoiceOf(chosen, [pair, PLAIN], shape);
+      expect(labels(options)).not.toContain('Pair');
+      expect(options.filter((option) => option.value.endsWith('-of-two'))).toEqual([]);
+      expect(value).toBe('default');
+      expect(startChoiceOf({ id: 'builtin:arc-of-two', name: 'Arc' }, [], shape).value).toBe(
+        'default',
+      );
+    }
+    expect([ownRulesOf, ownSkinOf, ownCursorOf].map((own) => own(chosen, [pair]))).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('shows Default when none is chosen', () => {

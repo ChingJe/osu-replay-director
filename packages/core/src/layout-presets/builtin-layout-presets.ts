@@ -46,6 +46,7 @@ import type { LayoutPresetParts } from './layout-preset.ts';
 import { builtinTracks } from './builtin-tracks.ts';
 import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
+import type { VideoKind } from '../edit/video-kind.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { newCardBehind } from '../style-packs/scene-style-timing.ts';
@@ -86,19 +87,20 @@ function deepFreeze<T>(value: T): T {
  * A preset whose parts are made, and frozen, when they are first read: they need the options of
  * every style the preset names, and every process loads this list.
  */
-function preset(
+export function preset(
   id: string,
   name: string,
   description: string,
   makeParts: () => BuiltinLayoutPreset['parts'],
-  shape?: 'vertical',
+  kind: VideoKind = { shape: 'horizontal', plays: 1 },
 ): Readonly<BuiltinLayoutPreset> {
   let parts: BuiltinLayoutPreset['parts'] | null = null;
   return Object.freeze({
     id,
     name,
     description,
-    ...(shape === undefined ? {} : { shape }),
+    ...(kind.shape === 'vertical' ? { shape: kind.shape } : {}),
+    ...(kind.plays === 2 ? { plays: kind.plays } : {}),
     get parts() {
       parts ??= deepFreeze(makeParts());
       return parts;
@@ -111,7 +113,7 @@ function preset(
  * its default: an option left out would be read as one a stored card lacks, which for some
  * options means the value the card had before it existed.
  */
-function cardScenes(
+export function cardScenes(
   look: LookId,
   theme: ComponentTheme,
   shape: FrameShape = 'horizontal',
@@ -212,7 +214,10 @@ function kebab(type: string): string {
 }
 
 /** The thumbnail of a set: its style with the style's defaults, no layers, in the set's theme. */
-function setThumbnail(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['thumb'] {
+export function setThumbnail(
+  look: LookId,
+  theme: ComponentTheme,
+): Required<LayoutPresetParts>['thumb'] {
   return {
     styleId: `builtin:thumbnail.${look}`,
     options: newThumbnailOptions(BUILTIN_STYLES.get(`builtin:thumbnail.${look}`)!.options),
@@ -297,7 +302,7 @@ function verticalPreset(
       scenes: cardScenes(id, theme, 'vertical'),
       thumb: setThumbnail(id, theme),
     }),
-    'vertical',
+    { shape: 'vertical', plays: 1 },
   );
 }
 
@@ -427,11 +432,4 @@ export function builtinLookNamesForText(): string[] {
   const names = builtinLookNames();
   const looks = names.filter((name) => (LOOK_IDS as readonly string[]).includes(name));
   return [...looks, ...names.filter((name) => !looks.includes(name))];
-}
-
-/** The built-in preset with the id `id` (`builtin:<name>`); undefined when there is none. */
-export function builtinLayoutPresetById(
-  id: string | null | undefined,
-): Readonly<BuiltinLayoutPreset> | undefined {
-  return BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id);
 }

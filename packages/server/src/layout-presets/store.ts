@@ -7,7 +7,7 @@ import { copyFile, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   LAYOUT_PRESET_FORMAT,
-  LAYOUT_PRESET_FORMAT_VERSION,
+  LATEST_LAYOUT_PRESET_VERSION,
   MAX_LAYOUT_PRESETS,
   LAYOUT_PRESET_ID,
   LAYOUT_PRESET_LIMITS,
@@ -47,7 +47,7 @@ function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
 }
 
 const isNewer = (value: unknown): boolean =>
-  isNewerFile(value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION);
+  isNewerFile(value, LAYOUT_PRESET_FORMAT, LATEST_LAYOUT_PRESET_VERSION);
 
 export class LayoutPresetStore {
   readonly #folder: () => string;

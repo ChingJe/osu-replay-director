@@ -161,7 +161,7 @@ describe('applying a layout preset with mod icons', () => {
     );
     // Each name is in its list once; the skin elements' own names ('Clean') are told apart from the mod icons'.
     expect(twice.missing).toEqual(['My Skin']);
-    expect(twice.missingElements).toEqual(['Clean']);
+    expect(twice.missingElements).toEqual([{ name: 'Clean', play: 1 }]);
   });
 });
 

@@ -139,6 +139,15 @@ export function mirroredCrop(
   };
 }
 
+/** Whether `clip` of a video of two plays is of both, as the name of the song, or of neither. */
+export function isShared(
+  clip: Readonly<VideoClip>,
+  arrangementFor: ReturnType<typeof arrangementOf>,
+): boolean {
+  if (!isOfOnePlay(clip)) return true;
+  return clip.kind === 'element' && isOfBoth(arrangementFor(clip.styleId), clip.type);
+}
+
 export function arrangementOf(
   timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
 ): (styleId: string) => TwoPlaysArrangement {

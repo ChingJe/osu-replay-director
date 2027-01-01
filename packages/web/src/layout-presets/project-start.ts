@@ -213,10 +213,10 @@ export async function startNewProject(
     if (given !== null) {
       seed = given.skin.seed;
       skipIntro = given.skin.skipIntro;
-      if (given.missingSkin !== null) {
+      for (const name of given.missingSkins) {
         notice = joinNotices([
           notice,
-          `The skin “${given.missingSkin}” of the layout preset is not in the library: the default skin is used`,
+          `The skin “${name}” of the layout preset is not in the library: the default skin is used`,
         ]);
       }
     }
@@ -231,7 +231,7 @@ export async function startNewProject(
     tracks = named.tracks;
     missing.push(...named.missing);
     // A skin element whose skin the library lacks starts with the skin the clips start with.
-    for (const name of named.missingElements) {
+    for (const { name } of named.missingElements) {
       notice = joinNotices([
         notice,
         missingElementSkinNotice(name, skinNameIn(skinList, seed.look.skinId)),

@@ -177,6 +177,7 @@ export function checkGroups(
   value: unknown,
   path: string,
   unique: Unique,
+  mayBeUnnamed: readonly string[] = [],
 ): Map<string, 'video' | 'audio'> {
   const kinds = new Map<string, 'video' | 'audio'>();
   list(value, path, EDIT_LIMITS.groups).forEach((group, index) => {
@@ -188,7 +189,7 @@ export function checkGroups(
     ]);
     const fields = object(group, at, ['id', 'kind', 'name', 'collapsed']);
     const id = unique(fields.id, `${at}.id`);
-    text(fields.name, `${at}.name`, NAME_LIMITS.group);
+    text(fields.name, `${at}.name`, NAME_LIMITS.group, mayBeUnnamed.includes(id) ? 0 : 1);
     boolean(fields.collapsed, `${at}.collapsed`);
     kinds.set(id, kind);
   });

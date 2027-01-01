@@ -23,7 +23,9 @@ import {
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
+import { checkSecondPlay } from '../edit/check-second-play.ts';
 import { checkTimelineRules } from '../edit/rules.ts';
+import type { VideoKind } from '../edit/video-kind.ts';
 import {
   boolean,
   fail,
@@ -35,6 +37,7 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
+import type { Fields } from '../field-checks.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
 import { checkStoredScenes } from '../scenes/check-scene-choices.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
@@ -48,8 +51,8 @@ import { checkYoutubeTemplates } from '../thumbnail/youtube-text.ts';
 import { checkLayoutPresetTracks } from './check-layout-preset-tracks.ts';
 import {
   LAYOUT_PRESET_FORMAT,
-  LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
+  kindFields,
   STORED_SHAPE,
   LAYOUT_PRESET_PARTS,
 } from './layout-preset.ts';
@@ -87,24 +90,34 @@ interface FileParts {
   scenes: LayoutPresetParts['scenes'];
 }
 
+function checkSkin({ name, gameplay }: Fields, path: string): void {
+  text(name, `${path}.name`, SKIN_NAME_LENGTH);
+  checkGameplayLook(gameplay, `${path}.gameplay`);
+}
+
 function checkParts(
   value: unknown,
   path: string,
   registry: StyleRegistry,
   assets: readonly LayoutPresetAsset[],
+  plays: VideoKind['plays'],
 ): FileParts {
   // `theme` is the one a version 1 file may leave behind (see `LayoutPresetParts.theme`).
   const parts = object(value, path, [], [...LAYOUT_PRESET_PARTS, 'theme']);
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
   if (Object.hasOwn(parts, 'scenes'))
     checkStoredScenes(parts.scenes, `${path}.scenes`, registry, true);
-  if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
+  if (Object.hasOwn(parts, 'timeline')) {
+    checkTimelineRules(parts.timeline, `${path}.timeline`, plays);
+  }
   if (Object.hasOwn(parts, 'tracks')) {
     // The saved clips play the layout preset's sound files; their looks are stored, not resolved.
-    checkLayoutPresetTracks(parts.tracks, `${path}.tracks`, {
-      looks: 'stored',
-      assets: assets.map(({ sha256, type, name }) => ({ sha256, type, name })),
-    });
+    checkLayoutPresetTracks(
+      parts.tracks,
+      `${path}.tracks`,
+      { looks: 'stored', assets: assets.map(({ sha256, type, name }) => ({ sha256, type, name })) },
+      plays,
+    );
     // The values of options a known style has must be valid; options it does not have (added
     // by a newer version) are dropped when the layout preset is applied.
     for (const [index, clip] of savedElementClips(parts.tracks as LayoutPresetTracks).entries()) {
@@ -116,9 +129,16 @@ function checkParts(
     }
   }
   if (Object.hasOwn(parts, 'skin')) {
-    const skin = object(parts.skin, `${path}.skin`, ['name', 'gameplay']);
-    text(skin.name, `${path}.skin.name`, SKIN_NAME_LENGTH);
-    checkGameplayLook(skin.gameplay, `${path}.skin.gameplay`);
+    const fields = ['name', 'gameplay'];
+    const skin = object(parts.skin, `${path}.skin`, [
+      ...fields,
+      ...(plays === 1 ? [] : ['others']),
+    ]);
+    checkSkin(skin, `${path}.skin`);
+    if (plays === 2) {
+      const at = `${path}.skin.others`;
+      checkSkin(checkSecondPlay(skin.others, at, fields), `${at}[0]`);
+    }
   }
   if (Object.hasOwn(parts, 'cursor')) {
     const cursor = object(parts.cursor, `${path}.cursor`, ['auto']);
@@ -249,7 +269,7 @@ function checkStylePacks(value: unknown, path: string, parts: LayoutPresetParts)
 }
 
 /**
- * Null when `value` is a valid `LayoutPreset` of the current format version; otherwise what is wrong
+ * Null when `value` is a valid `LayoutPreset` of the version its kind has; otherwise what is wrong
  * with the first bad field, starting with its path. `registry` (the built-in styles by default)
  * is what the option values of known styles are checked against.
  */
@@ -262,18 +282,25 @@ export function checkLayoutPreset(
       value,
       'layoutPreset',
       ['format', 'version', 'manifest', 'parts', 'assets', 'stylePacks'],
-      ['shape'],
+      ['shape', 'plays'],
     );
     if (fields.format !== LAYOUT_PRESET_FORMAT) fail('layoutPreset.format', LAYOUT_PRESET_FORMAT);
-    if (fields.version !== LAYOUT_PRESET_FORMAT_VERSION)
-      fail('layoutPreset.version', String(LAYOUT_PRESET_FORMAT_VERSION));
+    if (Object.hasOwn(fields, 'plays') && fields.plays !== 2) {
+      fail('layoutPreset.plays', '2, or left out for a video of one play');
+    }
+    const plays = fields.plays === 2 ? 2 : 1;
+    const { version } = kindFields({ shape: 'horizontal', plays });
+    if (fields.version !== version) {
+      const what = plays === 2 ? 'two plays' : 'one play';
+      fail('layoutPreset.version', `${version} for a video of ${what}`);
+    }
     if (Object.hasOwn(fields, 'shape') && fields.shape !== 'vertical') {
       fail('layoutPreset.shape', STORED_SHAPE);
     }
     checkManifest(fields.manifest, 'manifest');
     // The files first: the saved tracks name sound files among them.
     const assets = checkAssetList(fields.assets, 'assets');
-    const parts = checkParts(fields.parts, 'parts', registry, assets);
+    const parts = checkParts(fields.parts, 'parts', registry, assets, plays);
     checkAssetUse(assets, 'assets', parts, registry);
     checkStylePacks(fields.stylePacks, 'stylePacks', fields.parts as LayoutPresetParts);
   });

@@ -57,7 +57,7 @@ export function extentOf(extents: PlayExtents, play: PlayNumber): Readonly<Repla
 }
 
 /** From the first start of the plays to the last end. */
-function extentOfAll(extents: PlayExtents): Readonly<ReplayRange> {
+export function extentOfAll(extents: PlayExtents): Readonly<ReplayRange> {
   if (extents.others === undefined) return extents.playExtent;
   const ranges = playsOf(extents).map((play) => extentOf(extents, play));
   return {

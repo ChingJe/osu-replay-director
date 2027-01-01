@@ -4,9 +4,15 @@
  */
 
 import type { LayoutPresetParts, MadeChanges, SkinInfo } from '@ord/core';
-import { layoutPresetChanges, madeChangesOf } from '@ord/core';
-import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed, timelineStructure } from '@ord/core/edit';
-import type { EditContext } from '@ord/core/edit';
+import { layoutPresetChanges, madeChangesOf, skinByName } from '@ord/core';
+import {
+  DEFAULT_PLAYFIELD_SEED,
+  drawnBoxes,
+  newPlayfieldSeed,
+  onSidesAsApplied,
+  timelineStructure,
+} from '@ord/core/edit';
+import type { EditContext, PlayNumber } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioProject } from '../project/project.ts';
 import { absentSkin } from '../skin/absent-skins.ts';
@@ -20,7 +26,8 @@ export interface ComparedLookSource {
   readonly prefs: Prefs;
   /** The skins of the library, as last read. */
   readonly skins: readonly SkinInfo[];
-  readonly context: Pick<EditContext, 'frameMs' | 'styles' | 'facts'>;
+  readonly context: Pick<EditContext, 'frameMs' | 'styles' | 'facts' | 'players'> &
+    Partial<Pick<EditContext, 'resolvedRects'>>;
   readonly layoutPresets: RulesPresets;
 }
 
@@ -33,16 +40,19 @@ export function nowPartsOf(
   { project, prefs, skins, context, layoutPresets }: ComparedLookSource,
   saved: LayoutPresetParts | null,
 ): LayoutPresetParts {
-  // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
-  // gameplay switches are saved from).
-  const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
+  // A layout preset keeps one skin and look of each play: the first playfield clip's (the same clip
+  // the gameplay switches are saved from).
+  const skinOf = (play: PlayNumber): string =>
+    newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED, play).look.skinId;
   const nameOf = (id: string): string | null =>
     skins.find((entry) => entry.id === id)?.name ??
     (absentSkin(id)?.state === 'away' ? UNNAMED_SKIN : null);
   const parts = currentParts({
     project,
     prefs,
-    skinName: nameOf(skinId),
+    skinName: nameOf(skinOf(1)),
+    secondSkinName: nameOf(skinOf(2)),
+    players: context.players,
     skinNameOf: nameOf,
     rules: {
       base: rulesBaseOf(project, layoutPresets, prefs),
@@ -57,15 +67,30 @@ export function nowPartsOf(
 /** What core compares: `saved` is the parts of the layout preset as fitted to the project's shape. */
 function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
   const { project, prefs, skins, context } = look;
+  const { timeline } = project;
+  const isTwo = timeline.others !== undefined;
+  const skinFallback = savedSkinFallback(saved, timeline, skins, 1);
+  const secondSkinFallback = isTwo ? savedSkinFallback(saved, timeline, skins, 2) : undefined;
+  const applied = partsAsApplied(saved, prefs);
+  const { tracks } = applied;
+  const fitted = (): LayoutPresetParts => {
+    if (tracks === undefined || !isTwo) return applied;
+    const boxes = drawnBoxes(context.resolvedRects ?? new Map());
+    const skinIdOf = (name: string) => skinByName(skins, name)?.id ?? null;
+    const given = { skinIdOf, skinFallback, secondSkinFallback, styles: context.styles };
+    return { ...applied, tracks: onSidesAsApplied(timeline, tracks, boxes, given) };
+  };
   return [
-    partsAsApplied(saved, prefs),
+    fitted(),
     nowPartsOf(look, saved),
     {
-      structure: timelineStructure(project.timeline),
+      structure: timelineStructure(timeline),
       frameMs: context.frameMs,
-      timeline: project.timeline,
-      skinFallback: savedSkinFallback(saved, project.timeline, skins),
+      timeline,
+      skinFallback,
+      secondSkinFallback,
       styles: context.styles,
+      players: context.players,
     },
     context.styles,
   ] as const;

@@ -5,7 +5,8 @@
  * skin and gameplay look, its Auto cursor) are greyed while it is the one new projects start from.
  */
 
-import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, kindOfLayoutPreset } from '@ord/core';
+import { sameKind } from '@ord/core/edit';
 import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
 import { startPresetIn } from '../layout-presets/start-thumbnail.ts';
@@ -57,14 +58,14 @@ export function startChoiceOf(
   presets: readonly StoredLayoutPreset[] | null,
   shape: FrameShape = 'horizontal',
 ): StartChoice {
+  const fits = (preset: Readonly<Pick<LayoutPreset, 'shape' | 'plays'>>): boolean =>
+    sameKind(kindOfLayoutPreset(preset), { shape, plays: 1 });
   const options: SelectOption<string>[] = [
     { value: DEFAULT_VALUE, label: START_LISTS[shape].none },
-    ...BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === shape).map(
-      (preset) => ({ value: preset.id, label: preset.name }),
-    ),
+    ...BUILTIN_LAYOUT_PRESETS.filter(fits).map(({ id, name }) => ({ value: id, label: name })),
   ];
   for (const stored of presets ?? []) {
-    if (shapeOfLayoutPreset(stored.layoutPreset) !== shape) continue;
+    if (!fits(stored.layoutPreset)) continue;
     const value = layoutPresetKey(stored.id);
     // One chosen before it lost its tracks is still what projects start from: it is shown.
     if (stored.layoutPreset.parts.tracks !== undefined || value === selected?.id) {

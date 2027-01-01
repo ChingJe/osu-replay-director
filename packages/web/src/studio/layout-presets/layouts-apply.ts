@@ -1,4 +1,4 @@
-import { shapeOfLayoutPreset } from '@ord/core';
+import { kindOfLayoutPreset } from '@ord/core';
 import type { MadeChanges, SkinInfo } from '@ord/core';
 import {
   LayoutPresetApplyError,
@@ -13,7 +13,7 @@ import type { ToastKind } from '../../messages.ts';
 import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { misfitOf } from '../../project/look-fit.ts';
-import type { ShapedParts } from '../../project/look-fit.ts';
+import type { PartsOfKind } from '../../project/look-fit.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
@@ -26,7 +26,7 @@ export interface LayoutsApplySource {
 }
 
 export interface Applied {
-  readonly missingSkin: string | null;
+  readonly missingSkins: readonly string[];
   /** What could not be done as the layout preset has it. */
   readonly notes: readonly string[];
   readonly said: readonly string[];
@@ -52,7 +52,7 @@ export class LayoutsApply {
    * Null: nothing was changed, and the user was told why. With `layoutPresetId` null the project
    * keeps the one it has.
    */
-  put(preset: ShapedParts, layoutPresetId: string | null, label: string): Applied | null {
+  put(preset: PartsOfKind, layoutPresetId: string | null, label: string): Applied | null {
     const { state, toast } = this.source;
     const skins = this.source.skins();
     const misfit = misfitOf(preset, state.project.timeline);
@@ -105,11 +105,11 @@ export class LayoutsApply {
       return null;
     }
     if (next !== prefs) this.source.applyPrefs(next);
-    return { missingSkin: skin?.missingSkin ?? null, notes, said };
+    return { missingSkins: skin?.missingSkins ?? [], notes, said };
   }
 
   private leftDifferent(
-    preset: ShapedParts,
+    preset: PartsOfKind,
     project: StudioProject,
     prefs: Prefs,
   ): MadeChanges | null {
@@ -132,18 +132,19 @@ export class LayoutsApply {
     this.tell(`Applied ${count} part${count === 1 ? '' : 's'} of ${name}`, applied);
   }
 
-  private tell(text: string, { missingSkin, notes, said }: Applied, more = ''): void {
+  private tell(text: string, { missingSkins, notes, said }: Applied, more = ''): void {
     const problems = [
-      ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
+      ...missingSkins.map((name) => `the skin “${name}” is not in the library`),
       ...notes,
     ];
     const message = [`${text}${more}`, ...said, ...problems].join(' · ');
     this.source.toast(message, problems.length === 0 ? 'success' : 'warning');
   }
 
-  /** No project starts from a look without tracks. */
-  remember(id: string, name: string, preset: ShapedParts): void {
-    if (preset.parts.tracks === undefined) return;
-    rememberAppliedLayoutPreset({ id, name }, shapeOfLayoutPreset(preset));
+  /** No project starts from a look without tracks, and none of two plays from what is applied. */
+  remember(id: string, name: string, preset: PartsOfKind): void {
+    const { shape, plays } = kindOfLayoutPreset(preset);
+    if (preset.parts.tracks === undefined || plays === 2) return;
+    rememberAppliedLayoutPreset({ id, name }, shape);
   }
 }

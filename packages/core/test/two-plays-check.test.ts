@@ -202,9 +202,12 @@ describe('the readers of stored data', () => {
     const saved = layoutPresetTracksOf(sideBySide(), 20);
     const clips = saved.video.flatMap((track) => ('clips' in track ? track.clips : []));
     expect(clips.map((clip) => clip.id)).toEqual(expect.arrayContaining(['e1', 'e2']));
-    expect(JSON.stringify(saved)).not.toContain('"play":');
-    expect(
-      firstProblem(() => checkLayoutPresetTracks(saved, 'tracks', { looks: 'stored', assets: [] })),
-    ).toBeNull();
+    expect(clips.find((clip) => clip.id === 'e2')).toMatchObject({ play: 2 });
+    const check = (plays: 1 | 2): string | null =>
+      firstProblem(() =>
+        checkLayoutPresetTracks(saved, 'tracks', { looks: 'stored', assets: [] }, plays),
+      );
+    expect(check(2)).toBeNull();
+    expect(check(1)).toContain('must be an object with the fields');
   });
 });

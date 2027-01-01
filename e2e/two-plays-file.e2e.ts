@@ -4,15 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  afterExportStart,
-  drawnFrameHashes,
-  exportEnd,
-  hashDrawnFrames,
-  mixedAudioHash,
-  rememberQueuedJobs,
-  watchRenderWindow,
-} from './export-run.ts';
+import { watchRenderWindow } from './export-run.ts';
 import { waitForStableLayout } from './layout.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -21,7 +13,8 @@ import { newestStoredProject, savedProject } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { importPlays } from './two-plays-library.ts';
-import { openProjectOfTwo } from './two-plays-project.ts';
+import { openProjectOfTwo, videoOfOpenProject } from './two-plays-project.ts';
+import type { MadeVideo } from './two-plays-project.ts';
 import { pairJobs } from './two-plays-rig.ts';
 
 const PLAYERS = ['Fake Stable', 'Fake Lazer'] as const;
@@ -37,10 +30,8 @@ let there: LaunchedApp;
 let whole: string;
 let without: string;
 
-interface Made {
+interface Made extends MadeVideo {
   project: SavedProject;
-  frames: string[];
-  sound: string;
 }
 let made: Made;
 
@@ -58,23 +49,6 @@ async function projectsTab(page: Page): Promise<void> {
   if (await page.isVisible('.playback')) await page.click('[data-tip^="Back to the"]');
   await page.click('.tabs [data-tab="projects"]');
   await page.waitForSelector('#project-list[data-state="ready"]');
-}
-
-/** Exports the video of the project the studio has open, as the user does. */
-async function videoOf(page: Page): Promise<Omit<Made, 'project'>> {
-  await hashDrawnFrames(page);
-  await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
-  await rememberQueuedJobs(page);
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
-  await page.click('[data-segmented="export-range"] [data-value="marks"]');
-  await page.click('#export-start');
-  await afterExportStart(page);
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  const item = await exportEnd(page, queued.id);
-  if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
-  return { frames: await drawnFrameHashes(page, item), sound: await mixedAudioHash(page, item) };
 }
 
 async function writeProjectFile(id: string, file: string, choose: () => Promise<void>) {
@@ -120,7 +94,7 @@ beforeAll(async () => {
   const pair = [plays.stable, plays.lazer] as const;
   const { both } = pairJobs(path.join(here.tempDir, 'out'), 'both', ...pair);
   const id = await openProjectOfTwo(page, base, pair, both.timeline, PLAYERS);
-  const video = await videoOf(page);
+  const video = await videoOfOpenProject(page);
   expect(render.errors).toEqual([]);
   await projectsTab(page);
 
@@ -180,7 +154,7 @@ describe('a project of two plays on a computer with nothing of its own', () => {
     await page.click('#project-list [data-action="open-project"]');
     await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const video = await videoOf(page);
+    const video = await videoOfOpenProject(page);
     expect(video.frames.length).toBeGreaterThan(100);
     expect(new Set(video.frames).size).toBeGreaterThan(30);
     expect(video.frames).toEqual(made.frames);

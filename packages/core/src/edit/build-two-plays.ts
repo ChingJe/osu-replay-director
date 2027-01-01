@@ -12,7 +12,6 @@ import type {
   EditTimeline,
   FailClip,
   GameplayAudioClip,
-  GameStems,
   Link,
   OtherPlayEntry,
   PlayfieldClip,
@@ -28,16 +27,19 @@ import type { PlayfieldSeed } from './playfield-look.ts';
 import { factsOf, playField, soundExtentOf } from './plays.ts';
 import type { PlayNumber, PlaysFacts } from './plays.ts';
 import { setRuleTransitions } from './rule-transitions.ts';
+import { layLayoutPresetTracks } from './preset-tracks-place.ts';
+import { onSidesOf } from './preset-tracks-sides.ts';
+import { withSkinFallback } from './preset-tracks-skins.ts';
+import type { LayoutPresetTracks } from './preset-tracks.ts';
+import { secondPlayMix } from './rules.ts';
 import type { TimelineRules } from './rules.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
-import { folderOf, trackOf } from './two-plays-names.ts';
+import { folderOf, trackOf, withPlayerNames } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
 
 const PLAYS = [1, 2] as const;
-
-/** Of the second play, which has the same song and the same hits: only what it alone does is heard. */
-const BESIDE: Readonly<GameStems> = Object.freeze({ musicDb: -60, hitsoundsDb: -60, effectsDb: 0 });
 
 export interface BuildTwoPlaysInput {
   rules: Readonly<TimelineRules>;
@@ -52,6 +54,15 @@ export interface BuildTwoPlaysInput {
   left?: PlayNumber;
   shape?: FrameShape;
   seed?: Readonly<PlayfieldSeed>;
+  /** `seed` of the second play; absent: the same. */
+  secondSeed?: Readonly<PlayfieldSeed>;
+  /**
+   * The saved tracks of a layout preset of two plays, in place of the elements of `look`, with its
+   * skins found (`withSkinIds`).
+   */
+  tracks?: Readonly<LayoutPresetTracks>;
+  /** The styles the clips of `tracks` are drawn in; absent: the application's own. */
+  styles?: StyleRegistry;
 }
 
 /** A play's pictures and sounds, laid where it starts in the video. */
@@ -67,7 +78,9 @@ interface LaidPlay {
  */
 export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
   const { rules, facts, players, look, shape = 'horizontal', left = 1 } = input;
-  const seed = input.seed ?? DEFAULT_PLAYFIELD_SEED;
+  const firstSeed = input.seed ?? DEFAULT_PLAYFIELD_SEED;
+  const seeds = { 1: firstSeed, 2: input.secondSeed ?? firstSeed };
+  const mixes = { 1: rules.mix.gameplay, 2: secondPlayMix(rules.mix) };
   const rate = facts.first.play.clockRate;
   const extents = PLAYS.map((play) => {
     const own = factsOf(facts, play).play;
@@ -89,6 +102,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
 
   const lay = (play: PlayNumber): LaidPlay => {
     const own = factsOf(facts, play).play;
+    const seed = seeds[play];
     const made = playPictures(own, (own.start - origin) / rate, rules.failure.effectMs, seed.look);
     const place = arrangement.playfields.find((one) => one.play === play)!;
     const placed = () => {
@@ -100,7 +114,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     const failId = play === 1 ? 'fail' : `fail-${play}`;
     const fail: FailClip | null =
       made.fail === null ? null : { id: failId, ...made.fail, ...placed() };
-    const stems = play === 1 ? rules.mix.gameplay.stems : BESIDE;
+    const { stems } = mixes[play];
     const soundOf = (picture: PlayfieldClip | FailClip, id: string): GameplayAudioClip =>
       ({ id, ...playField(play), ...soundOfPlay(picture, stems, seed) }) as GameplayAudioClip;
     const heard = soundOf(field, `gameplay-audio-${play}`);
@@ -156,7 +170,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
 
   const soundTracks = PLAYS.flatMap((play) => {
     const { sounds } = laid[play - 1]!;
-    const { volumeDb } = rules.mix.gameplay;
+    const { volumeDb } = mixes[play];
     const player = players[play - 1]!;
     const track = trackOf('gameplayAudio', play, player);
     const own = audioTrack(track.id, track.name, [sounds.play], volumeDb);
@@ -182,17 +196,24 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
         const { id, name } = trackOf('playfield', play, players[play - 1]!);
         return videoTrack(id, name, fail === null ? [field] : [field, fail]);
       }),
-      ...ofPlayer(2),
-      ...ofPlayer(1),
-      elementTrack('mapInfo', null, null),
-      elementTrack('comparison', null, null),
+      ...(input.tracks === undefined
+        ? [
+            ...ofPlayer(2),
+            ...ofPlayer(1),
+            elementTrack('mapInfo', null, null),
+            elementTrack('comparison', null, null),
+          ]
+        : []),
       videoTrack(STRUCTURE_IDS.cards, 'Cards', []),
     ],
     audio: [
       ...soundTracks,
       audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', [], rules.mix.cardMusic.volumeDb),
     ],
-    groups: folders.map((folder) => ({ ...folder, kind: 'video', collapsed: false })),
+    groups:
+      input.tracks === undefined
+        ? folders.map((folder) => ({ ...folder, kind: 'video', collapsed: false }))
+        : [],
     links,
     master: { ...rules.mix.master },
   };
@@ -202,5 +223,19 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  return built;
+  if (input.tracks === undefined) return built;
+  const tracks = withSkinFallback(
+    withPlayerNames(onSidesOf(built, input.tracks), players),
+    skinOf(seeds[1]),
+    input.styles,
+    skinOf(seeds[2]),
+  );
+  return layLayoutPresetTracks(built, tracks, facts.first.appears, {
+    secondAppears: factsOf(facts, 2).appears,
+  }).timeline;
 }
+
+const skinOf = ({ look: { skinId, ignoreBeatmapSkin } }: Readonly<PlayfieldSeed>) => ({
+  skinId,
+  ignoreBeatmapSkin,
+});

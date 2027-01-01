@@ -27,6 +27,7 @@ import {
   withThumbnailSkinName,
   withoutPlayValues,
   gameplayOfSeed,
+  missingSkinsOf,
   seedOfSkinPart,
 } from '@ord/core';
 import type {
@@ -37,6 +38,7 @@ import type {
   SceneKind,
   SceneLooks,
   SkinInfo,
+  SkinPart,
   ThumbnailDesign,
 } from '@ord/core';
 import {
@@ -46,11 +48,13 @@ import {
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
+  drawnBoxes,
   withSceneSkinIds,
   withSceneSkinNames,
   layoutPresetTracksOf,
   withSkinIds,
   newPlayfieldSeed,
+  ofPlayer,
   primaryPlayfieldLook,
   timelineRulesOf,
   withCardsWithinRules,
@@ -58,9 +62,17 @@ import {
   withPlaySideOnTracks,
   withPlayfieldSeed,
   withRulesMix,
+  withoutPlayerNames,
 } from '@ord/core/edit';
-import type { AppliedTracks, PlayfieldSeed, TimelineRules } from '@ord/core/edit';
-import type { EditContext } from '@ord/core/edit';
+import type {
+  AppliedTracks,
+  EditContext,
+  PlayNames,
+  PlayNumber,
+  PlayfieldSeed,
+  SkinFallback,
+  TimelineRules,
+} from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { cardBackgroundOf, layingNotes } from '../project/project.ts';
@@ -121,6 +133,9 @@ export interface LookSources {
    * no name is known, and no clip is saved with a skin.
    */
   readonly skinNameOf?: (skinId: string) => string | null;
+  /** Of a video of two plays: `skinName` of the second, and what the two are called. */
+  readonly secondSkinName?: string | null;
+  readonly players?: PlayNames | undefined;
 }
 
 function rulesToKeep({
@@ -140,10 +155,12 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   // The skins of the mod icons are kept by name; without the names none is known and none is kept.
   const nameOf = sources.skinNameOf ?? ((): null => null);
+  const tracks = layoutPresetTracksOf(project.timeline, sources.frameMs, sources.skinNameOf);
+  const { players } = sources;
   const parts: LayoutPresetParts = structuredClone({
     scenes: withSceneSkinNames(cardLooksOf(project.timeline, project.scenes), nameOf),
     timeline: rulesToKeep(sources).rules,
-    tracks: layoutPresetTracksOf(project.timeline, sources.frameMs, sources.skinNameOf),
+    tracks: players === undefined ? tracks : withoutPlayerNames(tracks, players),
     // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
     cursor: { auto: project.auto?.cursor ?? prefs.auto.cursor },
     export: {
@@ -153,11 +170,19 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
     thumb: withThumbnailSkinName(withoutPlayValues(project.thumbnail), nameOf),
     youtube: project.youtube,
   });
-  // A layout preset keeps one skin and gameplay look: the first playfield clip's, the first game
-  // sound clip's hit sound choice, and the project's intro skip.
-  if (skinName !== null) {
-    const seed = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED);
-    parts.skin = { name: skinName, gameplay: gameplayOfSeed(seed, project.skipIntro) };
+  // A layout preset keeps one skin and gameplay look of each play: its first playfield clip's, its
+  // first game sound clip's hit sound choice, and the project's intro skip.
+  const gameplayOf = (play: PlayNumber) =>
+    gameplayOfSeed(
+      newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED, play),
+      project.skipIntro,
+    );
+  const secondSkinName = project.timeline.others === undefined ? undefined : sources.secondSkinName;
+  if (skinName !== null && secondSkinName !== null) {
+    parts.skin = { name: skinName, gameplay: gameplayOf(1) };
+    if (secondSkinName !== undefined) {
+      parts.skin.others = [{ play: 2, name: secondSkinName, gameplay: gameplayOf(2) }];
+    }
   }
   return orderedParts(parts);
 }
@@ -376,7 +401,7 @@ export function projectFromParts(
   const parts = withFollowedAccent(given, prefs.export.accent);
   const missingSkins: string[] = [];
   // The names of skins the library lacks that skin elements have, and the skin they take instead.
-  let missingElementSkins: { names: string[]; used: string } | null = null;
+  const missingElementSkins: { name: string; play: PlayNumber; used: string }[] = [];
   const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail, skins, (name) => {
     if (!missingSkins.includes(name)) missingSkins.push(name);
   });
@@ -410,19 +435,28 @@ export function projectFromParts(
       // part of the same layout preset gives the playfield clips, else the project's own; so does
       // one whose skin the library lacks.
       const given = skins === null ? null : skinFromParts(parts, skins);
-      if (skins !== null && named.missingElements.length > 0) {
-        const usedId = given?.skin.seed.look.skinId ?? primaryPlayfieldLook(timeline).skinId;
-        missingElementSkins = { names: named.missingElements, used: skinNameIn(skins, usedId) };
+      const usedBy = (play: PlayNumber): string =>
+        (play === 1 ? given?.skin.seed : given?.skin.secondSeed)?.look.skinId ??
+        primaryPlayfieldLook(timeline, play).skinId;
+      for (const { name, play } of skins === null ? [] : named.missingElements) {
+        missingElementSkins.push({ name, play, used: skinNameIn(skins!, usedBy(play)) });
       }
+      const fallbackOf = (seed: PlayfieldSeed | undefined): SkinFallback | undefined =>
+        seed && { skinId: seed.look.skinId, ignoreBeatmapSkin: seed.look.ignoreBeatmapSkin };
+      const [second] = context.facts.others;
+      const skinFallback = fallbackOf(given?.skin.seed);
       const applied = applyLayoutPresetTracks(timeline, named.tracks, {
         appears: context.facts.first.appears,
         styles: context.styles,
-        ...(given === null
+        ...(skinFallback === undefined ? {} : { skinFallback }),
+        ...(second === undefined || context.players === undefined
           ? {}
           : {
-              skinFallback: {
-                skinId: given.skin.seed.look.skinId,
-                ignoreBeatmapSkin: given.skin.seed.look.ignoreBeatmapSkin,
+              boxes: drawnBoxes(context.resolvedRects),
+              two: {
+                players: context.players,
+                appears: second.facts.appears,
+                skinFallback: fallbackOf(given?.skin.secondSeed),
               },
             }),
       });
@@ -452,10 +486,13 @@ export function projectFromParts(
   // A skin the library lacks is told once for the tracks, the cards and the thumbnail together;
   // the tracks' names were told as they were laid (see above).
   for (const name of missingSkins) warn(missingSkinNotice(name));
-  if (missingElementSkins !== null) {
-    for (const name of missingElementSkins.names) {
-      warn(missingElementSkinNotice(name, missingElementSkins.used));
-    }
+  missingElementSkins.sort((a, b) => a.play - b.play);
+  for (const { name, play, used } of missingElementSkins) {
+    const both = missingElementSkins.filter((one) => one.name === name);
+    const alike = both.every((one) => one.used === used);
+    if (alike && both[0]!.play !== play) continue;
+    const notice = missingElementSkinNotice(name, used);
+    warn(alike ? notice : ofPlayer(context.players, play, notice));
   }
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {
@@ -489,26 +526,31 @@ export function projectFromParts(
 export interface SkinGiven {
   /** Copied into every playfield clip and game sound clip (see `withSkinGiven`). */
   readonly seed: PlayfieldSeed;
+  /** `seed` of the second of two plays, where the first's is of the first alone. */
+  readonly secondSeed?: PlayfieldSeed;
   readonly skipIntro: boolean;
 }
 
 /**
  * The skin and gameplay look the skin part of `parts` gives a project (the library's skin of the
- * layout preset's skin name; the default skin when the library has none, then named by
- * `missingSkin`); null for a layout preset without a skin part.
+ * layout preset's skin name; the default skin when the library has none, then named in
+ * `missingSkins`); null for a layout preset without a skin part.
  */
 export function skinFromParts(
   parts: Readonly<LayoutPresetParts>,
   skins: readonly SkinInfo[],
-): { skin: SkinGiven; missingSkin: string | null } | null {
+): { skin: SkinGiven; missingSkins: string[] } | null {
   if (parts.skin === undefined) return null;
-  const skin = skinByName(skins, parts.skin.name);
+  const seedOf = ({ name, gameplay }: SkinPart): PlayfieldSeed =>
+    seedOfSkinPart(skinByName(skins, name)?.id ?? DEFAULT_SKIN_ID, gameplay);
+  const [second] = parts.skin.others ?? [];
   return {
     skin: {
-      seed: seedOfSkinPart(skin?.id ?? DEFAULT_SKIN_ID, parts.skin.gameplay),
+      seed: seedOf(parts.skin),
+      ...(second === undefined ? {} : { secondSeed: seedOf(second) }),
       skipIntro: parts.skin.gameplay.skipIntro,
     },
-    missingSkin: skin === null ? parts.skin.name : null,
+    missingSkins: missingSkinsOf(parts.skin, skins),
   };
 }
 
@@ -520,7 +562,7 @@ export function skinFromParts(
 export async function skinFromPartsOf(
   parts: Readonly<LayoutPresetParts>,
   listSkins: () => Promise<readonly SkinInfo[]>,
-): Promise<{ skin: SkinGiven; missingSkin: string | null } | null> {
+): Promise<ReturnType<typeof skinFromParts>> {
   if (parts.skin === undefined) return null;
   const skins = await listSkins().catch((): null => null);
   return skins === null ? null : skinFromParts(parts, skins);
@@ -535,7 +577,11 @@ export function withSkinGiven(
   project: Pick<StudioProject, 'timeline' | 'skipIntro'>,
   skin: SkinGiven,
 ): Partial<StudioProject> {
-  const timeline = withPlayfieldSeed(project.timeline, skin.seed);
+  const { seed, secondSeed } = skin;
+  const timeline =
+    secondSeed === undefined
+      ? withPlayfieldSeed(project.timeline, seed)
+      : withPlayfieldSeed(withPlayfieldSeed(project.timeline, seed, 1), secondSeed, 2);
   const change: Partial<StudioProject> = {};
   if (!sameData(timeline, project.timeline)) change.timeline = timeline;
   if (skin.skipIntro !== project.skipIntro) change.skipIntro = skin.skipIntro;

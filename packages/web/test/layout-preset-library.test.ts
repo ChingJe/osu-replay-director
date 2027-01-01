@@ -1,6 +1,8 @@
 /** The page's copy of the layout preset library: its reads, and who it tells. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { layoutPresetOfShape } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
+import { sampleLayoutPreset, samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 
 function stored(id: string): StoredLayoutPreset {
@@ -29,6 +31,31 @@ function bridge(read: () => Promise<StoredLayoutPreset[]>) {
 afterEach(() => {
   delete (globalThis as unknown as { window?: unknown }).window;
   vi.restoreAllMocks();
+});
+
+describe('a name that layout presets of two kinds have', () => {
+  it('finds the one of the kind that is asked for, and is free where there is none', () => {
+    bridge(() => Promise.resolve([]));
+    const library = new LayoutPresetLibrary();
+    const one = { id: 'one', modifiedAt: 0, layoutPreset: sampleLayoutPreset('Mine') };
+    const two = { id: 'two', modifiedAt: 0, layoutPreset: samplePairPreset('mine') };
+    const ONE = { shape: 'horizontal', plays: 1 } as const;
+    const TWO = { shape: 'horizontal', plays: 2 } as const;
+    for (const listed of [
+      [one, two],
+      [two, one],
+    ]) {
+      library.layoutPresets = listed;
+      expect(library.findByName('Mine', ONE)?.id).toBe('one');
+      expect(library.findByName('Mine', TWO)?.id).toBe('two');
+    }
+    library.layoutPresets = [one];
+    expect(library.findByName('Mine', TWO)).toBeNull();
+    expect(library.nameRefusal('Mine', TWO)).toBeNull();
+    const tall = layoutPresetOfShape(one.layoutPreset, 'vertical');
+    library.layoutPresets = [{ ...one, layoutPreset: tall }];
+    expect(library.findByName('Mine', ONE)).toBeNull();
+  });
 });
 
 describe('reading the library again', () => {

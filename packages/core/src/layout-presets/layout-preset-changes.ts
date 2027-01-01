@@ -5,18 +5,19 @@
  */
 
 import { cardClipsOf } from '../edit/card-look.ts';
-import type { CardRule } from '../edit/rules.ts';
+import type { CardRule, GameplayMix } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { builtInEncoder } from '../export/job.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { ofPlayer } from '../edit/two-plays-names.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { behindField } from '../scenes/card-behind.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
+import type { LayoutPresetPart, LayoutPresetParts, SkinPart } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
 import { sameAsPreset } from '../theme/style-themes.ts';
 import { comparedSinceMade, madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
@@ -57,6 +58,9 @@ function words(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'on' : 'off';
   return String(value);
 }
+
+type PlayLevel = 'gameplayVolume' | 'musicVolume' | 'hitSoundsVolume' | 'effectsVolume';
+type LevelKey = 'cardMusicVolume' | PlayLevel | `2:${PlayLevel}`;
 
 /** A card's length on a new time line, ms; null: it has none. */
 const slot = (card: Readonly<CardRule>): number | null => (card.enabled ? card.duration : null);
@@ -170,6 +174,9 @@ function compare(
     if (sameData(from, to) || memory.has(key, () => to)) return;
     changes.push({ part, label, from: show(from), to: show(to) });
   };
+  const ofTwo = now.timeline?.mix.others !== undefined || now.skin?.others !== undefined;
+  const ofPlay = (of: '' | '2:', label: string): string =>
+    ofTwo ? ofPlayer(tracks.players, of === '' ? 1 : 2, label) : label;
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
   /**
    * A choice and the options under it, each remembered on its own: the options are told of a
@@ -291,48 +298,31 @@ function compare(
     if (!sameData(before.transitions, after.transitions)) {
       told('timeline', 'timeline:cardTransitions', 'Card transitions', after.transitions);
     }
-    const { gameplay: playBefore, master: masterBefore } = before.mix;
-    const { gameplay: playAfter, master: masterAfter } = after.mix;
-    push(
-      'timeline',
-      'timeline:gameplayVolume',
-      'Game sound level',
-      playBefore.volumeDb,
-      playAfter.volumeDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:cardMusicVolume',
-      'Card music level',
-      before.mix.cardMusic.volumeDb,
-      after.mix.cardMusic.volumeDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:musicVolume',
-      'Music level',
-      playBefore.stems.musicDb,
-      playAfter.stems.musicDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:hitSoundsVolume',
-      'Hit sounds level',
-      playBefore.stems.hitsoundsDb,
-      playAfter.stems.hitsoundsDb,
-      level,
-    );
-    push(
-      'timeline',
-      'timeline:effectsVolume',
-      'Effects level',
-      playBefore.stems.effectsDb,
-      playAfter.stems.effectsDb,
-      level,
-    );
+    const { master: masterBefore } = before.mix;
+    const { master: masterAfter } = after.mix;
+    const pushLevel = (item: LevelKey, label: string, from: number, to: number): void =>
+      push('timeline', `timeline:${item}`, label, from, to, level);
+    const pushFader = (of: '' | '2:', was: GameplayMix, is: GameplayMix): void =>
+      pushLevel(`${of}gameplayVolume`, ofPlay(of, 'Game sound level'), was.volumeDb, is.volumeDb);
+    const pushStems = (of: '' | '2:', { stems: was }: GameplayMix, { stems: is }: GameplayMix) => {
+      pushLevel(`${of}musicVolume`, ofPlay(of, 'Music level'), was.musicDb, is.musicDb);
+      pushLevel(
+        `${of}hitSoundsVolume`,
+        ofPlay(of, 'Hit sounds level'),
+        was.hitsoundsDb,
+        is.hitsoundsDb,
+      );
+      pushLevel(`${of}effectsVolume`, ofPlay(of, 'Effects level'), was.effectsDb, is.effectsDb);
+    };
+    pushFader('', before.mix.gameplay, after.mix.gameplay);
+    const [cards, cardsNow] = [before.mix.cardMusic.volumeDb, after.mix.cardMusic.volumeDb];
+    pushLevel('cardMusicVolume', 'Card music level', cards, cardsNow);
+    pushStems('', before.mix.gameplay, after.mix.gameplay);
+    const [was, is] = [before.mix.others?.[0], after.mix.others?.[0]];
+    if (was !== undefined && is !== undefined) {
+      pushFader('2:', was, is);
+      pushStems('2:', was, is);
+    }
     push(
       'timeline',
       'timeline:masterVolume',
@@ -361,11 +351,19 @@ function compare(
     if (to !== null) changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to });
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
-    push('skin', 'skin:name', 'Skin', saved.skin.name, now.skin.name);
-    for (const key of Object.keys(GAMEPLAY_NAMES) as (keyof GameplayLook)[]) {
-      const [was, is] = [saved.skin.gameplay[key], now.skin.gameplay[key]];
-      push('skin', `skin:${key}`, GAMEPLAY_NAMES[key], was, is);
-    }
+    const pushSkin = (of: '' | '2:', had: Readonly<SkinPart>, has: Readonly<SkinPart>): void => {
+      push('skin', `skin:${of}name`, ofPlay(of, 'Skin'), had.name, has.name);
+      for (const key of Object.keys(GAMEPLAY_NAMES) as (keyof GameplayLook)[]) {
+        // The intro is the video's, not a play's.
+        if (of !== '' && key === 'skipIntro') continue;
+        const label = GAMEPLAY_NAMES[key];
+        const own = key === 'skipIntro' ? label : ofPlay(of, label);
+        push('skin', `skin:${of}${key}`, own, had.gameplay[key], has.gameplay[key]);
+      }
+    };
+    pushSkin('', saved.skin, now.skin);
+    const [had, has] = [saved.skin.others?.[0], now.skin.others?.[0]];
+    if (had !== undefined && has !== undefined) pushSkin('2:', had, has);
   }
   if (saved.cursor !== undefined && now.cursor !== undefined) {
     const before = saved.cursor.auto;

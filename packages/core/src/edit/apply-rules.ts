@@ -3,9 +3,13 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd } from './clips.ts';
 import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
 import { CARD_RULE_LIMITS } from './limits.ts';
-import type { CardRule, TimelineRules } from './rules.ts';
+import { playOf, playsOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
+import { secondPlayMix } from './rules.ts';
+import type { CardRule, GameplayMix, TimelineRules } from './rules.ts';
 import { ruleTransitionsOf } from './rule-transitions.ts';
-import { structureTracks } from './structure-tracks.ts';
+import { structureTracks, structureTrackOf } from './structure-tracks.ts';
+import { trackOf } from './two-plays-names.ts';
 
 /** The kinds of card the intro is made of. */
 const INTRO_SCENES: readonly SceneKind[] = ['playerCard', 'beatmapCard'];
@@ -70,25 +74,36 @@ function withMix(
   mix: Readonly<TimelineRules['mix']>,
 ): AudioTrack[] {
   const structure = structureTracks(timeline);
+  const mixOf = (play: PlayNumber): Readonly<GameplayMix> | undefined =>
+    play === 1 ? mix.gameplay : mix.others?.[0];
   return timeline.audio.map((track): AudioTrack => {
     // The stems are the clips' own, wherever the clip is; the faders are the structure tracks'.
     const mixed: AudioTrack = {
       ...track,
       clips: track.clips.map((clip) =>
-        clip.kind === 'gameplayAudio' ? { ...clip, stems: { ...mix.gameplay.stems } } : clip,
+        clip.kind === 'gameplayAudio'
+          ? { ...clip, stems: { ...(mixOf(playOf(clip))?.stems ?? clip.stems) } }
+          : clip,
       ),
     };
-    if (track.id === structure.gameplayAudio) mixed.volumeDb = mix.gameplay.volumeDb;
+    for (const play of playsOf(timeline)) {
+      const faders = [structureTrackOf(structure, 'gameplayAudio', play)];
+      if (timeline.others !== undefined) faders.push(trackOf('failSound', play, '').id);
+      if (faders.includes(track.id)) mixed.volumeDb = mixOf(play)?.volumeDb ?? track.volumeDb;
+    }
     if (track.id === structure.cardMusic) mixed.volumeDb = mix.cardMusic.volumeDb;
     return mixed;
   });
 }
 
-/** The earliest game sound clip of the time line, on whichever audio track it is. */
-function firstGameSound(timeline: Readonly<EditTimeline>): GameplayAudioClip | undefined {
+function firstGameSound(
+  timeline: Readonly<EditTimeline>,
+  play: PlayNumber,
+): GameplayAudioClip | undefined {
   return timeline.audio
     .flatMap((track) => track.clips)
     .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio')
+    .filter((clip) => playOf(clip) === play)
     .sort((a, b) => a.start - b.start)[0];
 }
 
@@ -109,7 +124,7 @@ function firstGameSound(timeline: Readonly<EditTimeline>): GameplayAudioClip | u
  *   `base`'s without one (a play that passed);
  * - the mix is the faders of the gameplay audio and the cards' music tracks (`base`'s for a
  *   track the time line lacks), the stems of its earliest game sound clip (`base`'s without one)
- *   and the master bus.
+ *   and the master bus; of two plays, the faders and the stems of each.
  */
 export function timelineRulesOf(
   timeline: Readonly<EditTimeline>,
@@ -143,10 +158,15 @@ export function timelineRulesOf(
   const structure = structureTracks(timeline);
   const faderOf = (id: string | null, fallback: number): number =>
     timeline.audio.find((track) => track.id === id)?.volumeDb ?? fallback;
-  rules.mix.gameplay.volumeDb = faderOf(structure.gameplayAudio, rules.mix.gameplay.volumeDb);
+  const heard = (play: PlayNumber, otherwise: Readonly<GameplayMix>): GameplayMix => ({
+    volumeDb: faderOf(structureTrackOf(structure, 'gameplayAudio', play), otherwise.volumeDb),
+    stems: { ...(firstGameSound(timeline, play)?.stems ?? otherwise.stems) },
+  });
+  const second = secondPlayMix(rules.mix);
+  rules.mix.gameplay = heard(1, rules.mix.gameplay);
+  if (timeline.others === undefined) delete rules.mix.others;
+  else rules.mix.others = [{ play: 2, ...heard(2, second) }];
   rules.mix.cardMusic.volumeDb = faderOf(structure.cardMusic, rules.mix.cardMusic.volumeDb);
-  const game = firstGameSound(timeline);
-  if (game !== undefined) rules.mix.gameplay.stems = { ...game.stems };
   rules.mix.master = { ...timeline.master };
   // The transitions the user has on the cards and the failure effect travel with the rules.
   const edges = ruleTransitionsOf(timeline, base);

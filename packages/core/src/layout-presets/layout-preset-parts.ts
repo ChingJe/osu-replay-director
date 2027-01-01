@@ -135,6 +135,7 @@ export function layoutPresetWithParts(
     format: layoutPreset.format,
     version: layoutPreset.version,
     ...(layoutPreset.shape === undefined ? {} : { shape: layoutPreset.shape }),
+    ...(layoutPreset.plays === undefined ? {} : { plays: layoutPreset.plays }),
     manifest: { ...layoutPreset.manifest },
     parts: kept,
     assets: layoutPreset.assets
@@ -278,4 +279,12 @@ export function skinByName<T extends Pick<SkinInfo, 'id' | 'name'>>(
     skins.find((skin) => skin.name.toLowerCase() === folded) ??
     null
   );
+}
+
+export function missingSkinsOf(
+  part: Readonly<NonNullable<LayoutPresetParts['skin']>>,
+  skins: readonly SkinInfo[],
+): string[] {
+  const names = [part, ...(part.others ?? [])].map(({ name }) => name);
+  return [...new Set(names)].filter((name) => skinByName(skins, name) === null);
 }

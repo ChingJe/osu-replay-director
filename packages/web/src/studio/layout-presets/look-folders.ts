@@ -5,8 +5,9 @@
  * process, and the project follows the answer.
  */
 
+import { kindOf } from '@ord/core/edit';
 import { styleIdsByRole } from '@ord/core/style-folders';
-import { shapeOfLayoutPreset } from '@ord/core';
+import { kindOfLayoutPreset } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
@@ -98,7 +99,7 @@ export class LookFolders {
       });
     };
     openImportDialog(preview, run, lookMisfit(folder, state.committed.timeline), (name) =>
-      layoutPresets.nameRefusal(name, shapeOfLayoutPreset(preview.layoutPreset)),
+      layoutPresets.nameRefusal(name, kindOfLayoutPreset(preview.layoutPreset)),
     );
   }
 
@@ -164,7 +165,9 @@ export class LookFolders {
 
   render(): HTMLElement[] {
     const links = this.links();
-    if (links === null) return [];
+    // A folder holds a look of one play.
+    const { plays } = kindOf(this.config.state.project.timeline);
+    if (links === null || plays === 2) return [];
     const { config } = this;
     const folders = links.states().filter((folder) => folder.kind === 'look');
     const row = (folder: StyleFolderState): HTMLElement =>

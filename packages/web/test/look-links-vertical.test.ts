@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { LayoutSpec, VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
+import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo } from '../../core/test/two-plays-fixtures.ts';
 import { until } from '../../../test-support/timing.ts';
 import { layoutPresetOfShape } from '@ord/core';
 import type { LayoutPreset, StoredLayoutPreset, StyleFolderState } from '@ord/core';
@@ -127,6 +129,23 @@ const foldersOf = ({ state }: Awaited<ReturnType<typeof open>>) =>
     open(links: StyleLinks): Promise<void>;
     use(links: StyleLinks, folder: StyleFolderState, mark: ProjectMark): Promise<void>;
   };
+
+it('the style folders are not shown in a project of two plays', async () => {
+  installFakeDom();
+  const { state, links } = await open(undefined);
+  const folders = new LookFolders({
+    state,
+    bins: { isOpen: () => true, setOpen: () => {} },
+    layoutPresets: { layoutPresets: [] },
+    changed: () => {},
+  } as unknown as ConstructorParameters<typeof LookFolders>[0]);
+  expect(folders.render().length).toBeGreaterThan(0);
+  const length = facts({ start: 1000, end: 50_000 });
+  const two = { ...state.project, timeline: newVideo(length, length) };
+  vi.spyOn(state, 'project', 'get').mockReturnValue(two);
+  expect(folders.render()).toEqual([]);
+  links.dispose();
+});
 
 describe('a horizontal look folder in a vertical project', () => {
   it('is not put in, and says why', async () => {

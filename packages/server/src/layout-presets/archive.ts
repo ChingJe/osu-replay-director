@@ -6,7 +6,7 @@ import path from 'node:path';
 import {
   MAX_ASSETS,
   LAYOUT_PRESET_FORMAT,
-  LAYOUT_PRESET_FORMAT_VERSION,
+  LATEST_LAYOUT_PRESET_VERSION,
   LAYOUT_PRESET_JSON_NAME,
   LAYOUT_PRESET_LIMITS,
   archiveAssetsProblem,
@@ -55,7 +55,7 @@ const PRESET_ENTRY = {
   name: LAYOUT_PRESET_JSON_NAME,
   limit: LAYOUT_PRESET_LIMITS.jsonBytes,
   format: LAYOUT_PRESET_FORMAT,
-  version: LAYOUT_PRESET_FORMAT_VERSION,
+  version: LATEST_LAYOUT_PRESET_VERSION,
   what: 'This layout preset',
 };
 

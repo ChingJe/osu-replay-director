@@ -19,7 +19,11 @@ import {
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset, clipDrawsSkin } from '@ord/core';
 import { thumbnailWithSetValues } from '@ord/core';
 import type { ComponentTheme, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
-import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  layoutPresetWithAsset,
+  sampleLayoutPreset,
+  samplePairPreset,
+} from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
@@ -148,7 +152,7 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
   return {
     project: next,
     prefs: prefsFromParts(layoutPreset.parts, prefs),
-    missingSkin: skin?.missingSkin ?? null,
+    missingSkins: skin?.missingSkins ?? [],
   };
 }
 
@@ -298,8 +302,8 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
 describe('a layout preset applied, and the look saved again', () => {
   it('gives back every part as it was', () => {
     const layoutPreset = sampleLayoutPreset();
-    const { project: next, prefs, missingSkin } = applied(layoutPreset);
-    expect(missingSkin).toBeNull();
+    const { project: next, prefs, missingSkins } = applied(layoutPreset);
+    expect(missingSkins).toEqual([]);
     expect(firstSkinOf(next)).toBe('imported:some');
     const now = currentParts({
       project: next,
@@ -389,8 +393,8 @@ describe('a layout preset applied, and the look saved again', () => {
   it('gives the skin part to the project, not to the settings, and names a skin the library lacks', () => {
     const layoutPreset = sampleLayoutPreset();
     layoutPreset.parts.skin!.name = 'Not Here';
-    const { project: next, prefs, missingSkin } = applied(layoutPreset);
-    expect(missingSkin).toBe('Not Here');
+    const { project: next, prefs, missingSkins } = applied(layoutPreset);
+    expect(missingSkins).toEqual(['Not Here']);
     expect(firstSkinOf(next)).toBe(DEFAULT_PREFS.skinId);
     expect(currentParts({ project: next, prefs, skinName: 'Clean' }).skin!.gameplay).toEqual(
       layoutPreset.parts.skin!.gameplay,
@@ -1125,6 +1129,9 @@ describe('the parts in words', () => {
       links: [],
     };
     expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
+    expect(partSummary(samplePairPreset(), 'skin')).toBe(
+      'Some Skin · cursor 1.2× · Other Skin · cursor 1×',
+    );
     // Without normalisation the master volume says how loud the mix is.
     const unnormalised = structuredClone(layoutPreset);
     unnormalised.parts.timeline!.mix.master = { volumeDb: -3, normalize: false, targetLufs: -14 };

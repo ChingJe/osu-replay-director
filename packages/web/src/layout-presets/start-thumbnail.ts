@@ -7,7 +7,7 @@ import {
   builtinLayoutPresetById,
   legacyThemePaste,
   newThumbnailDesign,
-  shapeOfLayoutPreset,
+  kindOfLayoutPreset,
   thumbnailWithSetValues,
   withFollowedAccent,
 } from '@ord/core';
@@ -19,10 +19,14 @@ import type {
   StoredLayoutPreset,
   ThumbnailDesign,
 } from '@ord/core';
+import { sameKind } from '@ord/core/edit';
+import type { VideoKind } from '@ord/core/edit';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetLook } from '../project/project.ts';
 import { layoutPresetIdOf, layoutPresetKey } from './layout-preset-library.ts';
 import { lookFromParts, withModIconSkins } from './layout-preset-look.ts';
+
+const NEW_PROJECT: VideoKind = { shape: 'horizontal', plays: 1 };
 
 /** What a holder of a theme takes of a layout preset of version 1 (see `legacyThemePaste`). */
 export function themedBy(
@@ -41,14 +45,14 @@ export function thumbnailOfParts(parts: Readonly<LayoutPresetParts>): ThumbnailD
 
 /**
  * The one of the user's layout presets `presets` that `selected` names; null when there is none or
- * it is for vertical videos, from which no new project starts (see `startOf` in project-start.ts).
+ * it is for other videos than horizontal ones of one play, from which no new project starts (see `startOf` in project-start.ts).
  */
 export function startPresetIn(
   presets: readonly StoredLayoutPreset[],
   selected: SelectedLayoutPreset,
 ): LayoutPreset | null {
   const found = presets.find((stored) => layoutPresetKey(stored.id) === selected.id)?.layoutPreset;
-  return found === undefined || shapeOfLayoutPreset(found) === 'vertical' ? null : found;
+  return found === undefined || !sameKind(kindOfLayoutPreset(found), NEW_PROJECT) ? null : found;
 }
 
 /**
@@ -70,7 +74,7 @@ export function startThumbnailOf(
   let thumbnail = newThumbnailDesign();
   if (selected !== null && layoutPresetIdOf(selected.id) === null) {
     const builtin = builtinLayoutPresetById(selected.id);
-    if (builtin !== undefined && shapeOfLayoutPreset(builtin) === 'horizontal') {
+    if (builtin !== undefined && sameKind(kindOfLayoutPreset(builtin), NEW_PROJECT)) {
       thumbnail = layoutPresetLook(builtin.id)!.thumbnail ?? thumbnail;
     }
   } else if (selected !== null) {

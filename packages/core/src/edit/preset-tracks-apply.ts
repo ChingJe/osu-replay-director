@@ -12,12 +12,16 @@
 
 import { copyData } from '../field-checks.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { sameData } from '../same-data.ts';
+import { atItsEnd } from './at-its-end.ts';
 import { clipEnd } from './clips.ts';
 import type {
   Animated,
   ClipTransform,
   EditTimeline,
   ElementClip,
+  FailClip,
+  PlayfieldClip,
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
@@ -25,13 +29,17 @@ import { withoutClips } from './links.ts';
 import { shiftKeys } from './ops/geometry.ts';
 import { PRESET_LOOK_FIELDS } from './preset-clip-look.ts';
 import type { PresetLookField } from './preset-clip-look.ts';
-import { primaryPlayfieldLook } from './playfield-look.ts';
+import { playfieldClipsOf, primaryPlayfieldLook } from './playfield-look.ts';
+import { playOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
 import { spanOf } from './preset-tracks-fill.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import { withSkinFallback } from './preset-tracks-skins.ts';
 import type { SkinFallback } from './preset-tracks-skins.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { timelineStructure } from './preset-tracks.ts';
+import { onSidesOf } from './preset-tracks-sides.ts';
+import type { DrawnBoxes } from './other-side.ts';
+import { playfieldPlaceOf, timelineStructure } from './preset-tracks.ts';
 import type {
   LayoutPresetElementClip,
   LayoutPresetTracks,
@@ -39,14 +47,27 @@ import type {
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
 import { replaceableTrack, structureTracks } from './structure-tracks.ts';
+import { arrangementOf, isShared } from './two-plays-sides.ts';
+import { withPlayerNames } from './two-plays-names.ts';
+import type { PlayNames } from './two-plays-names.ts';
+
+export interface TwoPlaysContext {
+  players: PlayNames;
+  /** `appears` and `skinFallback` of the second. */
+  appears: Appearances;
+  skinFallback?: Readonly<SkinFallback> | undefined;
+}
 
 /** What applying tracks needs to know of the play. */
 export interface ApplyTracksContext {
   appears: Appearances;
+  two?: TwoPlaysContext | undefined;
+  /** Where the clips of the project that have no place of their own are drawn. */
+  boxes?: DrawnBoxes | undefined;
   /**
    * The skin the saved clips that draw a skin's images take when the layout preset names none
    * for them (see `withSkinFallback`): what its skin part gives the playfield clips. Absent: the
-   * skin and the switch of the playfield clip of the time line that starts first.
+   * skin and the switch of the playfield clip of the first play that starts first.
    */
   skinFallback?: Readonly<SkinFallback>;
   /** The styles the clips are drawn in; absent: the application's own. */
@@ -205,18 +226,36 @@ export interface PresetLook {
  */
 export type PresetLookOf = (clip: Readonly<VideoClip>, trackId: string) => PresetLook | null;
 
-/** `given` with the skin fallback of `context` (or that of the time line's first playfield) on it. */
-function withFallback(
+/** `given` with the skin fallbacks of `context` (or those of its playfields), on the sides the plays of `timeline` are on. */
+function prepared(
   timeline: Readonly<EditTimeline>,
   given: Readonly<LayoutPresetTracks>,
   context: ApplyTracksContext,
 ): LayoutPresetTracks {
-  const first = primaryPlayfieldLook(timeline);
-  return withSkinFallback(
-    given,
-    context.skinFallback ?? { skinId: first.skinId, ignoreBeatmapSkin: first.ignoreBeatmapSkin },
+  const fallbackOf = (play: PlayNumber): SkinFallback => {
+    const { skinId, ignoreBeatmapSkin } = primaryPlayfieldLook(timeline, play);
+    return { skinId, ignoreBeatmapSkin };
+  };
+  const second = timeline.others === undefined ? undefined : fallbackOf(2);
+  const named = context.two === undefined ? given : withPlayerNames(given, context.two.players);
+  const skinned = withSkinFallback(
+    named,
+    context.skinFallback ?? fallbackOf(1),
     context.styles,
+    context.two?.skinFallback ?? second,
   );
+  // Where a clip without a place is drawn is known by its skin too, so that is put on first.
+  return onSidesOf(timeline, skinned, context.boxes);
+}
+
+function playfieldBefore(
+  timeline: Readonly<EditTimeline>,
+  fail: Readonly<FailClip>,
+): PlayfieldClip | null {
+  const before = playfieldClipsOf(timeline).filter(
+    (clip) => playOf(clip) === playOf(fail) && clip.start < fail.start,
+  );
+  return before.toSorted((a, b) => b.start - a.start)[0] ?? null;
 }
 
 /** `presetTracksLookOf` for tracks the skin fallback was already put on. */
@@ -228,6 +267,7 @@ function lookOfPrepared(
   const where = timelineStructure(timeline);
   const rate = timeline.clockRate;
   const isStructure = (id: string): boolean => Object.values(structure).includes(id);
+  const arrangementFor = arrangementOf(timeline);
 
   /** The saved tracks the project has too (same id), saved id → saved track. */
   const matched = new Map<string, LayoutPresetVideoTrack>();
@@ -252,22 +292,34 @@ function lookOfPrepared(
   };
   // Every playfield clip (a cut of the play may sit on a track of its own) takes the saved
   // playfield's box and animated properties.
-  const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
-  const placeTransform =
-    place !== undefined && 'transform' in place && place.transform !== undefined
-      ? place.transform
-      : null;
+  const ofPlayfield = (clip: Readonly<PlayfieldClip>) => {
+    const placeTransform = playfieldPlaceOf(tracks, playOf(clip))?.transform;
+    if (placeTransform === undefined) return null;
+    const copy = copyData(clip);
+    return { clip: copy, keptKeyframes: takeTransform(copy.transform, placeTransform) };
+  };
 
   return (clip, trackId) => {
-    if (clip.kind === 'playfield') {
-      if (placeTransform === null) return null;
-      const copy = copyData(clip);
-      return { clip: copy, keptKeyframes: takeTransform(copy.transform, placeTransform) };
+    if (clip.kind === 'playfield') return ofPlayfield(clip);
+    if (clip.kind === 'fail' && timeline.others !== undefined) {
+      const field = playfieldBefore(timeline, clip);
+      if (field === null || !sameData(clip.transform, atItsEnd(field.transform))) return null;
+      const look = ofPlayfield(field);
+      if (look === null) return null;
+      return {
+        clip: { ...copyData(clip), transform: atItsEnd(look.clip.transform) },
+        keptKeyframes: false,
+      };
     }
     if (clip.kind !== 'element') return null;
     const entry = matched.get(trackId);
     if (entry === undefined) return null;
-    const same = counterparts(entry).filter((candidate) => candidate.saved.type === clip.type);
+    const ofType = counterparts(entry).filter((candidate) => candidate.saved.type === clip.type);
+    const ofPlay = ofType.filter(({ saved }) => (saved.play ?? 1) === playOf(clip));
+    const same =
+      ofPlay.length > 0
+        ? ofPlay
+        : ofType.filter(({ saved }) => isShared(saved as unknown as ElementClip, arrangementFor));
     const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
     if (taken === null) return null;
     const copy = copyData(clip) as ElementClip;
@@ -289,7 +341,7 @@ export function presetTracksLookOf(
   given: Readonly<LayoutPresetTracks>,
   context: ApplyTracksContext,
 ): PresetLookOf {
-  return lookOfPrepared(timeline, withFallback(timeline, given, context));
+  return lookOfPrepared(timeline, prepared(timeline, given, context));
 }
 
 /**
@@ -308,7 +360,7 @@ export function applyLayoutPresetTracks(
   context: ApplyTracksContext,
 ): AppliedTracks {
   const result = copyData(timeline) as EditTimeline;
-  const tracks = withFallback(timeline, given, context);
+  const tracks = prepared(timeline, given, context);
   const lookOf = lookOfPrepared(timeline, tracks);
   const structure = structureTracks(result);
   const isStructure = (id: string): boolean => Object.values(structure).includes(id);
@@ -369,6 +421,7 @@ export function applyLayoutPresetTracks(
     reuse,
     keepProjectGroups: true,
     playfieldByCaller: true,
+    secondAppears: context.two?.appears,
   });
   const addedTracks = [...laid.timeline.video, ...laid.timeline.audio]
     .map((track) => track.id)

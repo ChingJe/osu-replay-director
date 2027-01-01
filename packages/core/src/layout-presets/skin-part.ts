@@ -1,7 +1,7 @@
 /**
  * The skin part of a layout preset (`LayoutPresetParts.skin`) and the clips. A layout preset
- * keeps one skin and one gameplay look; the playfield clips and game sound clips each keep their
- * own, so saving takes the first clip's and applying copies the preset's into every clip, once.
+ * keeps one skin and one gameplay look of each play; the playfield clips and game sound clips each
+ * keep their own, so saving takes the first clip's and applying copies it into every clip of the play.
  */
 
 import type { PlayfieldSeed } from '../edit/playfield-look.ts';

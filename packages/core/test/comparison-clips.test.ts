@@ -86,18 +86,18 @@ describe('the check of a time line with a comparison', () => {
     expect(problem(value)).toContain('at most 4 replays at once');
   });
 
-  it('has none in a layout preset, nor keeps one when a preset is saved', () => {
-    const saved = JSON.stringify(layoutPresetTracksOf(compared(), 20));
-    expect(saved).toContain('"score"');
-    expect(saved).not.toContain('comparison');
+  it('is in a layout preset of two plays alone', () => {
+    const check = (value: unknown, plays: 1 | 2) =>
+      firstProblem(() =>
+        checkLayoutPresetTracks(value, 'tracks', { looks: 'stored', assets: [] }, plays),
+      );
+    const saved = layoutPresetTracksOf(compared(), 20);
+    expect(JSON.stringify(saved)).toContain('"comparison"');
+    expect(check(saved, 2)).toBeNull();
     const tracks = structuredClone(DEFAULT_PRESET_TRACKS);
     const clip = tracks.video.flatMap((track) => ('clips' in track ? track.clips : []))[0]!;
     Object.assign(clip, { type: 'comparison', styleId: 'builtin:comparison.arc', options: {} });
-    expect(
-      firstProblem(() =>
-        checkLayoutPresetTracks(tracks, 'tracks', { looks: 'stored', assets: [] }),
-      ),
-    ).toMatch(/\.type must be /u);
+    expect(check(tracks, 1)).toMatch(/\.type must be /u);
   });
 });
 

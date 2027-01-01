@@ -4,8 +4,10 @@
  */
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
+import type { Fields } from '../field-checks.ts';
+import { checkSecondPlay } from './check-second-play.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
-import type { MasterBus, TransitionKind } from './edit-timeline.ts';
+import type { GameStems, MasterBus, TransitionKind } from './edit-timeline.ts';
 import { CARD_RULE_LIMITS, FAIL_CLIP_LIMITS, TRANSITION_LIMITS, VOLUME_LIMITS } from './limits.ts';
 
 /** A card: whether a new time line has it, and for how long (`CARD_RULE_LIMITS`). */
@@ -14,16 +16,24 @@ export interface CardRule {
   duration: number;
 }
 
+export interface GameplayMix {
+  volumeDb: number;
+  stems: GameStems;
+}
+
+interface SecondPlayMix extends GameplayMix {
+  play: 2;
+}
+
 /**
  * How a new time line is mixed: the faders of the game sound track and the cards' music track,
  * the stems of every game sound clip, and the master bus.
  */
 export interface TimelineMixRules {
-  /** The "Gameplay audio" track's fader and the stems of each game sound clip, dB. */
-  gameplay: {
-    volumeDb: number;
-    stems: { musicDb: number; hitsoundsDb: number; effectsDb: number };
-  };
+  /** The "Gameplay audio" track's fader and the stems of each game sound clip, dB; of two plays, the first's. */
+  gameplay: GameplayMix;
+  /** Only for a video of two plays side by side: the same of the second. */
+  others?: [SecondPlayMix];
   /** The "Card music" track's fader, dB. */
   cardMusic: { volumeDb: number };
   master: MasterBus;
@@ -68,6 +78,14 @@ export interface TransitionSpec {
 export interface CardEdgeRules {
   in: TransitionSpec | null;
   out: TransitionSpec | null;
+}
+
+/** Of the second play, which has the same song and the same hits: only what it alone does is heard. */
+const BESIDE: Readonly<GameStems> = Object.freeze({ musicDb: -60, hitsoundsDb: -60, effectsDb: 0 });
+
+/** How `mix` has the second of two plays; rules of one play say nothing of it. */
+export function secondPlayMix(mix: Readonly<TimelineMixRules>): GameplayMix {
+  return mix.others?.[0] ?? { volumeDb: mix.gameplay.volumeDb, stems: BESIDE };
 }
 
 /** The mix of a new time line: every fader at 0 dB, the master normalised to YouTube's loudness. */
@@ -130,22 +148,26 @@ function checkFader(value: unknown, path: string): void {
   number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
 }
 
-function checkMixRules(value: unknown, path: string): void {
-  const fields = object(value, path, ['gameplay', 'cardMusic', 'master']);
-  const gameplay = object(fields.gameplay, `${path}.gameplay`, ['volumeDb', 'stems']);
-  checkFader(gameplay.volumeDb, `${path}.gameplay.volumeDb`);
-  const stems = object(gameplay.stems, `${path}.gameplay.stems`, [
-    'musicDb',
-    'hitsoundsDb',
-    'effectsDb',
+function checkGameplayMix({ volumeDb, stems }: Fields, path: string): void {
+  checkFader(volumeDb, `${path}.volumeDb`);
+  const levels = object(stems, `${path}.stems`, ['musicDb', 'hitsoundsDb', 'effectsDb']);
+  for (const [stem, level] of Object.entries(levels)) {
+    number(level, `${path}.stems.${stem}`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
+  }
+}
+
+function checkMixRules(value: unknown, path: string, plays: 1 | 2): void {
+  const fields = object(value, path, [
+    'gameplay',
+    'cardMusic',
+    'master',
+    ...(plays === 1 ? [] : ['others']),
   ]);
-  for (const stem of ['musicDb', 'hitsoundsDb', 'effectsDb']) {
-    number(
-      stems[stem],
-      `${path}.gameplay.stems.${stem}`,
-      VOLUME_LIMITS.gain.min,
-      VOLUME_LIMITS.gain.max,
-    );
+  const gameplay = object(fields.gameplay, `${path}.gameplay`, ['volumeDb', 'stems']);
+  checkGameplayMix(gameplay, `${path}.gameplay`);
+  if (plays === 2) {
+    const second = checkSecondPlay(fields.others, `${path}.others`, ['volumeDb', 'stems']);
+    checkGameplayMix(second, `${path}.others[0]`);
   }
   const cardMusic = object(fields.cardMusic, `${path}.cardMusic`, ['volumeDb']);
   checkFader(cardMusic.volumeDb, `${path}.cardMusic.volumeDb`);
@@ -153,9 +175,10 @@ function checkMixRules(value: unknown, path: string): void {
 }
 
 /**
- * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
+ * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules` for a video of
+ * `plays`.
  */
-export function checkTimelineRules(value: unknown, path: string): void {
+export function checkTimelineRules(value: unknown, path: string, plays: 1 | 2 = 1): void {
   const fields = object(value, path, ['intro', 'outro', 'failure', 'transitions', 'mix']);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
   checkCard(intro.playerCard, `${path}.intro.playerCard`);
@@ -170,5 +193,5 @@ export function checkTimelineRules(value: unknown, path: string): void {
   const transitions = object(fields.transitions, `${path}.transitions`, ['intro', 'results']);
   checkEdges(transitions.intro, `${path}.transitions.intro`);
   checkEdges(transitions.results, `${path}.transitions.results`);
-  checkMixRules(fields.mix, `${path}.mix`);
+  checkMixRules(fields.mix, `${path}.mix`, plays);
 }

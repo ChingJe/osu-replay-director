@@ -68,7 +68,8 @@ interface PlaySideEdge {
  */
 function playSideEdges(timeline: Readonly<EditTimeline>): PlaySideEdge[] {
   const play = timelineStructure(timeline).gameplay;
-  if (play === null) return [];
+  // A video of two plays is made without cards: what fades there is the user's.
+  if (play === null || timeline.others !== undefined) return [];
   const rate = timeline.clockRate;
   const ids = structureTracks(timeline);
   const edges: PlaySideEdge[] = [];

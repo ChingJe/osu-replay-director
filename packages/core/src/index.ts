@@ -566,15 +566,21 @@ export {
 export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
-  builtinLayoutPresetById,
   builtinLookNamesForText,
   defaultPresetTracks,
 } from './layout-presets/builtin-layout-presets.ts';
+export {
+  BUILTIN_TWO_PLAYS_PRESETS,
+  builtinLayoutPresetById,
+} from './layout-presets/builtin-two-plays-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
+  LATEST_LAYOUT_PRESET_VERSION,
+  kindOfLayoutPreset,
+  layoutPresetOfKind,
   layoutPresetOfShape,
   shapeOfLayoutPreset,
 } from './layout-presets/layout-preset.ts';
@@ -584,6 +590,7 @@ export type {
   LayoutPresetPart,
   LayoutPresetParts,
   LayoutPresetStylePack,
+  SkinPart,
 } from './layout-presets/layout-preset.ts';
 export { checkLayoutPreset } from './layout-presets/check-layout-preset.ts';
 export { packingBlock, packingBlockText, planPacking } from './layout-presets/packing.ts';
@@ -608,6 +615,7 @@ export {
   layoutPresetWithParts,
   legacyThemePaste,
   holdsOnlyLegacyTheme,
+  missingSkinsOf,
   skinByName,
 } from './layout-presets/layout-preset-parts.ts';
 export { gameplayOfSeed, seedOfSkinPart } from './layout-presets/skin-part.ts';

@@ -35,7 +35,7 @@ import type { LayoutPresetSource, ReadStart } from '../../layout-presets/start-c
 import { selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
-import type { ShapedParts } from '../../project/look-fit.ts';
+import type { PartsOfKind } from '../../project/look-fit.ts';
 import { cardBehindOf, marksThrough } from '../../project/project.ts';
 import type { InOut, StudioProject } from '../../project/project.ts';
 import { stylePlaceOf, styleDefaultBox } from '../../render/hud/hud-styles.ts';
@@ -241,7 +241,7 @@ export function verticalStart(
   const builtin = chosen?.kind === 'builtin' ? chosen.preset : lookOfProject(layoutPresetId);
   const look = builtinLook(builtin);
   /** The layout preset "Modified" compares the version with. */
-  const compared: ShapedParts = saved?.preset ?? builtin;
+  const compared: PartsOfKind = saved?.preset ?? builtin;
   let skins: readonly SkinInfo[] | null = null;
   /** `made` with what it differs from its layout preset in, so that it is not told as modified. */
   const remembering = (made: VerticalMade): VerticalMade => {
