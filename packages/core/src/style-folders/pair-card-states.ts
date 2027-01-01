@@ -162,9 +162,18 @@ export function pairResultsStates(): CardState[] {
   return [
     ...shared([0, 400, 1000, 'settle', 'exit']),
     state('failed, settled', [FIRST, FAILED_SECOND]),
+    state('the first failed, settled', [FAILED_FIRST, SECOND]),
     state('both failed, settled', [FAILED_FIRST, FAILED_SECOND]),
     state('level, settled', [played(FIRST, { pp: 440.2 }), played(SECOND, { pp: 439.8 })]),
     state('by score, settled', ORDINARY, score),
+    state(
+      'close, by score, settled',
+      [
+        played(FIRST, { score: 968_100, accuracy: 0.98744 }),
+        played(SECOND, { score: 968_540, accuracy: 0.98748 }),
+      ],
+      score,
+    ),
     state('failed, by score, settled', [FIRST, FAILED_SECOND], score),
     state('a pp of four digits, settled', [
       played(FIRST, { pp: 1102 }),

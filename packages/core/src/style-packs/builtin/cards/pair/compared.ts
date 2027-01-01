@@ -9,9 +9,14 @@ const ANY_FAILED = SIDES.map(sideFailed).join(' or ');
 
 export const BOTH_FAILED = SIDES.map(sideFailed).join(' and ');
 
-/** Writes the variables of the comparison: that of the elements, of the two results, and of plays that failed. */
+/**
+ * Writes the variables of the comparison: that of the elements, of the two results, and of plays
+ * that failed. Any difference of the figures as written counts, as both stand there to be read.
+ */
 export function compareResults(tests: TestStore): void {
-  const { gap, leader, lead } = COMPARE_VARS as Record<'gap' | 'leader' | 'lead', string>;
+  const { gap, lead } = COMPARE_VARS as Record<'gap' | 'lead', string>;
+  const [left, right] = SIDES.map((side) => `var(--${side}Figure)`);
+  const leader = `${left} == ${right} ? 'none' : ${left} > ${right} ? 'left' : 'right'`;
   for (const side of SIDES) {
     tests.named(`${side}Figure`, `round(${SCORED} ? ${side}.score : ${side}.pp)`);
   }

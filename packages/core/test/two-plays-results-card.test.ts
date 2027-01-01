@@ -87,6 +87,24 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     expect(better('unstable-rate')).toEqual(['left']);
   });
 
+  it('marks neither of two values that are written alike', () => {
+    const frame = settled(manifest, 'close, by score, settled');
+    for (const side of SIDES) {
+      expect(textOf(frame, `${side}-accuracy`)).toBe('98.74%');
+      expect((byId(frame, `${side}-accuracy`)!.node as TextFrame).weight).toBe(900);
+      expect(byId(frame, `${side}-accuracy-better`)).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['left', 'the first failed, settled'],
+    ['right', 'failed, settled'],
+  ] as const)('has the other play lead when the one on the %s alone failed', (failed, name) => {
+    const frame = settled(manifest, name);
+    const plates = SIDES.filter((side) => byId(frame, `${side}-figure-plate`) !== undefined);
+    expect(plates).toEqual(SIDES.filter((side) => side !== failed));
+  });
+
   it('puts the leader on a plate and writes the difference once', () => {
     const plates = (name: string) => {
       const frame = settled(manifest, name);
@@ -99,6 +117,8 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     expect(plates('by score, settled')).toEqual(['right']);
     expect(count('by score, settled', /^\+84,330$/u)).toBe(1);
     expect(count('by score, settled', /^468pp$/u)).toBe(1);
+    expect(plates('close, by score, settled')).toEqual(['right']);
+    expect(count('close, by score, settled', /^\+440$/u)).toBe(1);
     expect(plates('level, settled')).toEqual([]);
     expect(count('level, settled', /^Tie$/u)).toBe(1);
   });
