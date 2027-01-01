@@ -42,7 +42,7 @@ const presetsOf = (shape: FrameShape): Readonly<BuiltinLayoutPreset>[] =>
     const [ending, called] = shape === 'vertical' ? ['-vertical', `${name} Vertical`] : ['', name];
     const makeParts = () => ({
       tracks: tracksOf(id, shape),
-      scenes: cardScenes(id, theme, shape),
+      scenes: cardScenes(id, theme, shape, 2),
       thumb: setThumbnail(id, theme),
     });
     return preset(`builtin:${id}-of-two${ending}`, called, '', makeParts, { shape, plays: 2 });

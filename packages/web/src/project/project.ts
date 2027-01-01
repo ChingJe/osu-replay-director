@@ -89,6 +89,7 @@ import type { AutoSettings } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { joinNotices } from '../text-format.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+import { layingNotes } from './laying-notes.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
 export interface InOut {
@@ -575,24 +576,6 @@ function defaultTracksOf(look: Pick<ProjectLook, 'scenes'>): LayoutPresetTracks 
   return defaultPresetTracks(look.scenes.playerCard[0]?.theme ?? CLASSIC_THEME);
 }
 
-/** What laying a layout preset's tracks could not do as the layout preset has it, in words. */
-export function layingNotes(laid: { unplaced: number; dropped: number }): string[] {
-  const notes: string[] = [];
-  if (laid.unplaced > 0) {
-    notes.push(
-      laid.unplaced === 1
-        ? '1 clip could not be placed and is disabled'
-        : `${laid.unplaced} clips could not be placed and are disabled`,
-    );
-  }
-  if (laid.dropped > 0) {
-    notes.push(
-      `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the time line has no room for ${laid.dropped === 1 ? 'it' : 'them'}`,
-    );
-  }
-  return notes;
-}
-
 /**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
  * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
@@ -618,17 +601,19 @@ export function projectOf(
 } {
   const { look, kept, tracks: laidTracks, auto, beside } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
+  const scenes =
+    beside === undefined ? look.scenes : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
     const build = (tracks: LayoutPresetTracks): EditTimeline =>
       buildEditTimeline(
         {
           rules: opened.rules ?? rules,
-          cards: firstLooksOf(look.scenes),
+          cards: firstLooksOf(scenes),
           tracks,
           facts,
           seed: opened.seed,
-          backgrounds: backgroundsOf(look.scenes, gameplayDim),
+          backgrounds: backgroundsOf(scenes, gameplayDim),
           styles: currentStyles(),
           shape: storedShapeOf(kept?.timeline),
         },
@@ -641,7 +626,8 @@ export function projectOf(
         facts: { first: facts, others },
         second: replay,
         seed: opened.seed,
-        backgrounds: backgroundsOf(look.scenes, gameplayDim),
+        cards: firstLooksOf(scenes),
+        backgrounds: backgroundsOf(scenes, gameplayDim),
       });
     try {
       let timeline: EditTimeline;
@@ -663,6 +649,7 @@ export function projectOf(
       notes = [...notes, ...layingNotes(laid)];
       return {
         ...look,
+        scenes,
         ...(beside && { layoutPresetId: null }),
         auto,
         timeline,

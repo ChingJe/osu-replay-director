@@ -1272,7 +1272,6 @@
     "packages/core/src/edit/audio-schedule.ts": 32,
     "packages/core/src/edit/beatmap-video.ts": 10,
     "packages/core/src/edit/build-timeline.ts": 19,
-    "packages/core/src/edit/card-look.ts": 4,
     "packages/core/src/edit/check-refs.ts": 12,
     "packages/core/src/edit/clip-letters.ts": 4,
     "packages/core/src/edit/clip-look.ts": 13,

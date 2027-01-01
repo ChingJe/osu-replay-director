@@ -83,9 +83,9 @@ export function opponentOf(
     if (state === null || replay.kind !== 'replay') return;
     ctx.project.knowReplay(replay.hash, second);
     const { website } = state.committed;
-    const { failure } = loadPrefs().export.timeline;
+    const rules = loadPrefs().export.timeline;
     const outcome = state.edit(
-      { op: 'setOpponent', replay, facts, names: { was, now: namesWith(second) }, failure },
+      { op: 'setOpponent', replay, facts, names: { was, now: namesWith(second) }, rules },
       website === undefined ? {} : { website: withoutOthers(website) },
     );
     if (!outcome.ok) throw new Error(outcome.reason);

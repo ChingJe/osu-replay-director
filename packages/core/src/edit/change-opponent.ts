@@ -3,9 +3,10 @@ import type { ReplayPlay } from '../library/project-play.ts';
 import { atItsEnd } from './at-its-end.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
 import { elementClipsOf } from './element-look.ts';
+import { songOfCard } from './card-clips.ts';
 import { fileLimit, hasSpeed } from './clip-speed.ts';
 import type { FileLengths } from './clip-speed.ts';
-import { clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
+import { clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -13,22 +14,27 @@ import type {
   FailClip,
   GameplayAudioClip,
   PlayfieldClip,
+  SceneClip,
+  SongClip,
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
 import { joinFailSounds, partFailSounds } from './fail-sound-track.ts';
 import { fitTimelineToPlay } from './fit-play.ts';
 import { takenIds, uniqueId } from './ids.ts';
-import { linkOf } from './links.ts';
+import { linkOf, withoutClips } from './links.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import { failClip, gameplayAudioClip } from './media-clips.ts';
 import { linkOfNew, sortLinksById } from './play-clips.ts';
-import { extentOf, factsOf, playField, playOf } from './plays.ts';
+import { movePlaySide } from './play-side.ts';
+import { extentOf, extentOfAll, factsOf, playField, playOf } from './plays.ts';
 import type { PlaysFacts } from './plays.ts';
 import { playfieldTimeAt } from './replay.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
+import { cardsOf } from './rule-transitions.ts';
 import type { TimelineRules } from './rules.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
+import { structureTracks } from './structure-tracks.ts';
 import { transitionWriter } from './transition-writer.ts';
 import { renamePlays } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
@@ -42,8 +48,8 @@ export interface OpponentChange {
   readonly replay: ReplayPlay;
   readonly facts: { readonly was: PlaysFacts; readonly now: PlaysFacts };
   readonly names: { readonly was: PlayNames; readonly now: PlayNames };
-  /** How the new play fails, if it does. */
-  readonly failure: Readonly<TimelineRules['failure']>;
+  /** How the new play fails, if it does, and whether the song runs on under the results. */
+  readonly rules: Readonly<TimelineRules>;
   readonly files: FileLengths;
 }
 
@@ -53,7 +59,7 @@ export interface OpponentChange {
  */
 export function withOpponent(
   timeline: Readonly<EditTimeline>,
-  { replay, facts, names, failure, files }: OpponentChange,
+  { replay, facts, names, rules, files }: OpponentChange,
 ): EditTimeline {
   const before = copyData(timeline) as EditTimeline;
   for (const other of before.others ?? []) other.replay = { ...replay };
@@ -63,9 +69,11 @@ export function withOpponent(
   partFailSounds(before, names.now);
   const after = fitTimelineToPlay(before, facts.now);
   joinFailSounds(after, names.now);
-  if (failed(facts.now) && !failed(facts.was)) addFailure(after, failure);
+  if (failed(facts.now) && !failed(facts.was)) addFailure(after, rules.failure);
   keepVideoInStep(timeline, after);
+  followEnd(timeline, after, rules);
   coverBoth(timeline, after, files);
+  movePlaySide(timeline, after);
   endInFile(timeline, after, files);
   return after;
 }
@@ -85,6 +93,105 @@ function shownIn(timeline: Readonly<EditTimeline>) {
     playsEnd: ends(['playfield']),
     end: ends(['playfield', 'fail']),
   };
+}
+
+/**
+ * The results, with all that comes with them or later, start where the plays are over, as they did
+ * in `before`: the fit knows nothing of a failure effect that came or went. The song runs on under
+ * them from a play that was passed, and not after a failure effect, as in a new video.
+ */
+function followEnd(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  rules: Readonly<TimelineRules>,
+): void {
+  const [was, now] = [shownIn(before), shownIn(after)];
+  const old = cardsOf(before, ['results']).find(
+    ({ clip }) => Math.abs(clip.start - was.end) <= TIME_EPSILON,
+  )?.clip;
+  const card = old && (clipPlaces(after).get(old.id)?.clip as SceneClip | undefined);
+  if (card === undefined || now.first === undefined) return;
+  shiftFrom(after, card.start, now.end, (clip, track) => {
+    const own = clipPlaces(before).get(clip.id)?.clip;
+    const covers =
+      own !== undefined &&
+      isUnderPlays(clip, track) &&
+      Math.abs(clipEnd(own, before.clockRate) - was.end) <= TIME_EPSILON;
+    return covers ? Math.max(clip.start + MIN_CLIP_MS, now.end) : clipEnd(clip, after.clockRate);
+  });
+
+  const overAt = { was: extentOfAll(before).end, now: extentOfAll(after).end };
+  const passed = (shown: { playsEnd: number; end: number }): boolean =>
+    shown.end - shown.playsEnd <= TIME_EPSILON;
+  const songs = after.audio.flatMap(({ clips }) => clips).filter((clip) => clip.kind === 'song');
+  const underCard = songs.filter(({ start }) => Math.abs(start - card.start) <= TIME_EPSILON);
+  const on = underCard.find(
+    ({ speed, inPoint }) => speed === 'play' && Math.abs(inPoint - overAt.was) <= TIME_EPSILON,
+  );
+  if (on !== undefined && passed(was)) {
+    if (passed(now)) on.inPoint = overAt.now;
+    else dropSong(after, on);
+  } else if (!passed(was) && passed(now) && underCard.length === 0) {
+    if (rules.outro.music === 'continue') addSong(after, card, overAt.now, rules);
+  }
+}
+
+/**
+ * Moves what starts at `from` or later, and shows no play that is on before `to`, by as much as
+ * brings `from` to `to`; earlier only as far as what stays on each track lets it, which ends at
+ * `endOf`.
+ */
+function shiftFrom(
+  timeline: EditTimeline,
+  from: number,
+  to: number,
+  endOf: (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | AudioTrack>) => number,
+): void {
+  const goes = (clip: Readonly<AnyClip>): boolean => {
+    const ofPlay = ['playfield', 'fail', 'gameplayAudio'].includes(clip.kind);
+    return clip.start >= (ofPlay ? Math.max(from, to) : from) - TIME_EPSILON;
+  };
+  const moved: AnyClip[] = [];
+  let by = to - from;
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    const clips = track.clips as AnyClip[];
+    const first = clips.findIndex(goes);
+    if (first === -1) continue;
+    moved.push(...clips.filter(goes));
+    if (first > 0) by = Math.max(by, endOf(clips[first - 1]!, track) - clips[first]!.start);
+  }
+  for (const clip of moved) clip.start += by;
+}
+
+function dropSong(timeline: EditTimeline, song: Readonly<SongClip>): void {
+  timeline.links = withoutClips(timeline.links, new Set([song.id]));
+  for (const track of timeline.audio) {
+    track.clips = track.clips.filter(({ id }) => id !== song.id);
+  }
+}
+
+/** The song from the beatmap time `from` under `card`, where a new video has it, if its track has room. */
+function addSong(
+  timeline: EditTimeline,
+  card: Readonly<SceneClip>,
+  from: number,
+  rules: Readonly<TimelineRules>,
+): void {
+  const song = songOfCard(card, from, rules);
+  const end = clipEnd(song, timeline.clockRate);
+  const track = timeline.audio.find(({ id }) => id === structureTracks(timeline).cardMusic);
+  const taken = track?.clips.some(
+    (clip) =>
+      clip.start < end - TIME_EPSILON &&
+      clipEnd(clip, timeline.clockRate) > song.start + TIME_EPSILON,
+  );
+  if (track === undefined || taken) return;
+  song.id = uniqueId(takenIds(timeline), song.id);
+  track.clips = [...track.clips, song].toSorted((a, b) => a.start - b.start);
+  const link = linkOf(timeline, card.id);
+  if (link === undefined) timeline.links.push(linkOfNew(card, song));
+  else link.clips = [...link.clips, song.id].sort();
+  sortLinksById(timeline.links);
 }
 
 /** The beatmap's video shows the frames it showed at each beatmap time, wherever the plays start now. */

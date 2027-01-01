@@ -117,9 +117,10 @@ export function cardScenes(
   look: LookId,
   theme: ComponentTheme,
   shape: FrameShape = 'horizontal',
+  plays: 1 | 2 = 1,
 ): Required<LayoutPresetParts>['scenes'] {
   const card = (kind: SceneKind) => {
-    const horizontal = `builtin:${kind}.${look}`;
+    const horizontal = plays === 1 ? `builtin:${kind}.${look}` : styleForTwo(kind, look);
     const vertical = shape === 'vertical' ? verticalStyleOf(BUILTIN_STYLES, horizontal) : null;
     const styleId = vertical?.id ?? horizontal;
     return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options), theme };
@@ -131,6 +132,12 @@ export function cardScenes(
     beatmapCard: [card('beatmapCard')],
     results: [shape === 'vertical' ? { ...results, behind } : results],
   };
+}
+
+/** The style of `look` for a card of two plays, else Arc's; the player card has one for one play only. */
+function styleForTwo(kind: SceneKind, look: LookId): string {
+  const styles = [`${look}-pair`, 'arc-pair', look].map((name) => `builtin:${kind}.${name}`);
+  return styles.find((id) => BUILTIN_STYLES.get(id) !== undefined)!;
 }
 
 const STABLE_PLUS = preset(

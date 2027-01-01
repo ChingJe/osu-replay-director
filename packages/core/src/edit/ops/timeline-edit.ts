@@ -454,7 +454,7 @@ export type TimelineEdit =
       replay: ReplayPlay;
       facts: PlayFacts;
       names: { was: PlayNames; now: PlayNames };
-      failure: TimelineRules['failure'];
+      rules: TimelineRules;
     };
 
 /** What an edit needs besides the time line. */

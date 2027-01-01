@@ -65,11 +65,11 @@ const typedOn = (from: EditTimeline, clips: string[]): EditTimeline =>
   );
 
 describe('the cards with beatmap values', () => {
-  it('are the horizontal beatmap cards among the built-in styles', () => {
-    for (const { id, type, orientation } of TYPES.flatMap((kind) =>
+  it('are the horizontal beatmap cards of one play among the built-in styles', () => {
+    for (const { id, type, orientation, plays } of TYPES.flatMap((kind) =>
       BUILTIN_STYLES.stylesOf(kind),
     )) {
-      const offers = type === 'beatmapCard' && orientation === undefined;
+      const offers = type === 'beatmapCard' && orientation === undefined && plays === undefined;
       expect(beatmapFieldsOf(BUILTIN_STYLES, { type, styleId: id }), id).toEqual(
         offers ? BEATMAP_FIELDS : [],
       );

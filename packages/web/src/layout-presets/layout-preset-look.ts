@@ -75,7 +75,8 @@ import type {
 } from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
-import { cardBackgroundOf, layingNotes } from '../project/project.ts';
+import { layingNotes } from '../project/laying-notes.ts';
+import { cardBackgroundOf } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import { withAwaySceneSkins } from './unnamed-skins.ts';

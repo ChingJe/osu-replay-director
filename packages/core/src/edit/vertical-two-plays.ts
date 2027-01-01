@@ -2,7 +2,9 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { SIDE_KEYS } from '../styles/comparison-option.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
-import type { EditTimeline, ElementClip } from './edit-timeline.ts';
+import { verticalStyleOf } from '../styles/style-shape.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
+import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
 import { playOf } from './plays.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
@@ -35,6 +37,19 @@ function placed(clip: Readonly<ElementClip>, { styleId, options, rect }: Arrange
   };
 }
 
+/** A card in the vertical drawing of its look, with the options it has. */
+function upright(card: Readonly<SceneClip>, styles: StyleRegistry): SceneClip {
+  const style = verticalStyleOf(styles, card.styleId);
+  if (style === null) return card;
+  const { values } = resolveOptions(style.options, card.options);
+  return {
+    ...card,
+    styleId: style.id,
+    options: values,
+    ...(card.scene === 'results' ? { finalTag: true } : {}),
+  };
+}
+
 /**
  * The horizontal `timeline` of two plays for a vertical video: cut and heard as it is, in the
  * vertical arrangement of the look its elements have, the left play above. The elements of the game
@@ -55,6 +70,7 @@ export function verticalTwoPlays(
         const transform = { ...clip.transform, rect: { ...rect }, crop: { value: cut, keys: [] } };
         return { ...clip, transform };
       }
+      if (clip.kind === 'scene') return upright(clip, context.styles);
       if (clip.kind !== 'element') return clip;
       const place = placeIn(arrangement, clip);
       if (place !== undefined) return placed(clip, place);

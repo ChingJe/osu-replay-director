@@ -21,10 +21,10 @@ export function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
 
 /**
  * `base`, or `base-2`, `base-3`… when taken; the id is taken from then on. An id longer than
- * `TRACK_ID` takes is not made: `base` is cut short to make room for the suffix.
+ * `TRACK_ID` takes is not made: `base` is cut short, and again to make room for the suffix.
  */
 export function uniqueId(taken: Set<string>, base: string): string {
-  let id = base;
+  let id = base.slice(0, TRACK_ID_LENGTH);
   for (let n = 2; taken.has(id); n++) {
     const suffix = `-${n}`;
     id = `${base.slice(0, TRACK_ID_LENGTH - suffix.length)}${suffix}`;

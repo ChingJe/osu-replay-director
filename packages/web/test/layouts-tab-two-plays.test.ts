@@ -2,13 +2,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_STYLES,
+  builtinLayoutPresetById,
   builtinSceneLooks,
   defaultOptions,
   kindOfLayoutPreset,
   savedElementClips,
 } from '@ord/core';
 import type { LayoutPreset, LayoutRect, SkinInfo, StoredLayoutPreset } from '@ord/core';
-import { cardClipsOf, elementClipsOf, lookKey, playOf, playfieldClipsOf } from '@ord/core/edit';
+import {
+  cardClipsOf,
+  elementClipsOf,
+  firstLooksOf,
+  lookKey,
+  playOf,
+  playfieldClipsOf,
+  sidesOf,
+} from '@ord/core/edit';
 import type { EditContext, EditTimeline, ElementClip, PlayNames, PlayNumber } from '@ord/core/edit';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
@@ -48,6 +57,14 @@ vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
     files: [],
   }),
 }));
+
+/** A new video of two plays with its cards. */
+const laidOut: typeof newVideo = (first, second, input = {}) => {
+  const ending = input.shape === 'vertical' ? '-vertical' : '';
+  const look = `builtin:${input.look ?? 'arc'}-of-two${ending}`;
+  const cards = firstLooksOf(builtinLayoutPresetById(look)!.parts.scenes);
+  return newVideo(first, second, { cards, ...input });
+};
 
 const skin = (id: string, name: string): SkinInfo => ({ id, name, author: '', builtin: false });
 const SKINS = [skin('imported:one', 'One Skin'), skin('imported:two', 'Two Skin')];
@@ -138,7 +155,7 @@ async function open({
   players = HERE,
   first = WHOLE,
   second = SHORT,
-  timeline = newVideo(first, second, { players }),
+  timeline = laidOut(first, second, { players }),
   presets = [],
   skins = SKINS,
 }: Opened = {}) {
@@ -205,7 +222,7 @@ afterEach(() => {
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 
-const mine = () => dressed(newVideo(WHOLE, SHORT));
+const mine = () => dressed(laidOut(WHOLE, SHORT));
 
 describe('a layout preset saved from two plays', () => {
   it('is one of two, with what each play has and nothing of who plays', async () => {
@@ -246,13 +263,13 @@ describe('a layout preset saved from two plays', () => {
     const other = { first: SHORT, second: WHOLE, players: THERE };
     const { state, tab, toast } = await open({
       ...other,
-      timeline: newVideo(SHORT, WHOLE, { players: THERE, look: 'riso' }),
+      timeline: laidOut(SHORT, WHOLE, { players: THERE, look: 'riso' }),
       presets: [stored],
     });
     await tab.applyLayoutPreset(stored);
     expect(toast).toHaveBeenLastCalledWith('Applied Brand new', 'success');
     const { timeline } = state.project;
-    const wanted = dressed(newVideo(SHORT, WHOLE, { players: THERE }));
+    const wanted = dressed(laidOut(SHORT, WHOLE, { players: THERE }));
     const songs = (one: EditTimeline) =>
       elementClipsOf(one).filter(({ type }) => type === 'mapInfo');
     // The name of the song reads the play that opens the video.
@@ -291,6 +308,28 @@ describe('a layout preset saved from two plays', () => {
     expect(tab.status().modified).toBe(false);
     await tab.revertLayoutPreset(stored);
     expect(state.project.timeline).toEqual(swapped);
+  });
+
+  it('keeps the looks of both cards, and no name typed on them nor who is on the left', async () => {
+    const timeline = mine();
+    for (const card of cardClipsOf(timeline)) {
+      card.player = { name: 'Typed One' };
+      card.secondPlayer = { name: 'Typed Two' };
+      const compare = card.scene === 'results' ? { compare: 'score' } : {};
+      card.options = { ...card.options, left: 'second', ...compare };
+    }
+    const stored = await savedFrom({ timeline });
+    expect(JSON.stringify(stored)).not.toContain('Typed');
+    const { state, tab } = await open({ presets: [stored] });
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    const cards = cardClipsOf(state.project.timeline);
+    expect(cards.map(sidesOf)).toEqual([
+      [1, 2],
+      [1, 2],
+    ]);
+    expect(cards[1]!.options['compare']).toBe('score');
+    expect(tab.status().modified).toBe(false);
   });
 
   it('gives a part of it alone', async () => {
@@ -520,7 +559,7 @@ describe('the list of a project of two plays', () => {
     const one = { id: '6', modifiedAt: 0, layoutPreset: sampleLayoutPreset('Of one') };
     for (const shape of ['horizontal', 'vertical'] as const) {
       const { tab } = await open({
-        timeline: newVideo(WHOLE, SHORT, { shape }),
+        timeline: laidOut(WHOLE, SHORT, { shape }),
         presets: [pair, one],
       });
       const ending = shape === 'vertical' ? ' Vertical' : '';
@@ -548,7 +587,12 @@ describe('the list of a project of two plays', () => {
     expect(styles.every((id) => id.includes('visor'))).toBe(true);
     expect(styles.every((id) => BUILTIN_STYLES.get(id) !== undefined)).toBe(true);
     expect(state.project.timeline.groups.map(({ name }) => name)).toEqual([...HERE]);
-    expect(cardClipsOf(state.project.timeline)).toEqual([]);
+    expect(
+      cardClipsOf(state.project.timeline).map(({ styleId, theme }) => [styleId, theme.baseId]),
+    ).toEqual([
+      ['builtin:beatmapCard.arc-pair', 'visor'],
+      ['builtin:results.arc-pair', 'visor'],
+    ]);
     expect(tab.status()).toEqual({ name: 'Visor', modified: false });
     expect(selectedLayoutPreset()?.id).toBe('builtin:block');
   });
