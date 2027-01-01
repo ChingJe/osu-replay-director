@@ -24,7 +24,7 @@ import type { TextBox } from '../test-support/frame-text-boxes.ts';
 import { shapeProblems, staleEntries, unlisted } from '../test-support/look-allowlist.ts';
 import type { Checked } from '../test-support/look-allowlist.ts';
 import type { LookMoment } from '../packages/web/test/card-shot-harness/look-harness.ts';
-import { MEASURER } from '../packages/core/test/style-pack-run-fixtures.ts';
+import { fontMeasurer } from '../test-support/font-measurer.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import {
@@ -502,8 +502,10 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const differing = frames.flatMap(({ found, moment, texts }) => {
       const names = (list: readonly TextBox[]): string[] =>
         list.map((box) => box.id ?? 'text').sort();
+      // With the widths of the fonts: a row leaves out a text that may go when it has no room.
+      const measurer = fontMeasurer(found.request.theme.fonts);
       const real = names(texts);
-      const unit = names(checkTextBoxes(found.frame(MEASURER, moment), found.box).texts);
+      const unit = names(checkTextBoxes(found.frame(measurer, moment), found.box).texts);
       if (real.join('\n') === unit.join('\n')) return [];
       const unitOnly = unit.filter((name) => !real.includes(name));
       const realOnly = real.filter((name) => !unit.includes(name));
