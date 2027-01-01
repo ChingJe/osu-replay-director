@@ -284,7 +284,7 @@ group#card 0,0 1920x1080
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 660,195 0x0 "Halvard Sene" body 40 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 28 shift 0,2
-      text#version 660,261 0x0 "[Undertow]  mapped by Quenby" body 32 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 22.4 shift 0,1.6
+      text#version 660,261 0x0 "[Undertow of the Thousandth Night]  mapped by Quenby of the Copper Tide" body 32 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 22.4 shift 0,1.6
   group#panel-clip 300,400 1320x88 clip
     group#panel 0,0 1320x88
       rect#panel-plate 0,0 1320x88 fill #16181b
