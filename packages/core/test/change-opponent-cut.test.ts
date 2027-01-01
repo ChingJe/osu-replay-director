@@ -66,6 +66,12 @@ const overOf = (timeline: EditTimeline): number => {
     (results?.start ?? lastOf(spansOf(timeline, ['background'])))
   );
 };
+/** How long what is of a play goes on over the results: a picture only where it is on before them. */
+const overResultsOf = (timeline: EditTimeline): number => {
+  const over = clipPlaces(timeline).get('results')?.clip.start ?? Infinity;
+  const pictures = spansOf(timeline, ['playfield', 'fail']).filter(({ start }) => start < over);
+  return lastOf([...spansOf(timeline, ['element']), ...pictures]) - over;
+};
 const doubledOf = (timeline: EditTimeline): number => {
   const songs = songsOf(timeline).sort((a, b) => a.start - b.start);
   const over = songs.slice(1).map(({ start }, n) => lastOf(songs.slice(0, n + 1)) - start);
@@ -116,6 +122,35 @@ describe('another opponent after the last picture of the one before was cut', ()
     }
     expect(endOf('accuracy-2-clip')).toBe(27_000);
     expect(endOf('gameplay-audio-1')).toBe(endOf('playfield-1'));
+  });
+
+  it('ends with the pictures what ended where a failure started, both pictures being cut', () => {
+    const play = facts({ start: 2500, end: 75_000 });
+    const failing = facts({ start: 2500, end: 75_000, failTime: 75_000 });
+    const context = { ...CTX, facts: twoPlays(play, failing) };
+    const video = [
+      { ...CUT, clips: ['playfield-1'], to: 16_300 },
+      { ...CUT, to: 48_340 },
+    ].reduce(
+      (timeline, edit) => ok(timeline, edit, context).timeline,
+      newVideo(play, failing, { cards: CARDS }),
+    );
+    const before = clipPlaces(video);
+    const ended = ['accuracy-1-clip', 'accuracy-2-clip', 'player-info-1-clip', 'comparison-clip'];
+    for (const id of ended) {
+      expect(clipEnd(before.get(id)!.clip, 1)).toBe(before.get('fail-2')!.clip.start);
+    }
+    const places = clipPlaces(changed(video, failing, facts({ start: 1000, end: 30_000 }), play));
+    const over = clipEnd(places.get('playfield-2')!.clip, 1);
+    expect(places.get('results')!.clip.start).toBe(over);
+    for (const id of ended) expect(clipEnd(places.get(id)!.clip, 1), id).toBe(over);
+  });
+
+  it('keeps results the user moved back after the pictures, a new failure included', () => {
+    const later = edited({ op: 'move', clips: ['results'], delta: 800, alone: false });
+    const fails = facts({ start: 1000, end: 61_000, failTime: 61_000 });
+    const places = clipPlaces(changed(later, WAS, fails));
+    expect(places.get('results')!.clip.start).toBe(clipEnd(places.get('fail-2')!.clip, 1));
   });
 
   it('has the background under the failure of the first play, which is the last picture', () => {
@@ -230,6 +265,52 @@ describe('another opponent after the last picture of the one before was cut', ()
     const last = clipPlaces(after).get('playfield-1')!.clip;
     expect(problemOf(after)).toBeNull();
     expect(clipEnd(song, 1)).not.toBe(clipEnd(last, 1));
+  });
+
+  it('always succeeds, with nothing of a play over the results, whatever was done to the clips', () => {
+    const next = random(21);
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
+    let changes = 0;
+    for (let round = 0; round < 1500; round++) {
+      const clockRate = pick([1, 1, 1.5, 0.75]);
+      const play = (): PlayFacts => {
+        const end = pick([9000, 40_000, 61_000, 75_000]);
+        const failTime = next() < 0.4 ? end : null;
+        return facts({ start: pick([0, 1000, 4000]), end, clockRate, failTime });
+      };
+      const [first, was, now] = [play(), play(), play()];
+      let video = newVideo(first, was, { ...(next() < 0.8 && { cards: CARDS }) });
+      for (let step = 0; step < 5; step++) {
+        const all = [...clipPlaces(video).values()].map(({ clip }) => clip);
+        const shown = all.filter(
+          ({ kind, id }) => /playfield|gameplayAudio|background/u.test(kind) || /^map/u.test(id),
+        );
+        const clip = pick(next() < 0.7 && shown.length > 0 ? shown : all);
+        const at = clip.start + next() * clipDuration(clip, clockRate);
+        const some = { clips: [clip.id], alone: next() < 0.5 };
+        const edit = pick<TimelineEdit>([
+          { op: 'splitAll', at },
+          { op: 'split', ...some, at },
+          { op: 'trim', ...some, edge: 'end', to: at },
+          { op: 'trim', ...some, edge: 'start', to: at },
+          { op: 'setEnabled', ...some, enabled: false },
+          { op: 'delete', ...some },
+          { op: 'move', ...some, delta: next() * 8000 - 4000 },
+          { op: 'endVideoAt', at },
+          { op: 'startVideoAt', at },
+        ]);
+        const done = applyEdit(video, edit, { ...CTX, facts: twoPlays(first, was) });
+        if (done.ok) video = done.timeline;
+      }
+      const after = changed(video, was, now, first);
+      const what = `round ${round}`;
+      expect(problemOf(after), what).toBeNull();
+      if (overResultsOf(video) <= 0.01) {
+        expect(overResultsOf(after), what).toBeLessThanOrEqual(0.01);
+      }
+      changes++;
+    }
+    expect(changes).toBe(1500);
   });
 
   it('leaves no black, nothing of the plays over the results and no two songs at once, whatever was cut', () => {
