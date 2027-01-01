@@ -10,8 +10,8 @@ import { buildBeatmapIndex } from './beatmap-index.ts';
 const indexes = new Map<string, ReadonlyMap<string, string>>();
 
 /**
- * Beatmap paths by MD5 in the Songs folder of the stable installation `osuPathsFile` names. The
- * folder is walked once per test file: with thousands of beatmaps a walk takes half a minute.
+ * Beatmap paths by MD5 in the Songs folder of the stable installation `osuPathsFile` names. Kept
+ * after the first call: with thousands of beatmaps a walk of the folder takes half a minute.
  */
 export function stableBeatmapIndex(
   osuPathsFile: string,
