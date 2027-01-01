@@ -2,6 +2,7 @@
  * The cards on their way out: their frames at moments of a clip, and which of the nodes of a
  * frame can still be seen.
  */
+import { cardValues } from '../src/style-folders/look-request.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { paramValues } from '../src/style-packs/run/param-values.ts';
 import { scenePlayData } from '../src/style-packs/run/scene-play.ts';
@@ -24,6 +25,18 @@ export function exitsOf(manifest: StylePackManifest): { value: string; label: st
   return param?.kind === 'enum' ? param.choices : [];
 }
 
+/** The other play of a card of two: another player with other mods, ahead of the one of `data`. */
+const otherOf = (data: SceneData): SceneData => ({
+  ...data,
+  player: { ...data.player, name: 'Marlowick' },
+  play: {
+    ...data.play,
+    score: data.play.score + 84_330,
+    pp: data.play.pp === null ? null : data.play.pp + 56,
+    mods: [{ acronym: 'HR' }],
+  },
+});
+
 /** The frames of `manifest` leaving by `exit` for `data`, by the time into a clip `length` ms long. */
 export function exitFrames(manifest: StylePackManifest, exit: string, data: SceneData) {
   const { theme } = lookOfCard(manifest.id);
@@ -33,7 +46,10 @@ export function exitFrames(manifest: StylePackManifest, exit: string, data: Scen
     timing,
     at(time: number, length: number): FrameNode[] {
       const clock = sceneClock(timing, time, length);
-      const values = sceneValues(data);
+      const values =
+        manifest.plays === undefined
+          ? sceneValues(data)
+          : cardValues({ data, second: otherOf(data) });
       values.set('scene.time', clock.time);
       values.set('scene.length', clock.length);
       return frameOf(manifest, {

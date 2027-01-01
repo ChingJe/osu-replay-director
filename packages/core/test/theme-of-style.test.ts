@@ -8,7 +8,7 @@ import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/th
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
-import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { PAIR_CARD_LOOKS, VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 /** Every built-in style that is in no set, from the style table as it is written today. */
 const IN_NO_SET = [
@@ -261,7 +261,7 @@ describe('themeOfStyle', () => {
     // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
     // again too (five of them), and two of them the health and the strain graph. Eight are for videos of two plays.
     const forTwoPlays = 8 * new Set(TWO_PLAY_LOOKS.map(({ look }) => look)).size;
-    const cardsOfTwo = 4;
+    const cardsOfTwo = 4 * PAIR_CARD_LOOKS.length;
     expect(sets).toHaveLength(
       119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + forTwoPlays + cardsOfTwo,
     );

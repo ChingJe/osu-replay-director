@@ -1,7 +1,16 @@
 /** Arcade pulls its plates off along their slant, to both sides or all up to the right. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { idOf, inUpperHalf, isGrade, isPanel, partsOf, sideOf } from '../card-parts.ts';
+import {
+  find,
+  idOf,
+  inUpperHalf,
+  isGrade,
+  isPanel,
+  partsOf,
+  sideOf,
+  sideOfPlayer,
+} from '../card-parts.ts';
 import type { ExitScene, Step } from '../writer.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
@@ -25,8 +34,12 @@ function shrink(move: ExitScene['move'], node: StyleNode): void {
  * the left end of the top right block, to leave to the right.
  */
 const RESULTS_TRAVEL = { top: -1200, left: -900, right: 900, 'top-right': 1100 } as const;
+/** As `top`, for the song in the middle of a results card of two plays: it has further to go. */
+const CENTRED_TOP_TRAVEL = -1300;
 
 function split({ kind, card, move, vanish }: ExitScene): void {
+  const top = find(card, 'middle-table') === null ? RESULTS_TRAVEL.top : CENTRED_TOP_TRAVEL;
+  const travel = { ...RESULTS_TRAVEL, top };
   for (const part of partsOf(kind, card)) {
     const pull = (dx: number, at: number) => {
       away(move, part, dx, { at, ms: 380 - at });
@@ -36,7 +49,7 @@ function split({ kind, card, move, vanish }: ExitScene): void {
       const side = sideOf(part);
       if (side === 'middle' && idOf(part) !== 'stars-plate') shrink(move, part);
       else {
-        const dx = RESULTS_TRAVEL[side === 'middle' ? 'right' : side];
+        const dx = travel[side === 'middle' ? 'right' : side];
         pull(dx, side === 'left' || side === 'right' ? 40 : 0);
       }
     } else if (kind === 'vertical-results') {
@@ -46,7 +59,9 @@ function split({ kind, card, move, vanish }: ExitScene): void {
         pull(upper ? 1150 : -1150, upper ? 0 : 60);
       }
     } else {
-      pull(isPanel(part) ? -1700 : 1700, isPanel(part) ? 60 : 0);
+      // A long name of the left of two players starts too far left to be out by the usual way.
+      const out = sideOfPlayer(part) === null ? 1700 : 1900;
+      pull(isPanel(part) ? -1700 : out, isPanel(part) ? 60 : 0);
     }
   }
 }

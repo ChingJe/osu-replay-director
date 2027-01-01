@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
@@ -11,16 +12,16 @@ import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
-function problems(root: unknown[], params?: unknown[]): string[] {
-  const result = validateStylePack({ ...minimalPack(), root, ...(params ? { params } : {}) }, [
-    'style.json',
-  ]);
+function problems(root: unknown[], params?: unknown[], formatVersion = 1): string[] {
+  const pack = { ...minimalPack(), formatVersion, root, ...(params ? { params } : {}) };
+  const result = validateStylePack(pack, ['style.json']);
   return result.ok ? [] : result.errors.map(formatStylePackError);
 }
 
 /** The frame of a text node of 10 px size (a character is 5 px wide, a line 10 px high). */
 function wrapped(node: Json, box = { width: 100, height: 40 }): TextFrame {
   const manifest = packWith({
+    formatVersion: STYLE_PACK_FORMAT_VERSION,
     root: [{ type: 'text', size: 10, wrap: true, ...box, ...node }],
   });
   return only(frameOf(manifest), 'text');
@@ -209,5 +210,38 @@ describe('the frame of a text that wraps', () => {
 
   it('measures at the width of the box, at least 1', () => {
     expect(wrapped({ text: 'abc', width: 'box.width * 0' }).lines.length).toBeGreaterThan(1);
+  });
+});
+
+describe('a balanced text that wraps', () => {
+  const text = 'aaaa bbbb cccc dddd ee';
+  const widths = (frame: TextFrame): number[] => frame.lines.map((line) => line.width);
+
+  it('is broken at the narrowest width that gives no more lines', () => {
+    // 5 px a character: greedy, four words fill 100 px and one stands alone.
+    expect(widths(wrapped({ text }))).toEqual([95, 10]);
+    expect(widths(wrapped({ text, balance: true }))).toEqual([45, 60]);
+  });
+
+  it('keeps its anchor: the box is as much narrower on both sides of a centred text', () => {
+    const frame = wrapped({ text, balance: true, align: 'center', x: 20 });
+    expect(frame.x + frame.width / 2).toBeCloseTo(70, 0);
+    expect(frame.width).toBeLessThan(100);
+  });
+
+  it('is left as it is when it fits on one line', () => {
+    const frame = wrapped({ text: 'aaaa', balance: true });
+    expect(frame.width).toBe(100);
+    expect(widths(frame)).toEqual([20]);
+  });
+
+  it('is a switch of a text that wraps', () => {
+    const node = { type: 'text', text: 'a', balance: true };
+    expect(problems([node], undefined, STYLE_PACK_FORMAT_VERSION)).toEqual([
+      'root[0].balance: cannot be used unless the text wraps',
+    ]);
+    expect(problems([{ ...node, wrap: true, width: 9 }])).toEqual([
+      'root[0].balance: needs formatVersion 6 or later (this pack says 1)',
+    ]);
   });
 });

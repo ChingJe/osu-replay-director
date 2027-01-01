@@ -36,6 +36,8 @@ export interface PanelSpec {
    * `ink`: the plate is that much narrower and the panel that much higher.
    */
   readonly edge?: { readonly off: number; readonly ink: string };
+  /** The colour of the line at the foot, in a look whose panels are a line. */
+  readonly line?: string;
 }
 
 /** The height of the panel: the padding, the rows that are shown and the gaps between them. */
@@ -141,7 +143,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
               y: '100%',
               width: '100%',
               height: 1,
-              fill: RULE_COLOUR,
+              fill: spec.line ?? RULE_COLOUR,
             },
           ]
         : style.kind === 'cut' || style.kind === 'outlined'

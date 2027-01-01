@@ -7,7 +7,7 @@ import type { ExprScope } from './check-scope.ts';
 import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
-import { FORMAT_VERSION_3, FORMAT_VERSION_5 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_5, FORMAT_VERSION_6 } from './types.ts';
 import { checkEndBefore } from './validate-end-before.ts';
 import {
   checkGlow,
@@ -77,6 +77,10 @@ export function checkText(
   }
   if (Object.hasOwn(node, 'wrap')) checkValue(context, `${path}.wrap`, node.wrap, 'boolean', scope);
   if (wraps) checkWrapBox(context, node, path);
+  if (Object.hasOwn(node, 'balance') && context.has(`${path}.balance`, FORMAT_VERSION_6)) {
+    checkValue(context, `${path}.balance`, node.balance, 'boolean', scope);
+    if (!wraps) context.report(`${path}.balance`, 'cannot be used unless the text wraps');
+  }
   for (const key of ['align', 'valign'] as const) {
     if (Object.hasOwn(node, key)) checkKeyword(context, `${path}.${key}`, key, node[key]);
   }

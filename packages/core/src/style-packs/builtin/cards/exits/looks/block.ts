@@ -1,7 +1,7 @@
 /** Block goes out a block at a time, or its blocks fall. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { childrenOf, find, isPanel, partsOf, sideOf } from '../card-parts.ts';
+import { find, isPanel, partsOf, sideOf } from '../card-parts.ts';
 import type { CardKind } from '../card-parts.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
@@ -9,7 +9,8 @@ import type { CardExits } from '../writer.ts';
 /** What goes out together, the last to have come in first and the plate under it all last. */
 const STEPS: Readonly<Partial<Record<CardKind, readonly (readonly string[])[]>>> = {
   beatmap: [
-    ['facts-row'],
+    ['facts-row', 'middle-divider'],
+    ['left-player', 'right-player'],
     ['chart-row'],
     ['bars-row'],
     ['panel-clip'],
@@ -38,6 +39,11 @@ const STEPS: Readonly<Partial<Record<CardKind, readonly (readonly string[])[]>>>
   ],
   results: [
     ['source', 'credit'],
+    ['middle-table'],
+    ['middle-difference'],
+    ['left-figure-block', 'right-figure-block'],
+    ['left-grade', 'right-grade'],
+    ['left-player-row', 'right-player-row', 'middle-final'],
     ['counts-at'],
     ['accuracy-row', 'pp-row'],
     ['combo-row', 'score-block', 'final-tag-at'],
@@ -58,7 +64,7 @@ const BLINKS_MS = 420;
 function stepsOf(kind: CardKind, card: StyleNode): StyleNode[][] {
   const written = STEPS[kind];
   if (written === undefined) {
-    const parts = [...childrenOf(card)].reverse();
+    const parts = [...partsOf(kind, card)].reverse();
     const per = Math.max(1, Math.round(parts.length / EVEN_STEPS));
     return Array.from({ length: Math.ceil(parts.length / per) }, (_, i) =>
       parts.slice(i * per, (i + 1) * per),

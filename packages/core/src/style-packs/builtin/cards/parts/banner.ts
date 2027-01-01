@@ -26,6 +26,12 @@ export interface BannerSpec {
   /** An expression that gives the picture (an image value); no value leaves the base colour. */
   readonly image: string;
   readonly wipe: Timing;
+  /** Laid over the look's tint. */
+  readonly shade?: string;
+  /** A frame round the picture stands as far from it over it as under it. */
+  readonly even?: true;
+  /** A cut corner comes in with the picture; without this it is there from the first frame. */
+  readonly cornerWiped?: true;
 }
 
 /** A triangle in the colour of the background, laid over a corner of a plate to cut it. */
@@ -91,6 +97,18 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       radius: upper,
       fill: style.tint,
     },
+    ...(spec.shade === undefined
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: `${id}-shade`,
+            width,
+            height,
+            radius: upper,
+            fill: spec.shade,
+          } satisfies StyleNode,
+        ]),
   ];
   // What holds the banner and what is drawn over it: a group as large as the box a banner that
   // fills is a backdrop of, else a group with no box of its own.
@@ -133,17 +151,17 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
         children: [...picture, ...rule],
       };
       if (style.kind === 'plate') return fill ? around([node]) : node;
+      const corner = cornerCut(context, {
+        id: `${id}-corner`,
+        ...(spec.cornerWiped === true ? { x: 0, y: 0 } : { x: spec.x, y: spec.y }),
+        size: style.cut,
+        corner: 'top-left',
+      });
+      if (spec.cornerWiped === true) {
+        return around([{ ...node, children: [...picture, ...rule, corner] }]);
+      }
       // The corner is cut after the wipe: a group that holds both.
-      return around([
-        node,
-        cornerCut(context, {
-          id: `${id}-corner`,
-          x: spec.x,
-          y: spec.y,
-          size: style.cut,
-          corner: 'top-left',
-        }),
-      ]);
+      return around([node, corner]);
     }
     case 'frame': {
       const { reach, arm, stroke } = style.frame;
@@ -165,7 +183,7 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       }
       // The group reaches above the picture, as the line style's does, and the brackets stand
       // round the group's whole box, fading in as the picture is wiped in.
-      const above = 20;
+      const above = spec.even === true ? 0 : 20;
       const top = Number(spec.y) - above;
       const high = (height as number) + above;
       return {

@@ -15,9 +15,14 @@ import { FACET_CARD_TOKENS } from './looks/facet.ts';
 import { HAIRLINE_CARD_TOKENS } from './looks/hairline.ts';
 import { RISO_CARD_TOKENS } from './looks/riso.ts';
 import { VISOR_CARD_TOKENS } from './looks/visor.ts';
-import { pairBeatmapCard, pairResultsCard } from './pair/cards.ts';
-import { PLAIN_PAIR_BEATMAP, PLAIN_PAIR_VERTICAL_BEATMAP } from './pair/plain-beatmap.ts';
-import { PLAIN_PAIR_RESULTS, PLAIN_PAIR_VERTICAL_RESULTS } from './pair/plain-results.ts';
+import { ARC_PAIR } from './pair/arc.ts';
+import { ARCADE_PAIR } from './pair/arcade.ts';
+import { BLOCK_PAIR } from './pair/block.ts';
+import { HAIRLINE_PAIR } from './pair/hairline.ts';
+import { pairCards } from './pair/cards.ts';
+import { RISO_PAIR } from './pair/riso.ts';
+import { FACET_PAIR } from './pair/facet.ts';
+import { VISOR_PAIR } from './pair/visor.ts';
 import type { CardTokens } from './token-types.ts';
 import { CARD_LOOKS } from './tokens.ts';
 import { BLOCKS_BEATMAP } from './vertical/blocks-beatmap.ts';
@@ -60,8 +65,11 @@ export const CARD_MANIFESTS: readonly StylePackManifest[] = [
     verticalBeatmapCard(tokens, beatmap),
     verticalResultsCard(tokens, results),
   ]),
-  pairBeatmapCard(ARC_CARD_TOKENS, PLAIN_PAIR_BEATMAP, 'horizontal'),
-  pairBeatmapCard(ARC_CARD_TOKENS, PLAIN_PAIR_VERTICAL_BEATMAP, 'vertical'),
-  pairResultsCard(ARC_CARD_TOKENS, PLAIN_PAIR_RESULTS, 'horizontal'),
-  pairResultsCard(ARC_CARD_TOKENS, PLAIN_PAIR_VERTICAL_RESULTS, 'vertical'),
+  ...pairCards(ARC_CARD_TOKENS, ARC_PAIR),
+  ...pairCards(BLOCK_CARD_TOKENS, BLOCK_PAIR),
+  ...pairCards(HAIRLINE_CARD_TOKENS, HAIRLINE_PAIR),
+  ...pairCards(ARCADE_CARD_TOKENS, ARCADE_PAIR),
+  ...pairCards(RISO_CARD_TOKENS, RISO_PAIR),
+  ...pairCards(VISOR_CARD_TOKENS, VISOR_PAIR),
+  ...pairCards(FACET_CARD_TOKENS, FACET_PAIR),
 ];

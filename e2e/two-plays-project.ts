@@ -20,6 +20,7 @@ import {
 import { invoke } from './launch.ts';
 import { FRAME_MS, onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
 import type { SavedProject } from './saved.ts';
+import { untilValue } from './timing.ts';
 import type { PairedPlay, Side } from './two-plays-rig.ts';
 
 export const hashOf = ({ replayId }: Pick<PairedPlay, 'replayId'>): string =>
@@ -109,13 +110,37 @@ export interface MadeVideo {
   readonly sound: string;
 }
 
+/**
+ * Opens the export dialog with Ctrl+E. An applied preset that brings other skins mounts the
+ * playback again once they are looked up, and a press meant for the playback that is gone opens
+ * nothing: as a user would, press again while no dialog is open.
+ */
+async function openExportDialog(page: Page): Promise<void> {
+  const dialog = page.locator('dialog[data-dialog="export"][open]');
+  try {
+    await untilValue(
+      async () => {
+        if ((await dialog.count()) > 0) return true;
+        await page.keyboard.press('Control+KeyE');
+        return false;
+      },
+      (open) => open,
+      { timeoutMs: 30_000, intervalMs: 500 },
+    );
+  } catch (error) {
+    const toasts = await page.locator('.toast .msg').allTextContents();
+    throw new Error(`The export dialog did not open; toasts: ${JSON.stringify(toasts)}`, {
+      cause: error,
+    });
+  }
+}
+
 /** Exports the video of the project the studio has open, as the user does. */
 export async function videoOfOpenProject(page: Page): Promise<MadeVideo> {
   await hashDrawnFrames(page);
   await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
   await rememberQueuedJobs(page);
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await openExportDialog(page);
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   await page.click('#export-start');
   await afterExportStart(page);

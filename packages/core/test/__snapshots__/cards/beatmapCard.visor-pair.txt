@@ -1,0 +1,1173 @@
+## two plays, 0 (0 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 0x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344 opacity 0
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0 translate -44,0 opacity 0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88 opacity 0
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0 translate -44,0 opacity 0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0 translate 44,0 opacity 0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,780 4x0 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4 opacity 0
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4 opacity 0
+
+## two plays, 700 (700 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88 opacity 0.58
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0 translate -8.45,0 opacity 0.81
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0 translate 8.45,0 opacity 0.81
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,689.34 4x181.32 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4 opacity 0.39
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4 opacity 0.39
+
+## two plays, settle (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## two plays, exit (3990 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## long names and many mods, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 235.7,104 848.6x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 99.5,4.8 1121x22.4
+          text#version 0,11.2 0x0 "[Undertow of the Thousandth Night]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 561,11.2 0x0 "mapped by Quenby of the Copper Tide" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -262.5,277.5 525x49
+      group#left-name-fit 0,0 525x49
+        text#left-name 262.5,24.5 0x0 "Quillfeatherbay" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 262.5,24.5 0x0 "Wanderingmoss_7" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -163,442.2 326x47.6
+      group#left-mods-fit 0,0 326x47.6
+        group#left-mods -217,-0.2 760x48
+          group#left-mods-chip 217,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+          group#left-mods-chip 283.2,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "DT" body 34 w500 left/middle #c79cff
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+          group#left-mods-chip 415.6,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "FL" body 34 w500 left/middle #ffd36e
+          group#left-mods-chip 481.8,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "SD" body 34 w500 left/middle #ff7a6e
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -262.5,277.5 525x49
+      group#right-name-fit 0,0 525x49
+        text#right-name 262.5,24.5 0x0 "Wanderingmoss_7" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 262.5,24.5 0x0 "Quillfeatherbay" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -163,442.2 326x47.6
+      group#right-mods-fit 0,0 326x47.6
+        group#right-mods -217,-0.2 760x48
+          group#right-mods-chip 217,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+          group#right-mods-chip 283.2,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "DT" body 34 w500 left/middle #c79cff
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+          group#right-mods-chip 415.6,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "FL" body 34 w500 left/middle #ffd36e
+          group#right-mods-chip 481.8,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "SD" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## without the osu! API, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        rect#left-avatar-standin 0,0 212x212 fill #5a8580
+        text#left-avatar-initial 106,106 0x0 "O" display 106 w700 center/middle #ffffff
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 210,14 340x28
+        text#left-played 0,14 0x0 "played 2026-12-21" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        rect#right-avatar-standin 0,0 212x212 fill #8a6a4f
+        text#right-avatar-initial 106,106 0x0 "M" display 106 w700 center/middle #ffffff
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 210,14 340x28
+        text#right-played 0,14 0x0 "played 2026-12-23" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## no mods, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "NM" body 34 w500 left/middle #8d93a0
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8d93a0 scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "NM" body 34 w500 left/middle #8d93a0
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## the mods off, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4
+
+## a custom accent, settled (1140 ms)
+group#card 0,0 1920x1080
+  group#banner-box 300,80 1320x320
+    group#banner-framed 0,0 0x0
+      group#banner 0,0 1320x320 clip
+        group#banner-at 0,0 0x0
+          rect#banner-base 0,0 1320x320 fill #03120f
+          rect#banner-tint 0,0 1320x320 fill #000000@0.3
+          rect#banner-shade 0,0 1320x320 fill gradient(4)
+      group#banner-frame -12,-12 1344x344
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
+        polygon#banner-frame-tr 1312.5,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 translate 31.5,0 origin 0,0
+        polygon#banner-frame-bl 0,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,31.5 origin 0,0
+        polygon#banner-frame-br 1312.5,312.5 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 31.5,31.5 origin 0,0
+    group#titles 0,0 0x0
+      text#title 32,104 1256x0 "Copper Tide" display 88 w700 center/middle #e6fff8
+      text#artist 660,195 0x0 "Halvard Sene" body 40 w500 center/middle #e6fff8 cap 28 shift 0,2
+      group#credits 0,245 1320x32
+        group#credits-fit 443.5,4.8 433x22.4
+          text#version 0,11.2 0x0 "[Undertow]" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+          text#mapper 177,11.2 0x0 "mapped by Quenby" body 32 w500 left/middle #e6fff8 cap 22.4 shift 0,1.6
+      group#mapper-line 0,261 1320x32
+        group#mapper-line-fit 660,0 0x32
+  group#panel 300,400 1320x88
+    group#facts 0,0 1320x88
+      group#facts-fit 436,18 448x52
+        group#stars 0,0 140x52
+          rect#stars-plate 0,0 140x52 fill #835ad2
+          group#stars-frame 0,0 140x52
+            polygon#stars-frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff
+            polygon#stars-frame-tr 140,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,1 origin 0,0
+            polygon#stars-frame-bl 0,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale 1,-1 origin 0,0
+            polygon#stars-frame-br 140,52 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffffff scale -1,-1 origin 0,0
+          rect#stars-strut 0,0 1x52 fill none
+          polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
+          text#stars-number 49,38 0x0 "6.42" numbers 34 w600 left/baseline #ffffff
+        rect#bpm-line 159,23 6x6 fill #3ee8c4
+        text#bpm 184,26 0x0 "186 bpm" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+        rect#length-line 343,23 6x6 fill #3ee8c4
+        text#length 368,26 0x0 "3:12" numbers 40 w600 left/middle #e6fff8 cap 28 shift 0,2
+  group#left-player 480,530 0x0
+    group#left-avatar-at -120,0 240x240
+      group#left-avatar-framed 14,14 212x212
+        rect#left-avatar-base 0,0 212x212 fill #03120f
+        image#left-avatar-picture 0,0 212x212 avatar:4200000011 cover
+        group#left-avatar-frame -13,-13 238x238
+          polygon#left-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#left-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#left-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#left-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#left-name-at -157.5,277.5 315x49
+      group#left-name-fit 0,0 315x49
+        text#left-name 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#left-name-other 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#left-standing -380,366 760x56
+      group#left-standing-fit 280.83,4 198.33x48
+        text#left-rank 0,24 0x0 "#4,812" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#left-flag-unit 138,-1 61.33x50
+          image#left-flag 8,8 45.33x34 flag:NL fill
+          group#left-flag-corners 0,0 61.33x50
+            polygon#left-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#left-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#left-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#left-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#left-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#left-mods-at -30.6,442.2 61.2x47.6
+      group#left-mods-fit 0,0 61.2x47.6
+        group#left-mods -349.4,-0.2 760x48
+          group#left-mods-chip 349.4,0.2 61.2x47.6
+            rect#left-mods-strut 13.6,0 0x47.6 fill none
+            polygon#left-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -13.6,0
+            polygon#left-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+            polygon#left-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#left-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
+            text#left-mods-text 13.6,23.8 0x0 "HD" body 34 w500 left/middle #ffd36e
+  group#right-player 1440,530 0x0
+    group#right-avatar-at -120,0 240x240
+      group#right-avatar-framed 14,14 212x212
+        rect#right-avatar-base 0,0 212x212 fill #03120f
+        image#right-avatar-picture 0,0 212x212 avatar:4200000012 cover
+        group#right-avatar-frame -13,-13 238x238
+          polygon#right-avatar-frame-tl 0,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4
+          polygon#right-avatar-frame-tr 188.5,0 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,1 translate 49.5,0 origin 0,0
+          polygon#right-avatar-frame-bl 0,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,49.5 origin 0,0
+          polygon#right-avatar-frame-br 188.5,188.5 0x0 3 points 48,1.5..1.5,48 #7cc088901b open fill none stroke 3 #3ee8c4 scale -1,-1 translate 49.5,49.5 origin 0,0
+    group#right-name-at -157.5,277.5 315x49
+      group#right-name-fit 0,0 315x49
+        text#right-name 157.5,24.5 0x0 "Marlowick" display 70 w700 center/middle #e6fff8 cap 49 shift 0,3.5
+        text#right-name-other 157.5,24.5 0x0 "Ostrelle" display 70 w700 center/middle #000000@0 cap 49 shift 0,3.5
+    group#right-standing -380,366 760x56
+      group#right-standing-fit 280.83,4 198.33x48
+        text#right-rank 0,24 0x0 "#7,305" numbers 40 w600 left/middle #8fb9b0 cap 28 shift 0,2
+        group#right-flag-unit 138,-1 61.33x50
+          image#right-flag 8,8 45.33x34 flag:CA fill
+          group#right-flag-corners 0,0 61.33x50
+            polygon#right-flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#right-flag-corners-tr 49.33,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#right-flag-corners-bl 0,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#right-flag-corners-br 49.33,38 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#right-flag-edge 8,8 45.33x34 fill none stroke 1 #3ee8c4@0.4
+    group#right-mods-at -30.6,442.2 61.2x47.6
+      group#right-mods-fit 0,0 61.2x47.6
+        group#right-mods -349.4,-0.2 760x48
+          group#right-mods-chip 349.4,0.2 61.2x47.6
+            rect#right-mods-strut 13.6,0 0x47.6 fill none
+            polygon#right-mods-br-tl 13.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -13.6,0
+            polygon#right-mods-br-tr 61.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
+            polygon#right-mods-br-bl 13.6,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -13.6,9 origin 0,0
+            polygon#right-mods-br-br 61.2,38.6 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
+            text#right-mods-text 13.6,23.8 0x0 "HR" body 34 w500 left/middle #ff7a6e
+  group#middle-divider 0,0 0x0
+    rect#middle-divider-line 958,550 4x460 fill #3ee8c4
+    rect#middle-divider-tick-0 951,563.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-1 951,593.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-2 951,623.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-3 951,653.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-4 951,683.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-5 951,713.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-6 951,743.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-7 951,773.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-8 951,803.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-9 951,833.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-10 951,863.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-11 951,893.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-12 951,923.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-13 951,953.5 18x3 fill #3ee8c4
+    rect#middle-divider-tick-14 951,983.5 18x3 fill #3ee8c4

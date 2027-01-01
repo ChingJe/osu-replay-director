@@ -101,9 +101,13 @@ const rect = (
 const px = (value: number): number => Math.round(value * 100) / 100;
 
 /** -1 to 1: how far towards the left or upper play, or the other one, the difference stands. */
-const SWING = `(${leads('left')} ? -1 : 1) * var(--lead)`;
+const swingOf = (share: string): string => `(${leads('left')} ? -1 : 1) * ${share}`;
 
-interface Scale {
+const SWING = swingOf('var(--lead)');
+
+export interface Scale {
+  /** How far the leader leads, 0 to 1, where it is not the whole of it yet. */
+  readonly share?: string;
   readonly id: string;
   /** Zero, px of the box. */
   readonly x: number;
@@ -119,8 +123,8 @@ interface Scale {
 const TICKS = { each: 20, every: 5, zero: 26, major: 17, minor: 9 } as const;
 
 /** Zero in the middle of a ruled scale, and a hollow pointer that stands at the difference. */
-function scale(spec: Scale): StyleNode[] {
-  const { id, x, y, reach, towards, pointer } = spec;
+export function scale(spec: Scale): StyleNode[] {
+  const { id, x, y, reach, towards, pointer, share = 'var(--lead)' } = spec;
   const level = towards === 'up';
   const across = (from: number, length: number, at: number, thick: number) =>
     level
@@ -140,25 +144,11 @@ function scale(spec: Scale): StyleNode[] {
       fill: index === 0 ? INK : spec.ticks,
     };
   };
-  const along = (share: string) => `${reach} * ${share}`;
-  const lead = `var(--leader) == 'none' ? 0 : ${SWING}`;
+  const along = (part: string) => `${reach} * ${part}`;
+  const lead = `var(--leader) == 'none' ? 0 : ${swingOf(share)}`;
   const bar = level
-    ? rect(
-        `${id}-reach`,
-        `${x} + min(0, ${along(`(${lead})`)})`,
-        y - 3,
-        along('var(--lead)'),
-        6,
-        ACCENT,
-      )
-    : rect(
-        `${id}-reach`,
-        x - 3,
-        `${y} + min(0, ${along(`(${lead})`)})`,
-        6,
-        along('var(--lead)'),
-        ACCENT,
-      );
+    ? rect(`${id}-reach`, `${x} + min(0, ${along(`(${lead})`)})`, y - 3, along(share), 6, ACCENT)
+    : rect(`${id}-reach`, x - 3, `${y} + min(0, ${along(`(${lead})`)})`, 6, along(share), ACCENT);
   const { near, far, half } = pointer;
   const points: readonly (readonly [number, number])[] = level
     ? [

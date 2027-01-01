@@ -305,7 +305,7 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
   const card = clipPlaces(upright.timeline).get('results')!.clip as SceneClip;
   expect(card).toMatchObject({
     start: results.start,
-    styleId: 'builtin:results.arc-pair-vertical',
+    styleId: 'builtin:results.riso-pair-vertical',
     options: { compare: 'score', 'left-play': 'second' },
     finalTag: true,
   });

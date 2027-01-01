@@ -28,8 +28,18 @@ const MOST_PICTURES_OF_AN_ENTRANCE = 30;
 const MOST_PICTURES_OF_A_GEM_ENTRANCE = 60;
 const GEM_CARDS: readonly string[] = ['results.facet', 'results.facet-vertical'];
 
-const mostPicturesOf = (look: string): number =>
-  GEM_CARDS.includes(look) ? MOST_PICTURES_OF_A_GEM_ENTRANCE : MOST_PICTURES_OF_AN_ENTRANCE;
+/**
+ * The upright results card of two plays in Facet: 34 pictures, each of a shape of its own (the
+ * faces of two grades, the corners of two cut pictures and the plates of five parts), all drawn
+ * in its first frame.
+ */
+const MOST_PICTURES_OF_TWO_UPRIGHT_GEMS = 36;
+
+const mostPicturesOf = (look: string): number => {
+  if (GEM_CARDS.includes(look)) return MOST_PICTURES_OF_A_GEM_ENTRANCE;
+  if (look === 'results.facet-pair-vertical') return MOST_PICTURES_OF_TWO_UPRIGHT_GEMS;
+  return MOST_PICTURES_OF_AN_ENTRANCE;
+};
 
 let harness: HarnessPage;
 

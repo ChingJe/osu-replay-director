@@ -105,6 +105,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   text: [
     'text',
     'wrap',
+    'balance',
     'align',
     'valign',
     'uppercase',

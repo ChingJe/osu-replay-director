@@ -17,7 +17,7 @@ import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
-import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { PAIR_CARD_LOOKS, VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 describe('scene styles', () => {
   it('give every built-in scene style its card: a built-in style pack of that scene', () => {
@@ -48,8 +48,10 @@ describe('scene styles', () => {
           ? []
           : [
               ...VERTICAL_LOOKS.map((look) => `builtin:${kind}.${look}-vertical`),
-              `builtin:${kind}.arc-pair`,
-              `builtin:${kind}.arc-pair-vertical`,
+              ...PAIR_CARD_LOOKS.flatMap((look) => [
+                `builtin:${kind}.${look}-pair`,
+                `builtin:${kind}.${look}-pair-vertical`,
+              ]),
             ]),
       ]),
     );

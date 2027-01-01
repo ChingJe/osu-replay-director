@@ -4,6 +4,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 0x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0 translate -44,0 opacity 0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -78,6 +79,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -152,6 +154,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -226,6 +229,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -300,6 +304,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -406,6 +411,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -476,6 +482,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -550,6 +557,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -610,6 +618,7 @@ group#card 0,0 1920x1080
     group#banner 0,0 1320x320 clip
       rect#banner-base 0,0 1320x320 fill #16181b
       rect#banner-tint 0,0 1320x320 fill #16181b@0.58
+      rect#banner-shade 0,0 1320x320 fill gradient(4)
       rect#banner-rule 0,315 1320x5 fill #4aa3df
     group#titles 0,0 0x0
       text#title 32,104 1256x0 "Copper Tide" display 88 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
