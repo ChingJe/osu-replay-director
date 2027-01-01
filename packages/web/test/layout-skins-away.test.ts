@@ -16,7 +16,7 @@ import {
   playfieldClipsOf,
   skinClipsOf,
 } from '@ord/core/edit';
-import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { sampleLayoutPreset, samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { startStudioProject } from '../src/layout-presets/project-start.ts';
 import { StartSeedSource } from '../src/layout-presets/start-seed-source.ts';
@@ -24,6 +24,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset, rememberLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { projectOf } from '../src/project/project.ts';
 import { skinsNamedBy } from '../src/project/skin-replacement.ts';
+import { UNNAMED_SKIN, nameSkinsAsSaved } from '../src/layout-presets/unnamed-skins.ts';
 import { FACTS, PLAYER_DIM, openProject, projectMemory } from './project-fixtures.ts';
 import { wholeProject } from './skin-project.ts';
 
@@ -125,6 +126,17 @@ describe('a new project started from a layout preset whose skin', () => {
       'imported:near',
     );
   });
+});
+
+it('the skin of either of two plays that has no name known now keeps the one saved for that play', () => {
+  const saved = samplePairPreset().parts;
+  const names = (parts: typeof saved) => [parts.skin!.name, parts.skin!.others![0]!.name];
+  const unnamed = structuredClone(saved);
+  unnamed.skin!.name = UNNAMED_SKIN;
+  unnamed.skin!.others![0]!.name = UNNAMED_SKIN;
+  nameSkinsAsSaved(unnamed, saved);
+  expect(names(unnamed)).toEqual(names(saved));
+  expect(new Set(names(saved)).size).toBe(2);
 });
 
 it('a new project keeps the skin of the settings that is away', async () => {

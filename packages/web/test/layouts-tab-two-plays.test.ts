@@ -13,6 +13,8 @@ import type { EditContext, EditTimeline, ElementClip, PlayNames, PlayNumber } fr
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { random } from '../../../test-support/random.ts';
+import type { Rng } from '../../../test-support/random.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { restingTransform } from '../../core/src/edit/element-tracks.ts';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
@@ -217,6 +219,16 @@ describe('a layout preset saved from two plays', () => {
     for (const name of [...HERE, 'imported:']) expect(text).not.toContain(name);
   });
 
+  it('replaces one of its name that is of two plays, and never one of a single play', async () => {
+    const one = { id: '6', modifiedAt: 0, layoutPreset: sampleLayoutPreset('Brand new') };
+    const beside = await open({ presets: [one] });
+    await beside.tab.saveAsNew();
+    expect(beside.saves.map(({ id }) => id)).toEqual([null]);
+    const over = await open({ presets: [one, await savedFrom({})] });
+    await over.tab.saveAsNew();
+    expect(over.saves.map(({ id }) => id)).toEqual(['5']);
+  });
+
   it('changes nothing of the project it is from, in one step, and leaves it as applied', async () => {
     const stored = await savedFrom({ timeline: mine() });
     const { state, tab } = await open({ timeline: mine(), presets: [stored] });
@@ -357,6 +369,20 @@ describe('the skin elements of two plays', () => {
     expect(tab.status()).toEqual({ name: 'Brand new', modified: false });
   });
 
+  it('take what the skin part gives their own play', async () => {
+    const made = mine();
+    for (const play of [1, 2] as const) inSkin(made, play, SKIN_OF[play]);
+    const stored = await savedFrom({ timeline: made });
+    for (const clip of savedElementClips(stored.layoutPreset.parts.tracks!)) delete clip.skinName;
+    const { state, tab } = await open({ presets: [stored] });
+    await tab.applyLayoutPreset(stored);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+    for (const play of [1, 2] as const) {
+      expect(accuracyOf(state.project.timeline, play).skinId).toBe(SKIN_OF[play]);
+    }
+    expect(tab.status().modified).toBe(false);
+  });
+
   it('are told of for each player where one skin that is not there was of both', async () => {
     const made = mine();
     for (const play of [1, 2] as const) inSkin(made, play, 'imported:far');
@@ -414,6 +440,75 @@ describe('the skin elements of two plays', () => {
       expect(tab.status().modified).toBe(false);
     },
   );
+});
+
+/** Two plays that start, end and fail as `r` has it. */
+function somePlays(r: Rng): [typeof WHOLE, typeof WHOLE] {
+  const some = () => {
+    const start = Math.floor(r() * 8) * 500;
+    const end = 40_000 + Math.floor(r() * 20) * 1000;
+    return facts({ start, end, failTime: r() < 0.3 ? end : null });
+  };
+  return [some(), some()];
+}
+
+describe('changed projects of two plays', () => {
+  it('are saved without who plays, and give each play what was of it', async () => {
+    const r = random(7);
+    for (let round = 0; round < 40; round++) {
+      const shape = r() < 0.5 ? 'vertical' : 'horizontal';
+      const [first, second] = somePlays(r);
+      let timeline = dressed(newVideo(first, second, { shape, look: r() < 0.5 ? 'riso' : 'arc' }));
+      const skinned = ([1, 2] as const).filter(() => r() < 0.6);
+      for (const play of skinned) inSkin(timeline, play, SKIN_OF[play]);
+      for (const track of timeline.audio) {
+        if (!track.id.startsWith('gameplay-audio-fail') || r() < 0.3) continue;
+        const gone = track.clips.map(({ id }) => id);
+        track.clips = [];
+        timeline.links = timeline.links.filter(
+          ({ clips }) => !clips.some((id) => gone.includes(id)),
+        );
+      }
+      const own = await open({ first, second, timeline });
+      if (r() < 0.5) expect(own.state.edit({ op: 'swapSides' })).toMatchObject({ ok: true });
+      timeline = own.state.project.timeline as EditTimeline;
+      const whole = await savedFrom({ first, second, timeline });
+      const where = `round ${round}`;
+      for (const name of HERE) expect(JSON.stringify(whole), where).not.toContain(name);
+
+      const back = await open({ first, second, timeline, presets: [whole] });
+      await back.tab.applyLayoutPreset(whole);
+      await vi.waitFor(() => expect(back.state.project.layoutPresetId).toBe('layoutPreset:5'));
+      expect(back.state.project.timeline, where).toEqual(timeline);
+      expect(back.tab.status().modified, where).toBe(false);
+
+      const stored = r() < 0.5 ? whole : withoutSkinPart(whole);
+      const [third, fourth] = somePlays(r);
+      const named = { 1: 'imported:three', 2: 'imported:four' } as const;
+      const next = newVideo(third, fourth, { shape, players: THERE });
+      for (const clip of playfieldClipsOf(next)) clip.look.skinId = named[playOf(clip)];
+      const there = await open({
+        first: third,
+        second: fourth,
+        timeline: next,
+        players: THERE,
+        presets: [stored],
+        skins: [skin(named[1], 'Three'), skin(named[2], 'Four')],
+      });
+      await there.tab.applyLayoutPreset(stored);
+      await vi.waitFor(() => expect(there.state.project.layoutPresetId).toBe('layoutPreset:5'));
+      const made = there.state.project.timeline as EditTimeline;
+      for (const play of [1, 2] as const) {
+        const field = playfieldClipsOf(made).find((clip) => playOf(clip) === play)!;
+        const clip = accuracyOf(made, play);
+        expect(clip.styleId === SKIN_STYLE, where).toBe(skinned.includes(play));
+        if (skinned.includes(play)) expect(clip.skinId, where).toBe(field.look.skinId);
+      }
+      const names = JSON.stringify([...made.groups, ...made.audio].map(({ name }) => name));
+      for (const name of HERE) expect(names, where).not.toContain(name);
+      expect(made.groups.map(({ name }) => name)).toEqual([...THERE]);
+    }
+  });
 });
 
 describe('the list of a project of two plays', () => {

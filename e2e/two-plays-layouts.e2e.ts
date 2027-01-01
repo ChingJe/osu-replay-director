@@ -158,6 +158,11 @@ describe('a look for two plays', () => {
         skinId: 'builtin:flat',
       });
       await edit(page, { op: 'setPlayfieldLook', clips: [field.id], patch: { cursorSize: 1.6 } });
+      const both = elementClipsOf(timeline).filter(({ type }) => type === 'accuracy');
+      const clips = both.map(({ id }) => id);
+      await edit(page, { op: 'setLook', clips, styleId: 'builtin:accuracy.skin' });
+      await edit(page, { op: 'resetTransform', clips });
+      await edit(page, { op: 'setClipSkin', clips: [accuracy.id], skinId: 'builtin:flat' });
       await moveBy(page, accuracy, 0, -60);
       await page.click('[data-tab="layouts"]');
       await page.waitForSelector('[data-studio="modified"]');
@@ -209,6 +214,29 @@ describe('a look for two plays', () => {
       expect(others(changed)).toEqual(others(before));
       await page.click('[data-studio="revert-layout-preset"]');
       await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+      expect(await timelineOf(page)).toEqual(before);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'is no change of a video whose plays have changed sides, also of what is as large as its skin has it',
+    async () => {
+      const { page } = here;
+      const before = await timelineOf(page);
+      const accuracy = ofSecond(before, 'accuracy');
+      expect(accuracy.transform.rect).toBeNull();
+      await edit(page, { op: 'swapSides' });
+      const swapped = await timelineOf(page);
+      const movedTo = ofSecond(swapped, 'accuracy').transform;
+      expect(movedTo.position.value).not.toEqual(accuracy.transform.position.value);
+      await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+      await moveBy(page, accuracy, 20, 0);
+      await page.waitForSelector('[data-studio="modified"]');
+      await page.click('[data-studio="revert-layout-preset"]');
+      await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+      expect(await timelineOf(page)).toEqual(swapped);
+      await edit(page, { op: 'swapSides' });
       expect(await timelineOf(page)).toEqual(before);
     },
     TIMEOUT,

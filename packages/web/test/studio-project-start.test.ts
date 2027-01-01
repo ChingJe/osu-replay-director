@@ -3,7 +3,7 @@
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */
-import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { sampleLayoutPreset, samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -301,6 +301,19 @@ describe('the look of a new project', () => {
     expect(made.project).toEqual(newProjectOf('replay:1'));
     // It is there: the choice is the user's to change.
     expect(selectedLayoutPreset()).toEqual(MINE);
+  });
+
+  it('is the default look, with a notice, when the one chosen is for videos of two plays', async () => {
+    const { source } = library(samplePairPreset('Mine'));
+    for (const chosen of [MINE, { id: 'builtin:arc-of-two', name: 'Arc' }]) {
+      rememberLayoutPreset(chosen);
+      const made = await opened('replay:1', projectMemory(), source);
+      expect(made.notes).toEqual([
+        `The layout preset ‘${chosen.name}’ is for videos of two plays; the new project starts from Default`,
+      ]);
+      expect(made.project).toEqual(newProjectOf('replay:1'));
+      expect(selectedLayoutPreset()).toEqual(chosen);
+    }
   });
 
   it('is a built-in preset’s look when one was chosen', async () => {

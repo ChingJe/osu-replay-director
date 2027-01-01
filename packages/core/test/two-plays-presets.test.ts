@@ -9,7 +9,7 @@ import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
-import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { playfieldPlaceOf, savedElementClips } from '../src/edit/preset-tracks.ts';
 import { partFailSounds } from '../src/edit/fail-sound-track.ts';
 import { withoutPlayerNames } from '../src/edit/two-plays-names.ts';
 import type { PlayNames } from '../src/edit/two-plays-names.ts';
@@ -367,6 +367,47 @@ describe('the clips of one play', () => {
       const song = elementClipsOf(timeline).find(({ type }) => type === 'mapInfo')!;
       expect(song.styleId).toContain('block');
     }
+  });
+
+  it('are saved with the place of their own playfield from a track that has both', () => {
+    const video = newVideo(PASSED, PASSED);
+    const [one, two] = [fieldOf(video, 1), fieldOf(video, 2)];
+    const track = video.video.find(({ id }) => id === 'playfield')!;
+    track.clips = [two, { ...one, start: clipEnd(two, 1) }];
+    video.video = video.video.filter(({ id }) => id !== 'playfield-of-2');
+    const saved = save(video);
+    expect(playfieldPlaceOf(saved, 1)!.transform).toEqual(one.transform);
+    expect(playfieldPlaceOf(saved, 2)!.transform).toEqual(two.transform);
+  });
+
+  it('are laid where their own play shows what is seen at times', () => {
+    const video = newVideo(PASSED, PASSED);
+    const like = elementOf(video, 'accuracy', 2);
+    const skip = {
+      ...structuredClone(like),
+      id: 'skip-clip',
+      type: 'skip',
+      styleId: 'builtin:skip.skin',
+    };
+    video.video.push({
+      ...structuredClone(video.video.at(-1)!),
+      id: 'skip-2',
+      name: 'Skip',
+      group: null,
+      clips: [skip as ElementClip],
+      transitions: [],
+    });
+    const tracks = save(video);
+    const appears = { skip: [{ start: 4000, end: 9000 }] };
+    const spans = (timeline: EditTimeline) =>
+      elementClipsOf(timeline)
+        .filter(({ type }) => type === 'skip')
+        .map((clip) => [playOf(clip), clip.replay!.inPoint, clip.duration]);
+    const { timeline } = applyLayoutPresetTracks(newVideo(PASSED, PASSED), tracks, {
+      appears: {},
+      two: { players: PLAYERS, appears },
+    });
+    expect(spans(timeline)).toEqual([[2, 4000, 5000]]);
   });
 
   it('take the skin of their own playfield, whichever play starts first', () => {

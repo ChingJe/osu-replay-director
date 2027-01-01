@@ -3,7 +3,7 @@
  * the intro skip and the thumbnail the project then starts with (`startNewProject`), from the same
  * settings, chosen layout preset, layout presets and skins.
  */
-import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { sampleLayoutPreset, samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -82,7 +82,10 @@ const VERTICAL: StoredLayoutPreset = {
   modifiedAt: 0,
   layoutPreset: layoutPresetOfShape(sampleLayoutPreset(), 'vertical'),
 };
-const PRESETS = [SAMPLE, PLAIN, MISSING_SKIN, THEME_ONLY, CLASSIC_THUMBNAIL, VERTICAL];
+/** For videos of two plays, which a new project is not. */
+const PAIR: StoredLayoutPreset = { id: '7', modifiedAt: 0, layoutPreset: samplePairPreset() };
+const PAIR_BUILTIN = { id: 'builtin:block-of-two', name: 'Block' };
+const PRESETS = [SAMPLE, PLAIN, MISSING_SKIN, THEME_ONLY, CLASSIC_THUMBNAIL, VERTICAL, PAIR];
 
 const choiceOf = (preset: StoredLayoutPreset): SelectedLayoutPreset => ({
   id: `layoutPreset:${preset.id}`,
@@ -117,10 +120,19 @@ describe('the look a new project starts with, before it has started', () => {
       null,
       ...BUILTIN_LAYOUT_PRESETS.map((preset) => ({ id: preset.id, name: preset.name })),
       ...PRESETS.map(choiceOf),
+      PAIR_BUILTIN,
     ];
     for (const selected of choices) {
       const made = await started(selected, SKINS);
       expect(startLookOf(PREFS, selected, PRESETS, SKINS), selected?.name ?? 'none').toEqual(made);
+    }
+  });
+
+  it('is the default look where the one chosen is for videos of two plays', async () => {
+    const plain = startLookOf(PREFS, null, PRESETS, SKINS);
+    for (const pair of [choiceOf(PAIR), PAIR_BUILTIN]) {
+      expect(startLookOf(PREFS, pair, PRESETS, SKINS), pair.id).toEqual(plain);
+      expect(await started(pair, SKINS), pair.id).toEqual(plain);
     }
   });
 
