@@ -1,15 +1,17 @@
 // The library screen with a fake library of many sets and a fake osu! stable folder.
-import { readdir } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { osrFile } from '../test-support/osr.ts';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp } from './launch.ts';
+import { importFiles, invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { misplacedCells } from './replay-rows.ts';
 import { savedPrefs } from './saved.ts';
 import { SAVES_SHOTS, saveShot } from './shots.ts';
 
@@ -613,6 +615,50 @@ describe('the library screen', () => {
       await untilValue(fit, fits);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  it('keeps the replay list’s head over its columns, and a name of 15 letters readable', async () => {
+    const name = 'WWWWWWWWWWWWWWW';
+    const { title } = library.sets[0]!;
+    const sets = await invoke(page, 'library.listBeatmapSets', {});
+    const beatmapMd5 = sets.find((set) => set.title === title)!.difficulties[0]!.md5;
+    const replay = path.join(launched.tempDir, 'long-name.osr');
+    await writeFile(replay, osrFile({ beatmapMd5, playerName: name, counts: { n300: 1 } }));
+    expect((await importFiles(page, [replay])).ok).toBe(true);
+    await page.fill('#library-search', title);
+    await page.locator('#beatmap-sets [data-set-id]', { hasText: title }).click();
+    const list = '#detail .replay-rows';
+    const row = page.locator(`${list} [data-replay]`, { hasText: name });
+    await row.waitFor();
+    expect(await row.locator('.failed-note').textContent()).toMatch(/^Failed at \d+%$/);
+    const label = row.locator('.pl');
+    const widths = () =>
+      label.evaluate((node) => ({ shown: node.clientWidth, whole: node.scrollWidth }));
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const theme of THEMES) {
+      await appearance(theme, 'banners');
+      expect(await misplacedCells(page, list), theme).toEqual([]);
+      const { shown, whole } = await widths();
+      expect(shown, theme).toBe(whole);
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    expect(await misplacedCells(page, list), 'wide').toEqual([]);
+
+    // The narrowest detail panel: the grid style's, in a small window.
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await appearance('c', 'grid');
+    expect(await misplacedCells(page, list), 'narrow').toEqual([]);
+    expect(await sidewaysScrolls()).toEqual([]);
+    const { shown, whole } = await widths();
+    expect(shown).toBeLessThan(whole);
+    // Room for 8 of the 15 equal letters and the ellipsis, which is no wider than one.
+    expect(shown).toBeGreaterThanOrEqual((whole / name.length) * 9);
+    await label.hover();
+    expect(await label.getAttribute('data-tip')).toBe(name);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.fill('#library-search', '');
   });
 
   it('logged no console errors', () => {

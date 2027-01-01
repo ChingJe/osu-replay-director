@@ -15,6 +15,7 @@ import { hadJustNow } from '../test-support/website-answer.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { misplacedCells } from './replay-rows.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
   SYNTHETIC_REPLAY_RESULT,
@@ -563,6 +564,7 @@ describe('the osu! API in the library', () => {
     expect(rows[1]?.text).toContain('HD');
     // The website keeps no replay of the second score.
     expect(rows.map((row) => row.download)).toEqual([false, true, false]);
+    expect(await misplacedCells(page, '#online-leaderboard .replay-rows')).toEqual([]);
     await saveShot(page, 'online-leaderboard.png');
   });
 

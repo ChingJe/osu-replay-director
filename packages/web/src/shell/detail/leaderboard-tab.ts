@@ -23,6 +23,7 @@ import type { IndexedDifficulty, IndexedReplay } from '../../library/library-ind
 import { helpButton } from '../../help/help-button.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
+import { buttonLabel, playerName } from '../lists/replay-rows.ts';
 import { apiSetupNote } from '../online/api-access.ts';
 import type { ApiAccess } from '../online/api-access.ts';
 import {
@@ -387,7 +388,7 @@ export class LeaderboardTab {
         el('span', { class: 'r', text: 'Acc' }),
         el('span', { class: 'r combo', text: 'Combo' }),
         el('span', { class: 'r', text: 'Miss' }),
-        el('span', { class: 'r', text: 'pp' }),
+        el('span', { class: 'r pp', text: 'pp' }),
         el('span', { class: 'date', text: 'Date' }),
         el('span'),
       ],
@@ -411,7 +412,7 @@ export class LeaderboardTab {
         el('span', {}, [gradeBadge(score.rank)]),
         el('span', { class: 'replay-row__player' }, [
           el('span', { class: 'leaderboard__place', text: `#${place}` }),
-          el('span', { class: 'pl', text: score.user.username }),
+          playerName(score.user.username),
           score.user.countryCode === null
             ? null
             : el('span', { class: 'leaderboard__country faint', text: score.user.countryCode }),
@@ -424,7 +425,7 @@ export class LeaderboardTab {
           class: `r miss${statistics.miss > 0 ? ' bad' : ''}`,
           text: String(statistics.miss),
         }),
-        el('span', { class: 'r', text: formatPp(score.pp) }),
+        el('span', { class: 'r pp', text: formatPp(score.pp) }),
         el('span', { class: 'date', text: formatReplayDate(score.endedAt) }),
         el('span', { class: 'replay-row__end' }, [this.action(difficulty, score)]),
       ],
@@ -444,7 +445,7 @@ export class LeaderboardTab {
           class: 'btn btn--sm',
           attrs: { type: 'button', 'data-action': 'play-score', 'data-tip': 'Play this replay' },
         },
-        [icon('play', 'solid'), 'Play'],
+        [icon('play', 'solid'), buttonLabel('Play')],
       );
       play.addEventListener('click', () => this.options.onPlay(difficulty, replay));
       return play;
@@ -462,7 +463,9 @@ export class LeaderboardTab {
             : 'The osu! website keeps no replay of this score',
         },
       },
-      busy ? [el('span', { class: 'spinner' }), 'Downloading…'] : [icon('download'), 'Replay'],
+      busy
+        ? [el('span', { class: 'spinner' }), buttonLabel('Downloading…')]
+        : [icon('download'), buttonLabel('Replay')],
     );
     download.disabled = busy || !score.hasReplay;
     download.addEventListener('click', () => this.download(score));

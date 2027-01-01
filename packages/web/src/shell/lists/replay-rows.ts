@@ -6,6 +6,7 @@
 
 import { el } from '../../dom.ts';
 import type { IndexedReplay } from '../../library/library-index.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { attachDropdown, openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -18,6 +19,11 @@ import { formatCount } from '../../text-format.ts';
 export interface ReplayActions {
   /** The items of a replay's "…" menu. */
   replayMenu(replay: IndexedReplay): DropdownItem[];
+}
+
+/** The words of a row's button, which a narrow panel leaves to its icon. */
+export function buttonLabel(text: string): HTMLElement {
+  return el('span', { class: 'replay-row__label', text });
 }
 
 /** A replay's "…" button. */
@@ -45,6 +51,12 @@ export function openReplayMenuOn(
   });
 }
 
+export function playerName(name: string): HTMLElement {
+  const label = el('span', { class: 'pl', text: name });
+  tipWhenClipped(label);
+  return label;
+}
+
 /**
  * `replays` in the columns of every list of replays: `endOf` is what stands at the end of a row,
  * `finish` what is done with a row once it is made.
@@ -65,7 +77,7 @@ export function replayTable(
       el('span', { class: 'r', text: 'Acc' }),
       el('span', { class: 'r combo', text: 'Combo' }),
       el('span', { class: 'r', text: 'Miss' }),
-      withPp ? el('span', { class: 'r', text: 'pp' }) : null,
+      withPp ? el('span', { class: 'r pp', text: 'pp' }) : null,
       el('span', { class: 'date', text: 'Date' }),
       el('span'),
     ],
@@ -86,14 +98,14 @@ export function replayTable(
       [
         el('span', {}, [gradeBadge(replay.grade)]),
         el('span', { class: 'replay-row__player' }, [
-          el('span', { class: 'pl', text: playerLabel(info) }),
+          playerName(playerLabel(info)),
           failedNote(replay),
         ]),
         modBadges(info.mods),
         el('span', { class: 'r', text: formatAccuracyPercent(replay.accuracy, info.client) }),
         el('span', { class: 'r combo', text: `${formatCount(info.maxCombo)}x` }),
         el('span', { class: `r miss${miss > 0 ? ' bad' : ''}`, text: String(miss) }),
-        withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,
+        withPp ? el('span', { class: 'r pp', text: formatPp(replay.pp) }) : null,
         el('span', { class: 'date', text: formatReplayDate(info.timestamp) }),
         el('span', { class: 'replay-row__end' }, endOf(replay)),
       ],
@@ -116,13 +128,14 @@ export function replayRows(
         class: 'btn btn--sm',
         attrs: { type: 'button', 'data-action': 'play-replay', 'data-tip': 'Play this replay' },
       },
-      [icon('play', 'solid'), 'Play'],
+      [icon('play', 'solid'), buttonLabel('Play')],
     );
     play.addEventListener('click', (event) => {
       event.stopPropagation();
       onPlay(replay);
     });
-    return [...replayBadges(replay.info), play, replayMenuButton(replay, actions)];
+    const sources = el('span', { class: 'replay-row__sources' }, replayBadges(replay.info));
+    return [sources, play, replayMenuButton(replay, actions)];
   };
   return replayTable(replays, endOf, (row, replay) => {
     row.addEventListener('dblclick', () => onPlay(replay));
