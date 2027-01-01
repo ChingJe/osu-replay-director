@@ -38,8 +38,8 @@ const kinds: readonly ((at: number) => RasterShape)[] = [
         kind: 'gradient',
         angle: 45,
         stops: [
-          { offset: 0, colour: RED },
-          { offset: 1, colour: CLEAR_BLUE },
+          { at: 0, colour: RED },
+          { at: 1, colour: CLEAR_BLUE },
         ],
       },
     }),
