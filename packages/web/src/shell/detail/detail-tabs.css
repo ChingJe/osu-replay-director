@@ -93,6 +93,7 @@
 }
 
 .replay-row .failed-note {
+  flex: 0 1 auto;
   white-space: normal;
 }
 
