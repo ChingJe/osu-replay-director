@@ -1,7 +1,17 @@
 /** Arc leaves by the way it came in, or sinks where it stands. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { find, idOf, isGrade, isGradeFigure, isPanel, partsOf, sideOf } from '../card-parts.ts';
+import {
+  find,
+  idOf,
+  isDivider,
+  isGrade,
+  isGradeFigure,
+  isPanel,
+  partsOf,
+  sideOf,
+  sideOfPlayer,
+} from '../card-parts.ts';
 import type { CardKind } from '../card-parts.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
@@ -35,6 +45,9 @@ function back(kind: CardKind, node: StyleNode): readonly [number, number] {
     if (LEFT_OF_PLAYER.includes(idOf(node))) return [-44, 0];
     if (RIGHT_OF_PLAYER.includes(idOf(node))) return [44, 0];
   }
+  const side = sideOfPlayer(node);
+  if (side !== null) return side === 'left' ? [-44, 0] : [44, 0];
+  if (isDivider(node)) return [0, 0];
   return isPanel(node) ? [0, 36] : [0, -36];
 }
 

@@ -23,6 +23,7 @@ import type {
   ElementClipType,
   GameStems,
   MasterBus,
+  OtherPlay,
   PlayfieldLook,
   TransitionAlign,
   TransitionKind,
@@ -284,13 +285,21 @@ export type TimelineEdit =
    * and card clips whose style shows it; the others are left as they are. Each clip's own. A
    * `value` of undefined takes the field's entries away, and the mark of a list stays.
    */
-  | { op: 'setPlayer'; clips: string[]; field: PlayerField; value: PlayerOverrides[PlayerField] }
+  | {
+      op: 'setPlayer';
+      clips: string[];
+      /** Whose values a card of two plays takes; absent: the first play's, or the clip's own. */
+      play?: OtherPlay;
+      field: PlayerField;
+      value: PlayerOverrides[PlayerField];
+    }
   /**
    * Set the chosen picture (`avatar` or `cover`) of each clip named to a value of its own: the
    * clips' pictures differ, so each has its own file and framing. Otherwise as `setPlayer`.
    */
   | {
       op: 'setPlayerPictures';
+      play?: OtherPlay;
       field: 'avatar' | 'cover';
       pictures: { clip: string; value: FramedPicture }[];
     }
@@ -298,9 +307,9 @@ export type TimelineEdit =
    * Fill in a player looked up before: on each clip named, the fields its style shows of
    * `FILLED_PLAYER_FIELDS` become those of `player`, and those `player` has not are reset.
    */
-  | { op: 'fillPlayer'; clips: string[]; player: PlayerOverrides }
+  | { op: 'fillPlayer'; clips: string[]; play?: OtherPlay; player: PlayerOverrides }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
-  | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
+  | { op: 'resetPlayer'; clips: string[]; play?: OtherPlay; fields?: PlayerField[] }
   /** As `setPlayer`, for one of the website's beatmap values. */
   | {
       op: 'setBeatmap';
@@ -437,15 +446,15 @@ export type TimelineEdit =
   | { op: 'swapSides' }
   /**
    * Another replay as the second play, `facts` the ones of it; `names` are what both plays were
-   * called and what they are called now, for the folders and tracks named after them; `failure` is
-   * how it fails if it does.
+   * called and what they are called now, for the folders and tracks named after them; `rules`
+   * say how it fails if it does, and whether the song runs on under the results.
    */
   | {
       op: 'setOpponent';
       replay: ReplayPlay;
       facts: PlayFacts;
       names: { was: PlayNames; now: PlayNames };
-      failure: TimelineRules['failure'];
+      rules: TimelineRules;
     };
 
 /** What an edit needs besides the time line. */

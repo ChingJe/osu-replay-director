@@ -12,7 +12,7 @@ import { FONT_BOX, fitSpacingIn, onChip, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import { lookAscent, lookWeight } from '../look-faces.ts';
 import type { Motions } from '../motion.ts';
-import type { Tests } from '../tests.ts';
+import type { TestStore } from '../tests.ts';
 import type { CardTokens } from '../token-types.ts';
 
 /**
@@ -22,7 +22,7 @@ import type { CardTokens } from '../token-types.ts';
 export interface PartContext {
   readonly tokens: CardTokens;
   readonly motions: Motions;
-  readonly tests: Tests;
+  readonly tests: TestStore;
 }
 
 /**

@@ -341,7 +341,7 @@ function checkedFrames(manifest: StylePackManifest): FrameNode[][] {
   const measurer = fontMeasurer(theme.fonts);
   if (manifest.scene !== undefined) {
     return statesOf(manifest).map((state) =>
-      cardFrame(manifest, state.data, state.options, timeOf(state, manifest), theme, measurer),
+      cardFrame(manifest, state, state.options, timeOf(state, manifest), theme, measurer),
     );
   }
   return PACK_STATES.filter((state) => appliesTo(manifest, state)).map((state) =>

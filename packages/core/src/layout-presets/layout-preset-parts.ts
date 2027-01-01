@@ -215,13 +215,15 @@ export function applyLayoutPresetToJob(
   if (parts.scenes !== undefined) {
     // The packs the job carries are the ones its cards can be drawn in.
     const styles = jobStyles(result.look.stylePacks);
+    const shape = shapeOf(result.timeline);
     const own = backgroundsOfCards(result.timeline);
     const darkening = darkeningBackgrounds(result.timeline);
     const pictures = result.timeline.video.flatMap(({ clips }) => clips);
     for (const kind of SCENE_KINDS) {
       const looks = parts.scenes[kind];
       for (const [n, card] of orderedCardsOf(result.timeline, kind).entries()) {
-        const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
+        const look = looks[Math.min(n, looks.length - 1)]!;
+        const { choice } = resolveSceneChoice(kind, look, styles, shape);
         card.styleId = choice.styleId;
         card.options = choice.options;
         layBehind(
@@ -229,12 +231,12 @@ export function applyLayoutPresetToJob(
           {
             own: pictures.find(({ id }) => id === own.get(card.id)),
             darkens: darkening.has(card.id),
-            shape: shapeOf(result.timeline),
+            shape,
           },
           choice.behind,
           () => sceneStyleTiming(choice.styleId, result.look.stylePacks)!.background,
         );
-        take(card, looks[Math.min(n, looks.length - 1)]!.theme);
+        take(card, look.theme);
       }
     }
     carryWhatCardsNeed(result, styles);

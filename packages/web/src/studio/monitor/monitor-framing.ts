@@ -7,16 +7,10 @@
  * inspector draw by (`framedPictureRect`).
  */
 
-import {
-  changedFramePart,
-  isChosenPicture,
-  isPictureField,
-  movedPictureFrame,
-  reframed,
-} from '@ord/core';
+import { changedFramePart, isChosenPicture, movedPictureFrame, reframed } from '@ord/core';
 import type { AssetRef, ChosenPicture, PictureFrame, PlayerOverrides } from '@ord/core';
-import type { ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
-import { styledLookKey } from '@ord/core/edit';
+import type { ElementClip, OtherPlay, SceneClip, TimelineEdit } from '@ord/core/edit';
+import { comparesPlays, playField, sidesOf, styledLookKey } from '@ord/core/edit';
 import { apply } from '../../geometry/affine.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
@@ -25,6 +19,8 @@ import type { DragSession } from './monitor-sessions.ts';
 /** A framed picture of a selected clip as the monitor can edit it. */
 export interface FramingHandle {
   readonly clipId: string;
+  /** Set for the second player of a card of two plays. */
+  readonly play?: OtherPlay;
   readonly field: 'avatar' | 'cover';
   readonly asset: AssetRef;
   /** The picture's framing now. */
@@ -44,6 +40,10 @@ export interface FramingHandle {
   };
 }
 
+export function samePicture(a: FramingHandle, b: FramingHandle): boolean {
+  return a.clipId === b.clipId && a.play === b.play && a.field === b.field;
+}
+
 /**
  * The frames of the clip's own pictures where the style draws them. `size` gives a picture's pixels
  * (undefined: not loaded, so it cannot be framed yet).
@@ -53,14 +53,10 @@ export function framingHandles(
   target: PickTarget | undefined,
   size: (sha256: string) => { w: number; h: number } | undefined,
 ): FramingHandle[] {
-  const player: PlayerOverrides | undefined = clip?.player;
-  if (clip === undefined || target === undefined || player === undefined) return [];
-  if (target.inverse === null) return [];
+  if (clip === undefined || target === undefined || target.inverse === null) return [];
   const sites = [...framedSites(styledLookKey(clip))];
   const found: FramingHandle[] = [];
-  for (const field of ['avatar', 'cover'] as const) {
-    const own = player[field];
-    if (!isChosenPicture(own) || !isPictureField(field)) continue;
+  for (const { play, field, picture: own } of picturesOf(clip)) {
     const at = sites.findIndex((site) => site.sha256 === own.asset.sha256);
     const picture = size(own.asset.sha256);
     if (at < 0 || picture === undefined) continue;
@@ -72,6 +68,7 @@ export function framingHandles(
     };
     found.push({
       clipId: clip.id,
+      ...play,
       field,
       asset: own.asset,
       frame: own.frame,
@@ -90,9 +87,31 @@ export function framingHandles(
   return found;
 }
 
+interface OwnPicture {
+  /** As an edit names the player. */
+  readonly play: { readonly play?: OtherPlay };
+  readonly field: 'avatar' | 'cover';
+  readonly picture: ChosenPicture;
+}
+
+/** The chosen avatars and covers of `clip`, of the player on the left first. */
+function picturesOf(clip: ElementClip | SceneClip): OwnPicture[] {
+  const players: readonly (readonly [OwnPicture['play'], PlayerOverrides | undefined])[] =
+    clip.kind === 'scene' && comparesPlays(clip)
+      ? sidesOf(clip).map((play) => [playField(play), play === 1 ? clip.player : clip.secondPlayer])
+      : [[{}, clip.player]];
+  return players.flatMap(([play, player]) =>
+    (['avatar', 'cover'] as const).flatMap((field) => {
+      const picture = player?.[field];
+      return isChosenPicture(picture) ? [{ play, field, picture }] : [];
+    }),
+  );
+}
+
 /** A chosen picture of a selected clip, drawn at the playhead or not: what an edit of one is written to. */
 export interface FramingPeer {
   readonly clipId: string;
+  readonly play?: OtherPlay;
   readonly field: 'avatar' | 'cover';
   readonly picture: ChosenPicture;
 }
@@ -100,10 +119,12 @@ export interface FramingPeer {
 /** The chosen avatars and covers of `clips`. */
 export function framingPeers(clips: readonly (ElementClip | SceneClip)[]): FramingPeer[] {
   return clips.flatMap((clip) =>
-    (['avatar', 'cover'] as const).flatMap((field) => {
-      const picture = clip.player?.[field];
-      return isChosenPicture(picture) ? [{ clipId: clip.id, field, picture }] : [];
-    }),
+    picturesOf(clip).map(({ play, field, picture }) => ({
+      clipId: clip.id,
+      ...play,
+      field,
+      picture,
+    })),
   );
 }
 
@@ -116,9 +137,10 @@ export function frameEdit(
   peers: readonly FramingPeer[],
   part: Readonly<Partial<PictureFrame>>,
 ): TimelineEdit {
-  const same = peers.filter((peer) => peer.field === handle.field);
+  const same = peers.filter((peer) => peer.field === handle.field && peer.play === handle.play);
   return {
     op: 'setPlayerPictures',
+    ...playField(handle.play ?? 1),
     field: handle.field,
     pictures: reframed(
       same.map((peer) => peer.picture),

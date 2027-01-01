@@ -1,0 +1,220 @@
+// The results of two plays on one card: what it writes of each play is what the play's own card
+// says, and the better of two values, the leader and a play that failed are marked as such.
+import { describe, expect, it } from 'vitest';
+import { statesOf } from '../src/style-folders/card-states.ts';
+import type { CardState } from '../src/style-folders/card-states.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { byId, cardFrame, lookOfCard, placed } from './card-fixtures.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+
+const PAIRS = CARD_MANIFESTS.filter(({ type, plays }) => type === 'results' && plays === 2);
+const SIDES = ['left', 'right'] as const;
+
+const stateOf = (manifest: StylePackManifest, name: string): CardState =>
+  statesOf(manifest).find((state) => state.name === name)!;
+
+function frameOfState(
+  manifest: StylePackManifest,
+  state: CardState,
+  time = manifest.scene!.settle!,
+): FrameNode[] {
+  const { theme } = lookOfCard(manifest.id);
+  return cardFrame(manifest, state, state.options, time, theme, fontMeasurer(theme.fonts));
+}
+
+const settled = (manifest: StylePackManifest, name: string): FrameNode[] =>
+  frameOfState(manifest, stateOf(manifest, name));
+
+function textOf(frame: readonly FrameNode[], id: string): string | undefined {
+  const node = byId(frame, id)?.node;
+  return node?.type === 'text' ? node.text : undefined;
+}
+
+const textsOf = (frame: readonly FrameNode[]): string[] =>
+  placed(frame).flatMap(({ node }) => (node.type === 'text' ? [node.text] : []));
+
+describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (_id, manifest) => {
+  const wide = manifest.orientation !== 'vertical';
+  const rows = wide
+    ? ['accuracy', 'combo', 'miss', 'count100', 'count50', 'unstable-rate']
+    : ['accuracy', 'combo', 'miss'];
+
+  it('writes of each play what its own card says', () => {
+    const single = CARD_MANIFESTS.find(({ id }) => id === manifest.id.replace('-pair', ''))!;
+    for (const name of ['two plays, settle', 'failed, settled']) {
+      const state = stateOf(manifest, name);
+      const frame = frameOfState(manifest, state);
+      for (const [side, data] of [
+        ['left', state.data],
+        ['right', state.second!],
+      ] as const) {
+        const own = textsOf(frameOfState(single, { ...state, data }));
+        for (const row of rows.filter((id) => id !== 'unstable-rate')) {
+          expect(own, `${name}, ${side} ${row}`).toContain(textOf(frame, `${side}-${row}`));
+        }
+        expect(own).toContain(textOf(frame, `${side}-grade-letter`));
+        // A card of its own may write the pp with a decimal; a play that failed has none there.
+        if (data.play.failed === null) {
+          const rounded = own.map((text) => String(Math.round(Number.parseFloat(text))));
+          expect(rounded).toContain(textOf(frame, `${side}-figure`));
+        }
+        expect(textsOf(frame)).toContain(data.player.name);
+      }
+    }
+  });
+
+  it('marks the better of two values, and neither of two that are level', () => {
+    const frame = settled(manifest, 'two plays, settle');
+    const marked = (side: string, row: string): boolean => {
+      const node = byId(frame, `${side}-${row}`)!.node;
+      if (node.type !== 'text') throw new Error('not a text');
+      if (wide) {
+        const line = byId(frame, `${side}-${row}-better`) !== undefined;
+        if (line) expect(node.weight).toBe(900);
+        return line;
+      }
+      return node.weight === 900;
+    };
+    const better = (row: string) => SIDES.filter((side) => marked(side, row));
+    expect(better('accuracy')).toEqual(['right']);
+    expect(better('combo')).toEqual(['right']);
+    expect(better('miss')).toEqual(['right']);
+    if (!wide) return;
+    expect(better('count100')).toEqual(['right']);
+    expect(better('count50')).toEqual([]);
+    expect(better('unstable-rate')).toEqual(['left']);
+  });
+
+  it('marks neither of two values that are written alike', () => {
+    const frame = settled(manifest, 'close, by score, settled');
+    for (const side of SIDES) {
+      expect(textOf(frame, `${side}-accuracy`)).toBe('98.74%');
+      expect((byId(frame, `${side}-accuracy`)!.node as TextFrame).weight).toBe(900);
+      expect(byId(frame, `${side}-accuracy-better`)).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ['left', 'the first failed, settled'],
+    ['right', 'failed, settled'],
+  ] as const)('has the other play lead when the one on the %s alone failed', (failed, name) => {
+    const frame = settled(manifest, name);
+    const plates = SIDES.filter((side) => byId(frame, `${side}-figure-plate`) !== undefined);
+    expect(plates).toEqual(SIDES.filter((side) => side !== failed));
+  });
+
+  it('puts the leader on a plate and writes the difference once', () => {
+    const plates = (name: string) => {
+      const frame = settled(manifest, name);
+      return SIDES.filter((side) => byId(frame, `${side}-figure-plate`) !== undefined);
+    };
+    const count = (name: string, text: RegExp): number =>
+      textsOf(settled(manifest, name)).filter((found) => text.test(found)).length;
+    expect(plates('two plays, settle')).toEqual(['right']);
+    expect(count('two plays, settle', /^\+56(?: pp)?$/u)).toBe(1);
+    expect(plates('by score, settled')).toEqual(['right']);
+    expect(count('by score, settled', /^\+84,330$/u)).toBe(1);
+    expect(count('by score, settled', /^468pp$/u)).toBe(1);
+    expect(plates('close, by score, settled')).toEqual(['right']);
+    expect(count('close, by score, settled', /^\+440$/u)).toBe(1);
+    expect(plates('level, settled')).toEqual([]);
+    expect(count('level, settled', /^Tie$/u)).toBe(1);
+  });
+
+  it('writes the difference of the figures it shows in every frame of the count', () => {
+    const counts = [
+      ['two plays, settle', 56],
+      ['by score, settled', 84_330],
+      ['a pp of four digits, settled', 182],
+    ] as const;
+    for (const [name, last] of counts) {
+      const state = stateOf(manifest, name);
+      const seen = new Set<number>();
+      for (let time = 0; time <= manifest.scene!.settle!; time += 1000 / 60) {
+        const frame = frameOfState(manifest, state, time);
+        const [left, right] = SIDES.map((side) =>
+          Number((textOf(frame, `${side}-figure`) ?? '0').replaceAll(',', '')),
+        );
+        const gap = Math.abs(left! - right!);
+        const written = placed(frame).flatMap(({ node }) =>
+          node.type === 'text' && node.opacity > 0 && /^\+|^Tie$/u.test(node.text)
+            ? [Number(node.text.replace(/,| pp/gu, ''))]
+            : [],
+        );
+        expect(written, `${name} at ${time}`).toEqual(gap === 0 ? [] : [gap]);
+        seen.add(gap);
+        expect(byId(frame, 'left-figure-plate'), `${name} at ${time}`).toBeUndefined();
+      }
+      expect(seen.size, name).toBeGreaterThan(20);
+      expect(Math.max(...seen), name).toBe(last);
+    }
+  });
+
+  it('says a tie while the figures of a tie still count', () => {
+    const state = stateOf(manifest, 'level, settled');
+    for (const time of [750, 900, manifest.scene!.settle!]) {
+      expect(textsOf(frameOfState(manifest, state, time))).toContain('Tie');
+    }
+  });
+
+  it('says when a play failed, in place of a difference', () => {
+    const one = textsOf(settled(manifest, 'failed, settled'));
+    expect(one).toContain('Failed 1:24');
+    expect(one.filter((text) => /^\+|^Tie$/u.test(text))).toEqual([]);
+    const frame = settled(manifest, 'failed, settled');
+    expect(byId(frame, 'left-figure-plate')).toBeDefined();
+    expect(byId(frame, 'right-figure')!.node.opacity).toBeCloseTo(0.55);
+    expect(byId(frame, 'left-figure')!.node.opacity).toBe(1);
+    const both = settled(manifest, 'both failed, settled');
+    expect(textsOf(both)).toEqual(expect.arrayContaining(['Failed 0:41', 'Failed 1:24']));
+    for (const side of SIDES) expect(byId(both, `${side}-figure-plate`)).toBeUndefined();
+    for (const side of SIDES) {
+      const { weight, opacity } = byId(both, `${side}-accuracy`)!.node as TextFrame;
+      expect([weight, opacity]).toEqual([700, 1]);
+      expect(byId(both, `${side}-accuracy-better`)).toBeUndefined();
+    }
+  });
+
+  it('draws what a failed play has weaker, once: where it is worse, and where it is level', () => {
+    const drawn = (name: string, side: string, row: string): [number, number] => {
+      const { weight, opacity } = byId(settled(manifest, name), `${side}-${row}`)!
+        .node as TextFrame;
+      return [weight, opacity];
+    };
+    expect(drawn('failed, settled', 'right', 'accuracy')).toEqual([700, 1]);
+    expect(drawn('failed, settled', 'left', 'accuracy')).toEqual([900, 1]);
+    expect(drawn('the first failed, settled', 'left', 'miss')).toEqual([900, 0.6]);
+  });
+
+  it('writes both names at the size the longer one fits in', () => {
+    const scales = SIDES.map((side) => {
+      const row = wide ? '' : 'row-';
+      const fit = byId(
+        settled(manifest, 'long names and many mods, settled'),
+        `${side}-${row}name-fit`,
+      )!.node as GroupFrame;
+      expect(fit.width * fit.scaleX).toBeLessThanOrEqual(wide ? 404.01 : 570.01);
+      return fit.scaleX;
+    });
+    expect(scales[0]).toBe(scales[1]);
+  });
+
+  it('has neither a leader nor a tie without the figures to compare', () => {
+    const texts = textsOf(settled(manifest, 'without the pp calculation, settled'));
+    expect(texts.filter((text) => text === '—')).toHaveLength(wide ? 4 : 2);
+    expect(texts.filter((text) => /^\+|^Tie$|^pp$/u.test(text))).toEqual([]);
+  });
+
+  it('keeps the parts of a tall card in the room a phone leaves', () => {
+    if (wide) return;
+    for (const state of statesOf(manifest).filter(({ time }) => time === 'settle')) {
+      for (const at of placed(frameOfState(manifest, state))) {
+        if (at.node.type !== 'text') continue;
+        expect(at.y, `${state.name}: ${at.node.text}`).toBeGreaterThan(236);
+        expect(at.y, `${state.name}: ${at.node.text}`).toBeLessThan(1516);
+      }
+    }
+  });
+});

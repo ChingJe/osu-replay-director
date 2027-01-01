@@ -88,7 +88,7 @@ it('puts the other replay in, in one edit without the website data of the one be
         replay: { kind: 'replay', hash },
         facts: FACTS,
         names: { was: ['Ostrelle', 'Marlowick'], now: ['Ostrelle', 'Nerisse'] },
-        failure: FAILURE,
+        rules: timeline,
       },
       also: { website: { boards: [], avatars: [], pictures: [] } },
     },

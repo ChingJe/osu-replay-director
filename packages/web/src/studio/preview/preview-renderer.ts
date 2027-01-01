@@ -13,9 +13,8 @@
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
 import type { UndrawnLog } from '../../render/pack/undrawn.ts';
-import { boardQueryOf, sceneDataForCard } from '@ord/core';
+import { boardQueryOf } from '@ord/core';
 import type {
-  BoardQuery,
   AssetRef,
   LayoutRect,
   MotionBlurSettings,
@@ -51,8 +50,9 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import { SkinLoans } from '../../render/skin-loans.ts';
 import type { HudState } from '../../render/types.ts';
-import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
-import { withOwnCovers } from '../../scenes/own-covers.ts';
+import { scenePackOf } from '../../scenes/create-scene-view.ts';
+import { sceneDataByPlay, viewOfCard } from '../../scenes/card-source.ts';
+import type { CardSource, CardToDraw } from '../../scenes/card-source.ts';
 import { cardLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
@@ -90,12 +90,7 @@ interface CardShown {
 }
 
 /** What the cards are drawn from, once it is made. */
-export interface PreviewScenes {
-  readonly data: SceneData;
-  /** The scene data of a card that ranks the play among the board `query` names (each card's own Data). */
-  readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
-  /** Where the player's avatar is (`ord://picture/…`); null without one. */
-  readonly avatarUrl: string | null;
+export interface PreviewScenes extends CardSource {
   /** Downloads the pictures at `urls` (see `PlayScenes.covers`). */
   readonly covers: (urls: readonly string[]) => Promise<PictureRef[]>;
 }
@@ -263,12 +258,19 @@ export class PreviewRenderer {
 
   /** Whether the default board's data of `a` and `b` is the same JSON text. */
   private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
-    return a === b || this.dataTexts.of(a.data) === this.dataTexts.of(b.data);
+    const textOf = (scenes: PreviewScenes): string =>
+      sceneDataByPlay(scenes)
+        .map((data) => this.dataTexts.of(data))
+        .join('\n');
+    return a === b || textOf(a) === textOf(b);
   }
 
-  /** The data a card of `kind` in `look` is drawn from: the play ranked among its own board. */
-  private cardData(scenes: PreviewScenes, kind: SceneKind, look: SceneChoice): SceneData {
-    return scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look }));
+  /** The data a card of `kind` in `look` is drawn from, as text: the plays ranked among its own board. */
+  private cardText(scenes: PreviewScenes, kind: SceneKind, look: SceneChoice): string {
+    const query = boardQueryOf(currentStyles(), { type: kind, ...look });
+    return [scenes, scenes.second]
+      .flatMap((play) => (play === undefined ? [] : [this.dataTexts.of(play.dataFor(query))]))
+      .join('\n');
   }
 
   /**
@@ -286,8 +288,9 @@ export class PreviewRenderer {
       cardLookKey({ scene: kind, ...look, ...own }),
       scenePackOf(look.styleId)?.sha256 ?? null,
       scenes?.avatarUrl ?? null,
+      scenes?.second?.avatarUrl ?? null,
       // The data's text goes after the list, not in it, where it would be escaped a second time.
-    ]).concat('\n', scenes === null ? '' : this.dataTexts.of(this.cardData(scenes, kind, look)));
+    ]).concat('\n', scenes === null ? '' : this.cardText(scenes, kind, look));
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
@@ -299,14 +302,8 @@ export class PreviewRenderer {
         (made) => this.sceneViews.has(made),
         async () =>
           this.wholeView(
-            look,
-            // The card shows its place on the board its own Data names, the player as its own
-            // values say and the best scores it lists (with the covers of those in view).
-            await withOwnCovers(
-              sceneDataForCard(this.cardData(scenes, kind, look), own),
-              scenes.covers,
-            ),
-            scenes.avatarUrl,
+            scenes,
+            { kind, choice: look, own },
             cardLookKey({ scene: kind, ...look, ...own }),
           ),
         (view) => {
@@ -333,12 +330,11 @@ export class PreviewRenderer {
 
   /** A view that is ready to be shown in place of another: laid out, with its pictures loaded. */
   private async wholeView(
-    look: SceneChoice,
-    data: SceneData,
-    avatar: string | null,
+    scenes: PreviewScenes,
+    card: CardToDraw,
     siteKey: string,
   ): Promise<SceneView> {
-    const view = await createSceneView(look, data, { avatar }, siteKey);
+    const view = await viewOfCard(scenes, card, { covers: scenes.covers, siteKey });
     try {
       view.layout(this.input.size);
       await view.loadPictures();
@@ -452,7 +448,7 @@ export class PreviewRenderer {
     }
     if (change === 'scenes') {
       // Cards are drawn from the new views and data; nothing else changes.
-      this.plan!.setScenes(looks, built.scenes?.data ?? null, held);
+      this.plan!.setScenes(looks, sceneDataByPlay(built.scenes), held);
       this.made = built;
       this.dropUnusedViews(views);
       return;
@@ -472,7 +468,7 @@ export class PreviewRenderer {
       offline: project.offline,
       scenes: looks,
       heldScenes: held,
-      sceneData: built.scenes?.data ?? null,
+      sceneData: sceneDataByPlay(built.scenes),
       undrawn: this.input.undrawn,
       results: project.results,
     };

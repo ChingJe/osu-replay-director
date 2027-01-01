@@ -7,6 +7,7 @@ import { shapeOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
+import { sceneDataByPlay } from '../../scenes/card-source.ts';
 import type { PlayScenes } from './play-scenes.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { LoudnessStatus } from './loudness-status.ts';
@@ -238,6 +239,11 @@ export class PreviewHost {
   /** The play's scene data, once the preview has asked for it (the cards read it); null before. */
   sceneData(): SceneData | null {
     return this.scenes?.data ?? null;
+  }
+
+  /** The second play's, in a video of two. */
+  secondSceneData(): SceneData | null {
+    return this.scenes?.second?.data ?? null;
   }
 
   /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
@@ -616,12 +622,15 @@ export class PreviewHost {
     const before = this.scenes;
     // Data that says what the data before said stays the same object: the panels that show it
     // (and the pointer resting on one) are drawn again only for data that is another.
-    const unchanged = before !== null && JSON.stringify(before.data) === JSON.stringify(made.data);
+    const unchanged =
+      before !== null &&
+      JSON.stringify(sceneDataByPlay(before)) === JSON.stringify(sceneDataByPlay(made));
     this.scenes = {
       data: unchanged ? before.data : made.data,
       dataFor: made.dataFor,
       avatarUrl: made.avatarUrl,
       covers: made.covers,
+      ...(made.second === undefined ? {} : { second: made.second }),
     };
     // Not an edit of the project: the picture takes it at the next frame.
     this.scenesArrived = true;

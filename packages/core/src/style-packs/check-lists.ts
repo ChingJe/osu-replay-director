@@ -8,6 +8,7 @@
 import { VALUES } from './catalogue.ts';
 import { LIST_FIELDS } from './catalogue-lists.ts';
 import { SCENE_VALUES } from './scene-names.ts';
+import { sidedName } from './sided-names.ts';
 import { THUMBNAIL_VALUES } from './thumbnail-names.ts';
 import type { ExprScope } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
@@ -47,12 +48,15 @@ export function checkFieldName(name: string, list: Expr, expr: Expr, scope: Expr
  */
 export function listSource(expr: Expr, scope: ExprScope): string | null {
   switch (expr.kind) {
-    case 'name':
-      return VALUES[expr.name]?.type === 'list' ||
-        SCENE_VALUES[expr.name] === 'list' ||
-        THUMBNAIL_VALUES[expr.name] === 'list'
-        ? expr.name
+    case 'name': {
+      // The list of a side is that list, of one of two plays.
+      const name = sidedName(expr.name)?.name ?? expr.name;
+      return VALUES[name]?.type === 'list' ||
+        SCENE_VALUES[name] === 'list' ||
+        THUMBNAIL_VALUES[name] === 'list'
+        ? name
         : null;
+    }
     case 'var':
       return scope.params.has(expr.name) ? null : (scope.variableList?.(expr.name) ?? null);
     case 'cond':

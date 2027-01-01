@@ -6,7 +6,7 @@ import type { Outcome } from './outcome.ts';
 
 /**
  * Puts what is of each play in the place of the other's: the playfields with what is cut of them,
- * the elements, and who a comparison has on its left. The clips keep their tracks, looks and sounds.
+ * the elements, and who a comparison or a card has on its left. The clips keep their tracks, looks and sounds.
  */
 export function swapSides(draft: Draft): Outcome {
   if (draft.tl.others === undefined) refuse('Only a video of two plays has sides to swap');

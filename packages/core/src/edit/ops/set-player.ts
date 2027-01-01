@@ -8,6 +8,7 @@ import {
 import type { PlayerField } from '../../styles/player-overrides.ts';
 import { playerFieldsOf } from '../../scenes/stored-options.ts';
 import { FILLED_PLAYER_FIELDS } from '../../scenes/player-fill.ts';
+import type { OtherPlay } from '../edit-timeline.ts';
 import { refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
@@ -22,6 +23,7 @@ type ResetPlayer = Extract<TimelineEdit, { op: 'resetPlayer' }>;
 
 const PLAYER: OwnValuesKind<PlayerField> = {
   key: 'player',
+  name: 'player',
   fields: PLAYER_FIELDS,
   labels: {
     name: 'name',
@@ -44,10 +46,14 @@ const PLAYER: OwnValuesKind<PlayerField> = {
   check: checkPlayerOverrides,
   shownBy: playerFieldsOf,
 };
+const SECOND_PLAYER: OwnValuesKind<PlayerField> = { ...PLAYER, key: 'secondPlayer' };
+
+const valuesOf = ({ play }: { readonly play?: OtherPlay }): OwnValuesKind<PlayerField> =>
+  play === undefined ? PLAYER : SECOND_PLAYER;
 
 export function setPlayer(draft: Draft, edit: SetPlayer): Outcome {
   const values = new Map(edit.clips.map((clip) => [clip, edit.value]));
-  const changed = setOwnValues(draft, PLAYER, edit.field, values);
+  const changed = setOwnValues(draft, valuesOf(edit), edit.field, values);
   return { label: `Player ${PLAYER.labels[edit.field]} of ${changed}` };
 }
 
@@ -55,17 +61,17 @@ export function setPlayerPictures(draft: Draft, edit: SetPlayerPictures): Outcom
   const { field } = edit;
   if (field !== 'avatar' && field !== 'cover') refuse(`There is no picture ${field}`);
   const values = new Map(edit.pictures.map(({ clip, value }) => [clip, value]));
-  const changed = setOwnValues(draft, PLAYER, field, values);
+  const changed = setOwnValues(draft, valuesOf(edit), field, values);
   return { label: `Player ${PLAYER.labels[field]} of ${changed}` };
 }
 
 export function fillPlayer(draft: Draft, edit: FillPlayer): Outcome {
   const values = { ...edit.player };
-  const filled = replaceOwnValues(draft, PLAYER, edit.clips, FILLED_PLAYER_FIELDS, values);
+  const filled = replaceOwnValues(draft, valuesOf(edit), edit.clips, FILLED_PLAYER_FIELDS, values);
   return { label: `Player filled in on ${filled}` };
 }
 
 export function resetPlayer(draft: Draft, edit: ResetPlayer): Outcome {
-  const changed = resetOwnValues(draft, PLAYER, edit.clips, edit.fields ?? PLAYER_FIELDS);
+  const changed = resetOwnValues(draft, valuesOf(edit), edit.clips, edit.fields ?? PLAYER_FIELDS);
   return { label: `Player values of ${changed} back to the data` };
 }

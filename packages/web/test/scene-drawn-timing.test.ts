@@ -31,24 +31,35 @@ describe('drawnSceneTiming', () => {
 
   it('is the pack’s while it is installed, and the default style’s once it is gone', () => {
     setInstalledPacks([pack(5000, 2000)]);
-    expect(drawnSceneTiming(card)).toMatchObject({ natural: 5000, settle: 2000 });
+    expect(drawnSceneTiming(card, {})).toMatchObject({ natural: 5000, settle: 2000 });
     setInstalledPacks([]);
-    const fallback = drawnSceneTiming(card)!;
+    const fallback = drawnSceneTiming(card, {})!;
     expect(fallback.natural).not.toBe(5000);
     expect(fallback).toEqual(
-      drawnSceneTiming({
-        scene: 'results',
-        styleId: 'builtin:results.arc',
-        options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
-        theme: CLASSIC_THEME,
-      }),
+      drawnSceneTiming(
+        {
+          scene: 'results',
+          styleId: 'builtin:results.arc',
+          options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
+          theme: CLASSIC_THEME,
+        },
+        {},
+      ),
     );
+  });
+
+  it('is that of the plain card of two in the shape of the video for one of two plays', () => {
+    const gone = { ...card, scene: 'beatmapCard', options: { 'left-play': 'first' } } as const;
+    const plain = { ...gone, styleId: 'builtin:beatmapCard.arc-pair-vertical' };
+    const timing = drawnSceneTiming(gone, { shape: 'vertical' });
+    expect(timing).toEqual(drawnSceneTiming(plain, {}));
+    expect(timing).not.toEqual(drawnSceneTiming(gone, {}));
   });
 
   it('is the timing of the card it is asked about, not of the other cards of its scene', () => {
     setInstalledPacks([pack(5000, 2000)]);
-    const own = drawnSceneTiming(card)!;
-    const other = drawnSceneTiming({ ...card, styleId: 'builtin:results.arc' })!;
+    const own = drawnSceneTiming(card, {})!;
+    const other = drawnSceneTiming({ ...card, styleId: 'builtin:results.arc' }, {})!;
     expect(own.natural).toBe(5000);
     expect(other.natural).not.toBe(5000);
   });

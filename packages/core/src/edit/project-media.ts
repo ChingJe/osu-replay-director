@@ -42,13 +42,13 @@ import { MIN_CLIP_MS } from './limits.ts';
 import { linkOf } from './links.ts';
 import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
-import type { PlayFacts } from './play-facts.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
-import { extentOf, factsOf, playsOf, soundExtentOf } from './plays.ts';
+import { extentOf, factsOf, playsOf, soundExtentOf, withLeftPlay } from './plays.ts';
 import type { PlaysFacts } from './plays.ts';
-import { stepWithPlay } from './replay.ts';
+import { stepOfClip } from './replay.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
+import { leftPlayOf } from './two-plays-sides.ts';
 
 /** The items of the project's own media, in the order the Media tab lists them. */
 export const PROJECT_MEDIA = [
@@ -149,9 +149,14 @@ export function projectMediaLane(item: ProjectMedia): 'video' | 'audio' {
 
 /**
  * Whether the play has what the item shows: the failure effect is only of a play that failed, the
- * storyboard only of a beatmap whose storyboard draws something or plays a sample.
+ * storyboard only of a beatmap whose storyboard draws something or plays a sample, the card of a
+ * player only of a video of one.
  */
-export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFacts>): boolean {
+export function projectMediaAvailable(
+  item: ProjectMedia,
+  { first: facts, others }: PlaysFacts,
+): boolean {
+  if (item === 'playerCard') return others.length === 0;
   if (item === 'storyboard') {
     return (
       facts.storyboard?.back === true ||
@@ -336,7 +341,7 @@ export function projectMediaClips(
   seed: Readonly<PlayfieldSeed>,
 ): ProjectMediaClips | null {
   const { first: facts } = plays;
-  if (!projectMediaAvailable(item, facts)) return null;
+  if (!projectMediaAvailable(item, plays)) return null;
   const { rules } = params;
   const { playExtent } = timeline;
   const scene = SCENES[item];
@@ -347,11 +352,13 @@ export function projectMediaClips(
         : scene === 'playerCard'
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
-    const card = sceneClip(scene, params.cards[scene], at, rule.duration);
+    const look = params.cards[scene];
+    const options = withLeftPlay(look.options, leftPlayOf(timeline));
+    const card = sceneClip(scene, { ...look, options }, at, rule.duration);
     const results = {
       ...card,
       finalTag: true as const,
-      replay: { inPoint: stepWithPlay(timeline, card.start, 1) },
+      replay: { inPoint: stepOfClip(timeline, card) },
     };
     return { video: [scene === 'results' ? results : card], audio: [] };
   }

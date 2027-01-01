@@ -67,6 +67,7 @@ const studio = async ({
     setup,
     target: TARGET,
     signal: new AbortController().signal,
+    bestScores: true,
     session: () => ({ widgetSources: feed.sources, widgetFeed: feed, result }) as never,
   }))!.data;
 

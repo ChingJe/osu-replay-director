@@ -22,10 +22,12 @@ import { clipReadsModIcons } from '../styles/mod-icon-reads.ts';
 import { acceptsValue, defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { suitsPlays } from '../styles/style-shape.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
 import { clipHasSkin } from './clip-skins.ts';
 import { clipDuration } from './clips.ts';
+import { comparesPlays } from './plays.ts';
 import { readsReplay } from './replay.ts';
 import { hasSpeed } from './clip-speed.ts';
 import type {
@@ -689,6 +691,7 @@ function fixedProperties(): ClipProperty[] {
         const styleId = (clip as ElementClip | SceneClip).styleId;
         return styles
           .stylesOf(type)
+          .filter((style) => suitsPlays(style, comparesPlays(clip)))
           .map((style) => style.id)
           .filter((id) => id !== styleId);
       },

@@ -12,6 +12,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
 import { lookKey } from './clip-look.ts';
+import { withLeftPlay } from './plays.ts';
 import type { StyledLook } from './clip-look.ts';
 
 /** Every card clip of the time line, track by track (enabled or not). */
@@ -25,7 +26,7 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
 export function cardLookKey(
   card: Readonly<
     Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme'> &
-      Pick<StyledLook, 'player' | 'beatmap' | 'topPlays' | 'skinId' | 'hiddenMods'>
+      Pick<StyledLook, 'player' | 'secondPlayer' | 'beatmap' | 'topPlays' | 'skinId' | 'hiddenMods'>
   >,
 ): string {
   return lookKey({
@@ -34,6 +35,7 @@ export function cardLookKey(
     options: card.options,
     theme: card.theme,
     player: card.player,
+    secondPlayer: card.secondPlayer,
     beatmap: card.beatmap,
     topPlays: card.topPlays,
     skinId: card.skinId,
@@ -94,9 +96,9 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
 }
 
 /**
- * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored;
- * `fallback`'s looks for a kind with no card on the time line. A card that does nothing to the
- * picture under it says so, or nothing at all when it has a background clip of its own. Copies, sharing nothing with the time line.
+ * The looks of the cards of each kind, in the order of the cards; `fallback`'s for a kind without a
+ * card. A card that does nothing to the picture under it says so, unless it has a background of its
+ * own. Which play is on the left is the project's and no look: each says the first.
  */
 export function cardLooksOf(
   timeline: Readonly<EditTimeline>,
@@ -104,8 +106,10 @@ export function cardLooksOf(
 ): SceneLooks {
   const looks = {} as SceneLooks;
   const own = backgroundsOfCards(timeline);
-  const savedOf = (card: SceneClip): SceneChoice =>
-    lookOf(own.has(card.id) ? card : { behind: { dim: 0, blur: 0 }, ...card });
+  const savedOf = (card: SceneClip): SceneChoice => {
+    const look = lookOf(own.has(card.id) ? card : { behind: { dim: 0, blur: 0 }, ...card });
+    return { ...look, options: withLeftPlay(look.options, 1) };
+  };
   for (const kind of SCENE_KINDS) {
     const cards = orderedCardsOf(timeline, kind);
     looks[kind] = cards.length > 0 ? cards.map(savedOf) : fallback[kind].map(lookOf);

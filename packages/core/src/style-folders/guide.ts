@@ -631,7 +631,7 @@ export function guideText(kind: GuideKind): string {
     JSON.stringify(styleWithParts(), null, 2),
     '```',
     '',
-    `A card (${SCENE_KINDS.map(code).join(', ')}) is the whole frame: its ${code('box')} is 1920 × 1080 with ${code('scale')} at ${code('place')} 0, 0, and it needs ${code('scene')} (${code('natural')}, its length in ms, and optionally ${code('settle')}, ${code('in')}, ${code('out')} and ${code('background')}). It reads the scene’s values in ${code(VALUES_FILE_NAME)} (Scenes) and of a play’s values only ${[...SCENE_GENERAL_VALUES].map(code).join(', ')}. The smallest results card, with a variable and an animation:`,
+    `A card (${SCENE_KINDS.map(code).join(', ')}) is the whole frame: its ${code('box')} is 1920 × 1080 with ${code('scale')} at ${code('place')} 0, 0, and it needs ${code('scene')} (${code('natural')}, its length in ms, and optionally ${code('settle')}, ${code('in')}, ${code('out')} and ${code('background')}). It reads the scene’s values in ${code(VALUES_FILE_NAME)} (Scenes) and of a play’s values only ${[...SCENE_GENERAL_VALUES].map(code).join(', ')}. With ${code('"plays": 2')} (${code('formatVersion')} 6 or later) it is a card for videos of two plays: it reads the beatmap as above and each play by its side, ${code('left.')} or ${code('right.')} before a name (${code('left.player.name')}, ${code('right.play.accuracy.text')}), and a person chooses which play is on the left. Only projects of two plays list it, and they list no card without it. The smallest results card, with a variable and an animation:`,
     '',
     '```json',
     JSON.stringify(minimalCard(), null, 2),

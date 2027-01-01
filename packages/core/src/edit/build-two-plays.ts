@@ -6,8 +6,10 @@ import type { FrameShape } from '../styles/reference-frame.ts';
 import { copyData } from '../field-checks.ts';
 import { DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 import type { BackgroundDefaults } from './build-timeline.ts';
+import { backgroundOfCard, newCard, songOfCard } from './card-clips.ts';
 import { clipEnd } from './clips.ts';
 import type {
+  BackgroundClip,
   ElementClip,
   EditTimeline,
   FailClip,
@@ -15,24 +17,29 @@ import type {
   Link,
   OtherPlayEntry,
   PlayfieldClip,
+  SceneClip,
+  SongClip,
   VideoTrack,
 } from './edit-timeline.ts';
 import { audioTrack, CLIP_DEFAULTS, restingTransform, videoTrack } from './element-tracks.ts';
 import { joinFailSounds } from './fail-sound-track.ts';
-import { backgroundClip } from './media-clips.ts';
+import { backgroundClip, previewPoint } from './media-clips.ts';
 import { linkOfNew, playPictures, soundOfPlay, sortLinksById } from './play-clips.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
-import { factsOf, playField, soundExtentOf } from './plays.ts';
+import { factsOf, playField, soundExtentOf, withLeftPlay } from './plays.ts';
 import type { PlayNumber, PlaysFacts } from './plays.ts';
+import { setPlaySide } from './play-side.ts';
+import { followPlayOnResults } from './replay.ts';
 import { setRuleTransitions } from './rule-transitions.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import { onSidesOf } from './preset-tracks-sides.ts';
 import { withSkinFallback } from './preset-tracks-skins.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { secondPlayMix } from './rules.ts';
-import type { TimelineRules } from './rules.ts';
+import type { CardRule, TimelineRules } from './rules.ts';
+import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
@@ -54,6 +61,8 @@ export interface BuildTwoPlaysInput {
   left?: PlayNumber;
   shape?: FrameShape;
   seed?: Readonly<PlayfieldSeed>;
+  /** The look each card starts with, in a style for two plays; absent: a video without cards. */
+  cards?: Readonly<Record<'beatmapCard' | 'results', Readonly<SceneChoice>>>;
   /** `seed` of the second play; absent: the same. */
   secondSeed?: Readonly<PlayfieldSeed>;
   /**
@@ -74,7 +83,8 @@ interface LaidPlay {
 
 /**
  * The time line of a new video of two plays side by side in the styles of `look`: each play in its
- * half with its own elements in a folder of its name, one background under both, and no cards.
+ * half with its own elements in a folder of its name, one background under both, a card that opens
+ * the video before the first of them starts and one with the results after both are over.
  */
 export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
   const { rules, facts, players, look, shape = 'horizontal', left = 1 } = input;
@@ -97,13 +107,19 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
   };
   const opens: PlayNumber = extents[1].start < extents[0].start ? 2 : 1;
   const origin = extents[opens - 1]!.start;
+  const opening = input.cards === undefined ? 0 : cardLength(rules.intro.beatmapCard);
   const arrangement = arrangeTwoPlays(shape, left, look);
   const links: Link[] = [];
 
   const lay = (play: PlayNumber): LaidPlay => {
     const own = factsOf(facts, play).play;
     const seed = seeds[play];
-    const made = playPictures(own, (own.start - origin) / rate, rules.failure.effectMs, seed.look);
+    const made = playPictures(
+      own,
+      opening + (own.start - origin) / rate,
+      rules.failure.effectMs,
+      seed.look,
+    );
     const place = arrangement.playfields.find((one) => one.play === play)!;
     const placed = () => {
       const transform = restingTransform(place.rect);
@@ -133,7 +149,17 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
 
   const endOf = (clip: PlayfieldClip | FailClip): number => clipEnd(clip, rate);
   const playsEnd = Math.max(...laid.map(({ field }) => endOf(field)));
-  const videoEnd = Math.max(...laid.map(({ field, fail }) => endOf(fail ?? field)));
+  const shownUntil = Math.max(...laid.map(({ field, fail }) => endOf(fail ?? field)));
+  const backgrounds = input.backgrounds ?? DEFAULT_BACKGROUNDS;
+  const around = cardsAround(input, {
+    left,
+    shape,
+    backgrounds,
+    shownUntil,
+    // The song runs on from a play that was passed, not from a failure effect.
+    songAt: shownUntil > playsEnd ? null : Math.max(...extents.map(({ end }) => end)),
+  });
+  links.push(...around.links);
 
   const elementTrack = (
     type: ElementClip['type'],
@@ -148,14 +174,14 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
       id: `${id}-clip`,
       kind: 'element',
       ...(element.play === null ? {} : playField(of ?? opens)),
-      start: 0,
+      start: opening,
       ...CLIP_DEFAULTS,
       type,
       styleId: element.styleId,
       options: copyData(element.options),
       theme: copyData(BUILTIN_THEMES[themeIdOfLook(look)]),
       anchor: 'auto',
-      duration: playsEnd,
+      duration: playsEnd - opening,
       replay: { inPoint: origin },
       media: { inPoint: 0, speed: 1 },
       transform: restingTransform(element.rect),
@@ -185,12 +211,17 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     clockRate: rate,
     ...plays,
     video: [
-      videoTrack(STRUCTURE_IDS.background, 'Background', [
-        {
-          id: 'background-gameplay',
-          ...backgroundClip(0, videoEnd, (input.backgrounds ?? DEFAULT_BACKGROUNDS).gameplay),
-        },
-      ]),
+      videoTrack(
+        STRUCTURE_IDS.background,
+        'Background',
+        [
+          {
+            id: 'background-gameplay',
+            ...backgroundClip(opening, shownUntil - opening, backgrounds.gameplay),
+          },
+          ...around.backgrounds,
+        ].sort((a, b) => a.start - b.start),
+      ),
       ...PLAYS.map((play) => {
         const { field, fail } = laid[play - 1]!;
         const { id, name } = trackOf('playfield', play, players[play - 1]!);
@@ -204,11 +235,11 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
             elementTrack('comparison', null, null),
           ]
         : []),
-      videoTrack(STRUCTURE_IDS.cards, 'Cards', []),
+      videoTrack(STRUCTURE_IDS.cards, 'Cards', around.cards),
     ],
     audio: [
       ...soundTracks,
-      audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', [], rules.mix.cardMusic.volumeDb),
+      audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', around.songs, rules.mix.cardMusic.volumeDb),
     ],
     groups:
       input.tracks === undefined
@@ -223,16 +254,77 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  if (input.tracks === undefined) return built;
+  if (input.tracks === undefined) return joined(built, rules);
   const tracks = withSkinFallback(
     withPlayerNames(onSidesOf(built, input.tracks), players),
     skinOf(seeds[1]),
     input.styles,
     skinOf(seeds[2]),
   );
-  return layLayoutPresetTracks(built, tracks, facts.first.appears, {
+  const { timeline } = layLayoutPresetTracks(built, tracks, facts.first.appears, {
     secondAppears: factsOf(facts, 2).appears,
-  }).timeline;
+  });
+  return joined(timeline, rules);
+}
+
+/** `timeline`, which was just laid, with the plays following its cards, and its cards the plays. */
+function joined(timeline: EditTimeline, rules: Readonly<TimelineRules>): EditTimeline {
+  setPlaySide(timeline, rules.transitions);
+  followPlayOnResults(timeline);
+  return timeline;
+}
+
+const cardLength = ({ enabled, duration }: Readonly<CardRule>): number => (enabled ? duration : 0);
+
+/** The cards before and after the plays, with what each comes with. */
+function cardsAround(
+  { rules, facts, cards }: Readonly<BuildTwoPlaysInput>,
+  at: {
+    readonly left: PlayNumber;
+    readonly shape: FrameShape;
+    readonly backgrounds: Readonly<BackgroundDefaults>;
+    /** Where the last play is over, its failure effect included, video ms. */
+    readonly shownUntil: number;
+    /** The beatmap time the song runs on from under the results; null: it does not. */
+    readonly songAt: number | null;
+  },
+) {
+  const made = {
+    cards: [] as SceneClip[],
+    backgrounds: [] as BackgroundClip[],
+    songs: [] as SongClip[],
+    links: [] as Link[],
+  };
+  if (cards === undefined) return made;
+  const add = (
+    id: string,
+    scene: 'beatmapCard' | 'results',
+    start: number,
+    duration: number,
+    songOf: (card: SceneClip) => SongClip | null,
+  ): void => {
+    if (duration === 0) return;
+    const choice = { ...cards[scene], options: withLeftPlay(cards[scene].options, at.left) };
+    const card = newCard(id, scene, choice, { start, duration, shape: at.shape });
+    const background = backgroundOfCard(card, at.backgrounds.cards[scene], at.shape);
+    const song = songOf(card);
+    made.cards.push(card);
+    made.backgrounds.push(background);
+    if (song !== null) made.songs.push(song);
+    made.links.push(linkOfNew(card, ...(song === null ? [] : [song]), background));
+  };
+  const { intro, outro } = rules;
+  add('beatmap-card', 'beatmapCard', 0, cardLength(intro.beatmapCard), (card) =>
+    intro.music === 'preview'
+      ? songOfCard(card, previewPoint(facts.first), rules, { first: true, last: true })
+      : null,
+  );
+  add('results', 'results', at.shownUntil, cardLength(outro.results), (card) =>
+    outro.music === 'continue' && at.songAt !== null
+      ? songOfCard(card, Math.max(0, at.songAt), rules)
+      : null,
+  );
+  return made;
 }
 
 const skinOf = ({ look: { skinId, ignoreBeatmapSkin } }: Readonly<PlayfieldSeed>) => ({

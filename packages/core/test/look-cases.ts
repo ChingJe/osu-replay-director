@@ -133,6 +133,7 @@ export function lookCases(
           theme,
           options: state.options,
           data: state.data,
+          ...(state.second === undefined ? {} : { second: state.second }),
           times,
           length: timing.natural,
         }),
@@ -145,7 +146,7 @@ export function lookCases(
           where: state.name,
           tier: tierOf(state),
           frame: (measurer, moment) =>
-            cardFrame(dressed, state.data, state.options, times[moment]!, theme, measurer),
+            cardFrame(dressed, state, state.options, times[moment]!, theme, measurer),
         },
       );
     }

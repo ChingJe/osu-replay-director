@@ -574,6 +574,14 @@ builtin:beatmapCard.facet-vertical
 builtin:results.facet-vertical
   play.judgements: item.kind item.name item.text
   play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.arc-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.arc-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.arc-pair
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.arc-pair-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect

@@ -19,6 +19,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleNeed, StyleReads } from '../styles/registry.ts';
 import { FONT_IDS, FONT_ROLES } from '../theme/theme.ts';
+import { isSceneType } from './catalogue.ts';
 import { FONT_FILE, IMAGE_FILE } from './archive.ts';
 import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { PackContext } from './pack-context.ts';
@@ -58,6 +59,7 @@ const TOP_KEYS = [
   'description',
   'notice',
   'orientation',
+  'plays',
   'box',
   'place',
   'scene',
@@ -174,6 +176,17 @@ function checkOrientation(context: PackContext, json: Record<string, unknown>): 
     );
   } else if (context.elementType === THUMBNAIL_TYPE) {
     context.report('orientation', 'is not for a thumbnail, which is always horizontal');
+  }
+}
+
+function checkPlays(context: PackContext, json: Record<string, unknown>): void {
+  if (!Object.hasOwn(json, 'plays') || !context.has('plays', FORMAT_VERSION_6)) return;
+  if (!isSceneType(context.elementType)) {
+    context.report('plays', 'is only for a card: an element that shows two plays is a comparison');
+  } else if (json.plays === 2) {
+    context.twoPlays = true;
+  } else {
+    context.report('plays', 'must be 2; a card of one play leaves it out');
   }
 }
 
@@ -516,6 +529,7 @@ function checkedPack(
   }
   checkIdentity(context, json, options);
   checkOrientation(context, json);
+  checkPlays(context, json);
   checkBox(context, json);
   checkScene(context, json);
   checkThumbnail(context, json);

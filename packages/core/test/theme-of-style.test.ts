@@ -261,7 +261,10 @@ describe('themeOfStyle', () => {
     // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
     // again too (five of them), and two of them the health and the strain graph. Eight are for videos of two plays.
     const forTwoPlays = 8 * new Set(TWO_PLAY_LOOKS.map(({ look }) => look)).size;
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + forTwoPlays);
+    const cardsOfTwo = 4;
+    expect(sets).toHaveLength(
+      119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + forTwoPlays + cardsOfTwo,
+    );
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

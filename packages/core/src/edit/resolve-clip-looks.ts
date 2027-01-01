@@ -8,12 +8,13 @@ import { copyData } from '../field-checks.ts';
 import type { OptionIssue } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
+import { shapeOf } from './frame-shape.ts';
 import { resolveSceneChoice } from '../style-packs/scene-styles.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { styleKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
-import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
+import { keptByStandIn, resolveStoredOptions } from '../scenes/stored-options.ts';
 
 /**
  * What resolving changed of one look: its style (`style`), option values not used (`options`),
@@ -40,13 +41,14 @@ export function resolveClipLooks(
   registry: StyleRegistry,
 ): { timeline: EditTimeline; warnings: ClipLookWarning[] } {
   const result = copyData(timeline) as EditTimeline;
+  const shape = shapeOf(timeline);
   const warnings = new Map<string, ClipLookWarning>();
   const gone = new Set<string>();
   for (const track of result.video) {
     for (const clip of track.clips) {
       if (clip.kind === 'scene') {
         // A card is never left out: every scene has a style of its own.
-        const { choice, warning, issues } = resolveSceneChoice(clip.scene, clip, registry);
+        const { choice, warning, issues } = resolveSceneChoice(clip.scene, clip, registry, shape);
         const key = styleKey({
           type: clip.scene,
           styleId: clip.styleId,
@@ -84,7 +86,7 @@ export function resolveClipLooks(
       }
       const resolved = resolveStoredOptions(
         style,
-        warning === null ? clip.options : keptBoardData(style, clip.options),
+        warning === null ? clip.options : keptByStandIn(style, clip.options),
       );
       if ((warning !== null || resolved.issues.length > 0) && !warnings.has(key)) {
         warnings.set(key, {

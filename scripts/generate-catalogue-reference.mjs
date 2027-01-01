@@ -63,6 +63,10 @@ const {
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/scene-names.ts')).href
 );
 
+const { COMPARED_VALUES, SIDED_SCENE_NAMES } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/sided-scene-names.ts')).href
+);
+
 const { sceneText } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/scenes/scene-data.ts')).href
 );
@@ -231,6 +235,8 @@ function versionAdditions() {
     '`scene.fade`',
     'an expression as `scene.out`',
     'the element types `character` and `comparison`',
+    '`plays` of a card for videos of two plays, and what it reads of each',
+    '`play.unstableRate` of a card',
   ]);
   return added;
 }
@@ -401,6 +407,17 @@ function sceneSection() {
     '`{play.pp.text}pp`. Each example is what the program writes for the made-up play of the previews.',
     '',
     table(['Name', 'Type', 'Unit', 'Needs', 'Meaning'], [...fixed, ...fields, ...texts]),
+    '',
+    '### Cards of two plays',
+    '',
+    `A card with \`"plays": 2\` (\`formatVersion\` ${FORMAT_VERSION_6} or later) is for a video of two plays. It reads what is`,
+    'above, where a name of a play or a player is of the video’s first play, and these values of each',
+    'play with its side before the name: `left.` or `right.`, above or below in a vertical video. A',
+    'person chooses which play is on the left, and the values follow. What is above says what each',
+    'value is.',
+    '',
+    `- As above: ${SIDED_SCENE_NAMES.map(code).join(', ')}.`,
+    `- As a comparison reads them: ${COMPARED_VALUES.map(code).join(', ')}. The pp of a failed play is what it had when it failed, and the score is out of a million for both plays. Each client counts its own score, so \`play.score\` has no side.`,
   ].join('\n');
 }
 

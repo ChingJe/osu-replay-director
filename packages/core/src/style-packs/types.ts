@@ -163,6 +163,8 @@ export interface StylePackManifest {
   notice?: string;
   /** Made for vertical videos: its box and place are in the vertical reference frame. */
   orientation?: 'vertical';
+  /** A card for videos of two plays, which reads both (`left.play.grade`); left out: of one play. */
+  plays?: 2;
   box: {
     width: number;
     height: number;

@@ -29,7 +29,7 @@ export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null
   if (clip.kind !== 'scene' || data === null) return true;
   try {
     const styles = currentStyles();
-    const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId);
+    const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId, clip);
     const pack = style === null ? undefined : scenePackOf(style.id);
     if (style === null || pack === undefined) return true;
     const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;

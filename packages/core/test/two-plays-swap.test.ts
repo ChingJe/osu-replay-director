@@ -13,6 +13,7 @@ import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts
 import { lookKey } from '../src/edit/clip-look.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import { leftPlayOf, lookOfTwoPlays } from '../src/edit/two-plays-sides.ts';
+import { LEFT_PLAY_KEY } from '../src/styles/comparison-option.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { element, facts, timeline as timelineOf, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok } from './edit-ops-fixtures.ts';
@@ -207,7 +208,7 @@ describe('the side of a play', () => {
   const plain = { styleId: 'builtin:accuracy.classic' };
   const sidesOfClips = (timeline: EditTimeline) =>
     pairs.map((id) => {
-      const { left, side } = clipOf(timeline, id).options;
+      const { [LEFT_PLAY_KEY]: left, side } = clipOf(timeline, id).options;
       return left ?? side;
     });
 

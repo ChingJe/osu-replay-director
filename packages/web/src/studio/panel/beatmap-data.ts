@@ -54,7 +54,11 @@ export function clipBeatmapRows(ctx: PanelContext, cards: readonly SceneClip[]):
   const styles = currentStyles();
   const shown = cards.map((clip) => ({
     clip,
-    fields: beatmapFieldsOf(styles, { type: clip.scene, styleId: clip.styleId }),
+    fields: beatmapFieldsOf(styles, {
+      type: clip.scene,
+      styleId: clip.styleId,
+      options: clip.options,
+    }),
   }));
   const data = beatmapValues(undefined, ctx.sceneData?.beatmap.online ?? null);
   const rows = BEATMAP_FIELDS.flatMap((field) => {

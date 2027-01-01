@@ -2,7 +2,10 @@ import { sameData } from '@ord/core';
 import type { OwnValues } from '@ord/core/edit';
 
 const same = (a: OwnValues, b: OwnValues, equal: (a: unknown, b: unknown) => boolean): boolean =>
-  equal(a.player, b.player) && equal(a.rows, b.rows) && equal(a.topPlays, b.topPlays);
+  equal(a.player, b.player) &&
+  equal(a.secondPlayer, b.secondPlayer) &&
+  equal(a.rows, b.rows) &&
+  equal(a.topPlays, b.topPlays);
 
 /**
  * The own values of the clip a part draws now. Clips of one look share a part, and their values

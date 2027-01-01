@@ -12,6 +12,8 @@ import type { ClientSetup } from '../../../test-support/website-application.ts';
 import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
 import type { JobOnline } from '../src/export/play-online.ts';
 import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../src/playback/widget-sources.ts';
+import { facts } from '../../core/test/edit-fixtures.ts';
+import { newVideo } from '../../core/test/two-plays-fixtures.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { MD5, PLAYER, ROUTES, TARGET, exportPlay, openPlay, serve, timed } from './website-play.ts';
 
@@ -191,6 +193,19 @@ describe.each(['dialog', 'command line'] as const)('a job from the %s', (way) =>
   ])('says that one part alone is missing (%s)', async (route, lack) => {
     app.website.on(route, { status: 503, json: {} });
     expect((await timed(job())).value.lacks).toEqual([lack]);
+  });
+
+  it('asks for the best scores of one play, and for none of two', async () => {
+    const asked = (): number =>
+      app.website.sent.filter((sent) => JSON.stringify(sent).includes('scores/best')).length;
+    await timed(job());
+    expect(asked()).toBe(1);
+    app.clock.time += MONTH;
+    const ofTwo = { ...newTimeline(), others: newVideo(facts({}), facts({})).others! };
+    const { value } = await timed(job(ofTwo));
+    expect(asked()).toBe(1);
+    expect(value.online).toMatchObject({ topPlays: null, player: { username: PLAYER } });
+    expect(value.lacks).toEqual([]);
   });
 
   it('does not lack what the website says there is none of', async () => {

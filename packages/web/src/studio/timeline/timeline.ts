@@ -548,8 +548,8 @@ export class StudioTimeline {
       axis: new TimeAxis(this.pxPerMs),
       end: this.end(),
       visible: this.rulerSpan,
-      sceneTiming: (clip) => drawnSceneTiming(clip),
-      timedLength: (clip) => drawnTimedLength(state.timeline.video, clip),
+      sceneTiming: (clip) => drawnSceneTiming(clip, state.timeline),
+      timedLength: (clip) => drawnTimedLength(state.timeline, clip),
       drawsPlace: this.config.cardPlaces(),
       unsetScoresFrom: this.config.unsetScoresFrom(),
       media: {

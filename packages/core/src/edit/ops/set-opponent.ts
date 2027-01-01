@@ -6,7 +6,7 @@ import type { TimelineEdit } from './timeline-edit.ts';
 
 export function setOpponent(
   draft: Draft,
-  { replay, facts, names, failure }: Extract<TimelineEdit, { op: 'setOpponent' }>,
+  { replay, facts, names, rules }: Extract<TimelineEdit, { op: 'setOpponent' }>,
 ): Outcome {
   if (draft.tl.others === undefined) refuse('Only a video of two plays has a second one to change');
   const was = draft.ctx.facts;
@@ -15,7 +15,7 @@ export function setOpponent(
     replay,
     facts: { was, now },
     names,
-    failure,
+    rules,
     files: draft.ctx,
   });
   return { label: `Change ${names.was[1]}` };

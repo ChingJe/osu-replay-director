@@ -1,4 +1,4 @@
-import { LEFT_PLAY_KEY, SECOND_PLAY, SIDE_KEY } from '../styles/comparison-option.ts';
+import { SIDE_KEY } from '../styles/comparison-option.ts';
 import { lookKey } from './clip-look.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
 import type {
@@ -6,10 +6,11 @@ import type {
   ElementClip,
   FailClip,
   PlayfieldClip,
+  SceneClip,
   VideoClip,
 } from './edit-timeline.ts';
 import { shapeOf } from './frame-shape.ts';
-import { comparesPlays } from './plays.ts';
+import { comparesPlays, sidesOf, withLeftPlay } from './plays.ts';
 import {
   arrangementOf,
   isShared,
@@ -29,11 +30,11 @@ export function drawnBoxes(rects: ReadonlyMap<string, LayoutRect>): DrawnBoxes {
   return { playfield: rects.get('playfield'), element: (clip) => rects.get(lookKey(clip)) };
 }
 
-type Sided = PlayfieldClip | FailClip | ElementClip;
+type Sided = PlayfieldClip | FailClip | ElementClip | SceneClip;
 
 export interface OtherSide {
   hasSide(clip: Readonly<VideoClip>): clip is Sided;
-  /** What changes of a clip that goes to the other side; of a comparison, which play it has on its left. */
+  /** What changes of a clip that goes to the other side; of one of both plays, which it has on its left. */
   of(clip: Readonly<Sided>): Partial<Pick<ElementClip, 'transform' | 'options'>>;
 }
 
@@ -59,10 +60,6 @@ export function otherSideOf(
   };
 
   const ofElement = (clip: Readonly<ElementClip>) => {
-    if (comparesPlays(clip)) {
-      const second = clip.options[LEFT_PLAY_KEY] === SECOND_PLAY;
-      return { options: { ...clip.options, [LEFT_PLAY_KEY]: second ? 'first' : SECOND_PLAY } };
-    }
     const arrangement = arrangementFor(clip.styleId);
     const [one, two] = arrangement.playfields;
     const places = placesOfType(arrangement, clip.type) ?? ([one!.rect, two!.rect] as const);
@@ -77,8 +74,12 @@ export function otherSideOf(
   };
 
   return {
-    hasSide: (clip): clip is Sided =>
-      (clip.kind === 'element' && comparesPlays(clip)) || !isShared(clip, arrangementFor),
-    of: (clip) => (clip.kind === 'element' ? ofElement(clip) : ofPlay(clip)),
+    hasSide: (clip): clip is Sided => comparesPlays(clip) || !isShared(clip, arrangementFor),
+    of: (clip) => {
+      if (clip.kind === 'scene' || comparesPlays(clip)) {
+        return { options: withLeftPlay(clip.options, sidesOf(clip)[1]) };
+      }
+      return clip.kind === 'element' ? ofElement(clip) : ofPlay(clip);
+    },
   };
 }

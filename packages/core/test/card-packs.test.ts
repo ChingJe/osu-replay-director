@@ -115,13 +115,13 @@ describe('the new cards as packs', () => {
     expect(BUILTIN_STYLES.stylesOf('beatmapCard')[0]?.id).toBe('builtin:beatmapCard.arc');
   });
 
-  it('fit the budgets: 400 nodes, 56 variables, expressions of 400 characters, 12 levels', () => {
+  it('fit the budgets: 400 nodes, 56 variables, expressions of 400 characters, 12 levels, 15 of two plays', () => {
     for (const manifest of CARD_MANIFESTS) {
       const size = sizeOf(manifest);
       expect(size.nodes, manifest.id).toBeLessThanOrEqual(400);
       expect(Object.keys(manifest.vars ?? {}).length, manifest.id).toBeLessThanOrEqual(56);
       expect(size.longest, manifest.id).toBeLessThanOrEqual(400);
-      expect(size.depth, manifest.id).toBeLessThanOrEqual(12);
+      expect(size.depth, manifest.id).toBeLessThanOrEqual(manifest.plays === 2 ? 15 : 12);
     }
   });
 
@@ -152,7 +152,7 @@ describe('the new cards as packs', () => {
     for (const manifest of CARD_MANIFESTS) {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        const frame = cardFrame(manifest, state, state.options, time, themeOf(manifest));
         const nodes = placed(frame);
         // A frame has as many nodes as the pack draws (the columns of the charts are many); the
         // pack's own limit on the shapes of a frame (2,000) is checked when it is installed.
@@ -185,7 +185,7 @@ describe('the new cards as packs', () => {
     for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type !== 'results')) {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        const frame = cardFrame(manifest, state, state.options, time, themeOf(manifest));
         const root = frame[0];
         const inside = contentBox(root?.type === 'group' ? root.children : []);
         expect(inside, `${manifest.id} ${state.name}`).not.toBeNull();
@@ -825,7 +825,7 @@ describe('every card in every state', () => {
     for (const manifest of CARD_MANIFESTS) {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        const frame = cardFrame(manifest, state, state.options, time, themeOf(manifest));
         for (const { node } of placed(frame)) {
           if (node.type !== 'text') continue;
           const where = `${manifest.id} ${state.name} ${node.id}`;
@@ -843,7 +843,7 @@ describe('every card in every state', () => {
 
   it('draws a title with braces as it is', () => {
     const state = statesOf(RESULTS).find((entry) => entry.name === 'a title with braces, settled')!;
-    const frame = cardFrame(RESULTS, state.data, state.options, 2200, theme);
+    const frame = cardFrame(RESULTS, state, state.options, 2200, theme);
     const title = byId(frame, 'title')!.node;
     expect(title.type === 'text' && title.text).toBe('Song {x} Mix');
   });

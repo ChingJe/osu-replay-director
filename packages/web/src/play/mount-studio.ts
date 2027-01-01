@@ -13,6 +13,7 @@ import { skinName } from '../library/skin-name.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { ProjectSkins } from './project-skins.ts';
 import type { PlayerPanel } from './player-panel.ts';
+import { boardsVersionOf } from '../playback/boards-version.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
@@ -24,7 +25,13 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
-import { PlayScenesCache, loadPlayScenes, sourcesInTime } from '../studio/preview/play-scenes.ts';
+import { asksBestScores } from '../export/job-online.ts';
+import {
+  PlayScenesCache,
+  loadPlayScenes,
+  scenesOfPlays,
+  sourcesInTime,
+} from '../studio/preview/play-scenes.ts';
 import type { PlayScenes } from '../studio/preview/play-scenes.ts';
 import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
@@ -142,15 +149,27 @@ export function mountStudio(host: StudioHost): Studio {
   const { data, range } = setup;
   const { facts } = host;
   const scenes = new PlayScenesCache({
-    load: (signal) =>
-      loadPlayScenes({
+    load: (signal) => {
+      const first = loadPlayScenes({
         setup,
         target: host.target,
         signal,
+        bestScores: asksBestScores(project.timeline),
         session: () => controller.current?.session ?? null,
-      }),
+      });
+      const others = host.others.map(({ parts, session }) =>
+        loadPlayScenes({
+          setup: parts,
+          target: host.target,
+          signal,
+          bestScores: false,
+          session: () => session,
+        }),
+      );
+      return scenesOfPlays([first, ...others]);
+    },
     source: () => controller.current?.session ?? null,
-    board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
+    board: () => boardsVersionOf(controller.current?.session, host.others),
   });
   exposeScenesHook(scenes);
   const studio: Studio = new Studio(host.timing.clock, {

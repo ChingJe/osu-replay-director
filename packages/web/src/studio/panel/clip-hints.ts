@@ -1,7 +1,7 @@
 /** What a panel says of its clips under their name: what they lack, that a play has no mods. */
 
 import { boardQueryOf, sourcedQuery } from '@ord/core';
-import { playField, playOf } from '@ord/core/edit';
+import { clipOfPlay, playField, playsRead } from '@ord/core/edit';
 import type { VideoClip } from '@ord/core/edit';
 import type { SectionNeeds } from '../../project/website-hint.ts';
 import {
@@ -37,8 +37,8 @@ export function clipWebsiteNeeds(
   const local =
     unsetScoresFrom === 'local' &&
     queriesOf(clips).some(({ scoresFrom }) => scoresFrom === 'unset');
-  const needs = [...new Set(clips.map(playOf))].flatMap((play): SectionNeeds[] => {
-    const own = clips.filter((clip) => playOf(clip) === play);
+  const needs = [...new Set(clips.flatMap(playsRead))].flatMap((play): SectionNeeds[] => {
+    const own = clips.flatMap((clip) => (clipOfPlay(clip, play) as StyledClip | null) ?? []);
     return [
       {
         section: 'board',

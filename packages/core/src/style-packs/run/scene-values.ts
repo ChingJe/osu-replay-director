@@ -43,6 +43,8 @@ import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
 import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { SCENE_FIELD_TYPES } from '../scene-names.ts';
+import type { SideName } from '../sided-names.ts';
+import { SIDED_SCENE_NAMES } from '../sided-scene-names.ts';
 import { modItem, withoutIconsFor } from './mod-icon-items.ts';
 import type { ModIconLookup } from './mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from './values.ts';
@@ -90,6 +92,7 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'play.count100': (d) => d.play.counts.count100,
   'play.count50': (d) => d.play.counts.count50,
   'play.countMiss': (d) => d.play.counts.countMiss,
+  'play.unstableRate': (d) => d.play.unstableRate ?? null,
   'play.failedAt': (d) => d.play.failed?.atMs ?? null,
   'play.failedFraction': (d) => d.play.failed?.fraction ?? null,
   'online.leaderboardRank': (d) => shownPlace(d).rank,
@@ -258,6 +261,7 @@ const PLAY_FIELDS: readonly SceneField[] = [
   'play.count100',
   'play.count50',
   'play.countMiss',
+  'play.unstableRate',
   'play.failedAt',
   'play.failedFraction',
   'online.leaderboardRank',
@@ -427,4 +431,25 @@ export function sceneValues(
   );
   set('online.topPlays.mods', topPlays.mods.slice(0, STYLE_PACK_LIMITS.sceneTopPlayMods));
   return values;
+}
+
+/** What two plays are compared by: the pp up to a failure, and the score out of a million. */
+export interface ComparedPlay {
+  readonly pp: number | null;
+  readonly score: number | null;
+}
+
+/**
+ * Gives a card of two plays (`values`) what it reads of the one on `side`: the values that play
+ * has on a card of its own (`own`), and what the two are compared by.
+ */
+export function setSidedValues(
+  values: Map<string, Value>,
+  side: SideName,
+  own: ReadonlyMap<string, Value>,
+  compared: ComparedPlay,
+): void {
+  for (const name of SIDED_SCENE_NAMES) values.set(`${side}.${name}`, own.get(name) ?? null);
+  values.set(`${side}.pp`, compared.pp);
+  values.set(`${side}.score`, compared.score);
 }

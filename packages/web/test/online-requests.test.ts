@@ -218,7 +218,7 @@ describe('the API requests of a typical play', () => {
     vi.stubGlobal('window', { ord: bridge });
     // The playback's widgets, and its scenes from them.
     const fed = await preview();
-    await loadSceneOnline(fed.sources!, fed, FLOW_MD5);
+    await loadSceneOnline(fed.sources!, fed, FLOW_MD5, true);
     // A job of the play, made once its online data has settled.
     const project = showcase();
     const told = await previewJobOnline(fed, {

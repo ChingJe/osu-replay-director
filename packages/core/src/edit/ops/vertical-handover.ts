@@ -31,10 +31,10 @@ const GRAZE = 8;
 /** The box of an element that has none of its own; null when its skin places it. */
 type BoxOf = (clip: Readonly<ElementClip>) => Readonly<LayoutRect> | null;
 
-/** What each built-in beatmap card for vertical videos stands on. */
+/** What each built-in beatmap card for vertical videos stands on; one of two plays fills the frame. */
 const PLATES: ReadonlyMap<string, LayoutRect> = new Map(
-  BUILTIN_PACKS.flatMap(({ manifest: { id, type, orientation, root } }) => {
-    if (type !== 'beatmapCard' || orientation !== 'vertical') return [];
+  BUILTIN_PACKS.flatMap(({ manifest: { id, type, orientation, plays, root } }) => {
+    if (type !== 'beatmapCard' || orientation !== 'vertical' || plays === 2) return [];
     const nodes = root[0]!.children as readonly StyleNode[];
     const plate = nodes.find((node) => node.id === 'plate') as unknown as LayoutRect;
     const { x, y, width, height } = plate;

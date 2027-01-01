@@ -5,8 +5,8 @@
  * version than its own (the folder's row steps through them).
  */
 
-import { shapeOfStyle } from '@ord/core';
-import type { StyleDefinition, StyleFolderState } from '@ord/core';
+import { shapeOfStyle, suitsPlays } from '@ord/core';
+import type { StyleDefinition, StyleFolderState, VideoKind } from '@ord/core';
 import { shownStyles } from '../../project/style-link-states.ts';
 
 /**
@@ -34,8 +34,15 @@ export function offeredStyles(
   return styles.filter((entry) => !isDraft(entry.id) || entry.id === inUse || shown.has(entry.id));
 }
 
-/** What is told of a style that was not put on the clips because of the shape it is made for. */
-export function otherShapeNote(name: string, style: Pick<StyleDefinition, 'orientation'>): string {
+/** What is told of a style that was not put on the clips because of the videos it is made for. */
+export function otherVideoNote(
+  name: string,
+  style: Readonly<StyleDefinition>,
+  video: VideoKind,
+): string {
+  if (!suitsPlays(style, video.twoPlays)) {
+    return `${name} is a style for videos of ${video.twoPlays ? 'one play' : 'two plays'}.`;
+  }
   const videos = shapeOfStyle(style) === 'vertical' ? 'vertical (9:16)' : 'horizontal (16:9)';
   return `${name} is a style for ${videos} videos.`;
 }

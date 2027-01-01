@@ -29,12 +29,10 @@ import type { EditTimeline, OtherPlay, PlayFacts, PlayNumber } from '@ord/core/e
 import type {
   AssetRef,
   AvatarRef,
-  BoardQuery,
   ExportJob,
   JobPlay,
   OfflineMedia,
   PictureRef,
-  SceneData,
   WidgetSources,
 } from '@ord/core';
 import { isAudioType } from '../assets/audio-files.ts';
@@ -48,6 +46,7 @@ import { flagCodesOf } from './clip-media.ts';
 import { loadWidgetSources } from '../playback/widget-load.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { sceneDataFor } from '../scenes/build-scene-data.ts';
+import type { CardSource } from '../scenes/card-source.ts';
 import { BoardPool } from '../playback/board-pool.ts';
 import { lacksCardRows, missingCardBoards } from './card-boards.ts';
 import { boardLacks } from './job-lacks.ts';
@@ -81,16 +80,8 @@ export interface LoadedExport {
   readonly offline: OfflineMedia;
   /** The hashes of all the job's files the library does not have (used or not). */
   readonly absent: ReadonlySet<string>;
-  /**
-   * What the scenes show of the first play (`data`, and `dataFor` for a card that ranks the play among a board of
-   * its own); null when the time line has none.
-   */
-  readonly scenes: {
-    readonly data: SceneData;
-    readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
-  } | null;
-  /** Where the player's avatar is (`ord://picture/…`), for the scenes; null without one. */
-  readonly avatarUrl: string | null;
+  /** What the scenes show; null when the time line has none. */
+  readonly scenes: CardSource | null;
   /** What the video draws otherwise than the job says (a lost picture), for the user. */
   readonly warnings: readonly string[];
   /**
@@ -432,6 +423,23 @@ async function loadPlayOf(
   return { play, facts: exportPlayFacts(play), widgets, told };
 }
 
+/** What the cards show of the play `loaded`, which `own` is the job's part of. */
+function cardSourceOf({ play, widgets }: LoadedPlay, { source, online }: JobPlay): CardSource {
+  const avatar = avatarOf(widgets, online.player?.userId);
+  const dataFor = sceneDataFor({
+    widgets,
+    ...playSceneInput(play, source.utcOffset),
+    onlineBeatmap: online.beatmap,
+    topPlays: online.topPlays,
+    pictures: online.pictures,
+  });
+  return {
+    data: dataFor(DEFAULT_BOARD_QUERY),
+    dataFor,
+    avatarUrl: avatar === null ? null : pictureUrl(avatar),
+  };
+}
+
 async function loadExportParts(
   job: ExportJob,
   kept: PerPlay<JobPlay>,
@@ -444,20 +452,13 @@ async function loadExportParts(
   for (const { play } of job.others ?? []) {
     others.push([play, await loadPlayOf(job, play, kept.of(play), first)]);
   }
-  let scenes: LoadedExport['scenes'] = null;
-  let avatarUrl: string | null = null;
+  let scenes: CardSource | null = null;
   if (hasScenes(timeline)) {
-    const { online } = kept.first;
-    const avatar = avatarOf(first.widgets, online.player?.userId);
-    avatarUrl = avatar === null ? null : pictureUrl(avatar);
-    const dataFor = sceneDataFor({
-      widgets: first.widgets,
-      ...playSceneInput(first.play, job.source.utcOffset),
-      onlineBeatmap: online.beatmap,
-      topPlays: online.topPlays,
-      pictures: online.pictures,
-    });
-    scenes = { data: dataFor(DEFAULT_BOARD_QUERY), dataFor };
+    const [second] = others;
+    scenes = {
+      ...cardSourceOf(first, kept.first),
+      ...(second === undefined ? {} : { second: cardSourceOf(second[1], kept.of(second[0])) }),
+    };
   }
   const durationMs = timelineEnd(timeline);
   const { range } = job.output;
@@ -473,6 +474,5 @@ async function loadExportParts(
     offline,
     absent,
     scenes,
-    avatarUrl,
   };
 }

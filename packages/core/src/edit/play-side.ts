@@ -10,10 +10,13 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { sameData } from '../same-data.ts';
 import { clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
-import { cardsOf, introEnds, ruleTransitionsOf } from './rule-transitions.ts';
+import { cardsOf, introEnds, ruleTransitionsOf, specAt } from './rule-transitions.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 import type { TimelineRules, TransitionSpec } from './rules.ts';
+import { slotsOf } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import { isCut, transitionWriter } from './transition-writer.ts';
@@ -68,8 +71,11 @@ interface PlaySideEdge {
  */
 function playSideEdges(timeline: Readonly<EditTimeline>): PlaySideEdge[] {
   const play = timelineStructure(timeline).gameplay;
-  // A video of two plays is made without cards: what fades there is the user's.
-  if (play === null || timeline.others !== undefined) return [];
+  if (play === null) return [];
+  // Two plays without a card at an end were laid without one: what fades there is the user's.
+  const follows = (scenes: readonly SceneKind[]): boolean =>
+    timeline.others === undefined || cardsOf(timeline, scenes).length > 0;
+  const [opened, closed] = [follows(['playerCard', 'beatmapCard']), follows(['results'])];
   const rate = timeline.clockRate;
   const ids = structureTracks(timeline);
   const edges: PlaySideEdge[] = [];
@@ -78,8 +84,8 @@ function playSideEdges(timeline: Readonly<EditTimeline>): PlaySideEdge[] {
     for (const clip of track.clips) {
       if (!showsPlay(clip)) continue;
       const sides: ('start' | 'end')[] = [];
-      if (Math.abs(clip.start - play.start) <= TIME_EPSILON) sides.push('start');
-      if (Math.abs(clipEnd(clip, rate) - play.playEnd) <= TIME_EPSILON) sides.push('end');
+      if (Math.abs(clip.start - play.start) <= TIME_EPSILON && opened) sides.push('start');
+      if (Math.abs(clipEnd(clip, rate) - play.playEnd) <= TIME_EPSILON && closed) sides.push('end');
       for (const side of sides) {
         if (!isCut(track, clip, side, rate)) edges.push({ track, clip, side });
       }
@@ -137,6 +143,62 @@ export function setPlaySide(timeline: EditTimeline, transitions: Readonly<PlaySi
       clip.fadeInMs = start?.durationMs ?? 0;
       fitFades(clip, (clip.outPoint - clip.inPoint) / rate);
     }
+  }
+}
+
+/** The sounds of the plays that start at `start`, video ms: the ones the intro fades in. */
+function soundsAtStart(timeline: Readonly<EditTimeline>, start: number): Set<string> {
+  const sounds = timeline.audio
+    .flatMap(({ clips }) => clips)
+    .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play')
+    .filter((clip) => Math.abs(clip.start - start) <= TIME_EPSILON);
+  return new Set(sounds.map(({ id }) => id));
+}
+
+/** The edges the cards of `timeline` give a fade, by slot, with that fade. */
+function givenFades(timeline: Readonly<EditTimeline>) {
+  const play = timelineStructure(timeline).gameplay;
+  if (play === null) return null;
+  const specs = playSideSpecs(timeline, ruleTransitionsOf(timeline, NO_TRANSITIONS), play);
+  const edges = new Map(
+    playSideEdges(timeline).flatMap((edge) => {
+      const spec = specs[edge.side];
+      return spec === null ? [] : [[`${edge.clip.id}:${edge.side}`, { ...edge, spec }] as const];
+    }),
+  );
+  return {
+    edges,
+    fadeIn: specs.start?.durationMs ?? 0,
+    heard: soundsAtStart(timeline, play.start),
+  };
+}
+
+/**
+ * Gives `after`, which is `before` with another play in it, the fades its plays ask for: an edge
+ * that is no edge of the plays any more loses the fade the cards gave it, and one that has become
+ * an edge gets it. What the user put on an edge, or took from it, stays.
+ */
+export function movePlaySide(before: Readonly<EditTimeline>, after: EditTimeline): void {
+  const [was, now] = [givenFades(before), givenFades(after)];
+  if (was === null || now === null) return;
+  const gone = new Set<string>();
+  for (const [slot, { track, clip, side, spec }] of was.edges) {
+    if (!now.edges.has(slot) && sameData(specAt(track, clip, side), spec)) gone.add(slot);
+  }
+  for (const track of after.video) {
+    track.transitions = track.transitions.filter(
+      ({ at }) => !slotsOf(at).some((slot) => gone.has(slot)),
+    );
+  }
+  const { edge } = transitionWriter(after);
+  for (const [slot, { track, clip, side, spec }] of now.edges) {
+    if (was.edges.has(slot) || specAt(track, clip, side) !== null) continue;
+    edge({ track, clip }, side, spec, `${clip.id}-${side === 'start' ? 'in' : 'out'}`);
+  }
+  for (const clip of after.audio.flatMap(({ clips }) => clips)) {
+    const [first, isFirst] = [was.heard.has(clip.id), now.heard.has(clip.id)];
+    if (first && !isFirst && clip.fadeInMs === was.fadeIn) clip.fadeInMs = 0;
+    if (!first && isFirst && clip.fadeInMs === 0) clip.fadeInMs = now.fadeIn;
   }
 }
 

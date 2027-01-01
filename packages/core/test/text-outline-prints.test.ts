@@ -41,7 +41,7 @@ it('rings one of two prints of the same letters in the built-in styles', () => {
       const theme = withThemeItem(lookOfCard(manifest.id).theme, 'textOutline', 0.08);
       for (const state of cards) {
         const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, theme);
+        const frame = cardFrame(manifest, state, state.options, time, theme);
         for (const pair of doubled(frame)) found.add(`${manifest.id}: ${pair}`);
       }
       continue;

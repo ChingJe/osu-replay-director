@@ -10,6 +10,9 @@ import type { SceneData } from '../scenes/scene-data.ts';
 import { PlaceTimeline } from '../style-packs/run/follow-places.ts';
 import { PackPlayData } from '../style-packs/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../style-packs/run/play-data.ts';
+import type { ModIconLookup } from '../style-packs/run/mod-icon-items.ts';
+import { sceneValues, setSidedValues } from '../style-packs/run/scene-values.ts';
+import type { ComparedPlay } from '../style-packs/run/scene-values.ts';
 import type { PackCursor } from '../style-packs/run/scope.ts';
 import type { Value } from '../style-packs/run/values.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -34,6 +37,8 @@ interface Common {
 export interface CardRequest extends Common {
   readonly surface: 'card';
   readonly data: SceneData;
+  /** The second play, of a card of two. */
+  readonly second?: SceneData;
   /** The moments, by name, as ms of the card's own time. */
   readonly times: Readonly<Record<string, number>>;
   /** The card's natural length, ms (the clip the card is drawn in is as long). */
@@ -74,6 +79,27 @@ const STILL = 'still';
  */
 export function momentsOf(request: LookRequest): string[] {
   return request.surface === 'card' ? Object.keys(request.times) : [STILL];
+}
+
+/** What a made-up play is compared by at its end: osu!stable counts another score. */
+const comparedResult = ({ play }: SceneData): ComparedPlay => ({
+  pp: play.pp,
+  score: play.client === 'lazer' ? play.score : null,
+});
+
+/** What a card's style reads of the play it is of, or of the two (the first on the left). */
+export function cardValues(
+  { data, second }: Pick<CardRequest, 'data' | 'second'>,
+  icons: ModIconLookup | null = null,
+  hiddenMods: readonly string[] = [],
+): Map<string, Value> {
+  const values = sceneValues(data, icons, hiddenMods);
+  if (second === undefined) return values;
+  const first = new Map(values);
+  setSidedValues(values, 'left', first, comparedResult(data));
+  const own = sceneValues(second, icons, hiddenMods);
+  setSidedValues(values, 'right', own, comparedResult(second));
+  return values;
 }
 
 /** The play a HUD element's request is drawn in: what happened before it, and its places. */

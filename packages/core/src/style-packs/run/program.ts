@@ -14,6 +14,7 @@ import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import { SHARE_PROPERTIES, isShare } from '../properties.ts';
+import { sidedName } from '../sided-names.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
 import { compileEasing, compileExpression, polygonReads } from './compile.ts';
 import type { Easing } from './easing.ts';
@@ -236,10 +237,17 @@ class Builder {
     this.#assetIds = new Set(Object.keys(manifest.assets ?? {}));
   }
 
+  /** A card of two plays reads a value of a play by its side: what the value needs, it needs. */
+  #collectSide(name: string): void {
+    const sided = sidedName(name);
+    if (sided !== null && VALUES[sided.name] !== undefined) this.values.add(sided.name);
+  }
+
   #collect(expr: Expr): void {
     switch (expr.kind) {
       case 'name':
         if (VALUES[expr.name] !== undefined) this.values.add(expr.name);
+        else this.#collectSide(expr.name);
         if (HISTORY_VALUES.has(expr.name)) this.usesPlay = true;
         if (CURSOR_VALUES.has(expr.name)) this.readsCursor = true;
         return;

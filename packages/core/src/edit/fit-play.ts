@@ -15,7 +15,7 @@ import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
 import { settleBeside } from './fit-room.ts';
 import { placeInStep } from './fit-two-plays.ts';
 import { goesOnIn } from './plan/card-timing.ts';
-import { playMomentAt } from './replay.ts';
+import { momentOfClip } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
@@ -79,12 +79,11 @@ type ReplayCard = SceneClip & { replay: { inPoint: number } };
 /** A card the one before it pushed on from `start` reads as much later as the play is there. */
 function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, start: number): void {
   if (card.start === start) return;
-  const play = playOf(card);
-  const from = playMomentAt(timeline, start, play);
-  const to = playMomentAt(timeline, card.start, play);
+  const from = momentOfClip(timeline, card, start);
+  const to = momentOfClip(timeline, card, card.start);
   if (from === null || to === null) return;
   const { inPoint } = card.replay;
-  const { end } = extentOf(timeline, play);
+  const { end } = rangeRead(timeline, card);
   card.replay.inPoint = Math.max(inPoint, Math.min(end, inPoint + (to - from)));
 }
 
@@ -251,11 +250,10 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
         fitClip(clip, old, range ?? ranges.get(clip.id), mapFor(clip), rates);
         if (place !== undefined) clip.start = place.start;
         if (clip.kind === 'scene' && clip.replay !== undefined) {
-          const play = playOf(clip);
           clip.replay.inPoint = refitCardStart(
             clip.replay.inPoint,
-            extentOf(before, play),
-            extentOf(now, play),
+            rangeRead(before, clip),
+            rangeRead(now, clip),
           );
         }
       });

@@ -15,6 +15,7 @@ import {
   processBeatmap,
   recordPlay,
   scoreSnapshots,
+  unstableRate,
 } from '@ord/core';
 import type { OrdBridge, PlayRecord, SceneData, ScoreSnapshot } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -131,7 +132,7 @@ async function load(helper: Helper, replayFile: string, osu: string): Promise<Pl
       return captured.frame!.hud;
     },
     result: buildSceneData({
-      ...playSceneInput({ play, result: game }),
+      ...playSceneInput({ play, result: game, record }),
       widgets: sources,
       board: sources.boards(),
       onlineBeatmap: null,
@@ -165,6 +166,7 @@ function followsTheHud(played: Played, name: string): void {
       grade: widgets.grade,
       pp: failed ? null : widgets.pp.current,
     });
+    expect(play.unstableRate, at).toBe(unstableRate(record, time));
     // The counts another run of the play noted, judgement by judgement.
     const noted = record.counts.findLast((change) => change.time <= time);
     expect(play.counts, at).toEqual(noted?.counts);

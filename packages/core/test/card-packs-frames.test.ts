@@ -19,7 +19,7 @@ describe('the frames of the new cards', () => {
         .filter((state) => state.extreme !== true)
         .map((state) => {
           const time = timeOf(state, manifest);
-          const frame = cardFrame(manifest, state.data, state.options, time, theme);
+          const frame = cardFrame(manifest, state, state.options, time, theme);
           return `## ${state.name} (${time} ms)\n${outline(frame)}`;
         });
       await expect(sections.join('\n')).toMatchFileSnapshot(

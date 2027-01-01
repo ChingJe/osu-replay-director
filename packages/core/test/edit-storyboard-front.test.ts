@@ -297,8 +297,8 @@ describe('placing a storyboard with a front part from Media', () => {
   });
 
   it('is offered for pictures behind or in front of the objects or for samples played, not for the Fail layer', () => {
-    expect(projectMediaAvailable('storyboard', withStoryboard(true, false))).toBe(true);
-    expect(projectMediaAvailable('storyboard', withStoryboard(false, true))).toBe(true);
+    expect(projectMediaAvailable('storyboard', onePlay(withStoryboard(true, false)))).toBe(true);
+    expect(projectMediaAvailable('storyboard', onePlay(withStoryboard(false, true)))).toBe(true);
     const soundsIn = (layer: string): PlayFacts =>
       facts(
         {},
@@ -310,10 +310,10 @@ describe('placing a storyboard with a front part from Media', () => {
           },
         },
       );
-    expect(projectMediaAvailable('storyboard', soundsIn('Background'))).toBe(true);
+    expect(projectMediaAvailable('storyboard', onePlay(soundsIn('Background')))).toBe(true);
     const sounds = soundsIn('Fail');
-    expect(projectMediaAvailable('storyboard', sounds)).toBe(false);
-    expect(projectMediaAvailable('storyboard', FACTS)).toBe(false);
+    expect(projectMediaAvailable('storyboard', onePlay(sounds))).toBe(false);
+    expect(projectMediaAvailable('storyboard', onePlay(FACTS))).toBe(false);
     const reason = refused(
       project(),
       {

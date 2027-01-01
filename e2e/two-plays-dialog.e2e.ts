@@ -4,7 +4,7 @@
 import { readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReplayInfo } from '@ord/core';
-import { playOf } from '@ord/core/edit';
+import { cardClipsOf, playOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -230,6 +230,10 @@ describe('Create', () => {
       expect(saved.project.timeline.groups.map(({ name }) => name)).toEqual([
         'Fake Stable',
         'Fake Rock',
+      ]);
+      expect(cardClipsOf(saved.project.timeline).map(({ styleId }) => styleId)).toEqual([
+        'builtin:beatmapCard.arc-pair',
+        'builtin:results.arc-pair',
       ]);
       await saveShot(page, 'compare-created');
       const now = await projectFiles();

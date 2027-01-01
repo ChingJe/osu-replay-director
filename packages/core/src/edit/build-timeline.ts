@@ -17,15 +17,15 @@ import type {
   VideoClip,
 } from './edit-timeline.ts';
 import { audioTrack, videoTrack } from './element-tracks.ts';
-import { clipEnd, fitFades } from './clips.ts';
-import { backgroundClip, previewPoint, sceneClip, songClip } from './media-clips.ts';
+import { backgroundOfCard, cardBackgroundId, newCard, songOfCard } from './card-clips.ts';
+import { clipEnd } from './clips.ts';
+import { backgroundClip, previewPoint } from './media-clips.ts';
 import { linkOfNew, playPictures, soundOfPlay, sortLinksById } from './play-clips.ts';
-import { layBehind } from './card-backgrounds.ts';
 import { setPlaySide } from './play-side.ts';
 import { followPlayOnResults } from './replay.ts';
 import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
-import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
+import { setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { onePlay, playsDuration } from './plays.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -101,7 +101,7 @@ export interface BuildInput {
  * playfield track.
  */
 function sequenceClips(
-  { rules, cards, facts, shape }: Readonly<BuildInput>,
+  { rules, cards, facts, shape = 'horizontal' }: Readonly<BuildInput>,
   seed: Readonly<PlayfieldSeed>,
 ) {
   const { play } = facts;
@@ -109,9 +109,7 @@ function sequenceClips(
   let at = 0;
   const card = (id: string, scene: SceneKind, rule: Readonly<CardRule>): void => {
     if (!rule.enabled) return;
-    const made = sceneClip(scene, cards[scene], at, rule.duration);
-    if (shape === 'vertical' && scene === 'results') made.finalTag = true;
-    clips.push({ id, ...made });
+    clips.push(newCard(id, scene, cards[scene], { start: at, duration: rule.duration, shape }));
     at += rule.duration;
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
@@ -127,13 +125,6 @@ function sequenceClips(
   return clips;
 }
 
-export const cardMusicId = (sceneId: string): string => `${sceneId}-music`;
-
-/** The id of the background clip under the scene clip `sceneId`. */
-export function sceneBackgroundId(sceneId: string): string {
-  return `background-${sceneId}`;
-}
-
 /**
  * The background track's clips: one under each scene, from where the scene starts to where it
  * ends (the gameplay's, to the end of the failure effect when there is one). What a scene does to
@@ -145,20 +136,14 @@ function backgroundClips(
   { rate, shape }: { readonly rate: number; readonly shape: FrameShape },
 ): BackgroundClip[] {
   const clips: BackgroundClip[] = [];
-  const add = (id: string, start: number, duration: number, look: Readonly<BackgroundLook>) => {
-    const clip: BackgroundClip = { id, ...backgroundClip(start, duration, look) };
-    clips.push(clip);
-    return clip;
-  };
   for (const clip of sequence) {
     if (clip.kind === 'scene') {
-      const look = looks.cards[clip.scene];
-      const own = add(sceneBackgroundId(clip.id), clip.start, clip.duration, look);
-      layBehind(clip, { own, darkens: true, shape }, clip.behind, () => look);
+      clips.push(backgroundOfCard(clip, looks.cards[clip.scene], shape));
     } else if (clip.kind === 'playfield') {
       const failure = sequence.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);
-      add('background-gameplay', clip.start, end - clip.start, looks.gameplay);
+      const own = backgroundClip(clip.start, end - clip.start, looks.gameplay);
+      clips.push({ id: 'background-gameplay', ...own });
     }
   }
   return clips;
@@ -223,43 +208,20 @@ export function buildEditTimeline(
       link(clip, sound);
       if (clip.kind === 'playfield') stoppedAt = clip.outPoint;
     } else if (clip.kind === 'scene') {
-      const intro = clip.scene === 'playerCard' || clip.scene === 'beatmapCard';
       let sound: SongClip | null = null;
-      if (intro && rules.intro.music === 'preview') {
-        sound = {
-          id: cardMusicId(clip.id),
-          ...songClip(clip.start, preview, clip.duration, 'normal'),
-        };
+      if (clip.scene !== 'results' && rules.intro.music === 'preview') {
+        const where = { first: at === firstIntro, last: at === lastIntro };
+        sound = songOfCard(clip, preview, rules, where);
         preview += clip.duration;
-        Object.assign(
-          sound,
-          cardSongFades(
-            clip.scene,
-            { first: at === firstIntro, last: at === lastIntro },
-            rules.transitions,
-            rules.outro.music,
-          ),
-        );
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
-        const from = Math.max(0, stoppedAt);
-        sound = { id: cardMusicId(clip.id), ...songClip(clip.start, from, clip.duration, 'play') };
-        Object.assign(
-          sound,
-          cardSongFades(
-            'results',
-            { first: false, last: false },
-            rules.transitions,
-            rules.outro.music,
-          ),
-        );
+        sound = songOfCard(clip, Math.max(0, stoppedAt), rules);
       }
       // The card, its song and the background under it are one link: what lengthens, moves or
       // goes with the card takes the others along.
-      const background = { id: sceneBackgroundId(clip.id) };
+      const background = { id: cardBackgroundId(clip.id) };
       if (sound === null) {
         link(clip, background);
       } else {
-        fitFades(sound, clip.duration);
         music.push(sound);
         link(clip, sound, background);
       }

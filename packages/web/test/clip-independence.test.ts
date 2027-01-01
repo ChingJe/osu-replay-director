@@ -165,6 +165,10 @@ interface Found {
   appliedThumbnail: Set<string>;
 }
 
+/** Whether `styleId` is a card of two plays, which only changes with its like. */
+const isOfTwo = (styleId: string | null): boolean =>
+  styleId !== null && STYLES.get(styleId)?.plays === 2;
+
 const OF_A_PLAY: readonly PropertyOwner[] = ['playfield', 'gameplayAudio'];
 
 /**
@@ -172,7 +176,8 @@ const OF_A_PLAY: readonly PropertyOwner[] = ['playfield', 'gameplayAudio'];
  * the replay (as made new) and showing the result.
  */
 function pairsOf(owner: PropertyOwner, styleId: string | null): Pair[] {
-  const base = owner === 'element:comparison' ? withSecondPlay(newTimeline()) : newTimeline();
+  const needsTwo = owner === 'element:comparison' || isOfTwo(styleId);
+  const base = needsTwo ? withSecondPlay(newTimeline()) : newTimeline();
   const pair = pairOf(base, CONTEXT, owner, styleId);
   if (OF_A_PLAY.includes(owner) && styleId === null) {
     const timeline = toSecondPlay(withSecondPlay(pair.timeline), pair.a.id);
@@ -211,6 +216,7 @@ function findViolations(): Found {
     // Only an option of a style and a change of style depend on the style.
     const inOneStyle = new Set<string>();
     for (const styleId of styleIds) {
+      const first = styleIds.find((id) => isOfTwo(id) === isOfTwo(styleId));
       for (const [index, { timeline, a, b }] of pairsOf(owner, styleId).entries()) {
         const state = world(timeline);
         const before = snapshotOf(state, a, b, new Set());
@@ -218,7 +224,7 @@ function findViolations(): Found {
         for (const property of properties) {
           if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
           if (!property.id.startsWith('option:') && property.id !== 'style') {
-            const once = `${property.id} ${index}`;
+            const once = `${property.id} ${index} ${isOfTwo(styleId)}`;
             if (inOneStyle.has(once)) continue;
             inOneStyle.add(once);
           }
@@ -227,9 +233,7 @@ function findViolations(): Found {
           )!;
           for (const sample of property.samples(a, STYLES)) {
             // From the first style to each, and from each to the first.
-            if (property.id === 'style' && styleId !== styleIds[0] && sample !== styleIds[0]) {
-              continue;
-            }
+            if (property.id === 'style' && styleId !== first && sample !== first) continue;
             cases++;
             applied.add(property.id);
             const edit = property.edit({ clip: a, track }, sample);

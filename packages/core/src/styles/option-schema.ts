@@ -15,10 +15,16 @@ import { TEXT_PURPOSES } from '../text-template.ts';
 import type { TextPurpose } from '../text-template.ts';
 import { FONT_IDS, FONT_ROLES, isColourValue } from '../theme/theme.ts';
 import type { ColourValue, FontId, FontRole } from '../theme/theme.ts';
+import { LEFT_PLAY_KEY } from './comparison-option.ts';
 import { isKeptKey } from './kept-options.ts';
 
-/** An option's key: what values are stored under. */
+/** The key a pack gives an option: what values are stored under. */
 export const OPTION_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/;
+
+function isOptionKey(key: string): boolean {
+  return OPTION_KEY.test(key) || key === LEFT_PLAY_KEY;
+}
+
 /** Most options a style may have, and a stored set of values may hold. */
 export const MAX_OPTIONS = 32;
 /** Longest text or template option value, characters (a YouTube description fits). */
@@ -220,7 +226,7 @@ export function checkOptionShape(value: unknown, path: string): void {
     fail(path, `an object of at most ${MAX_OPTIONS} options`);
   }
   for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== 'string' || !OPTION_KEY.test(key)) fail(path, 'keyed by option keys');
+    if (typeof key !== 'string' || !isOptionKey(key)) fail(path, 'keyed by option keys');
     const entry = value[key];
     const ok =
       typeof entry === 'boolean' ||
@@ -239,7 +245,7 @@ export function schemaProblem(schema: OptionSchema): string | null {
   if (schema.length > MAX_OPTIONS) return `more than ${MAX_OPTIONS} options`;
   const keys = new Set<string>();
   for (const spec of schema) {
-    if (!OPTION_KEY.test(spec.key)) return `option key ${spec.key} is not of the key form`;
+    if (!isOptionKey(spec.key)) return `option key ${spec.key} is not of the key form`;
     if (keys.has(spec.key)) return `option ${spec.key} is listed twice`;
     keys.add(spec.key);
     if (

@@ -180,15 +180,16 @@ export function typedWebsiteValues(
 /** What a card changed of what the data says: its own player values, beatmap values and best scores. */
 export interface CardChanges {
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** Those of the second play, on a card of two. */
+  readonly secondPlayer?: Readonly<PlayerOverrides> | undefined;
   readonly beatmap?: Readonly<BeatmapOverrides> | undefined;
   readonly topPlays?: Readonly<TopPlays> | undefined;
 }
 
-export const cardChangesOf = ({ player, beatmap, topPlays }: CardChanges): CardChanges => ({
-  player,
-  beatmap,
-  topPlays,
-});
+export const cardChangesOf = (card: CardChanges): CardChanges => {
+  const { player, secondPlayer, beatmap, topPlays } = card;
+  return { player, secondPlayer, beatmap, topPlays };
+};
 
 /**
  * `data` as a card with `own` shows it: the card's own values for the player and the beatmap and its
@@ -204,6 +205,10 @@ export function sceneDataForCard(data: SceneData, own: Readonly<CardChanges>): S
     ...(topPlays === undefined ? {} : { topPlays: topPlays as TopPlays }),
   };
 }
+
+/** `data` of the second play as a card of two with `own` shows it (see `sceneDataForCard`). */
+export const sceneDataForSecond = (data: SceneData, own: Readonly<CardChanges>): SceneData =>
+  sceneDataForCard(data, { player: own.secondPlayer, beatmap: own.beatmap });
 
 /**
  * The place the card writes: the one typed for the card (whatever the data has, and with or

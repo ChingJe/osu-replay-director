@@ -35,9 +35,9 @@ const GAME = {
   grade: 'S',
 } as unknown as Game;
 
-function input(mods: readonly AppliedMod[], replay: Replay | null, utcOffset?: number | null) {
+function playOf(mods: readonly AppliedMod[], replay: Replay | null): ExportPlay['play'] {
   const rules = createRules({ client: 'stable', mods });
-  const play = {
+  return {
     data: {
       parsed: PARSED,
       beatmap: processBeatmap(PARSED, { mods: rules.mods }),
@@ -46,7 +46,10 @@ function input(mods: readonly AppliedMod[], replay: Replay | null, utcOffset?: n
     rules,
     replay,
   } as unknown as ExportPlay['play'];
-  return playSceneInput({ play, result: GAME }, utcOffset);
+}
+
+function input(mods: readonly AppliedMod[], replay: Replay | null, utcOffset?: number | null) {
+  return playSceneInput({ play: playOf(mods, replay), result: GAME }, utcOffset);
 }
 
 const REPLAY = { timestamp: 1_700_000_000_000 } as Replay;
@@ -98,6 +101,24 @@ describe('whether a play is Auto’s', () => {
     expect(input([], null).play.auto).toBe(true);
     expect(input([], REPLAY).play.auto).toBe(false);
     expect(input([], { ...REPLAY, playerName: 'Auto' } as Replay).play.auto).toBe(false);
+  });
+});
+
+describe('the unstable rate of a play', () => {
+  const rated = (unstableRates: number[]) =>
+    playSceneInput({
+      play: playOf([], REPLAY),
+      result: GAME,
+      record: {
+        hits: unstableRates.map((_, at) => ({ time: 1000 * at, offset: 0, result: 'great' })),
+        unstableRates,
+      } as unknown as ExportPlay['record'],
+    }).play.unstableRate;
+
+  it('is that of every hit, and none without one or without the record', () => {
+    expect(rated([10, 84.2])).toBe(84.2);
+    expect(rated([])).toBeNull();
+    expect(input([], REPLAY).play.unstableRate).toBeNull();
   });
 });
 

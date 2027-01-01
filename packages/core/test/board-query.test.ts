@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultOptions, resolveOptions } from '../src/styles/option-schema.ts';
 import { carryOptions } from '../src/scenes/carry-options.ts';
-import { keptBoardData } from '../src/scenes/stored-options.ts';
+import { keptByStandIn } from '../src/scenes/stored-options.ts';
 import { boardQueryFromOptions } from '../src/widgets/board-query.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { boardQueriesOf, boardQueryOf, readsBoard } from '../src/scenes/stored-options.ts';
@@ -165,7 +165,7 @@ describe('a clip in a style that is not installed', () => {
     const asked = boardQueryOf(BUILTIN_STYLES, gone);
     const fallback = BUILTIN_STYLES.defaultOf('results')!;
     // What the drawing, the loader and an export job read of the clip's resolved options.
-    const resolved = resolveOptions(fallback.options, keptBoardData(fallback, stored));
+    const resolved = resolveOptions(fallback.options, keptByStandIn(fallback, stored));
     expect(boardQueryFromOptions(resolved.values)).toEqual(asked);
     expect(asked).toMatchObject({ order: 'score', size: 50 });
   });
@@ -401,7 +401,7 @@ describe('where a leaderboard takes its scores from', () => {
     const asked = boardQueryOf(BUILTIN_STYLES, gone);
     expect(asked.scoresFrom).toBe('both');
     const fallback = BUILTIN_STYLES.defaultOf('leaderboard')!;
-    const resolved = resolveOptions(fallback.options, keptBoardData(fallback, gone.options));
+    const resolved = resolveOptions(fallback.options, keptByStandIn(fallback, gone.options));
     expect(leaderboardQueryFromOptions(resolved.values)).toEqual(asked);
   });
 });

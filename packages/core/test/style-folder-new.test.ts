@@ -32,7 +32,7 @@ import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 const STYLE_SCHEMA = JSON.parse(STYLE_SCHEMA_TEXT) as Record<string, unknown>;
 const LAYOUT_SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
 
-const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !isUnlisted(manifest.id));
+const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !isUnlisted(manifest));
 
 function text(files: Map<string, string>, name: string): string {
   const found = files.get(name);
@@ -129,7 +129,9 @@ describe('the folder a new look starts from', () => {
   });
 
   it('knows no style that is offered nowhere', () => {
-    const unlisted = BUILTIN_PACKS.map(({ manifest }) => manifest.id).filter(isUnlisted);
+    const unlisted = BUILTIN_PACKS.map(({ manifest }) => manifest)
+      .filter(isUnlisted)
+      .map(({ id }) => id);
     expect(unlisted).toContain('builtin:comparison.arc');
     for (const id of unlisted) {
       const made = newFolder(id);

@@ -16,7 +16,7 @@ import type { RowPick } from './monitor-rows.ts';
 import { nextSelection } from '../panel/row-selection.ts';
 import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
-import { frameEdit, frameSession } from './monitor-framing.ts';
+import { frameEdit, frameSession, samePicture } from './monitor-framing.ts';
 import type { FramingHandle, FramingPeer } from './monitor-framing.ts';
 import { holdHalfDone } from '../../project/half-done.ts';
 import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
@@ -254,8 +254,14 @@ export class MonitorInput {
 
   /** The frame of a picture `node` is part of, if it is. */
   private frameOf(node: HTMLElement): FramingHandle | undefined {
-    const { framing, framingClip } = node.closest<HTMLElement>('[data-framing]')?.dataset ?? {};
-    return this.frames.find((handle) => handle.field === framing && handle.clipId === framingClip);
+    const { framing, framingClip, framingPlay } =
+      node.closest<HTMLElement>('[data-framing]')?.dataset ?? {};
+    return this.frames.find(
+      (handle) =>
+        handle.field === framing &&
+        handle.clipId === framingClip &&
+        handle.play?.toString() === framingPlay,
+    );
   }
 
   /** The wheel over a frame zooms the picture in it; the step is kept once the wheel is still. */
@@ -268,7 +274,7 @@ export class MonitorInput {
     const { state } = this.config;
     const zooming = this.zoom?.handle;
     // A preview starts from the committed project: the zoom of another picture is kept first.
-    if (zooming && (zooming.field !== handle.field || zooming.clipId !== handle.clipId)) {
+    if (zooming && !samePicture(zooming, handle)) {
       this.keepZoom();
     }
     const frame = zoomedPictureFrame(this.zoom?.frame ?? handle.frame, event.deltaY);

@@ -52,6 +52,8 @@ export interface ModChipsSpec {
    * is never reached.
    */
   readonly fitsWidth?: boolean;
+  /** The row is as wide as its icons, for one that others follow in a row. */
+  readonly hugs?: true;
   /** Brackets of this line instead of the look's. */
   readonly brackets?: BracketLine;
 }
@@ -287,7 +289,7 @@ function iconRow(
     visible: 'play.hasModIcons',
     x: 0,
     y: 0,
-    width: spec.width,
+    ...(spec.hugs === true ? { hug: true } : { width: spec.width }),
     height: rowHeight,
     layout: { direction: 'row', gap: 0, align: spec.align },
     children: [

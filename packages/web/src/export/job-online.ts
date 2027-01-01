@@ -43,6 +43,11 @@ export function timelineNeedsScenes(timeline: Readonly<EditTimeline>): boolean {
   );
 }
 
+/** Whether a project of `timeline` asks for the player's best scores: one of two plays lists none. */
+export function asksBestScores({ others }: Readonly<Pick<EditTimeline, 'others'>>): boolean {
+  return others === undefined;
+}
+
 /** The element clips that are drawn: enabled, on a track that is on. */
 function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
   return timeline.video.flatMap((track) =>
@@ -150,7 +155,7 @@ export async function jobOnline(
   if (!timelineNeedsScenes(timeline)) {
     return structuredClone({ ...parts, boards: [...boards], topPlays: null, pictures: [] });
   }
-  const topPlays = await bestScores();
+  const topPlays = asksBestScores(timeline) ? await bestScores() : null;
   const place =
     play === null
       ? null

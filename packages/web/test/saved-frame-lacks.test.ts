@@ -96,7 +96,13 @@ function previewOf(
   };
   const cache = new PlayScenesCache({
     load: (signal) =>
-      loadPlayScenes({ setup, target: TARGET, signal, session: () => session as never }),
+      loadPlayScenes({
+        setup,
+        target: TARGET,
+        signal,
+        bestScores: true,
+        session: () => session as never,
+      }),
     source: () => session,
     board: () => feed.boardsVersion,
   });

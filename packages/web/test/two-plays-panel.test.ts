@@ -57,7 +57,7 @@ const PASSED = facts({});
 const FAILED = facts({ end: 40_000, failTime: 40_000 });
 const NEON = 'builtin:neon';
 const LEFT_PLAY = BUILTIN_STYLES.get('builtin:comparison.arc')!.options.find(
-  ({ key }) => key === 'left',
+  ({ key }) => key === 'left-play',
 )!;
 const NAMES = [
   { play: 1, name: 'Ostrelle · HD' },
@@ -219,15 +219,15 @@ describe('the sides of a comparison', () => {
   ] as const)('are named by the players: %s', (shape, side) => {
     const state = studio({ shape });
     const { picker, row, text } = panel(state, ['comparison-clip']);
-    expect(row('option:left')!.textContent).toContain(side);
+    expect(row('option:left-play')!.textContent).toContain(side);
     expect(text).not.toContain('Left or top play');
-    expect(picker('option:left')!.options.map(({ label }) => label)).toEqual([
+    expect(picker('option:left-play')!.options.map(({ label }) => label)).toEqual([
       'Ostrelle · HD',
       'Marlowick · HR',
     ]);
-    picker('option:left')!.onChange('second');
+    picker('option:left-play')!.onChange('second');
     expect(clipsIn(state.timeline).get('comparison-clip')).toMatchObject({
-      options: { left: 'second' },
+      options: { 'left-play': 'second' },
     });
   });
 });
@@ -248,14 +248,14 @@ describe('Reset options', () => {
   });
 
   it('is there in a video of one play, where a side is an option like the others', () => {
-    expect(hasOptionsToReset(studio().timeline, 'player-info', [LEFT_PLAY])).toBe(false);
-    expect(hasOptionsToReset({}, 'player-info', [LEFT_PLAY])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
+    expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
   });
 
-  it('keeps what is compared only for a comparison', () => {
+  it('keeps what is compared only where the plays have sides', () => {
     const compare = { ...LEFT_PLAY, key: 'compare' };
-    expect(hasOptionsToReset(studio().timeline, 'comparison', [compare])).toBe(false);
-    expect(hasOptionsToReset(studio().timeline, 'pp', [compare])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY, compare])).toBe(false);
+    expect(hasOptionsToReset(studio().timeline, [compare])).toBe(true);
   });
 
   it('asks for another opponent by the name of the one there is, and changes nothing itself', () => {
@@ -276,7 +276,7 @@ describe('Reset options', () => {
     state.edit({ op: 'setLook', clips: [clip], option: { key: 'ink', value: 'accent' } });
     reset(state, clip)!.click();
     expect(state.timeline).toEqual(before);
-    expect(clipsIn(before).get(clip)).toMatchObject({ options: { left: 'second' } });
+    expect(clipsIn(before).get(clip)).toMatchObject({ options: { 'left-play': 'second' } });
   });
 });
 

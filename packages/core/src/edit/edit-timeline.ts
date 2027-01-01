@@ -375,6 +375,11 @@ export interface SceneClip extends ClipBase {
    * does not keep them.
    */
   player?: PlayerOverrides;
+  /**
+   * A card of two plays only: those of the second play, as `player` has the first's. They stay with
+   * their play when the plays change sides.
+   */
+  secondPlayer?: PlayerOverrides;
   /** The website's beatmap values this card shows in place of the data's; its own, as `player` is. */
   beatmap?: BeatmapOverrides;
   /**

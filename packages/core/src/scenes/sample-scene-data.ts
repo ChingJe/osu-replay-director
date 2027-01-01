@@ -261,6 +261,7 @@ const BASE: SceneData = {
     fcPp: 597.4,
     ssPp: 702.9,
     sliderBreaks: 0,
+    unstableRate: 98.2,
     calculator: 'official calculator, 2026.718.0',
     failed: null,
   },
@@ -302,4 +303,36 @@ export const SAMPLE_SCENE_DATA: Readonly<SceneData> = Object.freeze({
     },
   },
   online: WEBSITE,
+});
+
+/** Another made-up play of the same beatmap, which a card of two plays shows beside the first. */
+export const SAMPLE_SECOND_SCENE_DATA: Readonly<SceneData> = Object.freeze({
+  ...SAMPLE_SCENE_DATA,
+  player: {
+    name: 'quillmoss',
+    playedAt: SAMPLE_PLAYED_AT + 2 * DAY_MS,
+    online: {
+      ...SAMPLE_USER,
+      userId: 4243,
+      username: 'quillmoss',
+      countryCode: 'CA',
+      countryName: 'Canada',
+      globalRank: 2156,
+      countryRank: 97,
+      pp: 9120.7,
+    },
+  },
+  play: {
+    ...BASE.play,
+    mods: [{ acronym: 'DT' }],
+    score: 41_306_950,
+    accuracy: 0.97362,
+    maxCombo: 864,
+    counts: { count300: 894, count100: 33, count50: 1, countMiss: 2 },
+    grade: 'A' as const,
+    pp: 498.6,
+    fcPp: 552.1,
+    unstableRate: 111.4,
+  },
+  online: null,
 });

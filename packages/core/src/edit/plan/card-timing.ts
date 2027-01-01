@@ -8,9 +8,11 @@ import { paramValues } from '../../style-packs/run/param-values.ts';
 import { resolveSceneChoice } from '../../style-packs/scene-styles.ts';
 import { sceneTimingOf } from '../../style-packs/scene-timing.ts';
 import { BUILTIN_STYLES } from '../../style-packs/builtin-styles.ts';
+import type { FrameShape } from '../../styles/reference-frame.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import { TIME_EPSILON } from '../clips.ts';
-import type { SceneClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import type { EditTimeline, SceneClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import { shapeOf } from '../frame-shape.ts';
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
 
@@ -38,8 +40,8 @@ function wholeLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): 
 }
 
 /** Whether the program fades the card of `clip` out, in the style it is drawn in. */
-function fades(clip: Readonly<SceneClip>, styles: StyleRegistry): boolean {
-  const { choice } = resolveSceneChoice(clip.scene, clip, styles);
+function fades(clip: Readonly<SceneClip>, styles: StyleRegistry, shape: FrameShape): boolean {
+  const { choice } = resolveSceneChoice(clip.scene, clip, styles, shape);
   const manifest = manifestOf(styles.get(choice.styleId)!);
   if (manifest?.scene === undefined) return true;
   const params = paramValues(manifest, choice.options, choice.theme);
@@ -51,11 +53,11 @@ function fades(clip: Readonly<SceneClip>, styles: StyleRegistry): boolean {
  * at the end of each piece: videos made with it have it there.
  */
 export function cardTimedLength(
-  tracks: readonly VideoTrack[],
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
   clip: Readonly<SceneClip>,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): number {
   const own = clip.inPoint + clip.duration;
-  const whole = wholeLength(tracks, clip);
-  return whole > own && !fades(clip, styles) ? whole : own;
+  const whole = wholeLength(timeline.video, clip);
+  return whole > own && !fades(clip, styles, shapeOf(timeline)) ? whole : own;
 }

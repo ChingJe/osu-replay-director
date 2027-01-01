@@ -116,6 +116,8 @@ export interface SceneData {
      * by the client's own rules, up to the fail (the time line marks the same ones). 0 for Auto.
      */
     sliderBreaks: number;
+    /** By the end of the play (or the fail); null before the first hit; absent: not known. */
+    unstableRate?: number | null;
     /** The calculator's version, for the "pp source" note. */
     calculator: string | null;
     /**
@@ -254,6 +256,7 @@ export const SCENE_FIELDS = [
   'play.count100',
   'play.count50',
   'play.countMiss',
+  'play.unstableRate',
   'play.failedAt',
   'play.failedFraction',
   'play.calculator',
@@ -393,6 +396,8 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return formatWholeNumber(play.counts.count50);
     case 'play.countMiss':
       return formatWholeNumber(play.counts.countMiss);
+    case 'play.unstableRate':
+      return play.unstableRate == null ? null : play.unstableRate.toFixed(1);
     case 'play.failedAt':
       return play.failed ? failedTexts(play.failed).at : null;
     case 'play.failedFraction':

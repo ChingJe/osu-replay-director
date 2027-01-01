@@ -94,7 +94,7 @@ export type { CoveredArea, CoveredSides } from './covered-sides.ts';
 export { COVERED_BY_ANY, COVERED_BY_PLATFORM } from './platform-areas.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
-export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';
+export { frameOfTimeline, shapeOf, storedShapeOf, videoKindOf } from './frame-shape.ts';
 export { kindOf, sameKind } from './video-kind.ts';
 export type { VideoKind } from './video-kind.ts';
 export { SKIN_LIMIT, TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
@@ -138,6 +138,7 @@ export { clipName } from './ops/draft.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
 export {
   PerPlay,
+  clipOfPlay,
   clipsOfPlay,
   factsOfPlays,
   knownFactsOf,
@@ -147,6 +148,8 @@ export {
   canNameAPlay,
   comparesPlays,
   playsOf,
+  playsRead,
+  sidesOf,
   soundExtentOf,
 } from './plays.ts';
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';

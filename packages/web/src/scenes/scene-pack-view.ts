@@ -21,10 +21,11 @@ import {
   DEFAULT_BOARD_QUERY,
   sceneClock,
   sceneDataForCard,
+  sceneDataForSecond,
   scenePlayData,
   sceneTimingOf,
   paramValues,
-  sceneValues,
+  setSidedValues,
 } from '@ord/core';
 import type {
   BoardQuery,
@@ -39,6 +40,8 @@ import type {
   StylePackManifest,
   Value,
 } from '@ord/core';
+import { sidesOf } from '@ord/core/edit';
+import type { PlayNumber } from '@ord/core/edit';
 import { loadHudFont } from '../render/hud/font.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
@@ -46,7 +49,6 @@ import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { ModIconStore } from '../render/media/mod-icon-store.ts';
 import { pictureKey, pictureKeyOfUrl } from '../render/media/pictures.ts';
 import { flagKey } from '../render/media/flag-files.ts';
-import { withoutUnreadableFlags } from '../render/media/held-flags.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackFailure } from '../render/pack/undrawn.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -54,14 +56,17 @@ import type { DrawablePicture } from '../render/pack/pack-view.ts';
 import { ShownValues } from '../render/shown-values.ts';
 import { destroyImageTexture } from '../render/skin-textures.ts';
 import { loadTexture } from './scene-images.ts';
-import { LiveValues } from './live-values.ts';
+import { CardPlay } from './card-play.ts';
+import type { CardRead } from './card-play.ts';
 import type { SceneShown, SceneView } from './scene-view.ts';
 import { cardLook } from './scene-timing.ts';
 
-/** The pictures a scene's pack can show: the player's avatar and the beatmap's background. */
+/** The pictures a scene's pack can show: the players' avatars and the beatmap's background. */
 export interface ScenePictures {
   /** Of the view's media, which the view lets go of when it is destroyed. */
   readonly avatar: Picture | null;
+  /** That of the second play; absent on a card of one. */
+  readonly secondAvatar?: Picture | null;
   readonly background: Texture | null;
 }
 
@@ -75,6 +80,8 @@ export interface ScenePackViewInit {
   readonly options: OptionValues;
   readonly theme: Readonly<ComponentTheme>;
   readonly data: SceneData;
+  /** The second play, for a card of two. */
+  readonly second?: SceneData | undefined;
   readonly images: ScenePictures;
   /** Where the library's files come from; the window's media unless a test gives its own. */
   readonly media?: AssetMedia;
@@ -97,23 +104,6 @@ const MOD_VALUES: readonly string[] = [
   'play.hasModIcons',
   'online.topPlays.mods',
 ];
-
-/**
- * Takes out of `values` the pictures that are not there: a picture that cannot be drawn (the
- * avatar did not load, or is not drawn at all) is no picture, so a card shows what it shows for a
- * player who has none (the stand-in avatar) or a beatmap without a background.
- */
-export function withoutMissingPictures(
-  values: Map<string, Value>,
-  images: { readonly avatar: unknown; readonly background: unknown },
-): void {
-  // Only the website's picture can be missing; one of the user's own is held by the library's media.
-  const avatar = values.get('player.avatar') as ImageRef | null | undefined;
-  if (images.avatar === null && avatar?.source === 'avatar') {
-    values.set('player.avatar', null);
-  }
-  if (images.background === null) values.set('beatmap.background', null);
-}
 
 /**
  * What a frame of a scene's pack reads at one moment of its clock: the scene's values with the
@@ -140,18 +130,18 @@ export class ScenePackView implements SceneView {
   private readonly box: { readonly width: number; readonly height: number };
   private readonly renderer: PackRenderer;
   private readonly timing: ResolvedSceneTiming;
-  /** The values of the play's result. */
-  private values: Map<string, Value>;
-  private live: LiveValues;
-  private data: SceneData;
-  /** The values of the card drawn: `data` has them. */
+  private readonly data: { readonly first: SceneData; readonly second: SceneData | null };
+  private readonly first: CardPlay;
+  /** Null on a card of one play, and where the second play is not known. */
+  private readonly second: CardPlay | null;
+  /** The sides of the plays by the card's own option; null on a card of one play. */
+  private readonly sides: readonly [PlayNumber, PlayNumber] | null;
+  /** The values of the card drawn: the plays have them. */
   private readonly own: ShownValues;
-  private readonly board: Readonly<BoardQuery>;
   private readonly images: ScenePictures;
   /** The skin of the mod icons, when the card chose one and its pack lists mods. */
   private readonly skinId: string | null;
   private readonly modIcons: ModIconStore;
-  private readonly hiddenMods: readonly string[];
   /** Lets go of the skin's icons, which the store keeps while this view draws from them. */
   private readonly releaseSkin: (() => void) | null;
   private readonly stopIcons: (() => void) | null;
@@ -173,6 +163,7 @@ export class ScenePackView implements SceneView {
     options,
     theme,
     data,
+    second,
     images,
     media,
     siteKey,
@@ -183,13 +174,17 @@ export class ScenePackView implements SceneView {
   }: ScenePackViewInit) {
     this.media = media ?? windowAssetMedia();
     this.modIcons = modIcons ?? windowModIcons();
-    this.hiddenMods = hiddenMods ?? [];
     this.timing = sceneTimingOf(pack.manifest, paramValues(pack.manifest, options, theme));
-    this.data = data;
-    this.own = new ShownValues({ player: data.player.overrides, topPlays: data.topPlays });
-    this.board = board ?? DEFAULT_BOARD_QUERY;
+    this.data = { first: data, second: second ?? null };
+    this.own = new ShownValues({
+      player: data.player.overrides,
+      secondPlayer: second?.player.overrides,
+      topPlays: data.topPlays,
+    });
     this.images = images;
-    if (images.avatar !== null) this.held.set(images.avatar.key, images.avatar);
+    for (const avatar of [images.avatar, images.secondAvatar ?? null]) {
+      if (avatar !== null) this.held.set(avatar.key, avatar);
+    }
     this.renderer = new PackRenderer({
       pack,
       options,
@@ -205,8 +200,18 @@ export class ScenePackView implements SceneView {
     // The icons arriving draw again, also while paused (the values are made again with them).
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
-    this.values = this.valuesNow(data);
-    this.live = this.liveNow();
+    this.iconsSeen = this.skinId === null ? null : this.modIcons.hasIcons(this.skinId);
+    const read: CardRead = {
+      board: board ?? DEFAULT_BOARD_QUERY,
+      hiddenMods: hiddenMods ?? [],
+      modIcons: () => (this.skinId === null ? null : this.modIcons.lookup(this.skinId)),
+      hasBackground: images.background !== null,
+      media: this.media,
+    };
+    this.first = new CardPlay(data, images.avatar, read);
+    this.second =
+      second === undefined ? null : new CardPlay(second, images.secondAvatar ?? null, read);
+    this.sides = pack.manifest.plays === 2 ? sidesOf({ options }) : null;
     this.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.renderer.resize(this.box.width, this.box.height);
     if (siteKey !== undefined) {
@@ -226,7 +231,7 @@ export class ScenePackView implements SceneView {
   private pictureOf(ref: ImageRef, images: ScenePictures, time: number): DrawablePicture | null {
     if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
-    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time, this.clip) ?? null;
+    if (ref.source === 'avatar') texture = this.avatarOf(ref)?.textureAt(time, this.clip) ?? null;
     else if (ref.source === 'beatmap') texture = images.background;
     else if (ref.source === 'library' || ref.source === 'picture' || ref.source === 'flag') {
       // The library's files by hash, the website's downloaded pictures by hash (a cover, a badge,
@@ -243,21 +248,29 @@ export class ScenePackView implements SceneView {
     return texture === null ? null : { texture, slice: null };
   }
 
-  /** The scene's values as they are now: with the icons of the skin, once it has loaded them. */
-  private valuesNow(data: SceneData): Map<string, Value> {
-    const skin = this.skinId;
-    this.iconsSeen = skin === null ? null : this.modIcons.hasIcons(skin);
-    const values = sceneValues(
-      data,
-      skin === null ? null : this.modIcons.lookup(skin),
-      this.hiddenMods,
-    );
-    withoutMissingPictures(values, this.images);
-    return values;
+  /** The avatar of the player `ref` names by their id. */
+  private avatarOf(ref: ImageRef): Picture | null {
+    const second = this.data.second?.player.online?.userId;
+    return second !== undefined && ref.id === String(second)
+      ? (this.images.secondAvatar ?? null)
+      : this.images.avatar;
   }
 
-  private liveNow(): LiveValues {
-    return new LiveValues(this.data, this.board, (at) => this.valuesNow(at));
+  /** What the style reads at the moment `shown` tells: of the play, and of two by their sides. */
+  private valuesAt({
+    live,
+    sides,
+  }: Readonly<Pick<SceneShown, 'live' | 'sides'>>): Map<string, Value> {
+    if (this.sides === null) return this.first.at(live);
+    const shown =
+      sides ?? this.sides.map((play) => ({ play, live: null, shown: undefined }) as const);
+    const values = this.first.at(shown.find(({ play }) => play === 1)?.live ?? null);
+    (['left', 'right'] as const).forEach((side, index) => {
+      const { play, live: moment, shown: compared } = shown[index]!;
+      const own = play === 1 ? this.first : this.second;
+      if (own !== null) setSidedValues(values, side, own.at(moment), own.compared(compared));
+    });
+    return values;
   }
 
   /** Resolves once the pack's own pictures and fonts have loaded. */
@@ -291,26 +304,28 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag, own, clip = '', timedLength = duration }: Readonly<SceneShown> = {
+    { live, sides, finalTag, own, clip = '', timedLength = duration }: Readonly<SceneShown> = {
       live: null,
       finalTag: false,
     },
   ): void {
     this.clip = clip;
     if (this.own.take(own)) {
-      this.data = sceneDataForCard(this.data, this.own.values);
-      this.values = this.valuesNow(this.data);
-      this.live = this.liveNow();
+      this.first.show(sceneDataForCard(this.data.first, this.own.values));
+      if (this.data.second !== null) {
+        this.second!.show(sceneDataForSecond(this.data.second, this.own.values));
+      }
     }
     // A skin's icons that were not loaded when the values were made are in them from the frame
     // after they are (and the values are made again only then).
-    if (this.skinId !== null && this.modIcons.hasIcons(this.skinId) !== this.iconsSeen) {
-      this.values = this.valuesNow(this.data);
-      this.live.reset();
+    const icons = this.skinId === null ? null : this.modIcons.hasIcons(this.skinId);
+    if (icons !== this.iconsSeen) {
+      this.iconsSeen = icons;
+      this.first.renew();
+      this.second?.renew();
     }
-    const values = live === null ? this.values : this.live.at(live);
+    const values = this.valuesAt({ live, sides });
     values.set('scene.finalTag', finalTag);
-    withoutUnreadableFlags(values, this.media);
     const clock = sceneClock(this.timing, sceneTime, timedLength);
     const fadeMs = this.timing.fade ? this.timing.out : 0;
     const look = cardLook({ inMs: this.timing.in, outMs: fadeMs }, sceneTime, duration);
@@ -352,20 +367,28 @@ async function loadPicture(media: AssetMedia, url: string | null): Promise<Pictu
  */
 export async function createScenePackView(
   init: Omit<ScenePackViewInit, 'images'>,
-  images: { readonly avatar: string | null; readonly background: string | null },
+  images: {
+    readonly avatar: string | null;
+    readonly secondAvatar?: string | null | undefined;
+    readonly background: string | null;
+  },
 ): Promise<ScenePackView> {
   const media = init.media ?? windowAssetMedia();
-  const [avatar, background, fonts] = await Promise.allSettled([
+  const [avatar, secondAvatar, background, fonts] = await Promise.allSettled([
     loadPicture(media, images.avatar),
+    loadPicture(media, images.secondAvatar ?? null),
     loadTexture(images.background),
     loadHudFont(),
   ]);
   const loaded: ScenePictures = {
     avatar: avatar.status === 'fulfilled' ? avatar.value : null,
+    secondAvatar: secondAvatar.status === 'fulfilled' ? secondAvatar.value : null,
     background: background.status === 'fulfilled' ? background.value : null,
   };
   const release = (): void => {
-    if (loaded.avatar !== null) media.release(loaded.avatar);
+    for (const picture of [loaded.avatar, loaded.secondAvatar]) {
+      if (picture != null) media.release(picture);
+    }
     if (loaded.background !== null) destroyImageTexture(loaded.background);
   };
   if (fonts.status === 'rejected') {

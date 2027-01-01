@@ -3,11 +3,10 @@
  * card clips the way the studio's preview makes them.
  */
 
-import { boardQueryOf, cardChangesOf, sceneDataForCard } from '@ord/core';
-import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
+import { cardChangesOf } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
-import { currentStyles } from '../render/pack/installed-packs.ts';
-import { createSceneView } from '../scenes/create-scene-view.ts';
+import { viewOfCard } from '../scenes/card-source.ts';
+import type { CardToDraw } from '../scenes/card-source.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 
@@ -20,7 +19,7 @@ export async function createCardViews(loaded: LoadedExport): Promise<Map<string,
   const { scenes } = loaded;
   if (scenes === null) return views;
   const { job } = loaded;
-  const looks = new Map<string, { kind: SceneKind; choice: SceneChoice; own: CardChanges }>();
+  const looks = new Map<string, CardToDraw>();
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,
@@ -35,16 +34,8 @@ export async function createCardViews(loaded: LoadedExport): Promise<Map<string,
     });
   }
   try {
-    for (const [key, { kind, choice, own }] of looks) {
-      // The card shows its place on the board its own Data names, the player as its own values
-      // say and the best scores it lists.
-      const data = sceneDataForCard(
-        scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...choice })),
-        own,
-      );
-      const view = await createSceneView(choice, data, {
-        avatar: loaded.avatarUrl,
-      });
+    for (const [key, card] of looks) {
+      const view = await viewOfCard(scenes, card);
       view.layout({ width: job.video.width, height: job.video.height });
       views.set(key, view);
     }

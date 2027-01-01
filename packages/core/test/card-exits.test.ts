@@ -24,10 +24,14 @@ const MOVEMENTS: Readonly<Record<string, number>> = {
   'facet.slideOut': 360,
 };
 
+/** The looks with cards of two plays: two that leave by themselves and a vertical one that stays for the play. */
+const PAIR_CARDS = 1;
+
 /** How long before the end of the clip a card of each type is out, ms. */
 const EARLY: Readonly<Record<string, number>> = { playerCard: 0, beatmapCard: 300, results: 600 };
 
-const lookOf = ({ id }: StylePackManifest): string => id.split('.')[1]!.replace(/-vertical$/, '');
+const lookOf = ({ id }: StylePackManifest): string =>
+  id.split('.')[1]!.replace(/(?:-pair)?(?:-vertical)?$/, '');
 
 const STATES: readonly [string, SceneData][] = [
   ['with the website', ONLINE],
@@ -59,7 +63,8 @@ function framesFrom(from: number, length: number): number[] {
 
 describe('the ways out of the cards', () => {
   it('are two for each card that leaves, after the fade', () => {
-    expect(EXITING_CARDS).toHaveLength(28);
+    expect(EXITING_CARDS.filter(({ plays }) => plays === undefined)).toHaveLength(28);
+    expect(EXITING_CARDS.filter(({ plays }) => plays === 2)).toHaveLength(PAIR_CARDS * 3);
     for (const manifest of EXITING_CARDS) {
       const choices = exitsOf(manifest).map(({ value }) => `${lookOf(manifest)}.${value}`);
       expect(choices[0], manifest.id).toBe(`${lookOf(manifest)}.fade`);

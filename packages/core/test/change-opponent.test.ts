@@ -20,6 +20,8 @@ import { extentOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
+import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
+import { firstLooksOf } from '../src/edit/card-look.ts';
 import { CLIP_FILE, element, facts, media, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf, refused, scenario } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
@@ -39,6 +41,7 @@ const PLAYS = playsAt(1);
 const FIRST = PLAYS.same;
 type Kind = keyof typeof PLAYS;
 const KINDS = Object.keys(PLAYS) as Kind[];
+const CARDS = firstLooksOf(builtinLayoutPresetById('builtin:arc-of-two')!.parts.scenes);
 const OTHER = { kind: 'replay', hash: 'c'.repeat(32) } as const;
 const NAMES = { was: ['Made Up', 'Invented'], now: ['Made Up', 'Nobody'] } as const;
 
@@ -89,7 +92,7 @@ const change = (was: Kind, now: Kind, more: Partial<OpponentChange> = {}): Oppon
   replay: OTHER,
   facts: { was: twoPlays(FIRST, PLAYS[was]), now: twoPlays(FIRST, PLAYS[now]) },
   names: NAMES,
-  failure: DEFAULT_TIMELINE_RULES.failure,
+  rules: DEFAULT_TIMELINE_RULES,
   files: { styles: CTX.styles, mediaLengths: LENGTHS },
   ...more,
 });
@@ -100,20 +103,33 @@ const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
   );
 const videosOf = (timeline: EditTimeline) =>
   elementClipsOf(timeline).filter(({ id }) => id === 'beatmap-video-clip');
+/** Without the last digits, which depend on the order the times were added up in. */
+const rounded = (timeline: EditTimeline): unknown =>
+  JSON.parse(
+    JSON.stringify(timeline, (_, value: unknown) =>
+      typeof value === 'number' ? Number(value.toFixed(6)) : value,
+    ),
+  );
 const clipOf = (timeline: EditTimeline, id: string) => clipPlaces(timeline).get(id)!.clip;
 
 describe('another opponent', () => {
   it.each(
     (['same', 'fails', 'failsLast'] as const).flatMap((first) =>
       [
-        { layout: {}, clockRate: 1 },
-        { layout: { shape: 'vertical' }, clockRate: 1 },
-        { layout: { left: 2 }, clockRate: 1 },
-        { layout: {}, clockRate: 1.5 },
+        { name: 'horizontal', layout: {}, clockRate: 1 },
+        { name: 'vertical', layout: { shape: 'vertical' }, clockRate: 1 },
+        { name: 'the second left', layout: { left: 2 }, clockRate: 1 },
+        { name: 'horizontal', layout: {}, clockRate: 1.5 },
+        { name: 'with cards', layout: { cards: CARDS }, clockRate: 1 },
+        {
+          name: 'vertical with cards',
+          layout: { cards: CARDS, shape: 'vertical', left: 2 },
+          clockRate: 1.5,
+        },
       ].map((video) => ({ first, ...video }) as const),
     ),
   )(
-    'gives a video nobody edited what a new one has: the first $first, $layout, $clockRate×',
+    'gives a video nobody edited what a new one has: the first $first, $name, $clockRate×',
     ({ first, layout, clockRate }) => {
       const plays = playsAt(clockRate);
       const input = layout as Partial<BuildTwoPlaysInput>;
@@ -132,7 +148,9 @@ describe('another opponent', () => {
           );
           const fresh = { ...input, players: NAMES.now, second: OTHER };
           expect(problemOf(changed), `${was} to ${now}`).toBeNull();
-          expect(changed, `${was} to ${now}`).toEqual(newVideo(plays[first], plays[now], fresh));
+          expect(rounded(changed), `${was} to ${now}`).toEqual(
+            rounded(newVideo(plays[first], plays[now], fresh)),
+          );
         }
         expect(video).toEqual(before);
       }
@@ -184,7 +202,7 @@ describe('another opponent', () => {
         expect(
           withOpponent(
             newVideo(PLAYS[first], PLAYS.same, { rules }),
-            change('same', 'failsLast', { facts, failure }),
+            change('same', 'failsLast', { facts, rules }),
           ),
         ).toEqual(
           newVideo(PLAYS[first], PLAYS.failsLast, { rules, players: NAMES.now, second: OTHER }),
@@ -253,6 +271,28 @@ describe('another opponent', () => {
     }
   });
 
+  it('moves the results and the fades the cards gave, and none of the user', () => {
+    const made = (edits: readonly TimelineEdit[]) =>
+      edits.reduce(
+        (video, edit) => ok(video, edit, { ...CTX, facts: twoPlays(FIRST, PLAYS.longer) }).timeline,
+        newVideo(FIRST, PLAYS.longer, { cards: CARDS }),
+      );
+    const later = made([{ op: 'move', clips: ['results'], delta: 4000, alone: false }]);
+    const gap = clipOf(later, 'results').start - clipEnd(clipOf(later, 'playfield-2'), 1);
+    expect(gap).toBe(4000);
+    const moved = withOpponent(later, change('longer', 'fails'));
+    expect(problemOf(moved)).toBeNull();
+    expect(clipOf(moved, 'results').start).toBe(clipEnd(clipOf(moved, 'playfield-1'), 1) + gap);
+
+    const video = made([]);
+    const fields = video.video.find(({ clips }) => clips.some(({ id }) => id === 'playfield-2'))!;
+    const fade = fields.transitions.find(({ at }) => at.edge === 'end')!;
+    fade.durationMs = 900;
+    const other = withOpponent(video, change('longer', 'shorter'));
+    const kept = other.video.flatMap(({ transitions }) => transitions);
+    expect(kept.filter(({ id }) => id === fade.id)).toEqual([fade]);
+  });
+
   it('stops the background at the clip after it', () => {
     const video = newVideo(FIRST, PLAYS.longer);
     const { clips } = video.video.find(({ id }) => id === 'background')!;
@@ -274,8 +314,12 @@ describe('another opponent', () => {
         was: twoPlays(PLAYS[first], PLAYS[was]),
         now: twoPlays(PLAYS[first], PLAYS[now]),
       };
-      let video = withBeatmapMedia(PLAYS[first], PLAYS[was], pick([0, -500, 2500, 500]));
-      for (const id of ['playfield-1', ...(next() < 0.3 ? ['playfield-2'] : [])]) {
+      let video = withBeatmapMedia(PLAYS[first], PLAYS[was], pick([0, -500, 2500, 500]), {
+        ...(next() < 0.5 && { cards: CARDS }),
+      });
+      const results = clipPlaces(video).has('results') ? ['results', 'results-music'] : [];
+      for (const id of ['playfield-1', ...(next() < 0.3 ? ['playfield-2', ...results] : [])]) {
+        if (!clipPlaces(video).has(id)) continue;
         const clips = [id];
         const { start } = clipOf(video, id);
         const to = start + 500 + Math.floor(next() * 80) * 100;
@@ -349,8 +393,8 @@ describe('another opponent', () => {
   });
 
   it('is one edit, refused in a video of one play', () => {
-    const { replay, names, failure } = change('same', 'fails');
-    const edit = { op: 'setOpponent', replay, names, failure, facts: PLAYS.fails } as const;
+    const { replay, names, rules } = change('same', 'fails');
+    const edit = { op: 'setOpponent', replay, names, rules, facts: PLAYS.fails } as const;
     const video = newVideo(FIRST, PLAYS.same);
     const done = ok(video, edit, { ...CTX, facts: twoPlays(FIRST, PLAYS.same) });
     expect(done.timeline).toEqual(withOpponent(video, change('same', 'fails')));

@@ -5,15 +5,15 @@
  */
 
 import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
-import { isOfferedInShape } from '@ord/core';
-import type { FrameShape, StyleFolderState, StyledType } from '@ord/core';
+import { isOfferedIn } from '@ord/core';
+import type { StyleFolderState, StyledType, VideoKind } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import type { ProjectMark, StyleLinks } from '../../project/style-links.ts';
 import { shownDraft } from '../../project/style-link-states.ts';
-import { otherShapeNote } from '../panel/offered-styles.ts';
+import { otherVideoNote } from '../panel/offered-styles.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -29,8 +29,7 @@ export interface FolderCommands {
   readonly target: FolderTarget;
   /** The style the clips have now; null when they differ. */
   readonly styleId: string | null;
-  /** The shape of the project's video. */
-  readonly shape: FrameShape;
+  readonly video: VideoKind;
 }
 
 /** Whether the clips take the style `styleId`: one of the project's shape, or the one they have. */
@@ -39,7 +38,7 @@ function takes(commands: FolderCommands, styleId: string): boolean {
   return (
     style === undefined ||
     styleId === commands.styleId ||
-    isOfferedInShape(currentStyles(), style, commands.shape)
+    isOfferedIn(currentStyles(), style, commands.video)
   );
 }
 
@@ -114,7 +113,7 @@ async function useFolder(
   // A folder just made from the style the clips have is that style, of the other shape or not.
   const own = start !== null && start === commands.styleId;
   if (style !== undefined && !own && !takes(commands, draft)) {
-    throw new Error(otherShapeNote(state.name, style));
+    throw new Error(otherVideoNote(state.name, style, commands.video));
   }
   const refused = commands.target.use({ start, draft });
   if (refused !== null) throw new Error(refused);

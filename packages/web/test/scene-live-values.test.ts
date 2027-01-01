@@ -168,9 +168,6 @@ describe('the values made for the moments of a play', () => {
       expect(live.at(state), `at ${time} ms`).toEqual(sceneValues(at(state)));
     }
     expect(make).toHaveBeenCalledTimes(1);
-    live.reset();
-    live.at(hudAt(circleAt(14)));
-    expect(make).toHaveBeenCalledTimes(2);
   });
 
   it('are those made afresh in a play that is marked failed and goes on', () => {

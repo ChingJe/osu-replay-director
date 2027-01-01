@@ -46,7 +46,11 @@ describe('scene styles', () => {
         ...looks.map((look) => `builtin:${kind}.${look}`),
         ...(kind === 'playerCard'
           ? []
-          : VERTICAL_LOOKS.map((look) => `builtin:${kind}.${look}-vertical`)),
+          : [
+              ...VERTICAL_LOOKS.map((look) => `builtin:${kind}.${look}-vertical`),
+              `builtin:${kind}.arc-pair`,
+              `builtin:${kind}.arc-pair-vertical`,
+            ]),
       ]),
     );
     const options = (id: string): string[] =>

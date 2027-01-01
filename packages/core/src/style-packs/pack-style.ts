@@ -20,12 +20,11 @@ import { noteStylePack } from './theme-reads.ts';
 import { packReads } from './validate.ts';
 
 /**
- * The options of the style a manifest describes: its parameters, plus the board data (what it
- * ranks the play by, how many scores, which mods) of a style that has a board of its own. A
- * leaderboard has the mods filter and where its scores come from besides the order and size its
- * pack declares; a thumbnail has all
- * of it; a style that reads the play's place on a leaderboard (`needs` has `board`) or has a text
- * the user can write `{rank}` in has all of it too. A comparison has which play is on its left.
+ * The options of the style a manifest describes: its parameters, plus the board data (what it ranks
+ * the play by, how many scores, which mods) of a style that has a board of its own. A leaderboard
+ * has the mods filter and where its scores come from besides the order and size its pack declares;
+ * a thumbnail has all of it; a style that reads the play's place on a leaderboard (`needs` has
+ * `board`) or has a text the user can write `{rank}` in has all of it too.
  */
 function styleOptions(
   manifest: StylePackManifest,
@@ -36,7 +35,7 @@ function styleOptions(
   if (manifest.type === 'leaderboard') {
     return [...own, ...LEADERBOARD_FILTER_OPTIONS, BOARD_SCORES_FROM_OPTION];
   }
-  if (manifest.type === 'comparison') return [...own, LEFT_PLAY_OPTION];
+  if (manifest.type === 'comparison' || manifest.plays === 2) return [...own, LEFT_PLAY_OPTION];
   const hasBoard =
     manifest.type === 'thumbnail' ||
     needs.includes('board') ||
@@ -55,10 +54,14 @@ function beatmapFieldsIn(manifest: StylePackManifest): Pick<StyleDefinition, 'be
   return beatmapFields.length === 0 ? {} : { beatmapFields };
 }
 
-function orientationOf({
+function madeFor({
   orientation,
-}: Pick<StylePackManifest, 'orientation'>): Pick<StyleDefinition, 'orientation'> {
-  return orientation === undefined ? {} : { orientation };
+  plays,
+}: StylePackManifest): Pick<StyleDefinition, 'orientation' | 'plays'> {
+  return {
+    ...(orientation === undefined ? {} : { orientation }),
+    ...(plays === undefined ? {} : { plays }),
+  };
 }
 
 /** The registry's style for an installed pack, identified by its archive's `sha256`. */
@@ -72,7 +75,7 @@ export function packStyleDefinition(
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
-    ...orientationOf(manifest),
+    ...madeFor(manifest),
     options: styleOptions(manifest, fonts, needs),
     needs,
     ...playersOf(manifest),
@@ -109,7 +112,7 @@ export function builtinPackStyle(pack: BuiltinPack): StyleDefinition {
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
-    ...orientationOf(manifest),
+    ...madeFor(manifest),
     get options() {
       options ??= styleOptions(manifest, Object.keys(manifest.fonts ?? {}), pack.needs);
       return options;

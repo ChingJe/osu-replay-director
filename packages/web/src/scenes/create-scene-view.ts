@@ -25,16 +25,22 @@ function isScenePack(pack: PackSource): pack is ScenePackSource {
   return pack.manifest.scene !== undefined;
 }
 
+/** A play as a card draws it. */
+interface DrawnPlay {
+  readonly data: SceneData;
+  /** The library's address of the player's avatar; null without one. */
+  readonly avatar: string | null;
+}
+
 /**
- * Loads the pictures the scene needs (`avatar`: the library's address of the player's avatar;
- * the beatmap's background comes from `data`) and makes its view; throws for a style that
+ * Loads the pictures the scene needs (the avatars, and of a card of two plays the `second`'s; the
+ * beatmap's background comes from `data`) and makes its view; throws for a style that
  * is neither built in nor an installed pack's (the project is resolved before, so that does not
  * happen).
  */
 export async function createSceneView(
   choice: Readonly<SceneChoice>,
-  data: SceneData,
-  images: { avatar: string | null },
+  { data, avatar, second }: DrawnPlay & { readonly second?: DrawnPlay | undefined },
   siteKey?: string,
 ): Promise<SceneView> {
   const pack = scenePackOf(choice.styleId);
@@ -45,6 +51,7 @@ export async function createSceneView(
         options: choice.options,
         theme: choice.theme,
         data,
+        ...(second === undefined || pack.manifest.plays !== 2 ? {} : { second: second.data }),
         siteKey,
         skinId: choice.skinId,
         hiddenMods: choice.hiddenMods,
@@ -54,7 +61,7 @@ export async function createSceneView(
           options: choice.options,
         }),
       },
-      { avatar: images.avatar, background: data.beatmap.backgroundUrl },
+      { avatar, secondAvatar: second?.avatar, background: data.beatmap.backgroundUrl },
     );
   }
   throw new Error(`No drawing for the scene style ${choice.styleId}`);

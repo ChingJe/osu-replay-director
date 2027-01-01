@@ -195,8 +195,8 @@ describe('the arrangement of two plays', () => {
     }
     const versus = ({ elements }: TwoPlaysArrangement) =>
       elements.find(({ type }) => type === 'comparison')!;
-    expect(versus(usual).options).toMatchObject({ left: 'first' });
-    expect(versus(turned).options).toMatchObject({ left: 'second' });
+    expect(versus(usual).options).toMatchObject({ 'left-play': 'first' });
+    expect(versus(turned).options).toMatchObject({ 'left-play': 'second' });
     expect(versus(turned).rect).toEqual(versus(usual).rect);
   });
 

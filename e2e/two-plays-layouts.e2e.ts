@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { LOOK_IDS } from '@ord/core';
 import type { LookId } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, buildTwoPlaysTimeline, playOf } from '@ord/core/edit';
+import { playOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, PlayNames, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { importPlays } from './two-plays-library.ts';
 import type { ReplayName } from './two-plays-library.ts';
-import { hashOf, openProjectOfTwo, videoOfOpenProject } from './two-plays-project.ts';
+import { newVideoOfTwo, openProjectOfTwo, videoOfOpenProject } from './two-plays-project.ts';
 import type { MadeVideo } from './two-plays-project.ts';
 import type { PairedPlay } from './two-plays-rig.ts';
 
@@ -59,13 +59,7 @@ async function computer(): Promise<Computer> {
 }
 
 const newVideo = ({ stable, lazer }: Computer['plays'], look: LookId): EditTimeline =>
-  buildTwoPlaysTimeline({
-    rules: DEFAULT_TIMELINE_RULES,
-    facts: { first: stable.facts, others: [{ play: 2, facts: lazer.facts }] },
-    second: { kind: 'replay', hash: hashOf(lazer) },
-    players: PLAYERS,
-    look,
-  });
+  newVideoOfTwo([stable, lazer], PLAYERS, { look });
 
 const openTwo = ({ page, one, plays }: Computer, look: LookId): Promise<string> =>
   openProjectOfTwo(page, one, [plays.stable, plays.lazer], newVideo(plays, look), PLAYERS);
@@ -83,8 +77,8 @@ async function edit(page: Page, change: TimelineEdit): Promise<void> {
   expect(await page.evaluate((applied) => window.__ordTestEdit!(applied), change)).toBeNull();
 }
 
-const moveBy = (page: Page, { id }: ElementClip, x: number, y: number): Promise<void> =>
-  edit(page, { op: 'monitorDrag', clips: [id], at: 0, drag: { kind: 'move', delta: [x, y] } });
+const moveBy = (page: Page, { id, start }: ElementClip, x: number, y: number): Promise<void> =>
+  edit(page, { op: 'monitorDrag', clips: [id], at: start, drag: { kind: 'move', delta: [x, y] } });
 
 async function layoutsShot(page: Page, name: string): Promise<void> {
   await settledBox(page.locator('[data-studio="save-layout-preset"]'));

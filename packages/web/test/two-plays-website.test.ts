@@ -211,7 +211,7 @@ describe('data kept while the opponent changes', () => {
         replay: other,
         facts: facts({}),
         names: { was: ['a', 'b'], now: ['a', 'c'] },
-        failure: DEFAULT_TIMELINE_RULES.failure,
+        rules: DEFAULT_TIMELINE_RULES,
       },
       website === undefined ? {} : { website: withoutOthers(website) },
     );

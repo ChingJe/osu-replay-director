@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, opacity(), theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text, outlineEdge of a rectangle, ellipse or polygon; version 6 adds failed.time, player.flag, player.flag.ratio, k1.sinceDown, k2.sinceDown, k1.sinceUp, k2.sinceUp, cursor.x, cursor.y, left.pp, right.pp, left.score, right.score, left.failed.time, right.failed.time, token.flag, token.flag.ratio, sqrt(), atan2(), cursorSmooth(), under of a parameter, optional of a child of a row that hugs and has fitWidth, scene.fade, an expression as scene.out, the element types character and comparison. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs osu-replay-director 0.4.0 or later; a pack of version 5 needs osu-replay-director 0.4.0 or later; a pack of version 6 needs osu-replay-director 0.5.0 or later.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, opacity(), theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text, outlineEdge of a rectangle, ellipse or polygon; version 6 adds failed.time, player.flag, player.flag.ratio, k1.sinceDown, k2.sinceDown, k1.sinceUp, k2.sinceUp, cursor.x, cursor.y, left.pp, right.pp, left.score, right.score, left.failed.time, right.failed.time, token.flag, token.flag.ratio, sqrt(), atan2(), cursorSmooth(), under of a parameter, optional of a child of a row that hugs and has fitWidth, scene.fade, an expression as scene.out, the element types character and comparison, plays of a card for videos of two plays, and what it reads of each, play.unstableRate of a card. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs osu-replay-director 0.4.0 or later; a pack of version 5 needs osu-replay-director 0.4.0 or later; a pack of version 6 needs osu-replay-director 0.5.0 or later.",
       "enum": [1, 2, 3, 4, 5, 6]
     },
     "id": {
@@ -94,6 +94,10 @@
     "orientation": {
       "description": "Made for vertical videos (formatVersion 5 or later): a card's box is then 1080 × 1920, and an element's place is in the 1080 × 1920 frame. A style made for horizontal videos leaves it out; a thumbnail has none.",
       "const": "vertical"
+    },
+    "plays": {
+      "description": "2 for a card (playerCard, beatmapCard, results) made for videos of two plays: it reads each play by its side, left. or right. before the name of a value (left.player.name). Left out: a card of one play. Needs formatVersion 6 or later.",
+      "const": 2
     },
     "box": {
       "type": "object",
@@ -189,9 +193,20 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "blur": { "type": "number", "minimum": 0, "maximum": 100 },
-            "dim": { "type": "number", "minimum": 0, "maximum": 1 },
-            "colour": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+            "blur": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "dim": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "colour": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
           }
         }
       }
@@ -208,7 +223,14 @@
         },
         "anchor": {
           "description": "Where the play's row stands while the list scrolls: bottom (the last row), second (the one above it) or middle; a keyword, or var(--key) of an enum parameter whose choices are these keywords.",
-          "anyOf": [{ "enum": ["bottom", "second", "middle"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["bottom", "second", "middle"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "duration": {
           "$ref": "#/$defs/num",
@@ -472,8 +494,12 @@
         "align": {
           "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke. inward also draws the stroke within the box, but from the box's own outline inwards, as the renderer offsets it, where inside draws it on a path inset by half its width: the corners can differ from inside by a fraction of a pixel, and a stroke wider than half the box's short side is not held to it. Prefer inside; inward is for matching a drawing made with the renderer's own inner alignment. For a rectangle, an ellipse or an image.",
           "anyOf": [
-            { "enum": ["inside", "center", "outside", "inward"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["inside", "center", "outside", "inward"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         }
       }
@@ -505,10 +531,24 @@
           "$ref": "#/$defs/expr"
         },
         "cap": {
-          "anyOf": [{ "enum": ["butt", "round", "square"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["butt", "round", "square"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "join": {
-          "anyOf": [{ "enum": ["miter", "round", "bevel"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["miter", "round", "bevel"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         }
       }
     },
@@ -610,8 +650,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -642,6 +686,10 @@
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
+        },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "children": {
           "type": "array",
@@ -680,10 +728,6 @@
         "fitWidth": {
           "$ref": "#/$defs/num",
           "description": "The widest a group that hugs is drawn, in pixels: a hugged box (children and padding) drawn wider than this (its width times its scale) is made smaller, as one scale about the middle of the box and on top of scale, so that it is this wide. Unlike maxWidth, nothing is cut or left out. Only with hug; above 0. Ignored by a group with nothing drawn to measure."
-        },
-        "optional": {
-          "$ref": "#/$defs/bool",
-          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "centerX": {
           "$ref": "#/$defs/bool",
@@ -764,8 +808,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -795,6 +843,10 @@
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
+        },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "radius": {
           "$ref": "#/$defs/radius"
@@ -864,8 +916,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -895,6 +951,10 @@
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
+        },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "fill": {
           "$ref": "#/$defs/expr"
@@ -958,8 +1018,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -989,6 +1053,10 @@
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
+        },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "points": {
           "description": "The points, [x, y] each, in pixels from the polygon's x and y. A share is a plain number here (\"100%\" is 1), so a polygon does not follow the size of its parent. Points below 0 are drawn left of or above x and y, in a row outside the polygon's slot: keep the points at 0 or more and move the shape with x, y or translate. A stroke is centred on the line, so half of it lies outside the points, more at a sharp corner with the default miter join.",
@@ -1038,7 +1106,14 @@
         },
         "strokePoints": {
           "description": "With each, before or after, and a closed polygon (not close: \"none\"): the stroke follows the points of the list alone, open, instead of the whole outline that is filled (an area under a curve with a line along the curve only). Default false.",
-          "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/expr" }]
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/expr"
+            }
+          ]
         },
         "trimStart": {
           "$ref": "#/$defs/num",
@@ -1118,8 +1193,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -1150,6 +1229,10 @@
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
+        },
         "src": {
           "type": "string",
           "minLength": 1,
@@ -1157,8 +1240,12 @@
         },
         "fit": {
           "anyOf": [
-            { "enum": ["fill", "contain", "cover", "none"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["fill", "contain", "cover", "none"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "tint": {
@@ -1172,7 +1259,16 @@
         },
         "blur": {
           "description": "A gaussian blur of the picture, in reference px, 0 to 64 (default 0), the same filter and quality as the background clip's. Not animated. A pack may have at most 4 images with a blur. The blur fades the picture's own edges: enlarge the picture inside a clipping group to keep them out of view.",
-          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 64 }, { "$ref": "#/$defs/expr" }]
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            {
+              "$ref": "#/$defs/expr"
+            }
+          ]
         }
       }
     },
@@ -1227,8 +1323,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -1260,6 +1360,10 @@
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
+        },
         "text": {
           "type": "string",
           "description": "The text, with {expression} parts. In any expression (here and in every property that takes one): texts join with +; numbers are written as text first (fixed, thousands, pad). thousands(x, sep?) writes sep (at most 2 characters, a comma by default) between the thousands, so a space gives 1 284. Text functions count characters as Unicode code points: length(t), slice(t, start, end?) (negative indexes count from the end), ellipsis(t, n), initial(t), initials(t, n), upper(t) and hash(t). hash is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261; for each unit xor it in, then multiply by 16777619 modulo 2^32; the result is a whole number from 0 to 4294967295. pick(i, a, b, ...) gives the i-th candidate counted from 0 (no value when i is out of range). A text an expression gives is cut at 2000 characters."
@@ -1269,12 +1373,23 @@
           "description": "Break the text into lines at the node's width: at spaces, and between characters inside a word that is longer than the width. Each line is aligned by align and the block of lines is placed by valign (baseline is the first line's). A line is as high as the font's line height. The node needs a width larger than 0 and cannot have a maxWidth unless it shrinks in both directions (shrink both); a text that wraps may be 2000 characters long, any other text 200."
         },
         "align": {
-          "anyOf": [{ "enum": ["left", "center", "right"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["left", "center", "right"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "valign": {
           "anyOf": [
-            { "enum": ["top", "middle", "baseline", "bottom"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["top", "middle", "baseline", "bottom"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "uppercase": {
@@ -1300,11 +1415,27 @@
         },
         "shrink": {
           "description": "How a text shrinks to its maxWidth: x squeezes the width only (the default); both makes the text smaller in both directions, as one scale. With wrap and shrink both, the text is shrunk by the width it would have on one line and then breaks at the node's width divided by that shrink, so a wrapping text can have a maxWidth.",
-          "anyOf": [{ "enum": ["x", "both"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["x", "both"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "lineHeight": {
           "description": "The distance from one line to the next of a text that wraps, in sizes of the font, 0.8 to 3 (1.25: a quarter of the size more than the size). Without it the font's own line height is used. An expression is held to the range.",
-          "oneOf": [{ "type": "number", "minimum": 0.8, "maximum": 3 }, { "$ref": "#/$defs/expr" }]
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 3
+            },
+            {
+              "$ref": "#/$defs/expr"
+            }
+          ]
         },
         "plate": {
           "description": "A plate behind the text, drawn under the glyphs: as wide as the widest line as drawn (after shrinking) plus 2 x padding[0], and no wider than the node's width when it has one; as high as the lines plus 2 x padding[1], or height; centred on the lines wherever the alignment put them. The corners are held to half the short side. A text with no characters has no plate.",
@@ -1319,36 +1450,91 @@
               "$ref": "#/$defs/plain-stroke"
             },
             "radius": {
-              "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
             },
             "padding": {
               "type": "array",
               "minItems": 2,
               "maxItems": 2,
               "items": {
-                "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "$ref": "#/$defs/expr"
+                  }
+                ]
               }
             },
             "height": {
-              "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/expr" }]
+              "oneOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
             },
             "slant": {
               "description": "Makes the plate a parallelogram: its outer width stays, and the left end of its top edge and the right end of its bottom edge each move in by this many pixels (0 or more, at most the plate's width). A plate with a slant above 0 has square corners (radius does nothing). A stroke on a slanted plate is a band inside the slanted outline, as on a rectangular plate (it fills the plate where the plate is narrower than the line is wide). Needs formatVersion 3.",
-              "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
             }
           }
         },
         "minShrink": {
           "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth or maxHeight.",
-          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/expr"
+            }
+          ]
         },
         "overflow": {
           "description": "What a one-line text does when it is still wider than maxWidth at its minShrink: clip (the default) leaves it as it is; ellipsis cuts it to the start that fits there and ends it with an ellipsis (…), never inside a character a reader sees as one. An ellipsis needs minShrink and a maxWidth (or an endBefore) and cannot be used on a text that wraps (a wrapped text is cut by its maxHeight); a text whose overflow reads an enum parameter is held to the same as soon as one choice is ellipsis. Needs formatVersion 3.",
-          "anyOf": [{ "enum": ["clip", "ellipsis"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["clip", "ellipsis"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "textEdge": {
           "description": "What a one-line text is placed by: font (the default) is the font's own box; cap is its capital letters, from their top to the baseline, with the ink centred across the width, so that a label of capitals sits in the middle of its plate. cap cannot be used on a text that wraps and needs valign middle or baseline (a text with no valign is held by its top); a text whose textEdge or valign reads an enum parameter is held to that for every choice. Needs formatVersion 3.",
-          "anyOf": [{ "enum": ["font", "cap"] }, { "$ref": "#/$defs/enum-param" }]
+          "anyOf": [
+            {
+              "enum": ["font", "cap"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
+          ]
         },
         "fitSpacing": {
           "$ref": "#/$defs/num",
@@ -1360,13 +1546,27 @@
           "additionalProperties": false,
           "required": ["node"],
           "properties": {
-            "node": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
-            "gap": { "$ref": "#/$defs/num" }
+            "node": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "gap": {
+              "$ref": "#/$defs/num"
+            }
           }
         },
         "bleed": {
           "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",
-          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 64 }, { "$ref": "#/$defs/expr" }]
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            {
+              "$ref": "#/$defs/expr"
+            }
+          ]
         },
         "onChip": {
           "$ref": "#/$defs/bool",
@@ -1384,8 +1584,14 @@
           "properties": {
             "width": {
               "oneOf": [
-                { "type": "number", "minimum": 0, "maximum": 32 },
-                { "$ref": "#/$defs/expr" }
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 32
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
               ]
             },
             "colour": {
@@ -1401,8 +1607,14 @@
           "properties": {
             "blur": {
               "oneOf": [
-                { "type": "number", "minimum": 0, "maximum": 64 },
-                { "$ref": "#/$defs/expr" }
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
               ]
             },
             "colour": {
@@ -1410,8 +1622,14 @@
             },
             "strength": {
               "oneOf": [
-                { "type": "number", "minimum": 1, "maximum": 3 },
-                { "$ref": "#/$defs/expr" }
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
               ]
             }
           }
@@ -1469,8 +1687,12 @@
         },
         "blend": {
           "anyOf": [
-            { "enum": ["normal", "add", "multiply", "screen"] },
-            { "$ref": "#/$defs/enum-param" }
+            {
+              "enum": ["normal", "add", "multiply", "screen"]
+            },
+            {
+              "$ref": "#/$defs/enum-param"
+            }
           ]
         },
         "animations": {
@@ -1500,6 +1722,10 @@
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
+        },
+        "optional": {
+          "$ref": "#/$defs/bool",
+          "description": "Leaves the node out where the row it is in would be drawn wider than the fitWidth of its group, before anything is drawn smaller: for what a long name can push out. Only on a child of a group with hug, fitWidth and a layout in a row."
         },
         "each": {
           "type": "string",

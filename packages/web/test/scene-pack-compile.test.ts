@@ -51,8 +51,7 @@ async function draw(styleId: string, accent: string): Promise<void> {
       options: {},
       theme: { ...CLASSIC_THEME, accent },
     },
-    sampleSceneData({ online: false, failed: false }),
-    { avatar: null },
+    { data: sampleSceneData({ online: false, failed: false }), avatar: null },
   );
   view.destroy();
 }

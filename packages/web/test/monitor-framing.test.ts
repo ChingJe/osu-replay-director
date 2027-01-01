@@ -125,6 +125,37 @@ describe('the frames the monitor offers', () => {
     ]);
   });
 
+  it('are of each player of a card of two plays, and an edit of one is of that player', () => {
+    const other = 'b'.repeat(64);
+    const avatar = (sha256: string) => ({
+      asset: { ...FILE, sha256 },
+      frame: own.player!.avatar!.frame,
+    });
+    const card = {
+      ...own,
+      kind: 'scene',
+      scene: 'results',
+      options: { 'left-play': 'second' },
+      player: { avatar: avatar(SHA) },
+      secondPlayer: { avatar: avatar(other) },
+    } as unknown as SceneClip;
+    const second = { ...IMAGE, src: { ...(IMAGE as { src: object }).src, id: other } } as never;
+    show(card, [IMAGE, second]);
+    const handles = framingHandles(card, target(1), size);
+    expect(handles.map(({ play, asset }) => [play, asset.sha256])).toEqual([
+      [2, other],
+      [undefined, SHA],
+    ]);
+    const peers = framingPeers([card]);
+    expect(frameEdit(handles[0]!, peers, { scale: 2 })).toEqual({
+      op: 'setPlayerPictures',
+      play: 2,
+      field: 'avatar',
+      pictures: [{ clip: 'a', value: { ...avatar(other), frame: { x: 0.25, y: 0, scale: 2 } } }],
+    });
+    expect(frameEdit(handles[1]!, peers, { scale: 2 })).not.toHaveProperty('play');
+  });
+
   it('are still found on a leaderboard that keeps rows of its own', () => {
     const board = {
       ...own,

@@ -219,14 +219,8 @@ export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { facts } = state.editContext();
   const params = config.params();
   const { timeline } = state.committed;
-  const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts.first)).map(
-    (media) =>
-      row(
-        config,
-        media,
-        detailOf(media, params, timeline, facts),
-        projectMediaUses(timeline, media),
-      ),
+  const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
+    row(config, media, detailOf(media, params, timeline, facts), projectMediaUses(timeline, media)),
   );
   if (config.beatmapVideo.kind === 'found') {
     rows.push(beatmapVideoRow(config, config.beatmapVideo, beatmapVideoUses(timeline)));

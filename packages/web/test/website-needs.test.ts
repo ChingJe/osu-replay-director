@@ -60,7 +60,7 @@ const profileStyles = BUILTIN_STYLES.styles.filter((style) => (style.players?.le
 
 /** A clip drawn in `style`, every value of the player it shows typed over. */
 function typedClip(style: StyleDefinition): StyledClip {
-  const card = style.type === 'playerCard' || style.type === 'results';
+  const card = ['playerCard', 'beatmapCard', 'results'].includes(style.type);
   const clip = {
     ...(card ? { kind: 'scene', scene: style.type } : { kind: 'element', type: style.type }),
     styleId: style.id,
@@ -309,6 +309,7 @@ describe('what the Player section of some clips draws', () => {
     expect(new Set(profileStyles.map((style) => style.type))).toEqual(
       new Set([
         'playerCard',
+        'beatmapCard',
         'results',
         'thumbnail',
         'leaderboard',

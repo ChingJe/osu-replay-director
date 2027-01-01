@@ -321,7 +321,7 @@ export {
   beatmapFieldsOf,
   boardQueriesOf,
   boardQueryOf,
-  keptBoardData,
+  keptByStandIn,
   playerFieldsOf,
   writesToken,
   readsBoard,
@@ -365,6 +365,7 @@ export {
   countryNameOf,
   playerValues,
   sceneDataForCard,
+  sceneDataForSecond,
 } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export { FILLED_PLAYER_FIELDS, filledPlayer, foundPlayerWithin } from './scenes/player-fill.ts';
@@ -425,7 +426,8 @@ export {
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
-export { boxInShape, isOfferedInShape, shapeOfStyle } from './styles/style-shape.ts';
+export { boxInShape, isOfferedIn, shapeOfStyle, suitsPlays } from './styles/style-shape.ts';
+export type { VideoKind } from './styles/style-shape.ts';
 export { isUnlisted } from './styles/unlisted.ts';
 export { readsFinalTag } from './styles/final-tag-reads.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';
@@ -469,7 +471,8 @@ export type { PackProgram } from './style-packs/run/program.ts';
 export type { PackCursor, ScopeSide } from './style-packs/run/scope.ts';
 export type { SideName } from './style-packs/sided-names.ts';
 export { scenePlayData } from './style-packs/run/scene-play.ts';
-export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
+export { movePlayValues, sceneValues, setSidedValues } from './style-packs/run/scene-values.ts';
+export type { ComparedPlay } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
 export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
@@ -771,7 +774,7 @@ export {
   sceneSettleAt,
   sceneStyleTiming,
 } from './style-packs/scene-style-timing.ts';
-export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
+export { SAMPLE_SCENE_DATA, SAMPLE_SECOND_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
   PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,

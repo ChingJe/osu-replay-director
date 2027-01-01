@@ -32,7 +32,7 @@ import {
   showsSpinRate,
   slowedTime,
 } from '@ord/core/edit';
-import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
+import { primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
   EditTimeline,
@@ -46,7 +46,6 @@ import type {
   PlayPart,
   PlayfieldLook,
   ReplayData,
-  SideData,
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
@@ -54,13 +53,13 @@ import { StoryboardViews } from './storyboard-views.ts';
 import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
-import type { HeldScenes, SceneView } from '../../scenes/scene-view.ts';
+import type { CardSide, HeldScenes, SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { PlayGames } from '../play-games.ts';
 import type { PackFailure, UndrawnLog } from '../../render/pack/undrawn.ts';
-import type { HudSide, HudState } from '../../render/types.ts';
+import type { HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
@@ -70,6 +69,7 @@ import { HealthWaits, NOTHING_WAITS } from './health-waits.ts';
 import { BackgroundPictures, pictureArea } from './frame-pictures.ts';
 import type { PictureArea } from './frame-pictures.ts';
 import { OfflineCard } from './offline-card.ts';
+import { PlaysShown } from './plays-shown.ts';
 import { sessionReads } from './session-reads.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
@@ -121,6 +121,7 @@ function checkContext(game: { readonly contextLost: boolean }): void {
 export class Compositor {
   private input: CompositorInput;
   private readonly kit: DrawKit;
+  private readonly plays: PlaysShown;
   private readonly pool: ShotPool;
   /** The frame the time line's boxes are in, and output pixels per pixel of it. */
   private readonly referenceFrame: Readonly<LayoutRect>;
@@ -152,6 +153,7 @@ export class Compositor {
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
     this.readFailures(input.timeline);
+    this.plays = new PlaysShown(input, (data, at) => this.hudOf(data, at));
   }
 
   /**
@@ -562,12 +564,12 @@ export class Compositor {
     const held = own === undefined ? heldScenes?.get(layer.clipId) : undefined;
     const view = own ?? held?.view;
     const { data, placement, finalTag = false } = layer;
-    // From the last judgement on the card tells the result itself, as the game recorded it.
-    const decided = data === undefined || playIsDecided(this.input.facts.first, data.time);
-    const live = decided ? null : this.hudOf(data, time);
-    if (view === undefined || (!decided && live === null)) return;
+    const live = this.plays.live(data, 1, time);
+    const sides = layer.sides?.map((side) => this.plays.cardSide(side, time));
+    if (view === undefined || live === undefined || sides?.includes(null)) return;
     view.update(layer.sceneTime, layer.sceneDuration, {
       live,
+      sides: sides as [CardSide, CardSide] | undefined,
       finalTag,
       own: held === undefined ? layer.own : held.own,
       clip: layer.clipId,
@@ -663,33 +665,13 @@ export class Compositor {
     return shot === undefined ? null : capturedFrame(shot.captured, time).hud;
   }
 
-  /** What `data` shows of `play`: the play at a time, or its result. */
-  private playShown(
-    data: ElementLayer['data'],
-    play: PlayNumber,
-    time: number,
-  ): { state: Readonly<HudState>; time: number; glideTime: number | undefined } | null {
-    const result = data.kind === 'result';
-    const state = result ? this.input.results.of(play) : this.hudOf(data, time);
-    if (state === null) return null;
-    // A result has the last values: every glide is over.
-    return result
-      ? { state, time: this.input.facts.of(play).play.end, glideTime: Number.POSITIVE_INFINITY }
-      : { state, time: data.time, glideTime: data.glideTime };
-  }
-
-  private sideShown(data: SideData, time: number): HudSide | null {
-    const shown = this.playShown(data, playOf(data), time);
-    return shown && { state: shown.state, glideTime: shown.glideTime ?? shown.time };
-  }
-
   /** The state an element layer shows, and the beatmap time it shows. */
   private dataOf(
     layer: ElementLayer,
     time: number,
   ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
-    const read = this.playShown(data, playOf(layer), time);
+    const read = this.plays.of(data, playOf(layer), time);
     if (read === null) return null;
     let found = { state: read.state, beatmapTime: read.time };
     if (data.kind === 'replay') {
@@ -699,7 +681,7 @@ export class Compositor {
     const { glideTime } = read;
     if (glideTime !== undefined) found = { ...found, state: { ...found.state, glideTime } };
     if (layer.sides !== undefined) {
-      const [left, right] = layer.sides.map((side) => this.sideShown(side, time));
+      const [left, right] = layer.sides.map((side) => this.plays.side(side, time));
       if (left == null || right == null) return null;
       return { ...found, state: { ...found.state, sides: { left, right } } };
     }

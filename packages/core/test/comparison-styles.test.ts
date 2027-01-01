@@ -15,6 +15,7 @@ import type { ScopeSide } from '../src/style-packs/run/scope.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
+import { LEFT_PLAY_KEY } from '../src/styles/comparison-option.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
@@ -797,8 +798,8 @@ describe('the names of the two sides', () => {
   });
 
   it('leave the option of who is on the left to the application', () => {
-    const left = { key: 'left', kind: 'boolean', label: 'Left', default: true };
-    expect(check('comparison', 'x', { params: [left] })).not.toBeNull();
-    expect(check('pp', 'x', { params: [left] })).toBeNull();
+    const named = (key: string) => [{ key, kind: 'boolean', label: 'Left', default: true }];
+    expect(check('comparison', 'x', { params: named(LEFT_PLAY_KEY) })).not.toBeNull();
+    expect(check('comparison', 'x', { params: named('left') })).toBeNull();
   });
 });

@@ -3,10 +3,15 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinLayoutPresetById, builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, buildTwoPlaysTimeline, clipPlaces } from '@ord/core/edit';
-import type { EditTimeline, ElementClip } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  buildTwoPlaysTimeline,
+  clipPlaces,
+  firstLooksOf,
+} from '@ord/core/edit';
+import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import { collectGarbage } from '../../../test-support/garbage.ts';
 import { projectFolder } from '../../../test-support/project-folder.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
@@ -274,7 +279,10 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
     players: ['First Player', 'Second Player'],
     look: 'riso',
     left: 2,
+    cards: firstLooksOf(builtinLayoutPresetById('builtin:riso-of-two')!.parts.scenes),
   });
+  const results = clipPlaces(timeline).get('results')!.clip as SceneClip;
+  results.options = { ...results.options, compare: 'score' };
   await createProjectNow(ID_C, { ...TWO, name: 'Match' }, { ...both, timeline });
   host = newHost(ID_C);
   await host.ready();
@@ -292,7 +300,15 @@ it('is made vertical and horizontal again in the look and on the sides it has', 
   const upright = host.state!.committed;
   expect(host.shape).toBe('vertical');
   expect(upright.layoutPresetId).toBeNull();
-  expect(upright.scenes.results[0]!.styleId).toContain('riso');
+  expect(upright.scenes.results[0]!.theme.baseId).toContain('riso');
+  expect(upright.scenes.results[0]!.styleId).toContain('-pair-vertical');
+  const card = clipPlaces(upright.timeline).get('results')!.clip as SceneClip;
+  expect(card).toMatchObject({
+    start: results.start,
+    styleId: 'builtin:results.arc-pair-vertical',
+    options: { compare: 'score', 'left-play': 'second' },
+    finalTag: true,
+  });
   expect(styleOf('comparison-clip')).toContain('riso');
   const fields = ['playfield-2', 'playfield-1'].map(
     (id) => (clipPlaces(upright.timeline).get(id)!.clip as ElementClip).transform.rect!.y,
@@ -345,11 +361,9 @@ it('names a new second player in the file before their play has loaded', async (
     was: ['First Player', 'Second Player'],
     now: ['First Player', 'Third Player'],
   } as const;
-  const { failure } = DEFAULT_TIMELINE_RULES;
+  const rules = DEFAULT_TIMELINE_RULES;
   host.knowReplay(replay.hash, replayBy('Third Player'));
-  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names, failure }).ok).toBe(
-    true,
-  );
+  expect(host.state!.edit({ op: 'setOpponent', replay, facts: FACTS, names, rules }).ok).toBe(true);
   await flushProjects();
   const { meta } = await stored(ID_B);
   expect(meta.plays).toEqual([PLAY, replay]);

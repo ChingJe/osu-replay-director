@@ -10,21 +10,25 @@
 
 import { resolveSceneChoice, sceneClock, sceneStyleTiming } from '@ord/core';
 import type { ResolvedSceneTiming, SceneChoice, SceneKind } from '@ord/core';
-import { cardTimedLength } from '@ord/core/edit';
-import type { SceneClip, VideoTrack } from '@ord/core/edit';
+import { cardTimedLength, shapeOf } from '@ord/core/edit';
+import type { EditTimeline, SceneClip } from '@ord/core/edit';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
 /** The timing of the card `look` (a card clip's scene, style and options) as drawn; null only for a style that has none (none is). */
 export function drawnSceneTiming(
   look: Readonly<SceneChoice & { scene: SceneKind }>,
+  video: Readonly<Pick<EditTimeline, 'shape'>>,
 ): ResolvedSceneTiming | null {
-  const { styleId } = resolveSceneChoice(look.scene, look, currentStyles()).choice;
+  const { styleId } = resolveSceneChoice(look.scene, look, currentStyles(), shapeOf(video)).choice;
   return sceneStyleTiming(styleId, installedPacks());
 }
 
-/** The length the card of `clip` is timed by on the tracks `tracks`, in the style drawn now. */
-export function drawnTimedLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): number {
-  return cardTimedLength(tracks, clip, currentStyles());
+/** The length the card of `clip` is timed by in `timeline`, in the style drawn now. */
+export function drawnTimedLength(
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
+  clip: Readonly<SceneClip>,
+): number {
+  return cardTimedLength(timeline, clip, currentStyles());
 }
 
 /**

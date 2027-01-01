@@ -8,12 +8,13 @@
  */
 
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
-import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
+import type { PictureRef } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/feed-widgets.ts';
 import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
+import type { CardSource } from '../../scenes/card-source.ts';
 import {
   loadCoverRefs,
   loadSceneOnline,
@@ -26,14 +27,13 @@ import type { PlaybackSetup } from '../../playback/playback-setup.ts';
  * same for every card but the place on the leaderboard, which each card ranks among its own board
  * (`dataFor`); `data` is that of the default board (what a card with no Data of its own shows).
  */
-export interface PlayScenes {
-  readonly data: SceneData;
-  /** The scene data for a card that ranks the play among the board `query` names; made once for each board. */
-  dataFor(query: Readonly<BoardQuery>): SceneData;
-  readonly avatarUrl: string | null;
+export interface PlayScenes extends CardSource {
   /** Downloads the pictures at `urls` (covers of the scores a card lists that the data has none of). */
   covers(urls: readonly string[]): Promise<PictureRef[]>;
 }
+
+/** What the scene data of a play is made from of its run. */
+type ScenesRun = Pick<PlaybackSession, 'result' | 'record' | 'widgetFeed' | 'widgetSources'>;
 
 /** How long a thumbnail waits for the widgets' sources before it is drawn without them, ms. */
 const SOURCES_WAIT_MS = 20_000;
@@ -41,7 +41,7 @@ const SOURCES_POLL_MS = 100;
 
 /** Waits until the sources of the widgets have loaded or failed; `false` when `stopped` says so first. */
 async function sourcesSettled(
-  session: () => PlaybackSession | null,
+  session: () => Pick<ScenesRun, 'widgetFeed'> | null,
   stopped: () => boolean,
 ): Promise<boolean> {
   for (;;) {
@@ -66,7 +66,9 @@ export async function loadPlayScenes(parts: {
   readonly setup: Pick<PlaybackSetup, 'data' | 'rules' | 'replay'>;
   readonly target: PlayTarget;
   readonly signal: AbortSignal;
-  session(): PlaybackSession | null;
+  /** Whether the player's best scores are asked for: a card of two plays lists none. */
+  readonly bestScores: boolean;
+  session(): ScenesRun | null;
 }): Promise<PlayScenes | null> {
   const { signal } = parts;
   if (!(await sourcesSettled(parts.session, () => signal.aborted))) return null;
@@ -80,13 +82,19 @@ export async function loadPlayScenes(parts: {
   // library may not have listed the difficulty yet.
   const md5 =
     replay?.beatmapMd5 ?? (await feed?.md5Of(parts.target)) ?? (await difficultyMd5(parts.target));
-  const { onlineBeatmap, topPlays, avatarUrl } = await loadSceneOnline(widgets, feed ?? null, md5);
+  const { onlineBeatmap, topPlays, avatarUrl } = await loadSceneOnline(
+    widgets,
+    feed ?? null,
+    md5,
+    parts.bestScores,
+  );
   if (signal.aborted) return null;
   const input = {
     widgets,
     ...playSceneInput({
       play: { data, rules, replay },
       result: session.result,
+      record: session.record,
     }),
     onlineBeatmap,
     topPlays,
@@ -108,6 +116,15 @@ export async function loadPlayScenes(parts: {
   const dataFor = sceneDataFor({ ...input, pictures });
   const covers = (urls: readonly string[]) => loadCoverRefs(urls, feed ?? null);
   return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers };
+}
+
+/** The scene data of the plays `loads` make, the first one's with the second's; null without all of it. */
+export async function scenesOfPlays(
+  loads: readonly Promise<PlayScenes | null>[],
+): Promise<PlayScenes | null> {
+  const [first, second] = await Promise.all(loads);
+  if (first == null || second === null) return null;
+  return second === undefined ? first : { ...first, second };
 }
 
 export interface PlayScenesCacheConfig {

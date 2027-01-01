@@ -1,10 +1,11 @@
+import { SCENE_KINDS } from '../scene-kinds.ts';
 import { LOOK_IDS, LOOK_STYLE_VARIANTS } from '../theme/looks.ts';
 import { THUMBNAIL_TYPE } from './element-types.ts';
 import type { StyledType } from './element-types.ts';
 import { REFERENCE_FRAMES } from './reference-frame.ts';
 import type { FrameShape, LayoutRect } from './reference-frame.ts';
 import type { StyleDefinition, StyleRegistry } from './registry.ts';
-import { isUnlisted } from './unlisted.ts';
+import { isForTwoPlays, isUnlisted } from './unlisted.ts';
 import { styleDrawsSkin } from './skin-reads.ts';
 
 export function shapeOfStyle(style: Pick<StyleDefinition, 'orientation'>): FrameShape {
@@ -54,13 +55,25 @@ function everyLookHasVertical(styles: StyleRegistry, type: StyledType): boolean 
   );
 }
 
-/** Whether a project of `shape` lists `style`: one that suits the shape and is offered at all. */
-export function isOfferedInShape(
+/** What decides which styles a project lists. */
+export interface VideoKind {
+  readonly shape: FrameShape;
+  readonly twoPlays: boolean;
+}
+
+/** A card has styles for one play and styles for two; an element's suit both. */
+export function suitsPlays(style: Readonly<StyleDefinition>, twoPlays: boolean): boolean {
+  const isCard = (SCENE_KINDS as readonly string[]).includes(style.type);
+  return !isCard || isForTwoPlays(style) === twoPlays;
+}
+
+/** Whether a project of `video` lists `style`. */
+export function isOfferedIn(
   styles: StyleRegistry,
   style: Readonly<StyleDefinition>,
-  shape: FrameShape,
+  { shape, twoPlays }: VideoKind,
 ): boolean {
-  return !isUnlisted(style.id) && suitsShape(styles, style, shape);
+  return !isUnlisted(style) && suitsPlays(style, twoPlays) && suitsShape(styles, style, shape);
 }
 
 /**

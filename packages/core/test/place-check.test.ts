@@ -22,7 +22,8 @@ type ScenePack = StylePackManifest & { readonly scene: SceneTiming };
 
 const RESULTS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'results') as ScenePack[];
 const VERTICAL = CARD_MANIFESTS.filter(
-  ({ type, orientation }) => type === 'results' && orientation === 'vertical',
+  ({ type, orientation, plays }) =>
+    type === 'results' && orientation === 'vertical' && plays === undefined,
 ) as ScenePack[];
 
 /** The parameters of a pack with `options` over its defaults, as the renderer fills them in. */

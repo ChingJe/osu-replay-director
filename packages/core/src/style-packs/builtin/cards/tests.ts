@@ -9,6 +9,9 @@ import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 /** A test this long or shorter is written where it is used. */
 const INLINE_CHARS = 40;
 
+/** Where the parts of a card put their tests. */
+export type TestStore = Pick<Tests, 'named' | 'use'>;
+
 /** The variables of the tests of one pack. */
 export class Tests {
   /** The variables, by name. */

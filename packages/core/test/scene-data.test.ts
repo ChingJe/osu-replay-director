@@ -59,6 +59,7 @@ const EXPECTED: Record<SceneField, string | null> = {
   'play.count100': '18',
   'play.count50': '0',
   'play.countMiss': '0',
+  'play.unstableRate': '98.2',
   'play.failedAt': null,
   'play.failedFraction': null,
   'play.calculator': 'official calculator, 2026.718.0',

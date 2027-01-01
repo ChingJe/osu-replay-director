@@ -32,6 +32,7 @@ export class LiveValues {
       play.accuracy,
       play.maxCombo,
       play.counts,
+      play.unstableRate,
       play.grade,
       play.pp,
       play.fcPp,
@@ -43,10 +44,5 @@ export class LiveValues {
     else if (shown !== this.shown) movePlayValues(this.values, data);
     this.shown = shown;
     return this.values;
-  }
-
-  /** What the values are made with changed (the icons of the mods arrived). */
-  reset(): void {
-    this.values = null;
   }
 }

@@ -14,6 +14,9 @@
 import type { SceneKind } from '../scene-kinds.ts';
 import { ELEMENT_TYPE_INFO, isElementType } from './element-types.ts';
 import type { StyledType, ThumbnailType } from './element-types.ts';
+import { isPlainObject } from '../field-checks.ts';
+import { LEFT_PLAY_KEY } from './comparison-option.ts';
+import type { FrameShape } from './reference-frame.ts';
 import { schemaProblem } from './option-schema.ts';
 import type { OptionSchema } from './option-schema.ts';
 import type { BeatmapField } from './beatmap-overrides.ts';
@@ -86,6 +89,8 @@ export interface StyleDefinition {
   reads?: StyleReads;
   /** Absent: made for horizontal videos. */
   orientation?: 'vertical';
+  /** A card for videos of two plays; absent: of one. */
+  plays?: 2;
   /** Set for the style of an installed style pack; the application's own styles have none. */
   pack?: StylePackInfo;
 }
@@ -170,6 +175,24 @@ export interface StyleWarning {
   fallback: string | null;
 }
 
+/** What a clip stores besides its style, as far as it decides what it is drawn in without it. */
+export interface StyleOwner {
+  readonly options?: unknown;
+  /** The video it is in: a horizontal one when left out. */
+  readonly shape?: FrameShape;
+}
+
+/** The style of a clip whose own is not there: the type's default, or for a card of two plays the one of two. */
+function standIn(
+  registry: StyleRegistry,
+  type: StyledType,
+  { options, shape }: StyleOwner,
+): StyleDefinition | null {
+  const ofTwo = isPlainObject(options) && Object.hasOwn(options, LEFT_PLAY_KEY);
+  const pair = `${defaultStyleId(type)}-pair${shape === 'vertical' ? '-vertical' : ''}`;
+  return (ofTwo ? registry.get(pair) : undefined) ?? registry.defaultOf(type);
+}
+
 /**
  * The style an element of `type` stored as `styleId` is drawn in, and why if it is another.
  * Resolving stored element clips (`resolveClipLooks`) resolves against every style this version has; the
@@ -179,10 +202,11 @@ export function resolveStyle(
   registry: StyleRegistry,
   type: StyledType,
   styleId: string,
+  owner: StyleOwner = {},
 ): { style: StyleDefinition | null; warning: StyleWarning | null } {
   const style = registry.get(styleId);
   if (style !== undefined && style.type === type) return { style, warning: null };
-  const fallback = registry.defaultOf(type);
+  const fallback = standIn(registry, type, owner);
   return {
     style: fallback,
     warning: {

@@ -7,7 +7,13 @@
 
 import type { VideoClip } from '../edit-timeline.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
-import { finalFromOf, needsPlayback, replayInPoint, replaySession, replayTime } from '../replay.ts';
+import {
+  finalFromOfClip,
+  needsPlayback,
+  replayInPoint,
+  replaySession,
+  replayTime,
+} from '../replay.ts';
 import type { ReplayRange } from '../replay.ts';
 import { comparesPlays, extentOf, playField, playOf, sidesOf } from '../plays.ts';
 import type { PlayNumber, PlaysFacts } from '../plays.ts';
@@ -72,14 +78,14 @@ export interface AdvanceTemplate {
   readonly clockRate: number;
 }
 
-/** The sessions a clip that reads the replay reads (a comparison: two), and where in it from. */
+/** The sessions a clip that reads the replay reads (one of both plays: two), and where in it from. */
 function readsOf(
   timeline: Readonly<EditTimeline>,
   clip: VideoClip,
   facts: PlaysFacts,
 ): SessionRead[] {
   const { clockRate } = timeline;
-  if (!needsPlayback(clip, finalFromOf(facts, timeline, playOf(clip)))) return [];
+  if (!needsPlayback(clip, finalFromOfClip(facts, timeline, clip))) return [];
   const plays = comparesPlays(clip) ? sidesOf(clip) : [playOf(clip)];
   return plays.map((play) => ({
     session: replaySession(clip, clockRate, play),

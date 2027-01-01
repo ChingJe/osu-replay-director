@@ -87,6 +87,7 @@ export interface InspectorConfig {
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
   sceneData(): SceneData | null;
+  secondSceneData(): SceneData | null;
   /** The play's scene data ranked among the board `query` names. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   wantScenes(): void;
@@ -230,6 +231,7 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
+      this.config.secondSceneData(),
       // `sceneData()` stays the same object when only a card's own board changes: without this
       // the Place hint goes stale.
       placeHints(this.placeClips(), this.config).join(),
@@ -379,6 +381,7 @@ export class Inspector {
       rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
+      secondSceneData: this.config.secondSceneData(),
       sceneDataFor: (query) => this.config.sceneDataFor(query),
       wantScenes: () => this.config.wantScenes(),
       scenesLoad: () => this.config.scenesLoad(),

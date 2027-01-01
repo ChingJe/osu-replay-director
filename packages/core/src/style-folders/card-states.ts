@@ -17,6 +17,7 @@ import type { StylePackManifest } from '../style-packs/types.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { DIRECTOR_THEME } from '../theme/theme.ts';
 import { extremeFor } from './extreme-data.ts';
+import { pairBeatmapStates, pairResultsStates } from './pair-card-states.ts';
 
 /** The sample play with the osu! API. */
 export const ONLINE: SceneData = SAMPLE_SCENE_DATA;
@@ -87,6 +88,8 @@ export function withoutOnline(parts: {
 export interface CardState {
   readonly name: string;
   readonly data: SceneData;
+  /** The second play, of a card of two. */
+  readonly second?: SceneData;
   readonly options: Record<string, boolean | string>;
   /** Ms of the card's own time; `settle` and `exit` stand for those of the pack. */
   readonly time: number | 'settle' | 'exit';
@@ -404,28 +407,35 @@ function resultsStates(): CardState[] {
   ];
 }
 
-/** Every variant of the extreme data set, settled: the same for every card. */
-function extremeStates(): CardState[] {
+/** Every variant of the extreme data set, settled: the same for every card, and for both plays of one. */
+function extremeStates(plays: StylePackManifest['plays']): CardState[] {
   return extremeFor('card').map((variant) => ({
     name: `extreme, ${variant.name}, settled`,
     data: variant.scene,
+    ...(plays === undefined ? {} : { second: variant.scene }),
     options: {},
     time: 'settle',
     extreme: true,
   }));
 }
 
+function ownStates({ type, plays }: StylePackManifest): CardState[] {
+  switch (type) {
+    case 'playerCard':
+      return playerStates();
+    case 'beatmapCard':
+      return plays === 2 ? pairBeatmapStates() : beatmapStates();
+    case 'results':
+      return plays === 2 ? pairResultsStates() : resultsStates();
+    default:
+      return [];
+  }
+}
+
 /** The states a pack is checked in; none for a pack that is not a player or a beatmap card. */
 export function statesOf(manifest: StylePackManifest): CardState[] {
-  const states =
-    manifest.type === 'playerCard'
-      ? playerStates()
-      : manifest.type === 'beatmapCard'
-        ? beatmapStates()
-        : manifest.type === 'results'
-          ? resultsStates()
-          : [];
-  return states.length === 0 ? [] : [...states, ...extremeStates()];
+  const states = ownStates(manifest);
+  return states.length === 0 ? [] : [...states, ...extremeStates(manifest.plays)];
 }
 
 /** How far into the way out the `exit` state looks, ms; half of a way out shorter than twice this. */

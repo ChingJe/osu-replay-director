@@ -45,7 +45,7 @@ const timesAt = (value: EditTimeline, t: number) =>
 describe('the check of a time line with a comparison', () => {
   it('takes one where there are two plays', () => {
     expect(problem(compared())).toBeNull();
-    expect(problem(compared({ left: 'second' }))).toBeNull();
+    expect(problem(compared({ 'left-play': 'second' }))).toBeNull();
   });
 
   it('refuses one where there is one play, and says why', () => {
@@ -110,9 +110,10 @@ describe('the frame plan of a comparison', () => {
   });
 
   it('has the second on the left when the clip says so, and changes nothing else', () => {
-    const [usual, turned] = [compared({ left: 'first' }), compared({ left: 'second' })].map(
-      (value) => layerAt(value, 23_000),
-    );
+    const [usual, turned] = [
+      compared({ 'left-play': 'first' }),
+      compared({ 'left-play': 'second' }),
+    ].map((value) => layerAt(value, 23_000));
     expect(turned!.sides).toEqual([...usual!.sides!].reverse());
     expect(turned!.data).toEqual(usual!.data);
     expect(turned!.data).toMatchObject({ session: 'replay:-2000', time: 21_000 });
@@ -148,7 +149,7 @@ describe('the frame plan of a comparison', () => {
     ] as const) {
       expect(glides(compared(), t), `at ${t}`).toEqual([first, other]);
     }
-    expect(glides(compared({ left: 'second' }), 42_100)[0]).toEqual([40_000, 40_100]);
+    expect(glides(compared({ 'left-play': 'second' }), 42_100)[0]).toEqual([40_000, 40_100]);
     const fast = compared();
     fast.clockRate = 1.5;
     expect(glides(fast, 33_000)).toEqual([
@@ -165,7 +166,7 @@ describe('the frame plan of a comparison', () => {
   });
 
   it('shows both results where it reads no replay', () => {
-    expect(layerAt(compared({ left: 'second' }, null), 10_000).sides).toEqual([
+    expect(layerAt(compared({ 'left-play': 'second' }, null), 10_000).sides).toEqual([
       { kind: 'result', play: 2 },
       { kind: 'result' },
     ]);
@@ -217,7 +218,7 @@ describe('adding a comparison', () => {
     expect(clip).toMatchObject({
       type: 'comparison',
       styleId: 'builtin:comparison.arc',
-      options: { left: 'first' },
+      options: { 'left-play': 'first' },
     });
     expect(clip).not.toHaveProperty('play');
   });

@@ -13,7 +13,8 @@ import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
-import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
+import { withoutMissingPictures } from '../src/scenes/card-play.ts';
+import { ScenePackView } from '../src/scenes/scene-pack-view.ts';
 import type { Picture } from '../src/render/media/asset-media.ts';
 import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -145,6 +146,7 @@ describe('a pack of the first format version in a card that counts on with the r
       combo: 12,
       maxCombo: 34,
       judgements: { count300: 9, count100: 1, count50: 0, countMiss: 0 },
+      hitError: { unstableRate: null },
       widgets: { time: 0, grade: 'A', pp: { current: 12, fcNow: 34 } },
       widgetSources: {
         markedFailTime: null,

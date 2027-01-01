@@ -165,6 +165,7 @@ export function sceneDataAt(
       accuracy: state.accuracy,
       maxCombo: state.maxCombo ?? state.combo,
       counts: state.judgements,
+      unstableRate: state.hitError.unstableRate,
       ...loaded.play,
     },
     online: data.online === null ? null : { ...data.online, ...loaded.place },

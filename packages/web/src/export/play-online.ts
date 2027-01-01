@@ -38,7 +38,13 @@ import type { CardPlacesData, OwnPlay, WidgetFeed } from '../playback/widget-sou
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
 import { jobLacks } from './job-lacks.ts';
-import { drawnFaces, jobOnline, timelineNeedsScenes, within } from './job-online.ts';
+import {
+  asksBestScores,
+  drawnFaces,
+  jobOnline,
+  timelineNeedsScenes,
+  within,
+} from './job-online.ts';
 import { cardPlacesOfPlay } from './play-card-places.ts';
 
 /** How long a job a person waits for waits in all. */
@@ -88,7 +94,8 @@ async function loadJobOnline(
   const drawsPlace = judge({ sources, online: parts });
   const queries = projectBoardQueries(timeline, null, undefined, drawsPlace);
   const bestScores = () => loadTopPlays(website, parts.player);
-  await Promise.all([pool.ensure(queries), timelineNeedsScenes(timeline) ? bestScores() : null]);
+  const showsBest = timelineNeedsScenes(timeline) && asksBestScores(timeline);
+  await Promise.all([pool.ensure(queries), showsBest ? bestScores() : null]);
   const reads = onlineReads(website, asked);
   const boards = pool.exported(queries, reads.beatmap);
   const lostPictures = new Set<string>();
