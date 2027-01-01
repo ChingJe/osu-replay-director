@@ -11,10 +11,10 @@ This site is built with [VitePress](https://vitepress.dev/) 2.0.0-alpha.21. The 
 | Package | Version | Licence | In the site as | Copyright |
 | --- | --- | --- | --- | --- |
 | vitepress | 2.0.0-alpha.21 | MIT | script | Copyright (c) 2019-present, Yuxi (Evan) You |
-| @vue/reactivity | 3.5.46 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
-| @vue/runtime-core | 3.5.46 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
-| @vue/runtime-dom | 3.5.46 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
-| @vue/shared | 3.5.46 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
+| @vue/reactivity | 3.5.48 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
+| @vue/runtime-core | 3.5.48 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
+| @vue/runtime-dom | 3.5.48 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
+| @vue/shared | 3.5.48 | MIT | script | Copyright (c) 2018-present, Yuxi (Evan) You |
 | @vueuse/core | 15.0.0 | MIT | script | Copyright (c) 2019-PRESENT Anthony Fu<https://github.com/antfu> |
 | @vueuse/integrations | 15.0.0 | MIT | script | Copyright (c) 2019-PRESENT Anthony Fu<https://github.com/antfu> |
 | @vueuse/shared | 15.0.0 | MIT | script | Copyright (c) 2019-PRESENT Anthony Fu<https://github.com/antfu> |

@@ -383,7 +383,7 @@ SOFTWARE.
 | [yauzl](https://github.com/thejoshwolfe/yauzl)                              | 3.4.0   | MIT                     | Copyright (c) 2014 Josh Wolfe                                                                                             |
 | [pend](https://github.com/andrewrk/node-pend)                               | 1.2.0   | MIT                     | Copyright (c) 2014 Andrew Kelley                                                                                          |
 | [tiny-lru](https://github.com/avoidwork/tiny-lru)                           | 11.4.7  | BSD-3-Clause            | Copyright (c) 2026, Jason Mulligan                                                                                        |
-| [lzma1](https://github.com/xseman/lzma1)                                    | 0.8.0   | MIT OR Apache-2.0       | Copyright (c) Filip Seman and lzma1 contributors                                                                          |
+| [lzma1](https://github.com/xseman/lzma1)                                    | 0.8.1   | MIT OR Apache-2.0       | Copyright (c) Filip Seman and lzma1 contributors                                                                          |
 | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)                          | 5.2.2   | MIT                     | Copyright (c) 2023 Vanilagy                                                                                               |
 | [flag-icons](https://github.com/lipis/flag-icons)                           | 7.10.0  | MIT                     | Copyright (c) 2013 Panayiotis Lipiridis                                                                                   |
 
