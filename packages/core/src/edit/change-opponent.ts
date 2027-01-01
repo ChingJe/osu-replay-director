@@ -123,6 +123,13 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
 const inOrder = <C extends AnyClip>(clips: readonly C[]): C[] =>
   clips.toSorted((a, b) => a.start - b.start);
 
+/** Ends `clip` after `length` video ms, with the fades that fit in it. */
+function lastFor(clip: AnyClip, length: number, rate: number): void {
+  if ('outPoint' in clip) clip.outPoint = clip.inPoint + length * rate;
+  else clip.duration = length;
+  fitFades(clip, length);
+}
+
 const at = (time: number, moment: number): boolean => Math.abs(time - moment) <= TIME_EPSILON;
 
 /** When what lasts as long as the plays in `timeline` is over: with their pictures, at `end`, or with {@link songToTheEnd}. */
@@ -212,9 +219,7 @@ function endTogether(
         clip.disabled = true;
         continue;
       }
-      if ('outPoint' in clip) clip.outPoint -= late * rate;
-      else clip.duration = length;
-      fitFades(clip, length);
+      lastFor(clip, length, rate);
     }
   }
 }
@@ -337,7 +342,7 @@ function keepVideoInStep(before: Readonly<EditTimeline>, after: EditTimeline): v
     clip.media.inPoint = Math.max(0, inPoint);
     const late = Math.max(0, -inPoint) / rate;
     clip.start += late;
-    clip.duration = Math.max(MIN_CLIP_MS, clip.duration - late);
+    lastFor(clip, Math.max(MIN_CLIP_MS, clip.duration - late), rate);
   }
 }
 
@@ -361,10 +366,7 @@ function endInFile(before: Readonly<EditTimeline>, after: EditTimeline, files: F
     if (old === undefined || clip.duration <= length) continue;
     if (old.duration > fileEnd(files, old) - old.start + TIME_EPSILON) continue;
     if (length < MIN_CLIP_MS) gone.add(clip.id);
-    else {
-      clip.duration = length;
-      fitFades(clip, length);
-    }
+    else lastFor(clip, length, after.clockRate);
   }
   removeClipsAndEmptyTracks(after, gone);
   settleTimelineTransitions(after);
@@ -407,7 +409,7 @@ function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline, files: F
         ends.some((end) => at(clipEnd(old, rate), Math.min(end, fileEnd(files, old))))
       ) {
         const length = Math.max(MIN_CLIP_MS, Math.min(now.end, room.end) - clip.start);
-        (clip as Extract<AnyClip, { duration: number }>).duration = length;
+        lastFor(clip, length, rate);
       } else if (
         clip.kind === 'element' &&
         clip.type === 'mapInfo' &&
@@ -418,7 +420,8 @@ function coverBoth(before: Readonly<EditTimeline>, after: EditTimeline, files: F
         const length = Math.min(now.playsEnd, room.end) - start;
         if (length < MIN_CLIP_MS) continue;
         delete clip.play;
-        Object.assign(clip, playField(playOf(now.first)), { start, duration: length });
+        Object.assign(clip, playField(playOf(now.first)), { start });
+        lastFor(clip, length, rate);
         clip.replay = { inPoint: now.first.inPoint + (start - now.first.start) * rate };
       }
     }

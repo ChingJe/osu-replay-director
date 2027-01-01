@@ -188,6 +188,16 @@ describe('another opponent after the last picture of the one before was cut', ()
         { op: 'setEnabled', clips: ['playfield-1'], enabled: false, alone: true },
       ],
     ],
+    [
+      'a sound that comes to start the video at 1.5x and is shorter than the fade it gets',
+      facts({ start: 0, end: 47_000, failTime: 47_000, clockRate: 1.5 }),
+      facts({ end: 75_000, clockRate: 1.5 }),
+      facts({ start: 4000, end: 9000, clockRate: 1.5 }),
+      [
+        { op: 'trim', clips: ['playfield-2'], edge: 'start', to: 27_789, alone: false },
+        { op: 'trim', clips: ['playfield-1'], edge: 'start', to: 23_465, alone: true },
+      ],
+    ],
   ])('succeeds with %s', (_, first, was, now, edits) => {
     const context = { ...CTX, facts: twoPlays(first, was) };
     const video = edits.reduce(
