@@ -11,7 +11,7 @@
 
 import { copyData } from '../field-checks.ts';
 import { sameData } from '../same-data.ts';
-import { clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
+import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
 import { cardsOf, introEnds, ruleTransitionsOf, specAt } from './rule-transitions.ts';
 import type { SceneKind } from '../scene-kinds.ts';
@@ -198,7 +198,10 @@ export function movePlaySide(before: Readonly<EditTimeline>, after: EditTimeline
   for (const clip of after.audio.flatMap(({ clips }) => clips)) {
     const [first, isFirst] = [was.heard.has(clip.id), now.heard.has(clip.id)];
     if (first && !isFirst && clip.fadeInMs === was.fadeIn) clip.fadeInMs = 0;
-    if (!first && isFirst && clip.fadeInMs === 0) clip.fadeInMs = now.fadeIn;
+    if (!first && isFirst && clip.fadeInMs === 0) {
+      clip.fadeInMs = now.fadeIn;
+      fitFades(clip, clipDuration(clip, after.clockRate));
+    }
   }
 }
 
