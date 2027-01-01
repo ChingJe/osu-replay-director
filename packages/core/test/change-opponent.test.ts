@@ -6,14 +6,21 @@ import { withOpponent } from '../src/edit/change-opponent.ts';
 import type { OpponentChange } from '../src/edit/change-opponent.ts';
 import type { BuildTwoPlaysInput } from '../src/edit/build-two-plays.ts';
 import { clipEnd, clipPlaces } from '../src/edit/clips.ts';
-import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioTrack,
+  EditTimeline,
+  PlayfieldClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
+import { elementClipsOf } from '../src/edit/element-look.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { extentOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
-import { CLIP_FILE, element, facts, videoTrack } from './edit-fixtures.ts';
+import { CLIP_FILE, element, facts, media, videoTrack } from './edit-fixtures.ts';
 import { CTX, ok, problemOf, refused, scenario } from './edit-ops-fixtures.ts';
 import { newVideo, twoPlays } from './two-plays-fixtures.ts';
 import { problemWithPlays, randomRound } from './two-plays-random.ts';
@@ -83,7 +90,7 @@ const change = (was: Kind, now: Kind, more: Partial<OpponentChange> = {}): Oppon
   facts: { was: twoPlays(FIRST, PLAYS[was]), now: twoPlays(FIRST, PLAYS[now]) },
   names: NAMES,
   failure: DEFAULT_TIMELINE_RULES.failure,
-  mediaLengths: LENGTHS,
+  files: { styles: CTX.styles, mediaLengths: LENGTHS },
   ...more,
 });
 const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
@@ -91,6 +98,8 @@ const editedAs = (was: Kind, edits: readonly TimelineEdit[]): EditTimeline =>
     (video, edit) => ok(video, edit, { ...CTX, facts: twoPlays(FIRST, PLAYS[was]) }).timeline,
     newVideo(FIRST, PLAYS[was]),
   );
+const videosOf = (timeline: EditTimeline) =>
+  elementClipsOf(timeline).filter(({ id }) => id === 'beatmap-video-clip');
 const clipOf = (timeline: EditTimeline, id: string) => clipPlaces(timeline).get(id)!.clip;
 
 describe('another opponent', () => {
@@ -253,6 +262,90 @@ describe('another opponent', () => {
     const changed = withOpponent(video, change('longer', 'failsLast'));
     expect(problemOf(changed)).toBeNull();
     expect(clipOf(changed, last.id)).toEqual(last);
+  });
+
+  it('reads no file past its end, whatever was done to the pictures of the plays', () => {
+    const next = random(574);
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
+    let shortened = 0;
+    for (let round = 0; round < 1500; round++) {
+      const [first, was, now] = [pick(KINDS), pick(KINDS), pick(KINDS)];
+      const facts = {
+        was: twoPlays(PLAYS[first], PLAYS[was]),
+        now: twoPlays(PLAYS[first], PLAYS[now]),
+      };
+      let video = withBeatmapMedia(PLAYS[first], PLAYS[was], pick([0, -500, 2500, 500]));
+      for (const id of ['playfield-1', ...(next() < 0.3 ? ['playfield-2'] : [])]) {
+        const clips = [id];
+        const { start } = clipOf(video, id);
+        const to = start + 500 + Math.floor(next() * 80) * 100;
+        const edit = pick<TimelineEdit>([
+          { op: 'trim', clips, edge: 'start', to, alone: true },
+          { op: 'trim', clips, edge: 'end', to, alone: true },
+          { op: 'setEnabled', clips, enabled: false, alone: true },
+          { op: 'delete', clips, alone: true },
+        ]);
+        const done = applyEdit(video, edit, { ...CTX, facts: facts.was });
+        if (done.ok) video = done.timeline;
+      }
+      const [before] = videosOf(video);
+      const changed = withOpponent(video, change(was, now, { facts }));
+      const what = `round ${round}: ${first}, ${was} to ${now}`;
+      expect(problemOf(changed), what).toBeNull();
+      for (const clip of videosOf(changed)) {
+        const end = clip.media.inPoint + clip.duration * clip.media.speed;
+        expect(end, what).toBeLessThanOrEqual(VIDEO_MS + 0.01);
+        if (Math.abs(end - VIDEO_MS) < 0.01 && clip.duration < before!.duration) shortened++;
+      }
+    }
+    expect(shortened).toBeGreaterThan(0);
+  });
+
+  it.each<[string, (track: AudioTrack) => AudioTrack]>([
+    ['a volume of its own', (track) => ({ ...track, volumeDb: -6 })],
+    [
+      'a sound of the user on it',
+      (track) => ({ ...track, clips: [...track.clips, media('mine', 80_000, 1000)] }),
+    ],
+  ])('keeps the track of the failure sound when it has %s', (_, edit) => {
+    const facts = {
+      was: twoPlays(PLAYS.fails, PLAYS.longer),
+      now: twoPlays(PLAYS.fails, PLAYS.failsSoon),
+    };
+    const video = newVideo(PLAYS.fails, PLAYS.longer);
+    const soundTracks = ({ audio }: EditTimeline) =>
+      audio.filter(({ clips }) => clips.some(({ id }) => id === 'fail-audio' || id === 'mine'));
+    const [own] = soundTracks(video);
+    expect(own!.clips).toHaveLength(1);
+    const opponent = change('longer', 'failsSoon', { facts });
+    const joined = soundTracks(withOpponent(video, opponent));
+    expect(joined.map(({ clips }) => clips.length)).toEqual([2]);
+    Object.assign(own!, edit(own!));
+    const [kept, ...rest] = soundTracks(withOpponent(video, opponent));
+    expect(rest).toEqual([]);
+    expect({ ...kept, clips: [] }).toEqual({ ...own, clips: [] });
+    expect(kept!.clips.map(({ id }) => id)).toEqual(own!.clips.map(({ id }) => id));
+  });
+
+  it('leaves the last frame of the file as long as the user held it', () => {
+    const video = withBeatmapMedia(FIRST, PLAYS.same, 0);
+    videosOf(video)[0]!.duration += 5000;
+    const held = videosOf(video)[0]!;
+    expect(held.media.inPoint + held.duration).toBeGreaterThan(VIDEO_MS);
+    expect(videosOf(withOpponent(video, change('same', 'shorter')))).toEqual([held]);
+  });
+
+  it('takes the video of the beatmap away when its file is over before the plays start', () => {
+    const length = 3500;
+    const edit: TimelineEdit = { op: 'delete', clips: ['playfield-1'], alone: true };
+    const context = { ...CTX, facts: twoPlays(FIRST, PLAYS.same) };
+    const video = ok(withBeatmapMedia(FIRST, PLAYS.same, 0), edit, context).timeline;
+    const [clip] = videosOf(video);
+    clip!.duration = length - clip!.media.inPoint;
+    const files = { styles: CTX.styles, mediaLengths: new Map([[CLIP_FILE.sha256, length]]) };
+    const changed = withOpponent(video, change('same', 'later', { files }));
+    expect(problemOf(changed)).toBeNull();
+    expect(videosOf(changed)).toEqual([]);
   });
 
   it('is one edit, refused in a video of one play', () => {

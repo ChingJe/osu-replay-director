@@ -4,7 +4,9 @@
  * pictures and text play no file.
  */
 
+import type { StyleRegistry } from '../styles/registry.ts';
 import type { AudioClip, ElementClip, MediaAudioClip, VideoClip } from './edit-timeline.ts';
+import { elementClipFile } from './element-look.ts';
 
 /** A clip that plays a file at a speed. */
 export type SpeedClip = ElementClip | MediaAudioClip;
@@ -40,4 +42,22 @@ export function hasSpeed(clip: Readonly<VideoClip | AudioClip>): clip is SpeedCl
 export function speedOf(clip: Readonly<VideoClip | AudioClip>): number {
   if (clip.kind === 'element') return clip.media.speed;
   return clip.kind === 'media' ? clip.speed : 1;
+}
+
+/** What tells how long the file of a clip is. */
+export interface FileLengths {
+  readonly styles: StyleRegistry;
+  /** ms, by hash; a file missing has none. */
+  readonly mediaLengths: ReadonlyMap<string, number>;
+}
+
+/** The file ms a clip's file has, or undefined when it is not known or the clip loops (no end to reach). */
+export function fileLimit(
+  { styles, mediaLengths }: FileLengths,
+  clip: Readonly<SpeedClip>,
+): number | undefined {
+  const loops = clip.kind === 'media' ? clip.loop : clip.options.loop === true;
+  if (loops) return undefined;
+  const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip, styles);
+  return hash === null ? undefined : mediaLengths.get(hash);
 }

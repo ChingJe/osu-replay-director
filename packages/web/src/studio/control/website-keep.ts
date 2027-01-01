@@ -5,20 +5,24 @@
 
 import { MAX_PICTURES_PER_REQUEST, readKeptWebsite } from '@ord/core';
 import type { KeptWebsite } from '@ord/core';
-import type { EditTimeline, PlayNumber } from '@ord/core/edit';
+import type { PlayNumber } from '@ord/core/edit';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
 import {
-  addedWithoutOthers,
   collectKept,
+  hasSecond,
   mergeKept,
   newSince,
+  ofFirstAlone,
+  secondReplay,
+  toAdd,
+  toKeep,
   unkeptUrls,
   withPictures,
 } from '../../playback/kept-collect.ts';
-import type { BoardQuestion, Taken } from '../../playback/kept-collect.ts';
+import type { BoardQuestion, Taken, ToldOfPlays } from '../../playback/kept-collect.ts';
 import { isGrownFrom, keptPictures, ofPlayer } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
 import { PlayWebsite, valueIn } from '../../playback/play-website.ts';
@@ -125,6 +129,10 @@ export class WebsiteKeep {
       .flatMap(([number, { website, questions }]) =>
         website === null || questions === null ? [] : [{ number, website, ...questions }],
       );
+  }
+
+  private get second(): string | undefined {
+    return secondReplay(this.config.state.committed.timeline);
   }
 
   /** Whether data of the project's plays is still coming, or a newer one of it. */
@@ -245,8 +253,10 @@ export class WebsiteKeep {
     await Promise.all(this.feeds().map((feed) => feed.renew()));
     const plays = this.asked();
     if (plays.length === 0) return;
-    const kept = await this.pictured(this.collect(plays, 'any'));
+    const { second } = this;
+    const website = await this.pictured(this.collect(plays, 'any'));
     if (!(await mayApply(work, WHAT, toast)) || this.on) return;
+    const kept = toKeep({ website, second }, state.committed);
     // What cannot be read back is not stored.
     if (readKeptWebsite(kept) === null) {
       toast('The website data could not be kept.', 'warning');
@@ -261,6 +271,13 @@ export class WebsiteKeep {
     const before = state.committed.website;
     const shown = this.asked();
     if (before === undefined || shown.length === 0) return;
+    const { second } = this;
+    const beforeAlone = ofFirstAlone(before);
+    const isStillKept = (): boolean =>
+      isGrownFrom(
+        hasSecond(state.committed, second) ? before : beforeAlone,
+        state.committed.website,
+      );
     const work = new LaterEdit(state);
     const group = `update-${crypto.randomUUID()}`;
     const asked = new PlayWebsite(window.ord!);
@@ -278,7 +295,7 @@ export class WebsiteKeep {
     this.giveUp = giveUp;
     const stop = state.subscribe(() => {
       if (givenUp) return;
-      if (work.status !== 'here' || !isGrownFrom(before, state.committed.website)) giveUp();
+      if (work.status !== 'here' || !isStillKept()) giveUp();
     });
     let failed: Missing | undefined;
     let updating: AskedPlay[] = [];
@@ -326,10 +343,11 @@ export class WebsiteKeep {
       }
       return;
     }
-    const updated = await this.pictured(this.collect(updating, 'fresh'), before);
+    const website = await this.pictured(this.collect(updating, 'fresh'), before);
     if (!(await mayApply(work, WHAT, toast))) return;
     // Given up, or another one than was asked about: these answers are not put into it.
-    if (!isGrownFrom(before, state.committed.website)) return;
+    if (!isStillKept()) return;
+    const updated = toKeep({ website, second }, state.committed);
     if (readKeptWebsite(updated) === null) {
       toast(
         'The website data was not updated: The osu! website gave an unexpected answer.',
@@ -351,6 +369,7 @@ export class WebsiteKeep {
     if (this.work !== null || this.growing || state.closed || kept === undefined) return;
     const plays = this.asked();
     if (plays.length === 0) return;
+    const { second } = this;
     const feeds = this.feeds();
     const had = (url: string): boolean => feeds.some((feed) => feed.hadPictures.has(url));
     // An expired answer is shown with its line and asked again, and is kept by `Keep` alone.
@@ -371,12 +390,12 @@ export class WebsiteKeep {
       if (work.status !== 'here') return;
       // Updated or undone meanwhile: what is new is told of the data kept then.
       if (state.committed.website === kept) {
-        const added = newSince(kept, grown);
-        if (readKeptWebsite(added) === null) {
+        const website = newSince(kept, grown);
+        if (readKeptWebsite(website) === null) {
           console.warn('What the website told since cannot be read back and is not kept.');
           return;
         }
-        this.addToSteps(added);
+        this.addToSteps({ website, second });
         const copied = keptPictures(state.committed.website!);
         for (const url of drawn) if (!copied.has(url)) this.uncopied.add(url);
       }
@@ -390,17 +409,13 @@ export class WebsiteKeep {
     await this.grow();
   }
 
-  private addToSteps(added: KeptWebsite): void {
+  private addToSteps(told: ToldOfPlays): void {
     const { state } = this.config;
-    const secondOf = ({ others }: Readonly<EditTimeline>) => others?.[0]?.replay.hash;
-    const second = secondOf(state.committed.timeline);
     const made = new Map<KeptWebsite, KeptWebsite>();
     state.rewrite((project) => {
       const { website } = project;
       if (website === undefined) return project;
-      const own =
-        secondOf(project.timeline) === second ? added : addedWithoutOthers(website, added);
-      const next = made.get(website) ?? mergeKept(website, own);
+      const next = made.get(website) ?? mergeKept(website, toAdd(told, project));
       made.set(website, next);
       return next === website ? project : { ...project, website: next };
     });

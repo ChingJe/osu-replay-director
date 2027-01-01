@@ -9,7 +9,7 @@ import type {
   KeptWebsite,
   PictureAnswer,
 } from '@ord/core';
-import type { PlayNumber } from '@ord/core/edit';
+import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { keptOfPlayers, keptPictures, keptUsers, ofPlayer } from './kept-website.ts';
 import { onlineReads } from './online-play.ts';
 import type { OnlinePlay } from './online-play.ts';
@@ -208,17 +208,70 @@ export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
   };
 }
 
+const NOTHING_KEPT: KeptWebsite = { boards: [], avatars: [], pictures: [] };
+
+/** The pictures of `from` that `kept` names and lacks. */
+function picturesFor(
+  kept: KeptWebsite,
+  from: KeptWebsite,
+): Pick<KeptWebsite, 'avatars' | 'pictures'> {
+  const players = new Set(keptUsers(kept).map((user) => user.userId));
+  const named = new Set(unkeptUrls(kept));
+  return {
+    avatars: from.avatars.filter(({ userId }) => players.has(userId)),
+    pictures: from.pictures.filter(({ url }) => named.has(url)),
+  };
+}
+
 /** What of `added` a project that keeps `kept` can use too when its second play is of another replay. */
-export function addedWithoutOthers(kept: KeptWebsite, added: KeptWebsite): KeptWebsite {
+function addedWithoutOthers(kept: KeptWebsite, added: KeptWebsite): KeptWebsite {
   const { others: _others, ...parts } = added;
   const grown = mergeKept(kept, { ...parts, avatars: [], pictures: [] });
-  const players = new Set(keptUsers(grown).map((user) => user.userId));
-  const named = new Set(unkeptUrls(grown));
-  return {
-    ...parts,
-    avatars: added.avatars.filter(({ userId }) => players.has(userId)),
-    pictures: added.pictures.filter(({ url }) => named.has(url)),
+  return { ...parts, ...picturesFor(grown, added) };
+}
+
+/** `kept` without the second play and the pictures of it alone. */
+export const ofFirstAlone = (kept: KeptWebsite): KeptWebsite =>
+  addedWithoutOthers(NOTHING_KEPT, kept);
+
+/** What the website told while the replay with the hash `second` was the second; undefined: none was. */
+export interface ToldOfPlays {
+  readonly website: KeptWebsite;
+  readonly second: string | undefined;
+}
+
+interface KeepingProject {
+  readonly timeline: Pick<EditTimeline, 'others'>;
+  readonly website?: KeptWebsite | undefined;
+}
+
+export const secondReplay = ({ others }: KeepingProject['timeline']): string | undefined =>
+  others?.[0]?.replay.hash;
+
+/** Whether the second play of `project` is still of the replay with the hash `second`. */
+export const hasSecond = (project: KeepingProject, second: string | undefined): boolean =>
+  secondReplay(project.timeline) === second;
+
+/** What of `told` can be added to what `project` keeps. */
+export function toAdd(
+  { website: told, second }: ToldOfPlays,
+  project: KeepingProject,
+): KeptWebsite {
+  return hasSecond(project, second)
+    ? told
+    : addedWithoutOthers(project.website ?? NOTHING_KEPT, told);
+}
+
+/** What `project` is to keep in the place of what it keeps. Of a second play that `told` is not of, it keeps what it has. */
+export function toKeep(told: ToldOfPlays, project: KeepingProject): KeptWebsite {
+  if (hasSecond(project, told.second)) return told.website;
+  const { website = NOTHING_KEPT } = project;
+  const own: KeptWebsite = {
+    ...NOTHING_KEPT,
+    ...(website.others === undefined ? {} : { others: website.others }),
   };
+  const next = mergeKept(own, addedWithoutOthers(own, told.website));
+  return mergeKept(next, { ...NOTHING_KEPT, ...picturesFor(next, website) });
 }
 
 /**
