@@ -91,7 +91,9 @@ export interface Cost {
   /** The ms of the view's update alone, and of the update with the frame it is in drawn, sorted. */
   readonly update: number[];
   readonly frame: number[];
-  /** How many canvases were made over the run: one for each time a shape was drawn anew. */
+  /** How many times a shape was drawn anew. */
+  readonly pictures: number;
+  /** How many of those took a new canvas (and texture), and not one left by another. */
   readonly canvases: number;
 }
 
@@ -157,7 +159,7 @@ declare global {
 
 useSoftwareTextCanvases();
 
-/** How many canvases pixi has asked for (a shape drawn as a picture takes one). */
+/** How many canvases pixi has asked for. */
 let canvasesMade = 0;
 {
   const adapter = DOMAdapter.get();
@@ -514,7 +516,7 @@ const WHITE = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
 
 /**
  * What `runs` frames of the nodes `make` gives cost, drawn into `target` at `density`: the ms of
- * each update of the view, and of the update with the frame drawn, and the canvases made.
+ * each update of the view, and of the update with the frame drawn, and the pictures drawn.
  */
 function measureCost(
   gl: Renderer,
@@ -530,6 +532,7 @@ function measureCost(
   const context = { measurer: {} as never, resolution: density, picture: () => pattern() };
   const updates: number[] = [];
   const frames: number[] = [];
+  const picturesBefore = shapeTextures.made;
   const canvasesBefore = canvasesMade;
   for (let run = 0; run < runs; run++) {
     const start = performance.now();
@@ -549,6 +552,7 @@ function measureCost(
     runs,
     update: updates.sort((a, b) => a - b),
     frame: frames.sort((a, b) => a - b),
+    pictures: shapeTextures.made - picturesBefore,
     canvases: canvasesMade - canvasesBefore,
   };
 }
