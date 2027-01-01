@@ -29,7 +29,7 @@ import { failClip, gameplayAudioClip } from './media-clips.ts';
 import { linkOfNew, sortLinksById } from './play-clips.ts';
 import { movePlaySide } from './play-side.ts';
 import { extentOf, extentOfAll, factsOf, playField, playOf, playsOf } from './plays.ts';
-import type { PlayNumber, PlaysFacts } from './plays.ts';
+import type { PlaysFacts } from './plays.ts';
 import { playfieldTimeAt, readsReplay } from './replay.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 import { cardsOf } from './rule-transitions.ts';
@@ -78,26 +78,28 @@ export function withOpponent(
     endAsBefore(timeline, after, ends, files);
     followEnd(timeline, after, ends, rules);
     endAsBefore(timeline, after, ends, files);
+    coverPlays(timeline, after, files);
   }
   movePlaySide(timeline, after);
   endInFile(timeline, after, files);
   return after;
 }
 
-/** When the pictures of the plays are in the video: `end` of the last, `playsEnd` without a failure effect. */
+/** When the pictures of the plays are in the video: `end` of the last, `playsEnd` without a failure effect, `ends` of each. */
 function shownIn(timeline: Readonly<EditTimeline>) {
   const clips = timeline.video.flatMap((track) => track.clips).filter(({ disabled }) => !disabled);
-  const ends = (kinds: readonly string[]): number =>
-    Math.max(
-      ...clips
-        .filter(({ kind }) => kinds.includes(kind))
-        .map((clip) => clipEnd(clip, timeline.clockRate)),
-    );
-  const fields = clips.filter((clip) => clip.kind === 'playfield');
+  const endsOfKind = (kind: 'playfield' | 'fail'): number[] =>
+    playsOf(timeline).map((play) => {
+      const own = clips.filter((clip) => clip.kind === kind && playOf(clip) === play);
+      return Math.max(0, ...own.map((clip) => clipEnd(clip, timeline.clockRate)));
+    });
+  const fields = endsOfKind('playfield');
+  const ends = [...fields, ...endsOfKind('fail')];
   return {
-    first: fields.toSorted((a, b) => a.start - b.start)[0],
-    playsEnd: ends(['playfield']),
-    end: ends(['playfield', 'fail']),
+    first: inOrder(clips.filter((clip) => clip.kind === 'playfield'))[0],
+    playsEnd: Math.max(...fields),
+    end: Math.max(...ends),
+    ends,
   };
 }
 
@@ -106,22 +108,21 @@ function songToTheEnd(timeline: Readonly<EditTimeline>): PlaySound | undefined {
   const rate = timeline.clockRate;
   const originOf = ({ start, inPoint }: Readonly<PlaySound | PlayfieldClip>): number =>
     start - inPoint / rate;
-  const fields = timeline.video
-    .flatMap(({ clips }) => clips)
-    .filter((clip) => clip.kind === 'playfield' && !clip.disabled) as PlayfieldClip[];
+  const on = clipsOf(timeline).filter(({ disabled }) => !disabled);
+  const fields = on.filter((clip) => clip.kind === 'playfield');
   const { end } = extentOfAll(timeline);
-  return timeline.audio
-    .flatMap(({ clips }) => clips)
-    .find(
-      (clip): clip is PlaySound =>
-        clip.kind === 'gameplayAudio' &&
-        clip.part === 'play' &&
-        playOf(clip) === 1 &&
-        !clip.disabled &&
-        at(clip.outPoint, end) &&
-        fields.some((field) => at(originOf(field), originOf(clip))),
-    );
+  return on.find(
+    (clip): clip is PlaySound =>
+      clip.kind === 'gameplayAudio' &&
+      clip.part === 'play' &&
+      playOf(clip) === 1 &&
+      at(clip.outPoint, end) &&
+      fields.some((field) => at(originOf(field), originOf(clip))),
+  );
 }
+
+const clipsOf = ({ video, audio }: Readonly<EditTimeline>): AnyClip[] =>
+  [...video, ...audio].flatMap(({ clips }) => clips as readonly AnyClip[]);
 
 const inOrder = <C extends AnyClip>(clips: readonly C[]): C[] =>
   clips.toSorted((a, b) => a.start - b.start);
@@ -135,7 +136,7 @@ function lastFor(clip: AnyClip, length: number, rate: number): void {
 
 const at = (time: number, moment: number): boolean => Math.abs(time - moment) <= TIME_EPSILON;
 
-/** When what lasts as long as the plays in `timeline` is over: with their pictures, at `end`, or later with {@link songToTheEnd}. */
+/** The moments at which what lasts as long as the plays may end: with the last picture, or with the song. */
 function endsOfPlays(timeline: Readonly<EditTimeline>, end: number): number[] {
   const song = songToTheEnd(timeline);
   return song === undefined ? [end] : [end, Math.max(end, clipEnd(song, timeline.clockRate))];
@@ -169,15 +170,11 @@ function endsOf(before: Readonly<EditTimeline>, after: Readonly<EditTimeline>): 
     endsOfPlays(before, was.end)
       .filter((end) => end <= (card?.start ?? end) + TIME_EPSILON)
       .toSorted((a, b) => b - a)[0] ?? was.end;
-  const overOf = (timeline: Readonly<EditTimeline>): number[] =>
-    playsOf(before).flatMap((play) => [
-      endOf(timeline, play, 'playfield'),
-      endOf(timeline, play, 'fail'),
-    ]);
-  const [olds, news] = [overOf(before), overOf(after)];
   const placeOf = (time: number): number => {
     if (time >= was.end - TIME_EPSILON) return now.end + Math.max(0, time - last);
-    return Math.max(...news.map((end, n) => end + Math.min(0, Math.max(time, from) - olds[n]!)));
+    return Math.max(
+      ...now.ends.map((end, n) => end + Math.min(0, Math.max(time, from) - was.ends[n]!)),
+    );
   };
   return { was, now, card, from, placeOf };
 }
@@ -185,7 +182,6 @@ function endsOf(before: Readonly<EditTimeline>, after: Readonly<EditTimeline>): 
 /**
  * What ended with the plays, or a while after them, does so again, and what was over before still
  * is: the fit gives it the length of the play it reads, whose picture the user may have cut short.
- * What lasted as long as the picture of its own play is never cut before that picture ends.
  */
 function endAsBefore(
   before: Readonly<EditTimeline>,
@@ -197,49 +193,77 @@ function endAsBefore(
   const { was, now, card, from, placeOf } = ends;
   const olds = clipPlaces(before);
   const withPictures = endsOfPlays(before, was.playsEnd);
-  const song = songToTheEnd(before);
-  const withPlays = [
-    was.end,
-    ...(song === undefined ? [] : [clipEnd(song, rate)]),
-    ...playsOf(before).flatMap((play) => [
-      endOf(before, play, 'playfield'),
-      endOf(before, play, 'fail'),
-    ]),
-  ];
   for (const track of [...after.video, ...after.audio]) {
     const clips = track.clips as AnyClip[];
     for (const [n, clip] of clips.entries()) {
       const old = olds.get(clip.id)?.clip;
-      if (old === undefined || old.start >= (card?.start ?? was.end) - TIME_EPSILON) continue;
-      const [earlier, next] = [clips[n - 1], clips[n + 1]?.start ?? Infinity];
+      const isUnder = isUnderPlays(clip, track);
+      const later = card?.start ?? (isUnder ? was.end : Infinity);
+      if (old === undefined || old.start >= later - TIME_EPSILON) continue;
+      const room = {
+        start: n === 0 ? 0 : clipEnd(clips[n - 1]!, rate),
+        end: clips[n + 1]?.start ?? Infinity,
+      };
+      showWithBoth(clip, old, ends, room, rate);
       const wasOver = clipEnd(old, rate);
       const belongs = wasOver >= from - TIME_EPSILON;
-      if (isUnderPlays(clip, track)) {
-        const together = withPlays.some((end) => at(wasOver, Math.min(end, fileEnd(files, old))));
-        if (!together && !belongs) continue;
-        const length = (together ? now.end : Math.max(now.end, placeOf(wasOver))) - clip.start;
-        lastFor(clip, Math.max(MIN_CLIP_MS, Math.min(length, next - clip.start)), rate);
-        continue;
-      }
-      if (nameOfBoth(clip, old, was, rate)) {
-        showWithBoth(clip, now, { start: earlier ? clipEnd(earlier, rate) : 0, end: next }, rate);
-      }
-      if (!followsPlay(clip)) continue;
+      if (!isUnder && !followsPlay(clip)) continue;
       const together = withPictures.some((end) => at(wasOver, end));
       const place = together ? now.playsEnd : placeOf(wasOver);
       const isOver = clipEnd(clip, rate);
-      const play = playOf(clip);
-      const lastedAsPicture = wasOver >= endOf(before, play, 'playfield') - TIME_EPSILON;
-      const latest = lastedAsPicture ? Math.max(place, endOf(after, play, 'playfield')) : place;
-      const end =
-        clip.kind === 'element' && (together || belongs)
-          ? Math.max(isOver, Math.min(place, next, fileEnd(files, clip)))
-          : isOver;
-      const length = Math.min(end, latest) - clip.start;
-      if (length < lengthLimits(clip, rate).minVideoMs) clip.disabled = true;
-      else if (!at(clip.start + length, isOver)) lastFor(clip, length, rate);
+      const mayGrow = clip.kind !== 'gameplayAudio' && (together || belongs);
+      const end = mayGrow
+        ? Math.max(isOver, Math.min(place, room.end, fileEnd(files, clip)))
+        : isOver;
+      const length = Math.min(end, place) - clip.start;
+      const shortest = lengthLimits(clip, rate).minVideoMs;
+      if (length < shortest && !isUnder) clip.disabled = true;
+      else if (!at(clip.start + length, isOver)) lastFor(clip, Math.max(shortest, length), rate);
     }
   }
+}
+
+/**
+ * Closes each gap in what is under the plays, unless the user had left one in `before`. The elements
+ * tell: a picture that was moved leaves them and what is under it where they were.
+ */
+function coverPlays(before: Readonly<EditTimeline>, after: EditTimeline, files: FileLengths): void {
+  const olds = new Map([...before.video, ...before.audio].map((track) => [track.id, track]));
+  for (const track of [...after.video, ...after.audio]) {
+    const old = olds.get(track.id);
+    if (old !== undefined && gapsUnder(before, old, ['element'], files).length > 0) continue;
+    const clips = track.clips as AnyClip[];
+    const shown = ['playfield', 'fail', 'element', 'gameplayAudio'];
+    for (const [start, end] of gapsUnder(after, track, shown, files)) {
+      const n = clips.findLastIndex((clip) => clip.start < start);
+      const last = clips[n];
+      if (last === undefined || last.disabled) continue;
+      const over = Math.min(end, clips[n + 1]?.start ?? Infinity, fileEnd(files, last));
+      if (over > start) lastFor(last, over - last.start, after.clockRate);
+    }
+  }
+}
+
+/** Where neither a card nor what `track` has under the plays is on, until the last of `kinds` is over. */
+function gapsUnder(
+  timeline: Readonly<EditTimeline>,
+  track: Readonly<VideoTrack | AudioTrack>,
+  kinds: readonly string[],
+  files: FileLengths,
+): [start: number, end: number][] {
+  const endOf = (clip: Readonly<AnyClip>): number => clipEnd(clip, timeline.clockRate);
+  const all = clipsOf(timeline).filter(({ disabled }) => !disabled);
+  const own = new Set<AnyClip>(track.clips);
+  const under = all.filter((clip) => own.has(clip) && isUnderPlays(clip, track));
+  const ofPlays = all.filter((clip) => clip.kind !== 'element' || readsReplay(clip));
+  const over = Math.max(...ofPlays.filter(({ kind }) => kinds.includes(kind)).map(endOf));
+  const gaps: [number, number][] = [];
+  let covered = under[0]?.start ?? Infinity;
+  for (const clip of inOrder([...under, ...all.filter(({ kind }) => kind === 'scene')])) {
+    if (clip.start > covered + TIME_EPSILON) gaps.push([covered, clip.start]);
+    covered = Math.max(covered, at(endOf(clip), fileEnd(files, clip)) ? Infinity : endOf(clip));
+  }
+  return over > covered + TIME_EPSILON ? [...gaps, [covered, over]] : gaps;
 }
 
 /** Whether `clip` is heard or shown of a play while it is played. */
@@ -247,34 +271,6 @@ const followsPlay = (clip: Readonly<AnyClip>): boolean =>
   clip.kind === 'gameplayAudio'
     ? clip.part === 'play'
     : clip.kind === 'element' && readsReplay(clip);
-
-/** When the picture of `play`, or its failure effect, is over; 0 without one. */
-const endOf = (
-  timeline: Readonly<EditTimeline>,
-  play: PlayNumber,
-  kind: 'playfield' | 'fail',
-): number =>
-  Math.max(
-    0,
-    ...timeline.video
-      .flatMap(({ clips }) => clips)
-      .filter((clip) => clip.kind === kind && !clip.disabled && playOf(clip) === play)
-      .map((clip) => clipEnd(clip, timeline.clockRate)),
-  );
-
-type NameClip = Extract<VideoClip, { kind: 'element' }>;
-
-/** Whether `clip`, which was `old`, is the name of the song and was on as long as the plays. */
-const nameOfBoth = (
-  clip: AnyClip,
-  old: Readonly<AnyClip>,
-  { first, playsEnd }: Shown,
-  rate: number,
-): clip is NameClip =>
-  clip.kind === 'element' &&
-  clip.type === 'mapInfo' &&
-  at(old.start, first!.start) &&
-  at(clipEnd(old, rate), playsEnd);
 
 /**
  * The results, with all that comes with them or later, are as far from the end of the plays as they
@@ -292,8 +288,9 @@ function followEnd(
   shiftFrom(after, card.start, placeOf(old.start));
 
   const [heard, hears] = [songOver(before), songOver(after)];
-  const songs = after.audio.flatMap(({ clips }) => clips).filter((clip) => clip.kind === 'song');
-  const underCard = songs.filter((clip) => at(clip.start, card.start));
+  const underCard = clipsOf(after)
+    .filter((clip) => clip.kind === 'song')
+    .filter((clip) => at(clip.start, card.start));
   const goesOnFrom = (beatmapTime: number): SongClip | undefined =>
     underCard.find(({ speed, inPoint }) => speed === 'play' && at(inPoint, beatmapTime));
   const passed = now.end - now.playsEnd <= TIME_EPSILON;
@@ -317,8 +314,7 @@ function followEnd(
 /** Where the song of the plays stops: `end` in the video, or the end of the plays where it is not heard. */
 function songOver(timeline: Readonly<EditTimeline>): { end: number; beatmapTime: number } {
   const rate = timeline.clockRate;
-  const last = timeline.audio
-    .flatMap(({ clips }) => clips)
+  const last = clipsOf(timeline)
     .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play')
     .filter((clip) => playOf(clip) === 1 && !clip.disabled)
     .toSorted((a, b) => clipEnd(b, rate) - clipEnd(a, rate))[0] as PlaySound | undefined;
@@ -431,25 +427,28 @@ const isUnderPlays = (clip: Readonly<AnyClip>, track: Readonly<VideoTrack | Audi
   clip.kind === 'storyboardAudio' ||
   (clip.kind === 'element' && clip.type === 'video' && isBeatmapVideoTrack(track));
 
-/** Shows the name of the song, which is of both plays, from the first start to the last end, as far as its track has `room`. */
+/** Shows the name of the song, `clip`, from the first start to the last end, as far as its track has `room`, where `old` was on as long as the plays. */
 function showWithBoth(
-  clip: NameClip,
-  { first, playsEnd }: Shown,
+  clip: AnyClip,
+  old: Readonly<AnyClip>,
+  { was, now }: Ends,
   room: { readonly start: number; readonly end: number },
   rate: number,
 ): void {
-  const start = Math.max(first!.start, room.start);
-  const length = Math.min(playsEnd, room.end) - start;
+  if (clip.kind !== 'element' || clip.type !== 'mapInfo') return;
+  if (!at(old.start, was.first!.start) || !at(clipEnd(old, rate), was.playsEnd)) return;
+  const first = now.first!;
+  const start = Math.max(first.start, room.start);
+  const length = Math.min(now.playsEnd, room.end) - start;
   if (length < MIN_CLIP_MS) return;
   delete clip.play;
-  Object.assign(clip, playField(playOf(first!)), { start });
+  Object.assign(clip, playField(playOf(first)), { start });
   lastFor(clip, length, rate);
-  clip.replay = { inPoint: first!.inPoint + (start - first!.start) * rate };
+  clip.replay = { inPoint: first.inPoint + (start - first.start) * rate };
 }
 
 function removeFailure(timeline: EditTimeline): void {
-  const gone = [...timeline.video, ...timeline.audio]
-    .flatMap((track) => track.clips as AnyClip[])
+  const gone = clipsOf(timeline)
     .filter(
       (clip) => clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail'),
     )

@@ -83,6 +83,20 @@ const jumpOf = (timeline: EditTimeline): number => {
   if (song?.kind !== 'song' || last === undefined || !('outPoint' in last)) return 0;
   return Math.abs(song.inPoint - last.outPoint);
 };
+/** How long neither a background nor a card is on, until all that is seen or heard is over. */
+const openOf = (timeline: EditTimeline): number => {
+  const all = [...clipPlaces(timeline).values()].map(({ clip }) => clip);
+  const over = all
+    .filter(({ disabled }) => !disabled)
+    .map((clip) => clipEnd(clip, timeline.clockRate));
+  const covers = spansOf(timeline, ['background', 'scene']).toSorted((a, b) => a.start - b.start);
+  let [open, covered] = [0, 0];
+  for (const { start, end } of covers) {
+    open += Math.max(0, start - covered);
+    covered = Math.max(covered, end);
+  }
+  return open + Math.max(0, Math.max(...over) - covered);
+};
 /** How long what is of a play goes on over the results. */
 const overResultsOf = (timeline: EditTimeline): number => {
   const over = clipPlaces(timeline).get('results')?.clip.start ?? Infinity;
@@ -235,6 +249,8 @@ describe('another opponent after the last picture of the one before was cut', ()
     /** When some of the clips are over after the change. */
     readonly over: Readonly<Record<string, number>>;
     readonly results?: number;
+    /** When all sounds and elements are over. */
+    readonly playsOver?: number;
   }
   const LONG_FAIL = FAILED(2500, 75_000);
   const CASES: Record<string, Case> = {
@@ -258,7 +274,45 @@ describe('another opponent after the last picture of the one before was cut', ()
       plays: [PASSED(1000, 30_000), PASSED(1000, 12_000), PASSED(1000, 75_000)],
       edits: [move('playfield-1', 200)],
       plain: true,
-      over: { 'gameplay-audio-2': 74_000, 'playfield-2': 74_000 },
+      over: {
+        'gameplay-audio-2': 74_000,
+        'playfield-2': 74_000,
+        'background-gameplay': 74_000,
+      },
+    },
+    'the second play moved a little later, and a shorter one': {
+      plays: [PASSED(1000, 30_000), PASSED(1000, 61_000), PASSED(1000, 12_000)],
+      edits: [move('playfield-2', 200)],
+      over: { 'playfield-1': 32_000, 'background-gameplay': 32_000 },
+      results: 32_000,
+    },
+    'the rest of the second picture deleted, without cards': {
+      plays: [PASSED(1000, 12_000), PASSED(1000, 47_000), PASSED(1000, 75_000)],
+      edits: [
+        { op: 'splitAll', at: 20_000 },
+        { op: 'delete', clips: ['playfield-2-2'], alone: true },
+      ],
+      plain: true,
+      over: { 'playfield-2': 20_000, 'background-gameplay': 20_000 },
+      playsOver: 20_000,
+    },
+    'the background split after the last picture': {
+      plays: [PASSED(1000, 30_000), FAILED(1000, 61_000), PASSED(1000, 61_000)],
+      edits: [
+        move('results', 3000),
+        { op: 'trim', clips: ['background-gameplay'], edge: 'end', to: 67_500, alone: true },
+        { op: 'split', clips: ['background-gameplay'], at: 65_500, alone: true },
+      ],
+      over: { 'playfield-2': 63_000, 'background-gameplay': 65_500 },
+      results: 66_000,
+    },
+    'the results deleted, and not their background': {
+      plays: [PASSED(1000, 12_000), PASSED(1000, 61_000), PASSED(1000, 30_000)],
+      edits: [
+        { op: 'trim', clips: ['playfield-2'], edge: 'end', to: 30_000, alone: true },
+        { op: 'delete', clips: ['results'], alone: true },
+      ],
+      over: { 'background-results': 72_000, 'results-music': 72_000 },
     },
     'the background cut, without results': {
       plays: [PASSED(1000, 61_000), PASSED(1000, 30_000), PASSED(1000, 75_000)],
@@ -299,10 +353,14 @@ describe('another opponent after the last picture of the one before was cut', ()
       (timeline, edit) => ok(timeline, edit, { ...CTX, facts: twoPlays(first, was) }).timeline,
       newVideo(first, was, { ...(one.plain !== true && { cards: CARDS }) }),
     );
-    const places = clipPlaces(changed(video, was, now, first));
+    const after = changed(video, was, now, first);
+    const places = clipPlaces(after);
     const over = Object.keys(one.over).map((id) => [id, clipEnd(places.get(id)!.clip, 1)]);
     expect(Object.fromEntries(over)).toEqual(one.over);
     expect(places.get('results')?.clip.start).toBe(one.results);
+    if (one.playsOver !== undefined) {
+      expect(lastOf(spansOf(after, ['element', 'gameplayAudio']))).toBe(one.playsOver);
+    }
   });
 
   it('adds no song under results that are switched off', () => {
@@ -429,11 +487,14 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(clipEnd(song, 1)).not.toBe(clipEnd(last, 1));
   });
 
-  it('always succeeds, with nothing of a play over the results, whatever was done to the clips', () => {
-    const next = random(21);
+  it.each([
+    ['at most two edits', 22, 2, 3000],
+    ['five edits', 21, 5, 1500],
+  ] as const)('always succeeds, and spoils nothing, after %s', (_name, seed, steps, rounds) => {
+    const next = random(seed);
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
     let changes = 0;
-    for (let round = 0; round < 1500; round++) {
+    for (let round = 0; round < rounds; round++) {
       const clockRate = pick([1, 1, 1.5, 0.75]);
       const play = (): PlayFacts => {
         const end = pick([9000, 40_000, 61_000, 75_000]);
@@ -442,7 +503,7 @@ describe('another opponent after the last picture of the one before was cut', ()
       };
       const [first, was, now] = [play(), play(), play()];
       let video = newVideo(first, was, { ...(next() < 0.8 && { cards: CARDS }) });
-      for (let step = 0; step < 5; step++) {
+      for (let step = 0; step < steps; step++) {
         const all = [...clipPlaces(video).values()].map(({ clip }) => clip);
         const shown = all.filter(
           ({ kind, id }) => /playfield|gameplayAudio|background/u.test(kind) || /^map/u.test(id),
@@ -473,12 +534,15 @@ describe('another opponent after the last picture of the one before was cut', ()
         expect(shortOf(after).get(track) ?? 0, `${what}, ${track}`).toBeLessThanOrEqual(0.01);
       }
       const hasPicture = spansOf(after, ['playfield']).length > 0;
+      if (steps === 2 && openOf(video) <= 0.01 && hasPicture) {
+        expect(openOf(after), what).toBeLessThanOrEqual(0.01);
+      }
       if (overResultsOf(video) <= 0.01 && hasPicture) {
         expect(overResultsOf(after), what).toBeLessThanOrEqual(0.01);
       }
       changes++;
     }
-    expect(changes).toBe(1500);
+    expect(changes).toBe(rounds);
   });
 
   it('leaves no black, nothing of the plays over the results, and one song that goes on, whatever was cut', () => {
