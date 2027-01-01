@@ -138,6 +138,7 @@ export { clipName } from './ops/draft.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
 export {
   PerPlay,
+  clipOfPlay,
   clipsOfPlay,
   factsOfPlays,
   knownFactsOf,
@@ -147,6 +148,7 @@ export {
   canNameAPlay,
   comparesPlays,
   playsOf,
+  playsRead,
   soundExtentOf,
 } from './plays.ts';
 export type { PlayNumber, PlayPart, PlaysFacts } from './plays.ts';

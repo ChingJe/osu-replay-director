@@ -26,6 +26,7 @@ export interface AssetUsers {
         options: Readonly<Record<string, unknown>>;
         /** The pictures of its player values are files it names too. */
         player?: PlayerOverrides | undefined;
+        secondPlayer?: PlayerOverrides | undefined;
         /** The pictures of its rows are too. */
         rows?: BoardRows | undefined;
         /** And the covers typed for its best scores. */
@@ -114,6 +115,7 @@ export function assetReferences(
     // framing takes.
     for (const { sha256 } of [
       ...playerPictures(clip.player),
+      ...playerPictures(clip.secondPlayer),
       ...boardRowsPictures(clip.rows),
       ...topPlaysPictures(clip.topPlays),
     ]) {

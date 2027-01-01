@@ -193,15 +193,34 @@ type Clips = Pick<EditTimeline, 'video' | 'audio' | 'others'>;
 
 /**
  * `timeline` with the clips of `play` alone. What names no play (a card of one play, the
- * storyboard, the background) is the first's; what compares the plays is of every one.
+ * storyboard, the background) is the first's; what compares the plays is of every one (see `clipOfPlay`).
  */
 export function clipsOfPlay<T extends Clips>(timeline: Readonly<T>, play: PlayNumber): Readonly<T> {
   if (timeline.others === undefined) return timeline;
-  const own = (clip: Readonly<VideoClip | AudioClip>): boolean =>
-    playOf(clip) === play || comparesPlays(clip);
   return {
     ...timeline,
-    video: timeline.video.map((track) => ({ ...track, clips: track.clips.filter(own) })),
-    audio: timeline.audio.map((track) => ({ ...track, clips: track.clips.filter(own) })),
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.flatMap((clip) => clipOfPlay(clip, play) ?? []),
+    })),
+    audio: timeline.audio.map((track) => ({
+      ...track,
+      clips: track.clips.filter((clip) => playOf(clip) === play),
+    })),
   };
+}
+
+/**
+ * `clip` as what it shows of `play`; null when it shows nothing of that play. A card of two plays
+ * has the values typed for the player of `play` as its `player`.
+ */
+export function clipOfPlay(
+  clip: Readonly<VideoClip>,
+  play: PlayNumber,
+): Readonly<VideoClip> | null {
+  if (!comparesPlays(clip)) return playOf(clip) === play ? clip : null;
+  if (clip.kind !== 'scene') return clip;
+  const { player, secondPlayer, ...card } = clip;
+  const own = play === 1 ? player : secondPlayer;
+  return own === undefined ? card : { ...card, player: own };
 }

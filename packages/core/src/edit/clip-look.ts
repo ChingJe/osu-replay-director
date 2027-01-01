@@ -26,6 +26,8 @@ export interface StyledLook {
   theme: Readonly<ComponentTheme>;
   /** The player values it shows in place of the data's; they are part of what is drawn. */
   player?: PlayerOverrides | undefined;
+  /** Those of the second play on a card of two; part of what is drawn. */
+  secondPlayer?: PlayerOverrides | undefined;
   /** The website's beatmap values it shows in place of the data's; part of what is drawn. */
   beatmap?: BeatmapOverrides | undefined;
   /** The rows a leaderboard changed; part of what is drawn. */
@@ -95,6 +97,9 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   const key = styleKey(clip);
   const own: string[] = [];
   if (clip.player !== undefined) own.push(pairsKey(clip.player));
+  if (clip.secondPlayer !== undefined) {
+    own.push(`{"secondPlayer":${pairsKey(clip.secondPlayer)}}`);
+  }
   // Named, as both kinds of values have a `playCount`.
   if (clip.beatmap !== undefined) own.push(`{"beatmap":${pairsKey(clip.beatmap)}}`);
   if (clip.rows !== undefined) own.push(rowsKey(clip.rows));
@@ -115,14 +120,16 @@ export function lookKey(clip: Readonly<StyledLook>): string {
 /** The values a clip shows of its own, as each draw of it gives them to what its look is drawn by. */
 export interface OwnValues {
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  readonly secondPlayer?: Readonly<PlayerOverrides> | undefined;
   readonly rows?: Readonly<BoardRows> | undefined;
   readonly topPlays?: Readonly<TopPlays> | undefined;
 }
 
 /** The values `clip` has of its own; undefined for a clip with none. */
-export function ownValuesOf({ player, rows, topPlays }: OwnValues): OwnValues | undefined {
-  if (player === undefined && rows === undefined && topPlays === undefined) return undefined;
-  return { player, rows, topPlays };
+export function ownValuesOf(clip: OwnValues): OwnValues | undefined {
+  const { player, secondPlayer, rows, topPlays } = clip;
+  if ([player, secondPlayer, rows, topPlays].every((own) => own === undefined)) return undefined;
+  return { player, secondPlayer, rows, topPlays };
 }
 
 /** A value without the framing of its picture, if it is a framed picture. */

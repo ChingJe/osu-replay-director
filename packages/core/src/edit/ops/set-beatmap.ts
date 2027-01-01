@@ -11,6 +11,7 @@ import type { TimelineEdit } from './timeline-edit.ts';
 
 const BEATMAP: OwnValuesKind<BeatmapField> = {
   key: 'beatmap',
+  name: 'beatmap',
   fields: BEATMAP_FIELDS,
   labels: {
     status: 'status',

@@ -81,21 +81,31 @@ export interface AssetUses {
   readonly pictures: readonly AssetPictureUse[];
 }
 
-/** The element and card clips that show the file `sha256` as a picture of their player. */
+/** The player values of a clip: its play's, and on a card of two plays the second's. */
+interface Players {
+  player?: PlayerOverrides;
+  secondPlayer?: PlayerOverrides;
+}
+
+const playersOf = ({ player, secondPlayer }: Readonly<Players>): PlayerOverrides[] =>
+  [player, secondPlayer].filter((own) => own !== undefined);
+
+/** The element and card clips that show the file `sha256` as a picture of a player. */
 function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): AssetPictureUse[] {
   const found: AssetPictureUse[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
-      const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter(
-        (field) => clip.player?.[field]?.asset?.sha256 === sha256,
+      const players = playersOf(clip);
+      const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter((field) =>
+        players.some((player) => player[field]?.asset?.sha256 === sha256),
       );
       const rows = (
         clip.kind === 'element' ? boardRowsPictures(clip.rows) : topPlaysPictures(clip.topPlays)
       ).filter((asset) => asset.sha256 === sha256).length;
-      const badges = badgePictures(clip.player?.badges).filter(
-        (asset) => asset.sha256 === sha256,
-      ).length;
+      const badges = players
+        .flatMap((player) => badgePictures(player.badges))
+        .filter((asset) => asset.sha256 === sha256).length;
       if (fields.length > 0 || rows > 0 || badges > 0) {
         found.push({
           id: clip.id,
@@ -166,11 +176,12 @@ export function assetUses(
  * the file `sha256` (the data's picture shows again).
  */
 function withoutPlayerPicture(
-  clip: { player?: PlayerOverrides; rows?: BoardRows; topPlays?: TopPlays },
+  clip: Players & { rows?: BoardRows; topPlays?: TopPlays },
   sha256: string,
 ): void {
-  const player = clip.player;
-  if (player !== undefined) {
+  for (const key of ['player', 'secondPlayer'] as const) {
+    const player = clip[key];
+    if (player === undefined) continue;
     for (const field of PICTURE_FIELDS as readonly ('avatar' | 'cover')[]) {
       if (player[field]?.asset?.sha256 === sha256) delete player[field];
     }
@@ -184,7 +195,7 @@ function withoutPlayerPicture(
         if (badges.removed.length === 0 && kept.length === 0) delete player.badges;
       }
     }
-    if (Object.keys(player).length === 0) delete clip.player;
+    if (Object.keys(player).length === 0) delete clip[key];
   }
   if (clip.rows !== undefined) {
     removeRowPictures(clip.rows, ROW_PICTURE_FIELDS, sha256);

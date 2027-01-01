@@ -25,7 +25,7 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
 export function cardLookKey(
   card: Readonly<
     Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme'> &
-      Pick<StyledLook, 'player' | 'beatmap' | 'topPlays' | 'skinId' | 'hiddenMods'>
+      Pick<StyledLook, 'player' | 'secondPlayer' | 'beatmap' | 'topPlays' | 'skinId' | 'hiddenMods'>
   >,
 ): string {
   return lookKey({
@@ -34,6 +34,7 @@ export function cardLookKey(
     options: card.options,
     theme: card.theme,
     player: card.player,
+    secondPlayer: card.secondPlayer,
     beatmap: card.beatmap,
     topPlays: card.topPlays,
     skinId: card.skinId,

@@ -4,15 +4,20 @@ import { copyData, firstProblem } from '../../field-checks.ts';
 import type { BoardOwner } from '../../scenes/stored-options.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
+import { comparesPlays } from '../plays.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 
 export type OwnValuesClip = ElementClip | SceneClip;
 
+type ValuesKey = 'player' | 'secondPlayer' | 'beatmap';
+
 /** One set of values: where a clip stores it and what its fields are. */
 export interface OwnValuesKind<F extends string> {
-  /** The clip's key, also what the refusals call the set. */
-  readonly key: 'player' | 'beatmap';
+  /** The clip's key. */
+  readonly key: ValuesKey;
+  /** What the refusals call the set. */
+  readonly name: string;
   readonly fields: readonly F[];
   /** What each field is called in the history's labels and the refusals. */
   readonly labels: Readonly<Record<F, string>>;
@@ -23,10 +28,10 @@ export interface OwnValuesKind<F extends string> {
   readonly shownBy: (styles: StyleRegistry, owner: BoardOwner) => readonly F[];
 }
 
-function ownClip(draft: Draft, kind: { readonly key: string }, id: string): OwnValuesClip {
+function ownClip(draft: Draft, kind: { readonly name: string }, id: string): OwnValuesClip {
   const { clip } = placeOf(draft, id);
   if (clip.kind !== 'element' && clip.kind !== 'scene') {
-    refuse(`${clipName(clip)} shows no ${kind.key}`);
+    refuse(`${clipName(clip)} shows no ${kind.name}`);
   }
   return clip;
 }
@@ -35,15 +40,11 @@ function subject(clips: readonly OwnValuesClip[]): string {
   return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
 }
 
-const valuesOf = (clip: OwnValuesClip, key: 'player' | 'beatmap'): Record<string, unknown> => ({
+const valuesOf = (clip: OwnValuesClip, key: ValuesKey): Record<string, unknown> => ({
   ...copyData((clip as unknown as Record<string, object | undefined>)[key] ?? {}),
 });
 
-function store(
-  clip: OwnValuesClip,
-  key: 'player' | 'beatmap',
-  values: Record<string, unknown>,
-): void {
+function store(clip: OwnValuesClip, key: ValuesKey, values: Record<string, unknown>): void {
   const target = clip as unknown as Record<string, unknown>;
   if (Object.keys(values).length === 0) delete target[key];
   else target[key] = values;
@@ -54,6 +55,7 @@ function fieldsOf<F extends string>(
   kind: OwnValuesKind<F>,
   clip: OwnValuesClip,
 ): readonly F[] {
+  if (kind.key === 'secondPlayer' && !comparesPlays(clip)) return [];
   return kind.shownBy(draft.ctx.styles, {
     type: clip.kind === 'scene' ? clip.scene : clip.type,
     styleId: clip.styleId,
@@ -78,7 +80,7 @@ export function setOwnValues<F extends string>(
   field: F,
   values: ReadonlyMap<string, unknown>,
 ): string {
-  if (!kind.fields.includes(field)) refuse(`There is no ${kind.key} value ${field}`);
+  if (!kind.fields.includes(field)) refuse(`There is no ${kind.name} value ${field}`);
   for (const value of new Set(values.values())) {
     if (value === undefined) continue;
     const problem = firstProblem(() => kind.check({ [field]: value }, field));
@@ -125,7 +127,7 @@ export function replaceOwnValues<F extends string>(
     store(clip, kind.key, next);
     return true;
   });
-  if (changed.length === 0) refuse(`${subject(clips)} shows no ${kind.key}`);
+  if (changed.length === 0) refuse(`${subject(clips)} shows no ${kind.name}`);
   return subject(changed);
 }
 
@@ -142,7 +144,7 @@ export function resetOwnValues<F extends string>(
     const values = valuesOf(clip, kind.key);
     return keys.some((key) => Object.hasOwn(values, key));
   });
-  if (own.length === 0) refuse(`${subject(clips)} has no ${kind.key} value of its own`);
+  if (own.length === 0) refuse(`${subject(clips)} has no ${kind.name} value of its own`);
   for (const clip of own) {
     touch(draft, clip.id);
     const kept = valuesOf(clip, kind.key);

@@ -273,7 +273,17 @@ export function checkVideoClip(
   const kind = found as VideoClip['kind'];
   const optional =
     kind === 'scene'
-      ? ['player', 'beatmap', 'topPlays', 'skinId', 'hiddenMods', 'behind', 'replay', 'finalTag']
+      ? [
+          'player',
+          'beatmap',
+          'topPlays',
+          'skinId',
+          'hiddenMods',
+          'behind',
+          'replay',
+          'finalTag',
+          ...(plays.size > 0 ? ['secondPlayer'] : []),
+        ]
       : kind === 'element'
         ? ['player', 'beatmap', 'rows', 'skinId', 'ignoreBeatmapSkin']
         : kind === 'fail'
@@ -292,6 +302,9 @@ export function checkVideoClip(
   checkClipBase(fields, path);
   checkPlay(fields, path, plays);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
+  if (fields.secondPlayer !== undefined) {
+    checkPlayerOverrides(fields.secondPlayer, `${path}.secondPlayer`);
+  }
   if (fields.beatmap !== undefined) checkBeatmapOverrides(fields.beatmap, `${path}.beatmap`);
   if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
   if (fields.hiddenMods !== undefined) checkHiddenMods(fields.hiddenMods, `${path}.hiddenMods`);

@@ -26,6 +26,7 @@ const ofTwo = (name: string): StyleDefinition => ({
   name,
   needs: [],
   options: [COMPARE, LINES, LEFT_PLAY_OPTION],
+  players: ['name', 'avatar', 'country'],
   plays: 2,
 });
 

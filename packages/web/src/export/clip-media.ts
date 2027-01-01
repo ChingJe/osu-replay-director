@@ -1,6 +1,12 @@
 import { flagValue, jobAssetHashes } from '@ord/core';
 import type { SceneData, WidgetSources } from '@ord/core';
-import { MEDIA_ELEMENT_TYPES, elementClipFile, playOf } from '@ord/core/edit';
+import {
+  MEDIA_ELEMENT_TYPES,
+  clipOfPlay,
+  elementClipFile,
+  playOf,
+  playsRead,
+} from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, PerPlay } from '@ord/core/edit';
 import { picturesOf } from '../project/website-needs.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -55,7 +61,10 @@ export function mediaSources(timeline: EditTimeline): ReadonlyMap<string, ClipMe
         });
       } else if (clip.kind === 'element' || clip.kind === 'scene') {
         const pictures = [...jobAssetHashes({ clips: [clip] }, styles)];
-        const { player, rows } = picturesOf(clip);
+        const shown = playsRead(clip).map((play) => clipOfPlay(clip, play) as typeof clip);
+        const reads = shown.map(picturesOf);
+        const player = reads.some((of) => of.player);
+        const rows = reads.some((of) => of.rows);
         const website: ClipMedia['website'] = [
           ...(player ? (['player'] as const) : []),
           ...(rows ? (['rows'] as const) : []),
@@ -91,8 +100,9 @@ export function mediaNeeds(
       const clip = layer.clipId;
       const time = layer.kind === 'scene' ? layer.sceneTime : layer.clock;
       if (source.file !== null) files.push({ ...source.file, clip, time });
-      const own = website.of(playOf(layer));
-      const drawn = [...source.pictures, ...source.website.flatMap((of) => own[of])];
+      const plays = layer.sides === undefined ? [playOf(layer)] : layer.sides.map(playOf);
+      const own = plays.flatMap((play) => source.website.flatMap((of) => website.of(play)[of]));
+      const drawn = [...source.pictures, ...own];
       for (const file of drawn) pictures.push({ file, loop: false, clip, time });
     }
   }
@@ -108,7 +118,10 @@ export function flagCodesOf(
   players: readonly ({ readonly countryCode: string | null } | null | undefined)[],
 ): string[] {
   const typed = timeline.video.flatMap((track) =>
-    track.clips.map((clip) => ('player' in clip ? clip.player?.country : undefined)),
+    track.clips.flatMap((clip) => [
+      'player' in clip ? clip.player?.country : undefined,
+      'secondPlayer' in clip ? clip.secondPlayer?.country : undefined,
+    ]),
   );
   const codes = [...players.map((player) => player?.countryCode), ...typed];
   return [...new Set(codes.filter((code) => flagValue(code) !== null) as string[])];
