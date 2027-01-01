@@ -58,7 +58,6 @@ export const SLOW_TEST_FILES = [
  * @type {[file: string, seconds: number][]}
  */
 export const SLOW_REAL_DATA_FILES = [
-  ['packages/core/test/stable-judgement-real.test.ts', 176],
   ['packages/core/test/auto-real.test.ts', 160],
   ['packages/web/test/timeline-markers-real.test.ts', 141],
   ['packages/core/test/judgement-digest-lazer-real.test.ts', 125],
@@ -69,6 +68,7 @@ export const SLOW_REAL_DATA_FILES = [
   ['packages/core/test/replay-verification-stable-real.test.ts', 45],
   ['packages/web/test/scene-slider-breaks-real.test.ts', 35],
   ['packages/core/test/hit-bins-real.test.ts', 34],
+  ['packages/core/test/stable-judgement-real.test.ts', 30],
   ['packages/web/test/export-loudness-real.test.ts', 28],
   ['packages/core/test/hud-record-real.test.ts', 24],
   ['packages/core/test/auto-cursor-real.test.ts', 21],
