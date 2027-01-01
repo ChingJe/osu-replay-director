@@ -132,6 +132,40 @@ describe('another opponent after the last picture of the one before was cut', ()
     expect(clipPlaces(after).get('results')!.clip.start).toBe(endOf('fail'));
   });
 
+  it.each([30_000, 30_500])(
+    'keeps the whole failure of the first play, with which the other was cut to end, before one that ends at %i',
+    (end) => {
+      const first = facts({ start: 2500, end: 30_000, failTime: 30_000 });
+      const context = { ...CTX, facts: twoPlays(first, WAS) };
+      const video = newVideo(first, WAS, { cards: CARDS });
+      const to = clipEnd(clipPlaces(video).get('fail')!.clip, 1);
+      const cut = ok(video, { ...CUT, to }, context).timeline;
+      const failure = (timeline: EditTimeline) =>
+        [...timeline.video, ...timeline.audio]
+          .flatMap(({ clips }) => [...clips])
+          .filter((clip) => clip.kind === 'fail' || ('part' in clip && clip.part === 'fail'))
+          .map((clip) => [clip.id, clip.disabled === true, clipDuration(clip, 1)]);
+      expect(failure(cut)).toHaveLength(2);
+      const after = changed(cut, WAS, facts({ start: 1000, end }), first);
+      expect(failure(after)).toEqual(failure(cut));
+      const over = clipEnd(clipPlaces(after).get('fail')!.clip, 1);
+      expect(clipPlaces(after).get('results')!.clip.start).toBe(over);
+    },
+  );
+
+  it('leaves a text the user put up to the results, after the pictures, as it was', () => {
+    const over = clipPlaces(edited(CUT)).get('results')!.clip.start;
+    const video = edited(CUT, { op: 'addElement', type: 'text', at: over - 5000 });
+    const text = video.video
+      .flatMap(({ clips }) => [...clips])
+      .find((clip) => clip.kind === 'element' && clip.type === 'text')!;
+    expect(clipEnd(text, 1)).toBe(over);
+    for (const now of [LONGER, facts({ start: 1000, end: 30_000 })]) {
+      const { clip } = clipPlaces(changed(video, WAS, now)).get(text.id)!;
+      expect([clip.disabled === true, clipDuration(clip, 1)]).toEqual([false, 5000]);
+    }
+  });
+
   it('switches no song off when no picture of a play is left', () => {
     const start = edited(
       { op: 'setEnabled', clips: ['playfield-1'], enabled: false, alone: true },

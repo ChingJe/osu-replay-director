@@ -30,7 +30,7 @@ import { movePlaySide } from './play-side.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { extentOf, extentOfAll, factsOf, playField, playOf } from './plays.ts';
 import type { PlaysFacts } from './plays.ts';
-import { playfieldTimeAt } from './replay.ts';
+import { playfieldTimeAt, readsReplay } from './replay.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 import { cardsOf } from './rule-transitions.ts';
 import type { TimelineRules } from './rules.ts';
@@ -172,7 +172,17 @@ function endWithRest(
   endTogether(before, after, files, { was: [overAt(last)], now: overAt(kept) });
 }
 
-/** Ends at `now` every clip but the pictures of the plays that ended at one of the moments `was`. */
+/**
+ * Whether `clip` has an end of its own: a play's picture and its failure effect, and what the user
+ * put in the video that shows no play.
+ */
+function endsByItself(clip: Readonly<AnyClip>, track: Readonly<VideoTrack | AudioTrack>): boolean {
+  if (clip.kind === 'gameplayAudio') return clip.part === 'fail';
+  if (clip.kind === 'element') return !readsReplay(clip) && !isUnderPlays(clip, track);
+  return ['playfield', 'fail', 'media'].includes(clip.kind);
+}
+
+/** Ends at `now` every clip that ended at one of the moments `was`, but one that {@link endsByItself}. */
 function endTogether(
   before: Readonly<EditTimeline>,
   after: EditTimeline,
@@ -181,10 +191,11 @@ function endTogether(
 ): void {
   const rate = after.clockRate;
   const olds = clipPlaces(before);
-  for (const { clips } of [...after.video, ...after.audio]) {
-    for (const [n, clip] of (clips as AnyClip[]).entries()) {
+  for (const track of [...after.video, ...after.audio]) {
+    const clips = track.clips as AnyClip[];
+    for (const [n, clip] of clips.entries()) {
       const old = olds.get(clip.id)?.clip;
-      if (old === undefined || clip.kind === 'playfield') continue;
+      if (old === undefined || endsByItself(clip, track)) continue;
       if (!was.some((end) => at(clipEnd(old, rate), end))) continue;
       const late = clipEnd(clip, rate) - now;
       if (late < 0 && clip.kind === 'element') {
