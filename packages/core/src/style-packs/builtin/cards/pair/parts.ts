@@ -516,7 +516,10 @@ export function figureBlock(
   ];
 }
 
-/** What a play has of a row of the table: bright and heavy where it is the better, or level. */
+/**
+ * What a play has of a row of the table: bright and heavy where it is the better, or level. One
+ * that failed has it drawn weaker, in the quiet colour or at part of its strength and never both.
+ */
 export function rowValue(
   context: PartContext,
   row: ComparedRow,
@@ -556,7 +559,7 @@ export function rowValue(
         flat: true,
         extra: {
           weight: `${quiet} ? 700 : 900`,
-          opacity: `${playFailed(side)} ? ${STOPPED_ROW} : 1`,
+          opacity: `${playFailed(side)} and not (${quiet}) ? ${STOPPED_ROW} : 1`,
         },
       }),
       ...(line === undefined

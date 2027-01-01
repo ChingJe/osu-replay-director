@@ -43,7 +43,7 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
       for (const node of nodes) {
         if (node.type === 'group') walk(node.children, scale * node.scaleX, state);
         if (node.type !== 'text' || node.text.trim() === '') continue;
-        const size = node.size * scale;
+        const size = node.size * node.shrink * scale;
         if (size < 28 - 1e-6) small.set(`${state}: ${node.id} ${node.text}`, size);
       }
     };

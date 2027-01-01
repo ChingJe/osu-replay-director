@@ -172,9 +172,20 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     for (const side of SIDES) expect(byId(both, `${side}-figure-plate`)).toBeUndefined();
     for (const side of SIDES) {
       const { weight, opacity } = byId(both, `${side}-accuracy`)!.node as TextFrame;
-      expect([weight, opacity]).toEqual([700, 0.6]);
+      expect([weight, opacity]).toEqual([700, 1]);
       expect(byId(both, `${side}-accuracy-better`)).toBeUndefined();
     }
+  });
+
+  it('draws what a failed play has weaker, once: where it is worse, and where it is level', () => {
+    const drawn = (name: string, side: string, row: string): [number, number] => {
+      const { weight, opacity } = byId(settled(manifest, name), `${side}-${row}`)!
+        .node as TextFrame;
+      return [weight, opacity];
+    };
+    expect(drawn('failed, settled', 'right', 'accuracy')).toEqual([700, 1]);
+    expect(drawn('failed, settled', 'left', 'accuracy')).toEqual([900, 1]);
+    expect(drawn('the first failed, settled', 'left', 'miss')).toEqual([900, 0.6]);
   });
 
   it('writes both names at the size the longer one fits in', () => {

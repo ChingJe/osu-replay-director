@@ -106,6 +106,7 @@ const FAILED_SECOND = played(SECOND, {
 
 const FAILED_FIRST = played(FIRST, {
   grade: 'F',
+  counts: { count300: 214, count100: 9, count50: 1, countMiss: 0 },
   pp: 96,
   score: 148_020,
   failed: { atMs: 41_000, fraction: 0.21 },
@@ -117,7 +118,12 @@ function long(data: SceneData, name: string): SceneData {
   return {
     ...played(data, { mods: MANY_MODS }),
     player: { ...data.player, name },
-    beatmap: { ...BEATMAP, title: 'Copper Tide (The Lighthouse Keeper’s Extended Cut)' },
+    beatmap: {
+      ...BEATMAP,
+      title: 'Copper Tide (The Lighthouse Keeper’s Extended Cut)',
+      version: 'Undertow of the Thousandth Night',
+      creator: 'Quenby of the Copper Tide',
+    },
   };
 }
 
