@@ -148,6 +148,14 @@ describe('the preview of two plays', () => {
       both.video = { ...both.video, width, height };
       if (shape === 'vertical') both.timeline.shape = shape;
       const { timeline } = arrangedJob(both, arrangeTwoPlays(shape), BUILTIN_THEMES.arc);
+      // One shape compares the scores, which the preview and the export count each on its own.
+      if (shape === 'vertical') {
+        for (const clip of timeline.video.flatMap((track) => [...track.clips])) {
+          if (clip.kind === 'element' && clip.type === 'comparison') {
+            clip.options = { ...clip.options, compare: 'score' };
+          }
+        }
+      }
       await openBoth(plays.stable, plays.fails, timeline);
       const { start, failTime } = plays.fails.facts.play;
       const span = lastOnGrid(timeline);

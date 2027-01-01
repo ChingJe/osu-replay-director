@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STANDARDISED_SCORE_TRACK } from '../../core/src/style-packs/sided-names.ts';
 import {
   autoKeyFrames,
   createGame,
@@ -483,6 +484,17 @@ describe('the HUD widgets of a session', () => {
     expect(values.get('keys.usedPresses')).toMatchObject(
       [1, 2, 3, 4].map((lane, at) => ({ lane, beatmapStart: 1000 + 100 * at })),
     );
+  });
+
+  it('gives a comparison the score out of a million of the whole play, and its glide', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(13000);
+    const { standardisedScores, packPlay } = renderer.last!.hud;
+    const total = standardisedScores!().at(-1)!.value;
+    // Every object hit: 985,000 for Classic's 0.985, more by what the spinner gives.
+    expect(total).toBeGreaterThan(985_000);
+    expect(packPlay!.get().valueAt(STANDARDISED_SCORE_TRACK, 13000)).toBe(total);
   });
 
   it('shows the same at a time whether played or moved there', () => {
