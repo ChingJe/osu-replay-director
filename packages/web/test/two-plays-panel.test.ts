@@ -56,7 +56,9 @@ afterEach(() => vi.unstubAllGlobals());
 const PASSED = facts({});
 const FAILED = facts({ end: 40_000, failTime: 40_000 });
 const NEON = 'builtin:neon';
-const LEFT_PLAY = BUILTIN_STYLES.get('builtin:comparison.arc')!.options[0]!;
+const LEFT_PLAY = BUILTIN_STYLES.get('builtin:comparison.arc')!.options.find(
+  ({ key }) => key === 'left',
+)!;
 const NAMES = [
   { play: 1, name: 'Ostrelle · HD' },
   { play: 2, name: 'Marlowick · HR' },
@@ -246,8 +248,14 @@ describe('Reset options', () => {
   });
 
   it('is there in a video of one play, where a side is an option like the others', () => {
-    expect(hasOptionsToReset(studio().timeline, [LEFT_PLAY])).toBe(false);
-    expect(hasOptionsToReset({}, [LEFT_PLAY])).toBe(true);
+    expect(hasOptionsToReset(studio().timeline, 'player-info', [LEFT_PLAY])).toBe(false);
+    expect(hasOptionsToReset({}, 'player-info', [LEFT_PLAY])).toBe(true);
+  });
+
+  it('keeps what is compared only for a comparison', () => {
+    const compare = { ...LEFT_PLAY, key: 'compare' };
+    expect(hasOptionsToReset(studio().timeline, 'comparison', [compare])).toBe(false);
+    expect(hasOptionsToReset(studio().timeline, 'pp', [compare])).toBe(true);
   });
 
   it('asks for another opponent by the name of the one there is, and changes nothing itself', () => {

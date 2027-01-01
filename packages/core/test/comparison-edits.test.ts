@@ -6,6 +6,8 @@ import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts
 import { stepOfClip } from '../src/edit/replay.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { createStyleRegistry } from '../src/styles/registry.ts';
 import { element, transition, videoTrack } from './edit-fixtures.ts';
 import { clipOf, CTX, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 import { fields, to } from './two-plays-fixtures.ts';
@@ -203,6 +205,19 @@ describe('what a comparison compares', () => {
     expect([styled.styleId, styled.options.compare]).toEqual(['builtin:comparison.riso', 'score']);
     const reset = edited(value, { op: 'setLook', clips: ['versus'], resetOptions: true });
     expect(reset.options.compare).toBe('score');
+  });
+
+  it('is an option like the others on an element of another type', () => {
+    const arc = BUILTIN_STYLES.get('builtin:comparison.arc')!;
+    const compare = arc.options.filter(({ key }) => key === 'compare');
+    const own = { ...BUILTIN_STYLES.defaultOf('pp')!, id: 'example:pp.own', options: compare };
+    const styles = createStyleRegistry([...BUILTIN_STYLES.styles, own]);
+    const value = both();
+    const chosen = { styleId: own.id, options: { compare: 'score' } };
+    value.video.push(videoTrack('own-track', [element('figure', 'pp', 3000, 1000, chosen)]));
+    const reset: TimelineEdit = { op: 'setLook', clips: ['figure'], resetOptions: true };
+    const after = ok(value, reset, { ...CONTEXT, styles }).timeline;
+    expect((clipOf(after, 'figure') as ElementClip).options).toEqual({ compare: 'pp' });
   });
 
   it('is the pp for a clip that never chose, also in another style', () => {
