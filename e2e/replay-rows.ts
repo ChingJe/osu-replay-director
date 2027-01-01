@@ -13,7 +13,9 @@ export function misplacedCells(page: Page, list: string): Promise<string[]> {
         const b = under.getBoundingClientRect();
         // Half a pixel for the rounding of the layout's fractions.
         const apart = Math.abs(a.left - b.left) > 0.5 || Math.abs(a.right - b.right) > 0.5;
-        return apart ? [`row ${r + 1}, cell ${c + 1}: ${b.left} under ${a.left}`] : [];
+        return apart
+          ? [`row ${r + 1}, cell ${c + 1}: ${b.left}–${b.right} under ${a.left}–${a.right}`]
+          : [];
       }),
     );
   });
