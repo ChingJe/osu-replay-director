@@ -128,12 +128,24 @@ describe.each(CASES)('%s, of scores', (_id, look) => {
 
 describe('the ring of Arcade', () => {
   const ring = TWO_PLAY_LOOKS.find((one) => one.look === 'arcade' && one.shape === 'horizontal')!;
-  /** Between the inner ends of its notches. */
-  const inside = 2 * 104 * 0.76;
+  /** To the inner ends of its notches. */
+  const radius = 104 * 0.76;
+  const gapOf = (difference: number): TextFrame =>
+    drawn(ring, difference, 0).all.find((one) => one.node.id === 'gap')!.node;
 
-  it.each([636_380, 1_234_567])('holds a difference of %i at 28 px or more', (difference) => {
-    const { node } = drawn(ring, difference, 0).all.find((one) => one.node.id === 'gap')!;
-    expect(node.textWidth).toBeLessThanOrEqual(inside);
+  it.each([636_380, 888_888, 999_999])('leaves 5 px free on each side of %i', (difference) => {
+    const node = gapOf(difference);
+    // The words are centred a little above the middle, where the disc is narrower: at the top of
+    // the digits, 0.36 of the size above their middle.
+    const size = node.size * node.shrink;
+    const top = 8.3 + 0.36 * size;
+    expect(node.textWidth / 2 + 5).toBeLessThanOrEqual(Math.sqrt(radius ** 2 - top ** 2));
+    expect(size).toBeGreaterThanOrEqual(28);
+  });
+
+  it('holds a difference over a million at 28 px or more', () => {
+    const node = gapOf(1_234_567);
+    expect(node.textWidth).toBeLessThanOrEqual(2 * radius);
     expect(node.size * node.shrink).toBeGreaterThanOrEqual(28);
   });
 });

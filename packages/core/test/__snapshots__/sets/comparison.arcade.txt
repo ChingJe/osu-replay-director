@@ -481,7 +481,7 @@ polygon#notch-20 342,706 0x0 4 points 42.47,74.42..50.22,62.7 #a2d3a1ea33 closed
 polygon#notch-21 342,706 0x0 4 points 54.56,57.7..65.08,48.39 #2108256a0d closed fill #3a3a3a
 polygon#notch-22 342,706 0x0 4 points 70.57,44.69..83.15,38.41 #6c5a229207 closed fill #3a3a3a
 polygon#notch-23 342,706 0x0 4 points 89.41,36.26..103.17,33.45 #77a3e72c13 closed fill #3a3a3a
-text#gap 454,826.05 0x0 "+1,222,527" numbers 46 w900 center/baseline #c6f432 cap 21 shift 0,0
+text#gap 454,826.05 0x0 "+1,222,527" numbers 46 w900 center/baseline #c6f432 cap 22.12 shift 0,0
 text#gap-unit 454,859.22 0x0 "score" numbers 28 w900 center/baseline #cfcfcf cap 19.6 shift 0,0
 polygon#left-slab-shadow 12,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
 polygon#left-slab 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
@@ -609,7 +609,7 @@ polygon#notch-20 342,706 0x0 4 points 42.47,74.42..50.22,62.7 #a2d3a1ea33 closed
 polygon#notch-21 342,706 0x0 4 points 54.56,57.7..65.08,48.39 #2108256a0d closed fill #3a3a3a
 polygon#notch-22 342,706 0x0 4 points 70.57,44.69..83.15,38.41 #6c5a229207 closed fill #c6f432
 polygon#notch-23 342,706 0x0 4 points 89.41,36.26..103.17,33.45 #77a3e72c13 closed fill #c6f432
-text#gap 454,826.05 0x0 "+16,450" numbers 46 w900 center/baseline #c6f432 cap 30 shift 0,0
+text#gap 454,826.05 0x0 "+16,450" numbers 46 w900 center/baseline #c6f432 cap 28 shift 0,0
 text#gap-unit 454,859.22 0x0 "score" numbers 28 w900 center/baseline #cfcfcf cap 19.6 shift 0,0
 polygon#left-slab-shadow 12,768 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #c6f432
 polygon#left-slab 6,762 0x0 4 points 24.64,0..0,112 #b531477a61 closed fill #111111
