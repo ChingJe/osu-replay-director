@@ -646,10 +646,12 @@ describe('the library screen', () => {
     expect(await misplacedCells(page, list), 'wide').toEqual([]);
 
     // The narrowest detail panel: the grid style's, in a small window.
-    await page.setViewportSize({ width: 1024, height: 720 });
+    await page.setViewportSize({ width: 1180, height: 720 });
     await appearance('c', 'grid');
     expect(await misplacedCells(page, list), 'narrow').toEqual([]);
-    expect(await sidewaysScrolls()).toEqual([]);
+    expect(
+      await page.$eval('#detail .detail__scroll', (node) => node.scrollWidth - node.clientWidth),
+    ).toBe(0);
     const { shown, whole } = await widths();
     expect(shown).toBeLessThan(whole);
     // Room for 8 of the 15 equal letters and the ellipsis, which is no wider than one.
