@@ -15,14 +15,13 @@ export interface ProcessInfo {
 }
 
 /** How long one listing on Windows may take before it is given up (and its PowerShell ended). */
-const LIST_TIMEOUT_MS = 15_000;
+const LIST_TIMEOUT_MS = 7_500;
 
 /**
- * How many times a listing that was ended for time is asked in all (the first time and one more).
- * One listing normally takes about two seconds; an occasional one on a busy machine takes far
- * longer, and asking again usually finds it quick.
+ * How many times a listing that was ended for time is asked in all. One listing normally takes
+ * about two seconds; an occasional one hangs, and asking again usually finds it quick.
  */
-const LIST_ATTEMPTS = 2;
+const LIST_ATTEMPTS = 4;
 
 /**
  * The longest one call of `programProcesses` can take: every attempt used up its whole time.
