@@ -54,6 +54,7 @@ import {
   layoutPresetTracksOf,
   withSkinIds,
   newPlayfieldSeed,
+  ofPlayer,
   primaryPlayfieldLook,
   timelineRulesOf,
   withCardsWithinRules,
@@ -400,7 +401,7 @@ export function projectFromParts(
   const parts = withFollowedAccent(given, prefs.export.accent);
   const missingSkins: string[] = [];
   // The names of skins the library lacks that skin elements have, and the skin they take instead.
-  const missingElementSkins: { name: string; used: string }[] = [];
+  const missingElementSkins: { name: string; play: PlayNumber; used: string }[] = [];
   const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail, skins, (name) => {
     if (!missingSkins.includes(name)) missingSkins.push(name);
   });
@@ -438,7 +439,7 @@ export function projectFromParts(
         (play === 1 ? given?.skin.seed : given?.skin.secondSeed)?.look.skinId ??
         primaryPlayfieldLook(timeline, play).skinId;
       for (const { name, play } of skins === null ? [] : named.missingElements) {
-        missingElementSkins.push({ name, used: skinNameIn(skins!, usedBy(play)) });
+        missingElementSkins.push({ name, play, used: skinNameIn(skins!, usedBy(play)) });
       }
       const fallbackOf = (seed: PlayfieldSeed | undefined): SkinFallback | undefined =>
         seed && { skinId: seed.look.skinId, ignoreBeatmapSkin: seed.look.ignoreBeatmapSkin };
@@ -485,7 +486,14 @@ export function projectFromParts(
   // A skin the library lacks is told once for the tracks, the cards and the thumbnail together;
   // the tracks' names were told as they were laid (see above).
   for (const name of missingSkins) warn(missingSkinNotice(name));
-  for (const { name, used } of missingElementSkins) warn(missingElementSkinNotice(name, used));
+  missingElementSkins.sort((a, b) => a.play - b.play);
+  for (const { name, play, used } of missingElementSkins) {
+    const both = missingElementSkins.filter((one) => one.name === name);
+    const alike = both.every((one) => one.used === used);
+    if (alike && both[0]!.play !== play) continue;
+    const notice = missingElementSkinNotice(name, used);
+    warn(alike ? notice : ofPlayer(context.players, play, notice));
+  }
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {
     // What the parts that carry a theme do not reach takes the preset's theme.

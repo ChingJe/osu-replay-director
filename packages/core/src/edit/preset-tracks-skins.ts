@@ -15,7 +15,7 @@ import type { LayoutPresetElementClip, LayoutPresetTracks } from './preset-track
  * `tracks` with each saved element clip's `skinName` turned into the `skinId` of that skin, and the
  * names no skin has: `missing` for clips that draw mod icons (they draw text badges), and
  * `missingElements` for clips that draw the skin's images in `styles` (they take the fallback skin,
- * see `withSkinFallback`). A name is in a list once.
+ * see `withSkinFallback`). A name is in a list once, in the second once for each play.
  */
 export function withSkinIds(
   tracks: Readonly<LayoutPresetTracks>,
@@ -37,8 +37,10 @@ export function withSkinIds(
       if (skinId !== null) return { ...rest, skinId };
       if (!clipDrawsSkin(styles, clip)) {
         if (!missing.includes(skinName)) missing.push(skinName);
-      } else if (!missingElements.some(({ name }) => name === skinName)) {
-        missingElements.push({ name: skinName, play: clip.play ?? 1 });
+      } else {
+        const play = clip.play ?? 1;
+        const known = missingElements.some((one) => one.name === skinName && one.play === play);
+        if (!known) missingElements.push({ name: skinName, play });
       }
       return rest;
     });

@@ -1,13 +1,14 @@
 /** The Layouts tab of a project of two plays. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneLooks, kindOfLayoutPreset } from '@ord/core';
-import type { LayoutPreset, SkinInfo, StoredLayoutPreset } from '@ord/core';
-import { cardClipsOf, elementClipsOf, playOf, playfieldClipsOf } from '@ord/core/edit';
-import type { EditContext, EditTimeline, PlayNames, PlayNumber } from '@ord/core/edit';
+import { BUILTIN_STYLES, builtinSceneLooks, defaultOptions, kindOfLayoutPreset } from '@ord/core';
+import type { LayoutPreset, LayoutRect, SkinInfo, StoredLayoutPreset } from '@ord/core';
+import { cardClipsOf, elementClipsOf, lookKey, playOf, playfieldClipsOf } from '@ord/core/edit';
+import type { EditContext, EditTimeline, ElementClip, PlayNames, PlayNumber } from '@ord/core/edit';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { newVideo, twoPlays } from '../../core/test/two-plays-fixtures.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { restingTransform } from '../../core/src/edit/element-tracks.ts';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
@@ -64,10 +65,12 @@ interface Tab {
 function dressed(timeline: EditTimeline): EditTimeline {
   for (const track of [...timeline.video, ...timeline.audio]) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' && clip.kind !== 'gameplayAudio') continue;
+      if (clip.kind !== 'playfield' && clip.kind !== 'fail' && clip.kind !== 'gameplayAudio') {
+        continue;
+      }
       const play = playOf(clip);
-      if (clip.kind === 'playfield') {
-        clip.look = { ...clip.look, skinId: SKIN_OF[play], cursorSize: play === 1 ? 0.8 : 1.3 };
+      if (clip.kind !== 'gameplayAudio') {
+        clip.look = { ...clip.look!, skinId: SKIN_OF[play], cursorSize: play === 1 ? 0.8 : 1.3 };
       } else {
         clip.skinId = SKIN_OF[play];
         if ('stems' in clip) clip.stems.musicDb = play === 1 ? -2 : -60;
@@ -78,6 +81,40 @@ function dressed(timeline: EditTimeline): EditTimeline {
     if (track.clips.some((clip) => 'play' in clip && clip.play === 2)) track.volumeDb = -7;
   }
   return timeline;
+}
+
+const SKIN_STYLE = 'builtin:accuracy.skin';
+
+/** Draws the accuracy of `play` in the images of `skinId`, which has no place of its own. */
+function inSkin(timeline: EditTimeline, play: PlayNumber, skinId?: string): void {
+  const clip = accuracyOf(timeline, play);
+  Object.assign(clip, {
+    styleId: SKIN_STYLE,
+    options: defaultOptions(BUILTIN_STYLES.get(SKIN_STYLE)!.options),
+    ...(skinId === undefined ? {} : { skinId }),
+    ignoreBeatmapSkin: false,
+    transform: restingTransform(),
+  });
+}
+
+const accuracyOf = (timeline: EditTimeline, play: PlayNumber): ElementClip =>
+  elementClipsOf(timeline).find((clip) => clip.type === 'accuracy' && playOf(clip) === play)!;
+
+/** Where the preview draws what has no place, which is as wide as the images of its skin. */
+const boxesOf = (timeline: EditTimeline): Map<string, LayoutRect> =>
+  new Map(
+    elementClipsOf(timeline)
+      .filter(({ transform }) => transform.rect === null)
+      .map((clip) => [
+        lookKey(clip),
+        { x: 1500, y: 90, width: 40 * (clip.skinId ?? '').length, height: 60 },
+      ]),
+  );
+
+/** `preset` without the skin part. */
+function withoutSkinPart({ layoutPreset, ...stored }: StoredLayoutPreset): StoredLayoutPreset {
+  const { skin: _, ...parts } = layoutPreset.parts;
+  return { ...stored, layoutPreset: { ...layoutPreset, parts } };
 }
 
 interface Opened {
@@ -108,16 +145,17 @@ async function open({
     on: () => () => {},
   };
   (globalThis as unknown as { window: unknown }).window = { ord, addEventListener: () => {} };
-  const context: EditContext = {
+  const drawn = { boxes: true };
+  const context = (): EditContext => ({
     ...STYLE_CONTEXT,
     facts: twoPlays(first, second),
     frameMs: 1000 / 60,
     mediaLengths: new Map(),
-    resolvedRects: new Map(),
+    resolvedRects: drawn.boxes ? boxesOf(state.project.timeline) : new Map(),
     players,
-  };
+  });
   const one = loadProject('replay:1', builtinSceneLooks(), projectMemory());
-  const state = new StudioState({ ...one, timeline, layoutPresetId: null }, () => context);
+  const state: StudioState = new StudioState({ ...one, timeline, layoutPresetId: null }, context);
   const layoutPresets = new LayoutPresetLibrary();
   layoutPresets.layoutPresets = presets;
   layoutPresets.loaded = true;
@@ -134,7 +172,7 @@ async function open({
   });
   await (made as unknown as { readSkins(): Promise<unknown> }).readSkins();
   const tab = made as unknown as Tab;
-  return { state, tab, toast, saves, layoutPresets };
+  return { state, tab, toast, saves, drawn };
 }
 
 /** The project `opened` saved as a layout preset. */
@@ -266,6 +304,28 @@ describe('a layout preset saved from two plays', () => {
       'Applied Brand new · the skin “Two Skin” is not in the library',
       'warning',
     );
+  });
+});
+
+describe('the skin elements of two plays', () => {
+  it('are told of for each player where one skin that is not there was of both', async () => {
+    const made = mine();
+    for (const play of [1, 2] as const) inSkin(made, play, 'imported:far');
+    const far = [...SKINS, skin('imported:far', 'Far')];
+    const stored = withoutSkinPart(await savedFrom({ timeline: made, skins: far }));
+    const told = async (timeline: EditTimeline): Promise<string> => {
+      const { tab, toast } = await open({ timeline, presets: [stored] });
+      await tab.applyLayoutPreset(stored);
+      await vi.waitFor(() => expect(toast).toHaveBeenCalled());
+      return toast.mock.lastCall![0] as string;
+    };
+    const gone = "The skin “Far” of the layout preset's skin elements is not in the library";
+    expect(await told(mine())).toBe(
+      `Applied Brand new · Made Up: ${gone}: One Skin is used · Invented: ${gone}: Two Skin is used`,
+    );
+    const alike = mine();
+    for (const clip of playfieldClipsOf(alike)) clip.look.skinId = SKIN_OF[1];
+    expect(await told(alike)).toBe(`Applied Brand new · ${gone}: One Skin is used`);
   });
 });
 
