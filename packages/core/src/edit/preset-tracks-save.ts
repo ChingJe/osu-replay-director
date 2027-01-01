@@ -100,20 +100,21 @@ function placeMissingRoles(
 }
 
 /**
- * The transform the playfield's place carries: that of its first clip on the track `id`. A playfield
- * of two that has none there is where another track has it, else where a new video of two has it.
+ * The transform the playfield's place carries: that of its first clip on the track `id`, else of
+ * one on another track (not in a video of one that lacks the track), else where a new video has it.
  */
 function playfieldPlace(
   timeline: Readonly<EditTimeline>,
   play: PlayNumber,
   id: string | null,
-): ClipTransform | undefined {
+): ClipTransform {
   const ofPlay = (clip: Readonly<VideoClip>) => clip.kind === 'playfield' && playOf(clip) === play;
   const own = timeline.video.find((track) => track.id === id)?.clips.find(ofPlay);
   if (own !== undefined) return own.transform as ClipTransform;
-  if (timeline.others === undefined) return id === null ? restingTransform() : undefined;
-  const elsewhere = playfieldClipsOf(timeline).find(ofPlay);
+  const isOne = timeline.others === undefined;
+  const elsewhere = isOne && id === null ? undefined : playfieldClipsOf(timeline).find(ofPlay);
   if (elsewhere !== undefined) return elsewhere.transform;
+  if (isOne) return restingTransform();
   const place = arrangementOf(timeline)('').playfields.find((one) => one.play === play)!;
   const transform = restingTransform(place.rect);
   transform.crop.value = [...place.crop];
@@ -165,8 +166,7 @@ export function layoutPresetTracksOf(
       ...playField(play),
     };
     if (role !== 'playfield') return place;
-    const transform = playfieldPlace(timeline, play, id);
-    return transform === undefined ? place : { ...place, transform };
+    return { ...place, transform: playfieldPlace(timeline, play, id) };
   };
   const video: LayoutPresetTracks['video'] = [];
   for (const track of timeline.video) {
