@@ -235,15 +235,16 @@ export const PLAIN_PAIR_RESULTS: VerticalCardDrawing = {
           size: 48,
           room: 520,
           lineRoom: 620,
-          versionRoom: 330,
           chip: 43,
           weight: 700,
         }),
       ],
     ),
-    placed('middle-final', { x: 0, y: 196, width: WIDTH, height: 40 }, [
-      finalTag(context, { x: 0, y: 0, width: WIDTH, height: 40, size: 24 }),
-    ]),
+    placed(
+      'middle-final',
+      { x: 0, y: 'var(--mapperBelow) ? 222 : 196', width: WIDTH, height: 40 },
+      [finalTag(context, { x: 0, y: 0, width: WIDTH, height: 40, size: 24 })],
+    ),
     ...SIDES.flatMap((side) => wideSide(context, side)),
     tracks(context),
     table(context),
@@ -254,6 +255,7 @@ export const PLAIN_PAIR_RESULTS: VerticalCardDrawing = {
 const TALL = {
   /** What a phone leaves free of its own buttons, top to bottom. */
   top: 236,
+  least: 28,
   height: 1280,
   column: 680,
   head: { picture: 130, under: 90, gap: 20, name: 60, nameY: 32, modsY: 78 },
@@ -263,7 +265,8 @@ const TALL = {
 } as const;
 
 /** The space between the parts, px: what the tag of a card before the end and two rows of mods leave. */
-const TALL_SPACE = 'scene.finalTag ? (var(--many) ? 20 : 27) : var(--many) ? 32 : 41';
+const TALL_SPACE =
+  '(scene.finalTag ? (var(--many) ? 20 : 27) : var(--many) ? 32 : 41) - (var(--mapperBelow) ? 7 : 0)';
 
 const ROWS_GAP = 10;
 
@@ -472,7 +475,7 @@ export const PLAIN_PAIR_VERTICAL_RESULTS: VerticalCardDrawing = {
                 size: 57,
                 room: 620,
                 lineRoom: 680,
-                versionRoom: 340,
+                least: TALL.least,
                 chip: 52,
                 weight: 700,
               }),

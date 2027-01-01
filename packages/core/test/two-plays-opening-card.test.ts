@@ -63,7 +63,8 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     for (const text of [
       'Copper Tide',
       'Halvard Sene',
-      '[Undertow]  mapped by Quenby',
+      '[Undertow]',
+      'mapped by Quenby',
       '6.42',
       '186 bpm',
       '3:12',

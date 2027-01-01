@@ -5,7 +5,7 @@ import type { Side } from '../../sets/pair/compare-vars.ts';
 import { FLAG_FRAMES, codeShown, flagShown, flagUnit } from '../../flag-draw.ts';
 import { CLEAR, ONE_LINE_FLOOR, SECONDARY_TEXT, onChip, starPoints } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
-import { ACCENT, cornerRadius, inkOn, num, present } from '../expr.ts';
+import { ACCENT, cornerRadius, inkOn, lengthOf, num, present } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, label, linesHeight, modChips, placed, strut } from '../parts/index.ts';
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
@@ -69,6 +69,41 @@ export function starChip(context: PartContext, height: number): StyleNode {
   };
 }
 
+/** The width of a letter as a share of its size. */
+const LETTER = 0.58;
+/** With room for fewer letters of the difficulty, its brackets and “…” included, the mapper stands under it. */
+const LEAST_LETTERS = 12;
+const MAPPED_BY = 'mapped by ';
+
+/**
+ * How a line of `room` px is shared: the mapper's name is whole, the difficulty has what it
+ * leaves and is cut there.
+ */
+export function creditRooms(
+  context: PartContext,
+  at: {
+    readonly room: number | string;
+    readonly size: number;
+    /** The least the difficulty is written at, px. */
+    readonly least: number;
+    readonly gap: number;
+  },
+): { readonly mapperBelow: string; readonly version: string } {
+  const { tests } = context;
+  const alone = tests.named('versionAlone', `${at.room}`);
+  const mapper = `(${MAPPED_BY.length} + length(beatmap.creator.text)) * ${num(LETTER * at.size)}`;
+  const beside = tests.named(
+    'versionBeside',
+    `${present('beatmap.creator.text')} ? ${alone} - ${at.gap} - ${mapper} : ${alone}`,
+  );
+  const letters = `min(${LEAST_LETTERS}, length(beatmap.version.text ?? '') + 2)`;
+  const mapperBelow = tests.named(
+    'mapperBelow',
+    `${present('beatmap.version.text')} and ${beside} < ${letters} * ${num(LETTER * at.least)}`,
+  );
+  return { mapperBelow, version: `${mapperBelow} ? ${alone} : ${beside}` };
+}
+
 /** The song over its difficulty, stars and mapper, in the middle of `width`. */
 export function songHead(
   context: PartContext,
@@ -78,26 +113,49 @@ export function songHead(
     /** The widest a line of the title gets. */
     readonly room: number;
     readonly lineRoom: number;
-    readonly versionRoom: number;
     readonly chip: number;
     readonly weight: number;
+    /** The least the difficulty is written at, px. */
+    readonly least?: number;
   },
 ): StyleNode {
-  const { width, size, room, chip } = at;
+  const { width, size, room, chip, lineRoom } = at;
   const small = Math.round(size * 0.6);
-  const word = (id: string, text: string, when: string, cut: number): StyleNode =>
+  const gap = 18;
+  const { minShrink } = at.least === undefined ? cutFloor(small) : { minShrink: at.least / small };
+  const stars = `${num(chip)} + ${lengthOf('beatmap.stars.text')} * ${num(chip * 0.44)}`;
+  const { mapperBelow, version } = creditRooms(context, {
+    room: `${lineRoom - gap} - (${stars})`,
+    size: small,
+    least: small * minShrink,
+    gap,
+  });
+  const word = (
+    id: string,
+    text: string,
+    when: string,
+    middle: number,
+    extra: Partial<CardTextSpec> = {},
+  ): StyleNode =>
     cardText(context, {
       id,
       visible: when,
       text,
-      y: baselineOf(chip / 2, small),
+      y: baselineOf(middle, small),
       valign: 'baseline',
       size: small,
       weight: at.weight,
       colour: SECONDARY_TEXT,
-      cut,
-      extra: cutFloor(small),
+      ...extra,
     });
+  const mapper = (id: string, when: string, middle: number): StyleNode =>
+    word(
+      id,
+      `${MAPPED_BY}{beatmap.creator.text}`,
+      `${present('beatmap.creator.text')} and ${when}`,
+      middle,
+    );
+  const under = Math.round(small * 1.1);
   return {
     type: 'group',
     id: 'song',
@@ -125,24 +183,20 @@ export function songHead(
           }),
         ],
       },
-      centredRow('song-line', { width, height: chip, room: at.lineRoom, gap: 18 }, [
-        word(
-          'version',
-          '[{beatmap.version.text}]',
-          present('beatmap.version.text'),
-          at.versionRoom,
-        ),
+      centredRow('song-line', { width, height: chip, room: lineRoom, gap }, [
+        word('version', '[{beatmap.version.text}]', present('beatmap.version.text'), chip / 2, {
+          cut: version,
+          extra: { minShrink },
+        }),
         starChip(context, chip),
-        {
-          ...word(
-            'mapper',
-            'mapped by {beatmap.creator.text}',
-            present('beatmap.creator.text'),
-            at.lineRoom,
-          ),
-          optional: true,
-        },
+        mapper('mapper', `not (${mapperBelow})`, chip / 2),
       ]),
+      {
+        ...centredRow('mapper-line', { width, height: under, room: lineRoom, gap: 0 }, [
+          mapper('mapper-below', mapperBelow, under / 2),
+        ]),
+        visible: mapperBelow,
+      },
     ],
   };
 }

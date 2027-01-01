@@ -6,10 +6,10 @@ import { SECONDARY_TEXT } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { present } from '../expr.ts';
 import { avatar, banner, cardText, linesHeight, modChips, panel, placed } from '../parts/index.ts';
-import type { PartContext } from '../parts/index.ts';
+import type { CardTextSpec, PartContext } from '../parts/index.ts';
 import { cutFloor } from '../vertical/drawing.ts';
 import type { VerticalCardDrawing } from '../vertical/drawing.ts';
-import { centredRow, entering, pairName, rankOrDay, starChip } from './parts.ts';
+import { centredRow, creditRooms, entering, pairName, rankOrDay, starChip } from './parts.ts';
 import { sided } from './sided.ts';
 
 interface SongPlate {
@@ -39,13 +39,45 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
   const room = width - SIDE_ROOM;
   const floorOf = (size: number) =>
     at.least === undefined ? cutFloor(size) : { minShrink: at.least / size };
-  const line = (id: string, text: string, when: string, y: number, size: number): StyleNode =>
+  const gap = Math.round(at.line * 0.52);
+  const { mapperBelow, version } = creditRooms(context, {
+    room,
+    size: at.line,
+    least: at.line * floorOf(at.line).minShrink,
+    gap,
+  });
+  /** A height on the banner, and the one where the mapper has a line under the others. */
+  const shares = (share: number, above: number): string =>
+    `${mapperBelow} ? ${Math.round(height * above)} : ${Math.round(height * share)}`;
+  const credit = (
+    id: string,
+    text: string,
+    when: string,
+    extra: Partial<CardTextSpec> = {},
+  ): StyleNode =>
+    cardText(context, {
+      id,
+      visible: when,
+      text,
+      y: at.line / 2,
+      valign: 'middle',
+      size: at.line,
+      weight: 700,
+      colour: SECONDARY_TEXT,
+      extra: { textEdge: 'cap' },
+      ...extra,
+    });
+  const credits = (id: string, middle: string, children: readonly StyleNode[]): StyleNode => ({
+    ...centredRow(id, { width, height: at.line, room, gap }, children),
+    y: `(${middle}) - ${at.line / 2}`,
+  });
+  const line = (id: string, text: string, when: string, y: string, size: number): StyleNode =>
     cardText(context, {
       id,
       visible: when,
       text,
       x: width / 2,
-      y: Math.round(height * y),
+      y,
       align: 'center',
       valign: 'middle',
       size,
@@ -69,6 +101,7 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
       extra: { textEdge: 'cap' },
     });
   const mapper = present('beatmap.creator.text');
+  const mappedBy = 'mapped by {beatmap.creator.text}';
   return [
     placed('banner-box', { x: at.x, y: at.y, width, height }, [
       banner(context, {
@@ -86,7 +119,7 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
           visible: present('beatmap.title.text'),
           text: '{beatmap.title.text}',
           x: SIDE_ROOM / 2,
-          y: Math.round(height * 0.325),
+          y: shares(0.325, 0.27),
           width: room,
           align: 'center',
           valign: 'middle',
@@ -96,14 +129,23 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
           font: 'display',
           wrapped: { floor: TITLE_FLOOR, maxHeight: linesHeight(at.title, 2, TITLE_FLOOR) },
         }),
-        line('artist', '{beatmap.artist.text}', present('beatmap.artist.text'), 0.61, at.artist),
         line(
-          'version',
-          `{${present('beatmap.version.text')} ? '[' + beatmap.version.text + ']  ' : ''}{${mapper} ? 'mapped by ' + beatmap.creator.text : ''}`,
-          `${present('beatmap.version.text')} or ${mapper}`,
-          0.815,
-          at.line,
+          'artist',
+          '{beatmap.artist.text}',
+          present('beatmap.artist.text'),
+          shares(0.61, 0.53),
+          at.artist,
         ),
+        credits('credits', shares(0.815, 0.7), [
+          credit('version', '[{beatmap.version.text}]', present('beatmap.version.text'), {
+            cut: version,
+            extra: { textEdge: 'cap', ...floorOf(at.line) },
+          }),
+          credit('mapper', mappedBy, `${mapper} and not (${mapperBelow})`),
+        ]),
+        credits('mapper-line', `${Math.round(height * 0.865)}`, [
+          credit('mapper-below', mappedBy, `${mapper} and ${mapperBelow}`),
+        ]),
       ]),
     ]),
     panel(context, {

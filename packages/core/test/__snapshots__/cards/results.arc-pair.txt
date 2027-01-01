@@ -765,14 +765,17 @@ group#card 0,0 1920x1080
       group#title-lines 700,0 520x80.89
         text#title 0,0 520x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 48 w900 center/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       group#song-line 0,86.89 1920x43
-        group#song-line-fit 728,0 464x43
-          text#version 0,32 0x0 "[Undertow of the Thousan…" body 29 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-          group#stars 348,0 116x43
+        group#song-line-fit 651.34,0 617.32x43
+          text#version 0,32 0x0 "[Undertow of the Thousandth Night]" body 29 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+          group#stars 501.32,0 116x43
             rect#stars-plate 0,0 116x43 fill #835ad2
             rect#stars-strut 0,0 1x43 fill none
             polygon#stars-star 24,21.5 0x0 10 points 0,-11.61..-3.07,-4.23 #f50c9514fe closed fill #ffffff
             text#stars-number 41,31 0x0 "6.42" numbers 28 w800 left/baseline #ffffff
-  group#middle-final 0,196 1920x40
+      group#mapper-line 0,135.89 1920x32
+        group#mapper-line-fit 705.25,2.8 509.5x29
+          text#mapper-below 0,23.2 0x0 "mapped by Quenby of the Copper Tide" body 29 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#middle-final 0,222 1920x40
   group#left-player-row 80,44 0x0
     rect#left-avatar-base 0,0 120x120 fill #16181b shadow 0,3 blur 0 #000000@0.45
     image#left-avatar-picture 0,0 120x120 avatar:4200000011 cover

@@ -8,7 +8,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0 translate -44,0 opacity 0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x0 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -75,7 +80,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x85.62 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -142,7 +152,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -209,7 +224,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -274,9 +294,14 @@ group#card 0,0 1080x1920
       rect#banner-tint 0,0 696x330 fill #16181b@0.58
       rect#banner-rule 0,325 696x5 fill #4aa3df
     group#titles 0,0 0x0
-      text#title 32,107 632x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow of the Thousandth Night]  mapped b…" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 19.6 shift 0,1.4
+      text#title 32,89 632x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#artist 348,175 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
+      group#credits 0,216 696x30
+        group#credits-fit 92,4.5 512x21
+          text#version 0,10.5 0x0 "[Undertow of the Thousandth Night]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 84.5,4.5 527x21
+          text#mapper-below 0,10.5 0x0 "mapped by Quenby of the Copper Tide" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -375,7 +400,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -438,7 +468,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -505,7 +540,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b
@@ -558,7 +598,12 @@ group#card 0,0 1080x1920
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 23.8 shift 0,1.7
-      text#version 348,269 0x0 "[Undertow]  mapped by Quenby" body 30 w700 center/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#credits 0,254 696x30
+        group#credits-fit 143,4.5 410x21
+          text#version 0,10.5 0x0 "[Undertow]" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+          text#mapper 168,10.5 0x0 "mapped by Quenby" body 30 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 21 shift 0,1.5
+      group#mapper-line 0,270 696x30
+        group#mapper-line-fit 348,0 0x30
   group#panel-clip 192,620 696x88 clip
     group#panel 0,0 696x88
       rect#panel-plate 0,0 696x88 fill #16181b

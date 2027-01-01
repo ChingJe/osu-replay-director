@@ -646,20 +646,23 @@ group#card 0,0 1080x1920
 ## long names and many mods, settled (1700 ms)
 group#card 0,0 1080x1920
   group#stack 0,236 1080x1280
-    group#song-at 230,16.08 620x155.44
-      group#song -230,0 1080x0
+    group#song-at 201.76,15.38 676.48x200.24
+      group#song -201.76,0 1080x0
         group#title-lines 230,0 620x96.44
           text#title 0,0 620x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 57 w900 center/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         group#song-line 0,103.44 1080x52
-          group#song-line-fit 291,0 498x52
-            text#version 0,38 0x0 "[Undertow of the Thousand…" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-            group#stars 358,0 140x52
+          group#song-line-fit 201.76,0 676.48x52
+            text#version 0,38 0x0 "[Undertow of the Thousandth Night]" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+            group#stars 536.48,0 140x52
               rect#stars-plate 0,0 140x52 fill #835ad2
               rect#stars-strut 0,0 1x52 fill none
               polygon#stars-star 29,26 0x0 10 points 0,-14.04..-3.71,-5.11 #3f22093025 closed fill #ffffff
               text#stars-number 49,38 0x0 "6.42" numbers 34 w800 left/baseline #ffffff
-    rect#song-strut 0,171.52 1x44.8 fill none
-    group#left-player-row 0,216.32 1080x143
+        group#mapper-line 0,162.44 1080x37
+          group#mapper-line-fit 241.5,3.8 597x34
+            text#mapper-below 0,27.2 0x0 "mapped by Quenby of the Copper Tide" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+    rect#song-strut 0,215.62 1x35 fill none
+    group#left-player-row 0,250.62 1080x143
       group#left-rows 0,0 1080x143
         group#left-row 0,0 1080x90
           group#left-row-inside 259,0 562x90
@@ -698,8 +701,8 @@ group#card 0,0 1080x1920
                     rect#left-row-played-strut 12.4,0 0x43.4 fill none
                     text#left-row-played-text 12.4,21.7 0x0 "SD" body 31 w900 left/middle #141414
             text#left-row-played-date 317,21.7 0x0 "2026-12-21" body 35 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 24.5 shift 0,1.75
-    rect#first-strut 0,359.32 1x32 fill none
-    group#left-result 190,391.32 690x164
+    rect#first-strut 0,393.62 1x25 fill none
+    group#left-result 190,418.62 690x164
       group#left-grade 0,0 164x164
         group#left-grade-inside 12,12 140x140 clip
           rect#left-grade-base 0,0 140x140 fill #16181b
@@ -713,8 +716,8 @@ group#card 0,0 1080x1920
             text#left-figure-unit 208,105.6 0x0 "pp" numbers 55.44 w800 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
         group#left-under-figure 0,0 502x164
           group#left-under-figure-fit 251,0 0x164
-    rect#second-strut 0,555.32 1x32 fill none
-    group#middle-table 190,587.32 700x252
+    rect#second-strut 0,582.62 1x25 fill none
+    group#middle-table 190,607.62 700x252
       rect#table-top 0,0 700x2 fill #f0f0f0@0.22
       rect#table-bottom 0,250 700x2 fill #f0f0f0@0.22
       group#table-columns 0,0 700x252
@@ -743,8 +746,8 @@ group#card 0,0 1080x1920
             group#right-miss-value 23.08,140 30x96
               rect#right-miss-strut 15,0 1x96 fill none
               text#right-miss 15,69 0x0 "0" numbers 60 w900 center/baseline #f0f0f0
-    rect#third-strut 0,839.32 1x32 fill none
-    group#right-result 190,871.32 690x164
+    rect#third-strut 0,859.62 1x25 fill none
+    group#right-result 190,884.62 690x164
       group#right-grade 0,0 164x164
         group#right-grade-inside 12,12 140x140 clip
           rect#right-grade-base 0,0 140x140 fill #16181b
@@ -761,8 +764,8 @@ group#card 0,0 1080x1920
               text#right-figure-lead 14,48.58 0x0 "+56" numbers 60.72 w900 left/baseline #16181b shadow 0,2 blur 0 #000000@0
         group#right-under-figure 0,0 502x164
           group#right-under-figure-fit 251,0 0x164
-    rect#fourth-strut 0,1035.32 1x32 fill none
-    group#right-player-row 0,1067.32 1080x143
+    rect#fourth-strut 0,1048.62 1x25 fill none
+    group#right-player-row 0,1073.62 1080x143
       group#right-rows 0,0 1080x143
         group#right-row 0,0 1080x90
           group#right-row-inside 259,0 562x90
@@ -801,8 +804,8 @@ group#card 0,0 1080x1920
                     rect#right-row-played-strut 12.4,0 0x43.4 fill none
                     text#right-row-played-text 12.4,21.7 0x0 "SD" body 31 w900 left/middle #141414
             text#right-row-played-date 317,21.7 0x0 "2026-12-23" body 35 w700 left/middle #c5c8cb shadow 0,2 blur 0 #000000@0.55 cap 24.5 shift 0,1.75
-    rect#last-strut 0,1210.32 1x25.6 fill none
-    group#credit-at 0,1235.92 1080x28
+    rect#last-strut 0,1216.62 1x20 fill none
+    group#credit-at 0,1236.62 1080x28
       text#credit 540,24 0x0 "made with osu-replay-director" body 28 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
 
 ## without the osu! API, settled (1700 ms)
