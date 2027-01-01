@@ -19,7 +19,11 @@ import {
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset, clipDrawsSkin } from '@ord/core';
 import { thumbnailWithSetValues } from '@ord/core';
 import type { ComponentTheme, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
-import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  layoutPresetWithAsset,
+  sampleLayoutPreset,
+  samplePairPreset,
+} from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
@@ -1125,6 +1129,9 @@ describe('the parts in words', () => {
       links: [],
     };
     expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
+    expect(partSummary(samplePairPreset(), 'skin')).toBe(
+      'Some Skin · cursor 1.2× · Other Skin · cursor 1×',
+    );
     // Without normalisation the master volume says how loud the mix is.
     const unnormalised = structuredClone(layoutPreset);
     unnormalised.parts.timeline!.mix.master = { volumeDb: -3, normalize: false, targetLufs: -14 };
