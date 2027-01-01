@@ -138,9 +138,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
     rect#last-strut 0,1136.43 1x8 fill none
-    group#credit-at 0,1144.43 1080x40
+    group#credit-at 0,1144.43 1080x40 opacity 0
       rect#credit-plate 200,0 680x40 fill #0b0b0c
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
 
 ## two plays, 400 (400 ms)
 group#card 0,0 1080x1920
@@ -282,9 +282,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
     rect#last-strut 0,1136.43 1x8 fill none
-    group#credit-at 0,1144.43 1080x40
+    group#credit-at 0,1144.43 1080x40 opacity 0
       rect#credit-plate 200,0 680x40 fill #0b0b0c
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
 
 ## two plays, 1000 (1000 ms)
 group#card 0,0 1080x1920
@@ -426,9 +426,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #8d8d93 cap 24.5 shift 0,1.75
     rect#last-strut 0,1136.43 1x8 fill none
-    group#credit-at 0,1144.43 1080x40
+    group#credit-at 0,1144.43 1080x40 opacity 0
       rect#credit-plate 200,0 680x40 fill #0b0b0c
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93 opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
 
 ## two plays, settle (1700 ms)
 group#card 0,0 1080x1920

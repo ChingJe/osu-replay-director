@@ -30,6 +30,8 @@ export interface BannerSpec {
   readonly shade?: string;
   /** A frame round the picture stands as far from it over it as under it. */
   readonly even?: true;
+  /** A cut corner comes in with the picture; without this it is there from the first frame. */
+  readonly cornerWiped?: true;
 }
 
 /** A triangle in the colour of the background, laid over a corner of a plate to cut it. */
@@ -149,17 +151,17 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
         children: [...picture, ...rule],
       };
       if (style.kind === 'plate') return fill ? around([node]) : node;
+      const corner = cornerCut(context, {
+        id: `${id}-corner`,
+        ...(spec.cornerWiped === true ? { x: 0, y: 0 } : { x: spec.x, y: spec.y }),
+        size: style.cut,
+        corner: 'top-left',
+      });
+      if (spec.cornerWiped === true) {
+        return around([{ ...node, children: [...picture, ...rule, corner] }]);
+      }
       // The corner is cut after the wipe: a group that holds both.
-      return around([
-        node,
-        cornerCut(context, {
-          id: `${id}-corner`,
-          x: spec.x,
-          y: spec.y,
-          size: style.cut,
-          corner: 'top-left',
-        }),
-      ]);
+      return around([node, corner]);
     }
     case 'frame': {
       const { reach, arm, stroke } = style.frame;

@@ -7,7 +7,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0 translate -44,0 opacity 0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -100,7 +100,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -193,7 +193,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -286,7 +286,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -379,7 +379,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,89 632x0 "Copper Tide (The Lighthouse Keeper’s Extended Cut)" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,175 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -496,7 +496,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -581,7 +581,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -674,7 +674,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7
@@ -755,7 +755,7 @@ group#card 0,0 1080x1920
         rect#banner-tint 0,0 696x330 fill #000000@0.5
         rect#banner-shade 0,0 696x330 fill gradient(4)
         rect#banner-rule 0,322 696x8 fill #c6f432
-      polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#titles 0,0 0x0
       text#title 32,107 632x0 "Copper Tide" display 66 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
       text#artist 348,201 0x0 "Halvard Sene" body 34 w700 center/middle #ffffff shadow 3,3 blur 0 #000000 cap 23.8 shift 0,1.7

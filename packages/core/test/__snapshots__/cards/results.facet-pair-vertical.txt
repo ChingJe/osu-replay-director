@@ -198,9 +198,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #a49dbb cap 24.5 shift 0,1.75
     rect#last-strut 0,1193.22 1x22.4 fill none
-    group#credit-at 0,1215.63 1080x40
+    group#credit-at 0,1215.63 1080x40 opacity 0
       polygon#credit-plate 200,0 0x0 6 points 0.75,10.75..0.75,43.25 #f81cbcc950 closed fill #15111f stroke 1.5 #5a48a0
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb
 
 ## two plays, 400 (400 ms)
 group#card 0,0 1080x1920
@@ -402,9 +402,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #a49dbb cap 24.5 shift 0,1.75
     rect#last-strut 0,1193.22 1x22.4 fill none
-    group#credit-at 0,1215.63 1080x40
+    group#credit-at 0,1215.63 1080x40 opacity 0
       polygon#credit-plate 200,0 0x0 6 points 0.75,10.75..0.75,43.25 #f81cbcc950 closed fill #15111f stroke 1.5 #5a48a0
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb
 
 ## two plays, 1000 (1000 ms)
 group#card 0,0 1080x1920
@@ -606,9 +606,9 @@ group#card 0,0 1080x1920
                         text#right-played-text 12.4,21.7 0x0 "HR" body 31 w900 left/middle #141414
                 text#right-played-date 73.8,21.7 0x0 "2026-12-23" body 35 w700 left/middle #a49dbb cap 24.5 shift 0,1.75
     rect#last-strut 0,1193.22 1x22.4 fill none
-    group#credit-at 0,1215.63 1080x40
+    group#credit-at 0,1215.63 1080x40 opacity 0
       polygon#credit-plate 200,0 0x0 6 points 0.75,10.75..0.75,43.25 #f81cbcc950 closed fill #15111f stroke 1.5 #5a48a0
-      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb opacity 0
+      text#credit 540,30 0x0 "made with osu-replay-director" body 28 w700 center/baseline #a49dbb
 
 ## two plays, settle (1700 ms)
 group#card 0,0 1080x1920

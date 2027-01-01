@@ -497,6 +497,14 @@ function tall(context: PartContext, look: PairResultsLook): StyleNode[] {
   const tag = finalCaption(context, TALL_WIDTH, 28);
   const credit = plates?.credit;
   const creditHeight = credit === undefined ? 28 : 40;
+  const line = creditLine(context, {
+    x: TALL_WIDTH / 2,
+    y: creditHeight === 28 ? 24 : 30,
+    align: 'center',
+    colour: look.quiet,
+  });
+  // A plate under the credit comes in with the words, by their entrance.
+  const { opacity: entrance, ...words } = line;
   return [
     {
       type: 'group',
@@ -524,16 +532,11 @@ function tall(context: PartContext, look: PairResultsLook): StyleNode[] {
         placed(
           'credit-at',
           { x: 0, y: 0, width: TALL_WIDTH, height: creditHeight },
-          [
-            ...(credit?.(look.tall.head.width) ?? []),
-            creditLine(context, {
-              x: TALL_WIDTH / 2,
-              y: creditHeight === 28 ? 24 : 30,
-              align: 'center',
-              colour: look.quiet,
-            }),
-          ],
-          { visible: 'var(--credit)' },
+          credit === undefined ? [line] : [...credit(look.tall.head.width), words],
+          {
+            visible: 'var(--credit)',
+            ...(credit === undefined ? {} : { motion: { opacity: entrance } }),
+          },
         ),
       ],
     },

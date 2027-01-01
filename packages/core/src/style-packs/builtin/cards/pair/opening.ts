@@ -173,6 +173,7 @@ function songPlate(context: PartContext, look: PairOpeningLook, at: SongPlate): 
         height: height - inset,
         image: 'beatmap.background',
         wipe: { delay: 0, duration: 560 },
+        cornerWiped: true,
         ...(look.evenFrame === true ? { even: true as const } : {}),
         ...(look.bannerShade === undefined ? {} : { shade: shadeOf(look.bannerShade) }),
       }),
