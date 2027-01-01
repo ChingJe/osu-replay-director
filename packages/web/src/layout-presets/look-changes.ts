@@ -79,7 +79,7 @@ function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
       structure: timelineStructure(timeline),
       frameMs: context.frameMs,
       timeline,
-      skinFallback: savedSkinFallback(saved, timeline, skins),
+      skinFallback: savedSkinFallback(saved, timeline, skins, 1),
       secondSkinFallback:
         timeline.others === undefined ? undefined : savedSkinFallback(saved, timeline, skins, 2),
       styles: context.styles,

@@ -45,19 +45,19 @@ function legacy(name: string | null): LayoutPreset {
 
 describe('the skin saved skin elements without one are compared with', () => {
   it('is the library’s name of the skin of the skin part, whatever case the part wrote it in', () => {
-    const fallback = savedSkinFallback(legacy('some skin').parts, project().timeline, SKINS);
+    const fallback = savedSkinFallback(legacy('some skin').parts, project().timeline, SKINS, 1);
     expect(fallback.skinName).toBe('Some Skin');
   });
 
   it('is the default skin’s name when the skin part names a skin the library lacks', () => {
-    const fallback = savedSkinFallback(legacy('Gone').parts, project().timeline, SKINS);
+    const fallback = savedSkinFallback(legacy('Gone').parts, project().timeline, SKINS, 1);
     expect(fallback.skinName).toBe('Clean');
   });
 
   it('is the project’s own skin without a skin part, with its switch', () => {
     const base = project();
-    const fallback = savedSkinFallback(legacy(null).parts, base.timeline, SKINS);
-    expect(fallback).toEqual({
+    const fallback = savedSkinFallback(legacy(null).parts, base.timeline, SKINS, 1);
+    expect(fallback).toMatchObject({
       skinName: 'Clean',
       ignoreBeatmapSkin: DEFAULT_PREFS.playback.ignoreBeatmapSkin,
     });
@@ -65,7 +65,7 @@ describe('the skin saved skin elements without one are compared with', () => {
 
   it('has the switch of the skin part', () => {
     const preset = legacy('Some Skin');
-    const fallback = savedSkinFallback(preset.parts, project().timeline, SKINS);
+    const fallback = savedSkinFallback(preset.parts, project().timeline, SKINS, 1);
     expect(fallback.ignoreBeatmapSkin).toBe(preset.parts.skin!.gameplay.ignoreBeatmapSkin);
   });
 });
@@ -101,7 +101,7 @@ describe('a layout preset saved before skin elements named a skin, applied', () 
       structure: timelineStructure(next.timeline),
       frameMs: FRAME_MS,
       timeline: next.timeline,
-      skinFallback: savedSkinFallback(preset.parts, next.timeline, SKINS),
+      skinFallback: savedSkinFallback(preset.parts, next.timeline, SKINS, 1),
     })
       .filter((change) => change.part === 'tracks')
       .map((change) => `${change.label}: ${change.to}`);

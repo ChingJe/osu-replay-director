@@ -1,6 +1,12 @@
 /** The Layouts tab of a project of two plays. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneLooks, defaultOptions, kindOfLayoutPreset } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  builtinSceneLooks,
+  defaultOptions,
+  kindOfLayoutPreset,
+  savedElementClips,
+} from '@ord/core';
 import type { LayoutPreset, LayoutRect, SkinInfo, StoredLayoutPreset } from '@ord/core';
 import { cardClipsOf, elementClipsOf, lookKey, playOf, playfieldClipsOf } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ElementClip, PlayNames, PlayNumber } from '@ord/core/edit';
@@ -308,6 +314,49 @@ describe('a layout preset saved from two plays', () => {
 });
 
 describe('the skin elements of two plays', () => {
+  const EARLY = facts({ start: 500, end: 50_000 });
+
+  it.each([
+    ['the first', WHOLE, SHORT],
+    ['the second', WHOLE, EARLY],
+  ] as const)(
+    'take the skin of their own play where theirs is not there, when %s starts first',
+    async (_which, first, second) => {
+      const far = { 1: 'imported:far', 2: 'imported:away' } as const;
+      const made = mine();
+      for (const play of [1, 2] as const) inSkin(made, play, far[play]);
+      const stored = withoutSkinPart(
+        await savedFrom({
+          timeline: made,
+          skins: [...SKINS, skin(far[1], 'Far'), skin(far[2], 'Away')],
+        }),
+      );
+      const { state, tab, toast } = await open({
+        first,
+        second,
+        timeline: dressed(newVideo(first, second)),
+        presets: [stored],
+      });
+      await tab.applyLayoutPreset(stored);
+      await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:5'));
+      for (const play of [1, 2] as const) {
+        expect(accuracyOf(state.project.timeline, play).skinId).toBe(SKIN_OF[play]);
+      }
+      const told = toast.mock.lastCall![0] as string;
+      expect(told).toMatch(/“Far”[^·]*: One Skin is used · .*“Away”[^·]*: Two Skin is used$/u);
+    },
+  );
+
+  it('are no change where the layout preset names no skin for them, whichever starts first', async () => {
+    const made = dressed(newVideo(WHOLE, EARLY));
+    for (const play of [1, 2] as const) inSkin(made, play, SKIN_OF[play]);
+    const stored = withoutSkinPart(await savedFrom({ timeline: made, second: EARLY }));
+    for (const clip of savedElementClips(stored.layoutPreset.parts.tracks!)) delete clip.skinName;
+    const { state, tab } = await open({ timeline: made, second: EARLY, presets: [stored] });
+    state.commit({ layoutPresetId: 'layoutPreset:5' }, 'Choose');
+    expect(tab.status()).toEqual({ name: 'Brand new', modified: false });
+  });
+
   it('are told of for each player where one skin that is not there was of both', async () => {
     const made = mine();
     for (const play of [1, 2] as const) inSkin(made, play, 'imported:far');

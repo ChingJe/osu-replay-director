@@ -1,7 +1,6 @@
 /**
- * The skin the saved skin elements of a layout preset that names none (one saved before they had a
- * skin of their own) are compared with: what the skin part of the same layout preset gives the
- * playfield clips, else the first playfield clip's of the project. Pure.
+ * The skin that saved skin elements without one of their own (saved before they had one) are compared
+ * with: that of the skin part, else of the first playfield clip of their play in the project.
  */
 
 import type { SkinInfo } from '@ord/core';
@@ -11,16 +10,14 @@ import type { LayoutPresetParts } from '@ord/core';
 import { skinFromParts } from './layout-preset-look.ts';
 
 /**
- * The skin saved skin elements of `saved` without one are compared with, in the project `timeline`
- * and the library's `skins`. It is named as the library names the skin the clips are given (the
- * skin part's name may be written in another case, or name a skin the library lacks: the default
- * skin is given then), which is how the project's clips are named when they are compared.
+ * It is named as the library names the skin the clips of `play` are given (the skin part may write it
+ * in another case, or name one the library lacks), as the project's clips are when they are compared.
  */
 export function savedSkinFallback(
   saved: Readonly<LayoutPresetParts>,
   timeline: Readonly<EditTimeline>,
   skins: readonly SkinInfo[],
-  play?: PlayNumber,
+  play: PlayNumber,
 ): SkinFallback {
   const given = skinFromParts(saved, skins)?.skin;
   const { skinId, ignoreBeatmapSkin } =

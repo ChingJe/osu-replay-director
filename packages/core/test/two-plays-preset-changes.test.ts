@@ -5,7 +5,7 @@ import { playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { playOf } from '../src/edit/plays.ts';
 import type { PlayNumber } from '../src/edit/plays.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { timelineStructure } from '../src/edit/preset-tracks.ts';
+import { savedElementClips, timelineStructure } from '../src/edit/preset-tracks.ts';
 import { withoutPlayerNames } from '../src/edit/two-plays-names.ts';
 import type { PlayNames } from '../src/edit/two-plays-names.ts';
 import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout-preset-changes.ts';
@@ -59,6 +59,18 @@ describe('what a video of two plays changed of its layout preset', () => {
       }
     });
     expect(layoutPresetChanges(...other, undefined, made)).toMatchObject([{ part: 'tracks' }]);
+  });
+
+  it('is nothing where skin elements that name no switch have that of the first play', () => {
+    const timeline = newVideo(facts({ start: 2500, end: 47_000 }), facts({}));
+    fieldOf(timeline, 1).look.ignoreBeatmapSkin = true;
+    const clip = accuracyOf(timeline, 1);
+    Object.assign(clip, { styleId: 'builtin:accuracy.skin', ignoreBeatmapSkin: true });
+    const now = partsOf(timeline);
+    const was = structuredClone(now);
+    for (const one of savedElementClips(was.tracks!)) delete one.ignoreBeatmapSkin;
+    expect(was).not.toEqual(now);
+    expect(layoutPresetChanges(was, now, contextOf(timeline))).toEqual([]);
   });
 
   it('is told of an element that reads the other play', () => {

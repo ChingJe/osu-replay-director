@@ -212,7 +212,7 @@ export function tracksChange(
 ): string | null {
   // A layout preset that names no skin for a skin element is compared as giving it the one its
   // playfield clips get.
-  const first = context.timeline === undefined ? null : primaryPlayfieldLook(context.timeline);
+  const first = context.timeline === undefined ? null : primaryPlayfieldLook(context.timeline, 1);
   const fallback =
     context.skinFallback ??
     (first === null ? null : { ignoreBeatmapSkin: first.ignoreBeatmapSkin });

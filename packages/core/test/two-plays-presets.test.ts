@@ -331,6 +331,30 @@ describe('a failure effect', () => {
 });
 
 describe('the clips of one play', () => {
+  it('take the skin of their own playfield, whichever play starts first', () => {
+    for (const [first, second] of [
+      [PASSED, LATE],
+      [LATE, PASSED],
+    ] as const) {
+      const made = newVideo(first, second);
+      for (const play of [1, 2] as const) {
+        Object.assign(elementOf(made, 'accuracy', play), {
+          styleId: 'builtin:accuracy.skin',
+          skinId: 'imported:old',
+          ignoreBeatmapSkin: false,
+        });
+      }
+      const target = newVideo(first, second);
+      for (const play of [1, 2] as const) fieldOf(target, play).look.skinId = `imported:${play}`;
+      const { timeline } = applyLayoutPresetTracks(target, save(made), {
+        appears: {},
+        two: { players: PLAYERS, appears: {} },
+      });
+      const skins = ([1, 2] as const).map((play) => elementOf(timeline, 'accuracy', play).skinId);
+      expect(skins).toEqual(['imported:1', 'imported:2']);
+    }
+  });
+
   it('never take the look of the other on a track that has both', () => {
     const both = (styleOfSecond: string): EditTimeline => {
       const video = newVideo(PASSED, PASSED);

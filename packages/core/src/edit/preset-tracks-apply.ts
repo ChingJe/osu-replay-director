@@ -66,7 +66,7 @@ export interface ApplyTracksContext {
   /**
    * The skin the saved clips that draw a skin's images take when the layout preset names none
    * for them (see `withSkinFallback`): what its skin part gives the playfield clips. Absent: the
-   * skin and the switch of the playfield clip of the time line that starts first.
+   * skin and the switch of the playfield clip of the first play that starts first.
    */
   skinFallback?: Readonly<SkinFallback>;
   /** The styles the clips are drawn in; absent: the application's own. */
@@ -231,7 +231,7 @@ function prepared(
   given: Readonly<LayoutPresetTracks>,
   context: ApplyTracksContext,
 ): LayoutPresetTracks {
-  const fallbackOf = (play?: PlayNumber): SkinFallback => {
+  const fallbackOf = (play: PlayNumber): SkinFallback => {
     const { skinId, ignoreBeatmapSkin } = primaryPlayfieldLook(timeline, play);
     return { skinId, ignoreBeatmapSkin };
   };
@@ -239,7 +239,7 @@ function prepared(
   const named = context.two === undefined ? given : withPlayerNames(given, context.two.players);
   return withSkinFallback(
     onSidesOf(timeline, named, context.boxes),
-    context.skinFallback ?? fallbackOf(),
+    context.skinFallback ?? fallbackOf(1),
     context.styles,
     context.two?.skinFallback ?? second,
   );
