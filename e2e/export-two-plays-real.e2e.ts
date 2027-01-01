@@ -178,7 +178,13 @@ describeWithLocalData(
             {
               playfields: [{ ...playfields[half]!, play: 1 }],
               elements: [
-                { ...versus, type: 'pp', styleId: BOTH_SIDES_ALONE.id, options: {}, play: 1 },
+                {
+                  ...versus,
+                  type: 'pp',
+                  styleId: BOTH_SIDES_ALONE.id,
+                  options: { compare: 'pp' },
+                  play: 1,
+                },
               ],
             },
             BUILTIN_THEMES.arc,
