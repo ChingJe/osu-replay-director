@@ -36,6 +36,27 @@ const textOf = (frame: readonly FrameNode[], id: string): string | undefined => 
 };
 
 describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (_id, manifest) => {
+  it('writes nothing in a vertical video smaller than a phone shows well', () => {
+    if (manifest.orientation !== 'vertical') return;
+    const small = new Map<string, number>();
+    const walk = (nodes: readonly FrameNode[], scale: number, state: string): void => {
+      for (const node of nodes) {
+        if (node.type === 'group') walk(node.children, scale * node.scaleX, state);
+        if (node.type !== 'text' || node.text.trim() === '') continue;
+        const size = node.size * scale;
+        if (size < 28 - 1e-6) small.set(`${state}: ${node.id} ${node.text}`, size);
+      }
+    };
+    for (const state of statesOf(manifest)) {
+      // More mods than six are drawn smaller, as on every vertical card.
+      if (state.time !== 'settle' || state.data.play.mods.length > 6) continue;
+      for (const countryAs of ['flag', 'code']) {
+        walk(settled(manifest, state.name, { countryAs }), 1, state.name);
+      }
+    }
+    expect([...small]).toEqual([]);
+  });
+
   it('writes the beatmap once, and each player with the rank, the country and the mods', () => {
     const frame = settled(manifest, 'two plays, settle');
     const texts = textsOf(frame);
@@ -88,7 +109,7 @@ describe.each(PAIRS.map((manifest) => [manifest.id, manifest] as const))('%s', (
     });
     expect(scales[0]).toEqual(scales[1]);
     expect(scales[0]![1]).toBeLessThanOrEqual(
-      manifest.orientation === 'vertical' ? 440.01 : 760.01,
+      manifest.orientation === 'vertical' ? 472.01 : 760.01,
     );
   });
 });

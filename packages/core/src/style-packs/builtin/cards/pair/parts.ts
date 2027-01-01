@@ -301,7 +301,13 @@ export function modsAndDate(
 /** The global rank and the country of a player, or the day of the play where the website gives neither. */
 export function rankOrDay(
   context: PartContext,
-  at: { readonly size: number; readonly room: number; readonly align: 'center' | 'start' },
+  at: {
+    readonly size: number;
+    readonly room: number;
+    readonly align: 'center' | 'start';
+    /** The least the code of the country is written at. */
+    readonly least?: number;
+  },
 ): StyleNode {
   const { tokens } = context;
   const { size, room } = at;
@@ -328,7 +334,7 @@ export function rankOrDay(
     accent: ACCENT,
     visible: flagShown('player'),
   });
-  const codeSize = Math.round(size * 0.72);
+  const codeSize = Math.max(at.least ?? 0, Math.round(size * 0.72));
   const code = label(context, {
     id: 'country',
     value: 'player.country.text',

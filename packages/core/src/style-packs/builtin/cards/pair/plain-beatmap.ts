@@ -22,6 +22,8 @@ interface SongPlate {
   readonly line: number;
   readonly facts: number;
   readonly chip: number;
+  /** The least a line that can be cut is written at. */
+  readonly least?: number;
 }
 
 const FACTS_HEIGHT = 88;
@@ -35,6 +37,8 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
   const { motions } = context;
   const { width, height, facts } = at;
   const room = width - SIDE_ROOM;
+  const floorOf = (size: number) =>
+    at.least === undefined ? cutFloor(size) : { minShrink: at.least / size };
   const line = (id: string, text: string, when: string, y: number, size: number): StyleNode =>
     cardText(context, {
       id,
@@ -48,7 +52,7 @@ function songPlate(context: PartContext, at: SongPlate): StyleNode[] {
       weight: 700,
       colour: SECONDARY_TEXT,
       cut: room,
-      extra: { textEdge: 'cap', ...cutFloor(size) },
+      extra: { textEdge: 'cap', ...floorOf(size) },
     });
   const figure = (id: string, text: string, when: string): StyleNode =>
     cardText(context, {
@@ -147,7 +151,9 @@ const TALL = {
   step: 420,
   picture: 200,
   text: 232,
-  room: 440,
+  /** As wide as six mods and the widest name need at the least size. */
+  room: 472,
+  least: 28,
   name: { y: 38, size: 66 },
   standing: { y: 120, size: 34 },
   mods: { y: 154, size: 31 },
@@ -209,7 +215,7 @@ function tallPlayer(context: PartContext, side: Side): StyleNode {
         ...avatar(own, 'avatar', picture, { kind: 'none' }),
         pairName(own, side, { x: text, y: name.y, size: name.size, room }),
         {
-          ...rankOrDay(own, { size: standing.size, room, align: 'start' }),
+          ...rankOrDay(own, { size: standing.size, room, align: 'start', least: TALL.least }),
           x: text,
           y: standing.y - standing.size * 0.7,
         },
@@ -273,6 +279,7 @@ export const PLAIN_PAIR_VERTICAL_BEATMAP: VerticalCardDrawing = {
       line: 30,
       facts: 36,
       chip: 48,
+      least: TALL.least,
     }),
     placed(
       'players',
