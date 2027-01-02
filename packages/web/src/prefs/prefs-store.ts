@@ -5,8 +5,8 @@
  * that changed is written. A write that fails is told and tried again with the next change; the
  * prefs in memory are kept. The page's storage holds nothing.
  *
- * Also kept with the portable settings: the built-in or saved layout preset new projects of each
- * shape start from, and whether applying a layout preset to a project makes it that one.
+ * Also kept with the portable settings: the layout preset new projects of each shape and new
+ * comparisons start from, and whether applying a layout preset to a project makes it that one.
  */
 
 import type { FrameShape, SettingsObject, StoredSettings } from '@ord/core';
@@ -23,9 +23,13 @@ export interface SelectedLayoutPreset {
   readonly name: string;
 }
 
-const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
+/** What a layout preset is chosen to start: new projects of a shape, or new comparisons of two plays. */
+export type StartKind = FrameShape | 'comparison';
+
+const SELECTED_KEYS: Readonly<Record<StartKind, string>> = {
   horizontal: 'selectedLayoutPreset',
   vertical: 'selectedVerticalLayoutPreset',
+  comparison: 'selectedComparisonLayoutPreset',
 };
 
 /**
@@ -45,7 +49,7 @@ type Half = keyof typeof HALF_WRITES;
 const WRITE_DELAY_MS = 400;
 
 let current: Prefs = DEFAULT_PREFS;
-let selected: Readonly<Partial<Record<FrameShape, SelectedLayoutPreset>>> = {};
+let selected: Readonly<Partial<Record<StartKind, SelectedLayoutPreset>>> = {};
 let followsApplied = true;
 /** The text last written (or read) of each half, so that an unchanged half is not written. */
 const written = { portable: '', machine: '' };
@@ -107,19 +111,17 @@ export function savePrefs(next: Prefs): void {
 }
 
 /** Null: none was chosen. */
-export function selectedLayoutPreset(
-  shape: FrameShape = 'horizontal',
-): SelectedLayoutPreset | null {
+export function selectedLayoutPreset(shape: StartKind = 'horizontal'): SelectedLayoutPreset | null {
   return selected[shape] ?? null;
 }
 
-export function forgetLayoutPreset(shape: FrameShape = 'horizontal'): void {
+export function forgetLayoutPreset(shape: StartKind = 'horizontal'): void {
   setSelected(shape, null);
 }
 
 export function rememberLayoutPreset(
   choice: SelectedLayoutPreset,
-  shape: FrameShape = 'horizontal',
+  shape: StartKind = 'horizontal',
 ): void {
   setSelected(shape, choice);
 }
@@ -147,7 +149,7 @@ export function rememberAppliedLayoutPreset(
   if (followsApplied) setSelected(shape, choice);
 }
 
-function setSelected(shape: FrameShape, next: SelectedLayoutPreset | null): void {
+function setSelected(shape: StartKind, next: SelectedLayoutPreset | null): void {
   const { [shape]: _, ...others } = selected;
   selected = next === null ? others : { ...others, [shape]: next };
   scheduleWrite();
@@ -184,7 +186,7 @@ export function portableSettings(): SettingsObject {
     ...portable,
     ...Object.fromEntries(
       Object.entries(SELECTED_KEYS).flatMap(([shape, key]) => {
-        const choice = selectedLayoutPreset(shape as FrameShape);
+        const choice = selectedLayoutPreset(shape as StartKind);
         return choice === null ? [] : [[key, { ...choice }]];
       }),
     ),

@@ -162,6 +162,7 @@ export const BUILDERS: Readonly<
   backdrop: { build: backdropControl },
   'start-layout-preset': { build: (ctx) => startControlOf(ctx, 'horizontal') },
   'start-vertical-layout-preset': { build: (ctx) => startControlOf(ctx, 'vertical') },
+  'start-comparison-layout-preset': { build: (ctx) => startControlOf(ctx, 'comparison') },
   'follow-applied-layout-preset': { build: followAppliedControl },
   skin: { build: skinControl, off: ownSkinReason },
   'auto-cursor': { build: autoCursorControl, off: ownCursorReason },

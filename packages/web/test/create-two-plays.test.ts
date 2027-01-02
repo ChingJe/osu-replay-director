@@ -7,6 +7,9 @@ import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
+import { SAMPLE_ACCENT, samplePairPreset } from '../../../test-support/layout-presets.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { forgetLayoutPreset, rememberLayoutPreset, savePrefs } from '../src/prefs/prefs-store.ts';
 import { createNewProject, flushProjects } from '../src/project/project-files.ts';
 import { createTwoPlays } from '../src/shell/compare/create-two-plays.ts';
 import type * as ReadBeside from '../src/shell/compare/read-beside.ts';
@@ -48,9 +51,17 @@ beforeEach(async () => {
   const { ord } = projectFolder(folder, async (channel) =>
     refuse && channel === 'projects.save' ? 'WRITE_FAILED' : null,
   );
-  vi.stubGlobal('window', { ord, addEventListener: () => {} });
+  const invoke = (channel: string, request: unknown) =>
+    channel === 'layoutPresets.get'
+      ? Promise.resolve({ ok: true, value: { layoutPreset: samplePairPreset('Pair') } })
+      : channel === 'library.listSkins' || channel === 'library.unlistedSkins'
+        ? Promise.resolve({ ok: true, value: [] })
+        : ord.invoke(channel as never, request as never);
+  vi.stubGlobal('window', { ord: { ...ord, invoke }, addEventListener: () => {} });
 });
 afterEach(async () => {
+  forgetLayoutPreset('comparison');
+  savePrefs(DEFAULT_PREFS);
   await flushProjects();
   vi.unstubAllGlobals();
   await rm(folder, { recursive: true, force: true });
@@ -135,4 +146,39 @@ it('leaves nothing when the second replay cannot be read or the disk refuses', a
   refuse = false;
   await flushProjects();
   expect(await files()).toEqual([]);
+});
+
+it('starts from the layout preset of two plays chosen for new comparisons, with the settings’ Dim', async () => {
+  const timelineOf = async (made: { id: string } | null) =>
+    (
+      JSON.parse(await readFile(path.join(folder, `${made!.id}.json`), 'utf8')) as {
+        project: { timeline: EditTimeline; layoutPresetId: string | null };
+      }
+    ).project;
+  savePrefs({ ...DEFAULT_PREFS, playback: { ...DEFAULT_PREFS.playback, backgroundDim: 37 } });
+  rememberLayoutPreset({ id: 'layoutPreset:5', name: 'Pair' }, 'comparison');
+  const project = await timelineOf(await make());
+  const clips = project.timeline.video.flatMap((track) => track.clips);
+  const accents = clips.flatMap((clip) => ('theme' in clip ? [clip.theme.accent] : []));
+  expect(accents).toContain(SAMPLE_ACCENT);
+  const sizes = clips.flatMap((clip) =>
+    clip.kind === 'playfield' ? [[clip.play ?? 1, clip.look.cursorSize]] : [],
+  );
+  expect(sizes).toEqual(
+    expect.arrayContaining([
+      [1, 1.2],
+      [2, 1],
+    ]),
+  );
+  const [gameplay] = clips.filter((clip) => clip.kind === 'background');
+  expect(gameplay).toMatchObject({ dim: 0.37 });
+  expect(project.timeline.others).toHaveLength(1);
+  expect(project.layoutPresetId).toBeNull();
+  rememberLayoutPreset({ id: 'builtin:riso-of-two', name: 'Riso' }, 'comparison');
+  const riso = await timelineOf(await make());
+  const styles = riso.timeline.video.flatMap((track) =>
+    track.clips.flatMap((clip) => ('styleId' in clip ? [clip.styleId] : [])),
+  );
+  expect(styles.some((id) => /\.riso/.test(id))).toBe(true);
+  expect(accents.length).toBeGreaterThan(0);
 });

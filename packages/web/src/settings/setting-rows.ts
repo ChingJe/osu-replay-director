@@ -415,6 +415,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-start-layout-preset',
   },
   {
+    id: 'start-comparison-layout-preset',
+    category: 'playback',
+    label: 'New comparisons start from',
+    description:
+      'The layout preset a comparison of two replays is made from. “The look of new projects” is the built-in look new projects start from, in its version for two replays; Arc for any other.',
+    keywords: 'layout preset template start compare comparison two replays versus vs look',
+    help: 'settings-start-layout-preset',
+  },
+  {
     id: 'skin',
     category: 'playback',
     label: 'Default skin',

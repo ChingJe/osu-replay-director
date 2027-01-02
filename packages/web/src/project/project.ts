@@ -348,6 +348,11 @@ export interface Beside {
   readonly look: LookId;
   /** The play on the left side. */
   readonly left: PlayNumber;
+  /**
+   * The tracks of the user's layout preset of two plays it starts from, in place of the elements of
+   * `look`; the rest of the project's look is the layout preset's too.
+   */
+  readonly tracks?: LayoutPresetTracks;
 }
 
 /** A project's look and what it keeps besides, read before the play is loaded. */
@@ -378,6 +383,8 @@ export interface OpenedProject {
   readonly skin?: LayoutPresetParts['skin'];
   /** The cursor part of the layout preset the project starts from, when it has one. */
   readonly cursor?: LayoutPresetParts['cursor'];
+  /** What the second play's playfield clips start with, where the layout preset's skin part says. */
+  readonly secondSeed?: PlayfieldSeed;
   readonly beside?: Beside;
 }
 
@@ -620,9 +627,11 @@ export function projectOf(
         },
         laid,
       );
-    const buildBoth = ({ replay, ...sides }: Beside): EditTimeline =>
+    const buildBoth = ({ replay, tracks, ...sides }: Beside): EditTimeline =>
       buildTwoPlaysTimeline({
         ...sides,
+        ...(tracks === undefined ? {} : { tracks, styles: currentStyles() }),
+        ...(opened.secondSeed === undefined ? {} : { secondSeed: opened.secondSeed }),
         rules: opened.rules ?? rules,
         facts: { first: facts, others },
         second: replay,
@@ -672,7 +681,9 @@ export function projectOf(
   };
   if (kept === null) {
     const scenes =
-      beside === undefined ? look.scenes : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
+      beside === undefined || beside.tracks !== undefined
+        ? look.scenes
+        : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
     const project = fresh(beside, scenes);
     return { project, origin: 'new', notes };
   }

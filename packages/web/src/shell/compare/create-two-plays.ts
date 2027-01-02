@@ -8,8 +8,11 @@ import {
 } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { call } from '../../ipc.ts';
-import { startStudioProject } from '../../layout-presets/project-start.ts';
-import { lookOfNewComparison } from '../../layout-presets/two-plays-look.ts';
+import { startNewProject, startStudioProject } from '../../layout-presets/project-start.ts';
+import { readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
+import { comparisonStart } from '../../layout-presets/two-plays-look.ts';
+import { skinsToName } from '../../skin/absent-skins.ts';
+import { joinNotices } from '../../text-format.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { beginFileOperation, createNewProject } from '../../project/project-files.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
@@ -45,13 +48,25 @@ export async function createTwoPlays(
   const other = projectPlay.replay(second.id);
   if (other.kind !== 'replay') throw new Error('The second play of a video is a replay.');
   const [one, two] = playerNames([first.replay, second]);
-  const opened = await startStudioProject(
-    {
-      ...openProject(scenes),
-      beside: { replay: other, players: [one!, two!], look: lookOfNewComparison(), left: 1 },
-    },
-    { scenes, autoPlay: false, prefs },
-  );
+  const start = await comparisonStart(readLayoutPreset);
+  const beside = { replay: other, players: [one!, two!], look: start.look, left: 1 } as const;
+  const inputs = { scenes, autoPlay: false, prefs };
+  const base = { ...openProject(scenes), beside };
+  const started =
+    start.preset === null
+      ? await startStudioProject(base, inputs)
+      : await startNewProject(base, inputs, {
+          source: readLayoutPreset,
+          given: start.preset,
+          skins: skinsToName,
+        });
+  const opened = {
+    ...started,
+    notice: joinNotices([start.notice, started.notice]),
+    ...(start.preset === null || started.tracks === null
+      ? {}
+      : { beside: { ...beside, tracks: started.tracks } }),
+  };
   const from = { target: first, skipIntro: opened.look.skipIntro };
   const own = await readPlay(first.replay, from);
   try {
