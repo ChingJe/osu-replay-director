@@ -560,7 +560,7 @@
   flex: none;
   justify-content: flex-end;
 }
-@container (width < 480px) {
+@container (width < 500px) {
   .detail__tabrow {
     flex-wrap: wrap;
     border-bottom: 0;
