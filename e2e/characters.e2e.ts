@@ -1,5 +1,5 @@
 // The character that is made of pictures, in the running studio: what an export draws of it, two
-// clips with colours of their own, the change of Style, and a folder made from its style.
+// clips with colours and a device of their own, the change of Style, and a folder made from its style.
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -55,7 +55,7 @@ const shows = (picture: () => Promise<string>, wanted: string): Promise<string> 
 const showsOther = (picture: () => Promise<string>, than: string): Promise<string> =>
   untilValue(picture, (now) => now !== than && now !== empty);
 
-async function setColour(clip: string, key: string, value: string): Promise<void> {
+async function setOption(clip: string, key: string, value: string): Promise<void> {
   await edit({ op: 'setLook', clips: [clip], option: { key, value } });
   await untilValue(
     async () => (await savedElementClip(page, clip)).options[key],
@@ -104,10 +104,21 @@ afterAll(async () => {
 describe('two clips of the girl', () => {
   it('have colours of their own', async () => {
     const before = [await ofFirst(), await ofSecond()];
-    await setColour(first, 'hair', '#2f7de0');
+    await setOption(first, 'hair', '#2f7de0');
     expect(await ofFirst()).not.toBe(before[0]);
     expect(await ofSecond()).toBe(before[1]);
     expect((await savedElementClip(page, second)).options.hair).not.toBe('#2f7de0');
+  });
+
+  it('have a device of their own, and draw the tablet as before once it is back', async () => {
+    const before = [await ofFirst(), await ofSecond()];
+    await setOption(second, 'device', 'mouse');
+    const mouse = await showsOther(ofSecond, before[1]!);
+    expect(await ofFirst()).toBe(before[0]);
+    await setOption(second, 'device', 'tablet');
+    await shows(ofSecond, before[1]!);
+    await setOption(second, 'device', 'mouse');
+    await shows(ofSecond, mouse);
   });
 });
 
