@@ -54,6 +54,7 @@ import './studio/mixer/mixer.css';
 import './thumbnail/thumbnail.css';
 import './layout-presets-ui/layout-presets.css';
 import './export-ui/export.css';
+import './tutorial/tutorial.css';
 import './help/help.css';
 import './settings/settings.css';
 import './settings/api-key.css';
@@ -63,6 +64,7 @@ import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
 import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
+import { parseStudioLayout } from './prefs/studio-layout-prefs.ts';
 import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
 import { refreshDrafts } from './render/pack/draft-packs.ts';
@@ -71,10 +73,17 @@ import { prepareBuiltinPresets } from './layout-presets/prepare-presets.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
-import type { MountedPlayback } from './play/playback-types.ts';
+import type { MountedPlayback, PlaybackPlace } from './play/playback-types.ts';
 import { DEFAULT_PREFS } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
-import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';
+import {
+  flushPrefs,
+  initPrefs,
+  loadPrefs,
+  rememberLayoutPreset,
+  savePrefs,
+  selectedLayoutPreset,
+} from './prefs/prefs-store.ts';
 import { setLibraryPictureLimitMb } from './library/library-pictures.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
 import { builtinSceneLooks } from '@ord/core';
@@ -107,11 +116,21 @@ import { confirmDialog } from './ui/confirm-dialog.ts';
 import { showToast } from './ui/toast.ts';
 import {
   mountPracticeBar,
+  practiceAnew,
   readPractising,
   startPractice,
   takeReturnPlace,
 } from './shell/practice.ts';
 import type { Resume } from './play/playback-types.ts';
+import { Coach } from './tutorial/coach.ts';
+import { Guide } from './tutorial/guide.ts';
+import { forgetTour, keepTour, keptTour } from './tutorial/tour-state.ts';
+import type { Place, StepStart, TourState } from './tutorial/tour-state.ts';
+import { putBack, sampleInStudio, studioCopy } from './tutorial/step-place.ts';
+import type { Tour } from './tutorial/tour.ts';
+import { TOURS } from './tutorial/tours.ts';
+import { Tutorials } from './tutorial/tutorials.ts';
+import { isPractising } from './ui/practice-lock.ts';
 import { installTooltips } from './ui/tooltip.ts';
 import { mountVolumeOverlay } from './ui/volume-overlay.ts';
 
@@ -137,7 +156,8 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
-  window.__ordTestPractise = () => practise();
+  window.__ordTestPractise = (tour) =>
+    practise(tour === undefined ? undefined : { tour, starts: [] });
 }
 
 // Ctrl+Alt+Shift+D writes the audio capture to a folder of the application's logs and shows where.
@@ -323,16 +343,7 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
     },
   });
   screen = { kind: 'library', view };
-}
-
-interface PlaybackPlace {
-  readonly setId: string;
-  readonly filename: string;
-  readonly title: string;
-  readonly beatmapMd5: string;
-  readonly projectId: string | undefined;
-  readonly replay: ReplayInfo | null;
-  readonly resume?: Resume;
+  if (!isPractising()) tutorials.offerIn(view);
 }
 
 let shownPlayback: PlaybackPlace | null = null;
@@ -390,16 +401,27 @@ function showPlayback(
   screen = { kind: 'playback', view };
 }
 
-// The settings open over either screen and hand their changes to it at once.
+/** Remembers prefs changed outside the screen, which gets the changes at once. */
+function changePrefs(next: Prefs): void {
+  const volumeBefore = prefs.volume;
+  rememberPrefs(next);
+  if (screen?.kind === 'library') screen.view.setPrefs(prefs);
+  else screen?.view.setPrefs(prefs.playback, prefs.volume);
+  if (prefs.volume !== volumeBefore) noteVolume(volumeBefore, prefs.volume);
+}
+
+const tutorials = new Tutorials({
+  prefs: () => prefs,
+  setPrefs: changePrefs,
+  practise: (state) => practise(state),
+  library: () => (screen?.kind === 'library' ? screen.view : null),
+});
+
 setSettingsHost({
   prefs: () => prefs,
-  setPrefs(next) {
-    const volumeBefore = prefs.volume;
-    rememberPrefs(next);
-    if (screen?.kind === 'library') screen.view.setPrefs(prefs);
-    else screen?.view.setPrefs(prefs.playback, prefs.volume);
-    if (prefs.volume !== volumeBefore) noteVolume(volumeBefore, prefs.volume);
-  },
+  setPrefs: changePrefs,
+  tutorials: () => tutorials.entries(),
+  startTutorial: (id, from) => tutorials.start(id, from),
   moveLibrary(start, onFinished) {
     openMoveDialog({
       ...start,
@@ -432,8 +454,8 @@ function placeNow(): PlaybackPlace | null {
   return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: paused };
 }
 
-/** Starts a practice, with what the page holds written first; resolves with why it did not. */
-async function practise(): Promise<string | null> {
+/** Starts a practice, of a tutorial from where `tour` is, with what the page holds written first; resolves with why it did not. */
+async function practise(tour?: TourState): Promise<string | null> {
   const unblock = blockInput('Starting the practice…');
   // Where an import's file goes in the project is known to this page alone.
   if ((await runningAtClose.read()).imports > 0) {
@@ -447,24 +469,104 @@ async function practise(): Promise<string | null> {
   const place = placeNow();
   if (place === null) dispose();
   await Promise.all([flushProjects(), flushPrefs()]);
+  if (tour !== undefined) keepTour(tour);
   const refused = await startPractice(place);
   if (refused !== null) {
+    forgetTour();
     unblock();
     if (place === null) showLibrary();
-    showToast(refused, 'error');
   }
   return refused;
 }
 
-function showStart(): void {
-  const place = takeReturnPlace() as PlaybackPlace | null;
-  if (place === null) {
-    showLibrary();
-    return;
-  }
+function openPlayback(place: PlaybackPlace): void {
   const { setId, filename, title, beatmapMd5, projectId, replay, resume } = place;
   const studio = resume?.studio === true;
   showPlayback(setId, filename, title, beatmapMd5, projectId, replay, studio, false, resume);
+}
+
+function showStart(): void {
+  const tellBack = tutorials.cameBack();
+  const place = takeReturnPlace() as PlaybackPlace | null;
+  if (place === null) showLibrary();
+  else openPlayback(place);
+  tellBack();
+}
+
+/** Where a step of `tour` begins, without the id of its project: a new practice makes its own. */
+function tourPlace(tour: Tour): Place | null {
+  if (screen?.kind === 'library') return { screen: 'library', library: screen.view.place() };
+  const now = placeNow();
+  if (now === null || screen === null) return null;
+  const playback = { ...now, projectId: undefined };
+  const copy = tour.opens === 'studio' ? screen.view.copy() : null;
+  if (copy === null) return { screen: 'playback', playback };
+  const { view } = screen.view.place().resume;
+  const resume: Resume = {
+    ...now.resume!,
+    ...(view === undefined ? {} : { view }),
+    selected: copy.selected,
+  };
+  return {
+    screen: 'playback',
+    playback: { ...playback, resume },
+    studio: studioCopy(copy.project, prefs.studio),
+  };
+}
+
+async function tourAgain(state: TourState): Promise<void> {
+  const goOn = screen?.kind === 'playback' ? screen.view.hold() : () => {};
+  const refused = await practiceAnew(() => keepTour(state));
+  if (refused === null) return;
+  goOn();
+  showToast(refused, 'error');
+}
+
+/** Opens the practice where `start` says, else where the tutorial begins; false when its project cannot be used. */
+async function openStep(tour: Tour | undefined, start: StepStart | undefined): Promise<boolean> {
+  const { layout, place } = start ?? { layout: null, place: null };
+  if (layout !== null) rememberLayoutPreset(layout);
+  if (place?.screen === 'playback') {
+    const { playback, studio } = place;
+    const projectId = studio === undefined ? undefined : await putBack(studio);
+    if (projectId === null) return false;
+    if (studio !== undefined) {
+      rememberPrefs({ ...prefs, studio: parseStudioLayout(studio.panels) });
+    }
+    openPlayback({ ...playback, projectId });
+    return true;
+  }
+  const sample = place === null && tour?.opens === 'studio' ? await sampleInStudio() : null;
+  if (sample !== null) {
+    openPlayback(sample);
+    return true;
+  }
+  if (place !== null) libraryPosition = { ...initialState(prefs.library), ...place.library };
+  showLibrary();
+  return true;
+}
+
+async function showPractice(): Promise<void> {
+  const bar = mountPracticeBar(settleSaves);
+  let state = keptTour();
+  const tour = TOURS.find(({ id }) => id === state?.tour);
+  if (!(await openStep(tour, state?.starts.at(-1))) && state !== null) {
+    state = { ...state, starts: [] };
+    keepTour(state);
+    await openStep(tour, undefined);
+  }
+  if (state === null || tour === undefined) return;
+  new Guide(tour, state, new Coach(bar.element), {
+    facts: () => screen?.view.facts() ?? null,
+    place: () => tourPlace(tour),
+    layout: () => selectedLayoutPreset(),
+    again: (from) => void tourAgain(from),
+    leave: () => void bar.leave(),
+    showTutorials() {
+      keepTour({ ...keptTour()!, showList: true });
+      void bar.leave();
+    },
+  }).start();
 }
 
 /**
@@ -511,8 +613,7 @@ async function start(): Promise<void> {
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   if (practising) {
-    mountPracticeBar(settleSaves);
-    showLibrary();
+    await showPractice();
   } else {
     showStart();
   }

@@ -62,16 +62,20 @@ function row(player: Readonly<OsuKnownPlayer>): HTMLButtonElement {
     player.countryCode,
     player.globalRank === null ? null : `#${formatCount(player.globalRank)}`,
   ].filter((part) => part !== null);
-  return el('button', { class: 'player-fill__row', attrs: { type: 'button' } }, [
-    face(player),
-    el('span', { class: 'player-fill__who' }, [
-      el('span', { class: 'player-fill__name', text: player.username }),
-      where.length === 0
-        ? null
-        : el('span', { class: 'player-fill__where', text: where.join(' · ') }),
-    ]),
-    el('span', { class: 'player-fill__day', text: websiteDay(player.lookedUpAt) }),
-  ]);
+  return el(
+    'button',
+    { class: 'player-fill__row', attrs: { type: 'button', 'data-player': String(player.userId) } },
+    [
+      face(player),
+      el('span', { class: 'player-fill__who' }, [
+        el('span', { class: 'player-fill__name', text: player.username }),
+        where.length === 0
+          ? null
+          : el('span', { class: 'player-fill__where', text: where.join(' · ') }),
+      ]),
+      el('span', { class: 'player-fill__day', text: websiteDay(player.lookedUpAt) }),
+    ],
+  );
 }
 
 /** Opens the list for `options` after `head`. */
@@ -85,7 +89,12 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     'div',
     {
       class: 'player-fill is-open',
-      attrs: { role: 'group', 'aria-label': 'Players looked up before', 'data-takes-esc': '' },
+      attrs: {
+        role: 'group',
+        'aria-label': 'Players looked up before',
+        'data-takes-esc': '',
+        'data-list': 'player-fill',
+      },
     },
     [el('label', { class: 'input input--sm' }, [search]), rows],
   );

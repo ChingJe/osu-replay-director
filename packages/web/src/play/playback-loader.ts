@@ -471,6 +471,7 @@ export function showLoadedPlayback(
     if (resume.video !== undefined) {
       result.studio.resumeAt(result.videoMap(resume.video.time), resume.video.playing, resume.view);
     }
+    if (resume.selected !== undefined) ctx.project.state?.select(resume.selected);
   }
   const from = resume?.time ?? null;
   if (from === null) controller.playFromStart();

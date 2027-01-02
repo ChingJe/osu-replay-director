@@ -59,6 +59,7 @@ interface Running {
 
 export interface PracticeControls {
   practising(): boolean;
+  /** While practising, a new practice takes the place of the one that runs, which goes on when it cannot. */
   start(): Promise<void>;
   leave(): Promise<void>;
 }
@@ -199,11 +200,11 @@ export class Practice implements PracticeControls {
   }
 
   async #start(): Promise<void> {
-    if (this.#running !== null) return;
+    const before = this.#running;
     const user = this.#user;
     if (user === null) throw new OrdError('INTERNAL', 'The application is still starting.');
     const began = performance.now();
-    const before = process.memoryUsage().rss;
+    const rssBefore = before?.rssBefore ?? process.memoryUsage().rss;
     let folder: string | null = null;
     const made: { started: AppServices | null } = { started: null };
     try {
@@ -246,7 +247,7 @@ export class Practice implements PracticeControls {
       });
       await rm(scratch, { recursive: true, force: true });
       live.on = true;
-      this.#running = { built, folder, live, rssBefore: before };
+      this.#running = { built, folder, live, rssBefore };
     } catch (error) {
       if (made.started !== null) {
         await this.#options
@@ -258,9 +259,22 @@ export class Practice implements PracticeControls {
       if (folder !== null) await rm(folder, { recursive: true, force: true }).catch(() => {});
       throw startFailure(error);
     }
+    if (before !== null) await this.#end(before);
     const ms = Math.round(performance.now() - began);
-    const more = megabytes(process.memoryUsage().rss - before);
+    const more = megabytes(process.memoryUsage().rss - rssBefore);
     this.#options.log.note(`Practice started in ${ms} ms (main process: ${more} MB more).`);
+  }
+
+  async #end({ built, folder, live }: Running): Promise<void> {
+    live.on = false;
+    await this.#options
+      .close(built.started)
+      .catch((error: unknown) =>
+        this.#options.log.warn('The practice services could not be closed.', error),
+      );
+    await rm(folder, { recursive: true, force: true, maxRetries: 3 }).catch((error: unknown) =>
+      this.#options.log.warn('The practice folder could not be removed.', error),
+    );
   }
 
   async #leave(): Promise<void> {
@@ -268,16 +282,7 @@ export class Practice implements PracticeControls {
     if (running === null) return;
     const began = performance.now();
     this.#running = null;
-    running.live.on = false;
-    await this.#options
-      .close(running.built.started)
-      .catch((error: unknown) =>
-        this.#options.log.warn('The practice services could not be closed.', error),
-      );
-    await rm(running.folder, { recursive: true, force: true, maxRetries: 3 }).catch(
-      (error: unknown) =>
-        this.#options.log.warn('The practice folder could not be removed.', error),
-    );
+    await this.#end(running);
     const ms = Math.round(performance.now() - began);
     const more = megabytes(process.memoryUsage().rss - running.rssBefore);
     this.#options.log.note(

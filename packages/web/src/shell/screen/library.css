@@ -460,7 +460,7 @@
   --detail-width: minmax(380px, 32%);
 }
 
-:root[data-detail-side='left'] .beatmaps-view {
+:root[data-detail-side='left'] .beatmaps-view:not(.is-welcome) {
   grid-template-columns: var(--detail-width) var(--list-width);
   grid-template-areas: 'detail list';
 }

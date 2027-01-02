@@ -29,5 +29,16 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     setPrefs: (prefs) => lib.setPrefs(prefs),
     prepareMove: () => lib.prepareMove(),
     moved: (location) => lib.moved(location),
+    setCard: (card) => lib.tabs.setCard(card),
+    facts: () => ({
+      screen: 'library',
+      ready: lib.data.listed && !lib.reading,
+      tab: lib.state.tab,
+      choices: lib.selection.choices + lib.selection.replayChoices,
+    }),
+    place: () => {
+      const { tab, selection, replayId } = lib.state;
+      return { tab, selection, replayId };
+    },
   };
 }

@@ -48,7 +48,13 @@ import { ExportOnLoad, exportVideoOf } from './export-video.ts';
 import { buildChrome } from './playback-chrome.ts';
 import { listenToWindow } from './playback-events.ts';
 import { loadPlayback, releasePlayback, showLoadedPlayback } from './playback-loader.ts';
-import type { MountedPlayback, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
+import type {
+  MountedPlayback,
+  PlayController,
+  PlaybackFacts,
+  PlaybackOptions,
+  Resume,
+} from './playback-types.ts';
 
 /**
  * Mounts the playback screen into `root`. The player draws the project: the playback is loaded
@@ -179,10 +185,23 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     },
     hold: () => mounted.hold(),
     place: () => ({ projectId: project.id, resume: mounted.here() }),
+    facts: () => ({
+      ...mounted.facts(),
+      layout: project.state?.project.layoutPresetId ?? null,
+    }),
+    copy() {
+      const now = project.snapshot();
+      if (now === null || project.state === null) return null;
+      const { meta, project: content } = now;
+      return { project: { meta, project: content }, selected: project.state.selected };
+    },
   };
 }
 
-type MountedOnce = Omit<MountedPlayback, 'place'> & { here(): Resume };
+type MountedOnce = Omit<MountedPlayback, 'place' | 'facts' | 'copy'> & {
+  here(): Resume;
+  facts(): Omit<PlaybackFacts, 'layout'>;
+};
 
 /** The skin environment of a playback that has not loaded (never read: it is set when it has). */
 const DEFAULT_ENVIRONMENT: SkinEnvironment = {
@@ -488,6 +507,16 @@ function mountOnce(
     },
     setVolume,
     here: () => ctx.here(),
+    facts() {
+      const { loaded } = ctx;
+      const studio = loaded?.studio.active ?? resume?.studio === true;
+      return {
+        screen: studio ? 'studio' : 'player',
+        ready: loaded !== null && (!studio || loaded.studio.settled),
+        playing: controller.playing,
+        studio: loaded !== null && studio ? loaded.studio.facts() : null,
+      };
+    },
     hold() {
       const wasPlaying = controller.playing;
       controller.pause();

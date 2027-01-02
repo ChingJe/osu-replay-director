@@ -154,7 +154,7 @@ export class SettingsPage {
   #lists(row: SettingRow, words: readonly string[]): boolean {
     return words.length === 0
       ? row.category === this.category
-      : rowMatches(row, words, searchExtra(row));
+      : rowMatches(row, words, searchExtra(row, this.#ctx));
   }
 
   /** The rows of the page that are shown now. */

@@ -15,6 +15,7 @@ import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
 import { createBackdrop } from '../../ui/backdrop.ts';
 import { icon } from '../../ui/icons.ts';
+import { isPractising } from '../../ui/practice-lock.ts';
 import { showToast } from '../../ui/toast.ts';
 import { ItemActions } from './item-actions.ts';
 import { LibraryData } from './library-data.ts';
@@ -301,7 +302,11 @@ export class LibraryScreen {
         this.footer.replaceChildren(
           el('span', { text: `Version ${info.version}`, attrs: { 'data-field': 'version' } }),
           el('span', { text: info.platform, attrs: { 'data-field': 'platform' } }),
-          el('span', { class: 'mono', text: info.dataDir, attrs: { 'data-field': 'dataDir' } }),
+          el('span', {
+            class: 'mono',
+            text: isPractising() ? 'Practice' : info.dataDir,
+            attrs: { 'data-field': 'dataDir' },
+          }),
         );
         this.footer.dataset.state = 'ready';
       },

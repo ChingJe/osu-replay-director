@@ -27,6 +27,8 @@ export interface TimelineViewState {
   readonly point: PointSelection | null;
   /** The audio tracks soloed. */
   readonly solo: readonly string[];
+  /** The razor was the tool. */
+  readonly razor: boolean;
   /**
    * What was in view and stays in view when the time line is laid out again: the clip selected
    * last or, with none selected, the playhead; null when it was out of view.
@@ -79,6 +81,7 @@ export interface TimelineViewHost {
   readonly keys: { readonly open: Set<string>; selection: KeySelection | null };
   readonly audio: { selection: PointSelection | null };
   readonly solo: Set<string>;
+  readonly tool: { readonly razorOn: boolean; setRazor(on: boolean): void };
   readonly panel: { readonly view: PanelView; set(view: PanelView): void };
   /** The scroller's width, px. */
   width(): number;
@@ -102,6 +105,7 @@ export function captureTimelineView(host: TimelineViewHost): TimelineViewState {
     keys: host.keys.selection,
     point: host.audio.selection,
     solo: [...host.solo],
+    razor: host.tool.razorOn,
     // What was in view stays in view when the time line is laid out again.
     keep:
       host.zoom() === 0 || !focusShown(host.grid, host.scroller, host.playhead.line, id)
@@ -152,5 +156,6 @@ export function restoreTimelineView(host: TimelineViewHost, view: TimelineViewSt
   host.playhead.place();
   host.refreshRuler();
   host.panel.set(view.panel);
+  host.tool.setRazor(view.razor);
   return true;
 }

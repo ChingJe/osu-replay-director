@@ -1,0 +1,132 @@
+/* No box of its own: a ring in an open menu is above the menu, the card below it. */
+.tour-layer {
+  display: contents;
+  pointer-events: none;
+}
+
+.tour-ring {
+  position: fixed;
+  z-index: var(--z-popover);
+  border: 2px solid var(--color-accent-hover);
+  border-radius: var(--radius-control);
+  box-shadow:
+    0 0 0 1px var(--color-bg),
+    inset 0 0 0 1px var(--color-bg);
+}
+
+.tour-ring.is-in-menu {
+  z-index: calc(var(--z-menu) + 10);
+}
+
+.tour-ring.is-flashing {
+  animation: tour-flash 320ms linear 2;
+}
+
+@keyframes tour-flash {
+  50% {
+    border-color: transparent;
+  }
+}
+
+.tour-card,
+.tour-note {
+  position: fixed;
+  z-index: var(--z-popover);
+  background: var(--color-floating);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-text);
+}
+
+.tour-card {
+  width: max-content;
+  min-width: 160px;
+  max-width: 296px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-2);
+  pointer-events: auto;
+}
+
+.tour-card__head {
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.tour-card p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-base);
+  line-height: 20px;
+}
+
+.tour-card p + p {
+  margin-top: var(--space-2);
+}
+
+.tour-card__name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tour-card__name .icon {
+  margin-right: var(--space-1);
+  vertical-align: -2px;
+}
+
+.tour-card__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.tour-card__foot .btn--ghost {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.tour-card__space {
+  flex: 1;
+}
+
+.tour-note {
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--color-floating);
+  border: 0 solid var(--color-accent-border);
+  rotate: 45deg;
+  translate: -50% -50%;
+}
+
+.tour-arrow--right {
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+
+.tour-arrow--left {
+  left: 100%;
+  border-width: 1px 1px 0 0;
+}
+
+.tour-arrow--below {
+  top: 0;
+  border-width: 1px 0 0 1px;
+}
+
+.tour-arrow--above {
+  top: 100%;
+  border-width: 0 1px 1px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring.is-flashing {
+    border-color: var(--color-text);
+    animation: none;
+  }
+}

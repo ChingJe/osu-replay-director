@@ -48,6 +48,7 @@ afterEach(() => {
 function mediaPage(): SettingsPage {
   const ctx = {
     prefs: () => DEFAULT_PREFS,
+    host: { tutorials: () => [] },
     signal: new AbortController().signal,
     update: () => {},
     refreshRow: () => {},

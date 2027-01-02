@@ -20,7 +20,7 @@ import {
 } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
 
-const placeOf = ({ setId, info }: IndexedDifficulty) => ({
+export const placeOf = ({ setId, info }: IndexedDifficulty) => ({
   setId,
   filename: info.filename,
   title: `${info.artist} - ${info.title} [${info.version}]`,
@@ -30,6 +30,7 @@ const placeOf = ({ setId, info }: IndexedDifficulty) => ({
 export class LibrarySelection {
   readonly #lib: LibraryScreen;
   #choices = 0;
+  #replayChoices = 0;
 
   constructor(lib: LibraryScreen) {
     this.#lib = lib;
@@ -41,6 +42,10 @@ export class LibrarySelection {
    */
   get choices(): number {
     return this.#choices;
+  }
+
+  get replayChoices(): number {
+    return this.#replayChoices;
   }
 
   /** The user selected a difficulty. */
@@ -70,6 +75,11 @@ export class LibrarySelection {
     if (match === undefined) return;
     if (state.selection?.setId === setId) return;
     this.select({ setId, md5: match.matches[0]!.info.md5 }, { reveal: true });
+  }
+
+  chooseReplay(id: string | null): void {
+    this.#replayChoices++;
+    this.selectReplay(id);
   }
 
   selectReplay(id: string | null): void {
@@ -197,7 +207,7 @@ export class LibrarySelection {
       case 'previous': {
         const delta = action === 'next' ? 1 : -1;
         if (replaysShown)
-          this.selectReplay(stepReplay(data.replays.replays, state.replayId, delta));
+          this.chooseReplay(stepReplay(data.replays.replays, state.replayId, delta));
         else this.choose(stepDifficulty(data.beatmaps, state.selection, delta));
         return;
       }

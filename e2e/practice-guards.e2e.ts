@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { ExportJob, ExportWork, IpcResult } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { makeFakeStableInstall, snapshotTree } from '../test-support/stable-install.ts';
 import { exportWorker } from './export-worker.ts';
 import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
@@ -96,6 +97,19 @@ async function queueExport(): Promise<void> {
   await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
 }
 
+/** `Export` queues nothing in a practice: the call behind it puts a video in the practice's queue. */
+async function queueInPractice(): Promise<ExportJob> {
+  const [set] = await invoke(page, 'library.listBeatmapSets', {});
+  const job = sampleExportJob();
+  if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
+  const beatmap = { setId: set!.id, md5: set!.difficulties[0]!.md5 };
+  job.source = { ...job.source, beatmap, mods: [] };
+  const folder = path.join(launched.tempDir, 'practised');
+  job.output = { folder, fileNameTemplate: 'practised', range: null };
+  await invoke(page, 'export.enqueue', { job });
+  return job;
+}
+
 const states = async () => (await invoke(page, 'export.queue', {})).items.map((item) => item.state);
 
 const messageOf = (result: IpcResult<unknown>): string =>
@@ -152,6 +166,8 @@ describe('a practice and the user’s work', () => {
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await queueExport();
+    expect(await states()).toEqual([]);
+    await queueInPractice();
     expect(await states()).toEqual(['queued']);
 
     const text = await closeWindow();
@@ -183,14 +199,12 @@ describe('a practice and the user’s work', () => {
     expect(sources.map((status) => status.path)).toEqual([null, null]);
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await queueExport();
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.keyboard.press('Control+KeyS');
     await page.waitForSelector('[data-studio="save-status"][data-state="saved"]');
     const [project] = await invoke(page, 'projects.list', {});
-    const [queued] = (await invoke(page, 'export.queue', {})).items;
-    const job = (queued as { job: ExportJob }).job;
+    const job = await queueInPractice();
 
     const before = await snapshotTree(osu);
     const folder = path.join(osu, 'Songs', 'mine');

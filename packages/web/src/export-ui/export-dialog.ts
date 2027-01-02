@@ -46,6 +46,7 @@ import { markedRange, rangeOnGrid } from './export-range.ts';
 import { confirmOffline } from './offline-warning.ts';
 import type { OfflineHost } from './offline-warning.ts';
 import { icon } from '../ui/icons.ts';
+import { exportInPractice, isPractising } from '../ui/practice-lock.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -624,6 +625,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
 
     /** Queues the job, after the user has seen which files it lacks (if any). */
     async function queueJob(): Promise<void> {
+      if (isPractising()) {
+        parts.close();
+        exportInPractice();
+        return;
+      }
       let job = structuredClone(draft);
       const missing = host.missing(job);
       if (missing.files.length > 0) {

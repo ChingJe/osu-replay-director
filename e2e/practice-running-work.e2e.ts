@@ -10,6 +10,7 @@ import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { reloaded } from './practising.ts';
+import { closeSettings, openSettings } from './settings-start-rows.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 
@@ -73,10 +74,13 @@ describe('a practice while the user’s work is running', () => {
     await openImportPanel(launched, [clip]);
     await confirmImportPanel(page);
     await page.locator('[data-job]').waitFor({ timeout: 30_000 });
-    expect(await page.evaluate(() => window.__ordTestPractise!())).toBe(
-      'Wait until the import is done, then start again.',
-    );
+    const reason = 'Wait until the import is done, then start again.';
+    expect(await page.evaluate(() => window.__ordTestPractise!())).toBe(reason);
     await page.waitForSelector('dialog[data-dialog="busy"]', { state: 'detached' });
+    await openSettings(page, 'tutorials');
+    await page.click('[data-tutorial="first"] [data-action="tutorial-start"]');
+    await page.waitForSelector(`.toast:has-text("${reason}")`);
+    await closeSettings(page);
     await page.locator('[data-job]').waitFor({ state: 'detached', timeout: 120_000 });
     await page.evaluate(() => window.__ordTestFlush!());
     const id = (await page.evaluate(() => window.__ordTestProject?.()))!.id!;

@@ -363,7 +363,10 @@ const practice = new Practice({
   build: (folders, user, emit, onServices) =>
     buildServices(
       practiceEnvironment(
-        servicesEnvironment(),
+        {
+          ...servicesEnvironment(),
+          dialogFolders: { 'add-asset': path.join(appPaths.samples, 'pictures') },
+        },
         folders,
         user,
         emit,

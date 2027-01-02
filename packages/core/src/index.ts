@@ -70,6 +70,7 @@ export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export type * from './api-updates.ts';
 export type * from './api-practice.ts';
+export { TUTORIALS_SETTING } from './api-practice.ts';
 export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export {
   API_REFRESH_CHOICES_MS,
@@ -342,7 +343,7 @@ export {
   NO_CARD_PLACES,
 } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
-export { upgradeStoredProject } from './project-format/upgrade.ts';
+export { STORED_FORMAT_VERSION, upgradeStoredProject } from './project-format/upgrade.ts';
 export { projectWithAddedOptions } from './stored-looks/added-options.ts';
 export { withoutFailureStyle } from './stored-looks/failure-style.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';

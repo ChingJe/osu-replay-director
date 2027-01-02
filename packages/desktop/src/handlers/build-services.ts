@@ -13,6 +13,7 @@ import {
   createDialogFolders,
   rememberingDialogs,
 } from '../files/dialog-folders.ts';
+import type { DialogDefaults } from '../files/dialog-folders.ts';
 import { BOOT_BACKGROUND_FILE } from '../files/boot-background.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from '../files/output-folders.ts';
 import { outsideOsu } from '../files/save-files.ts';
@@ -71,6 +72,8 @@ export interface ServicesEnvironment extends Pick<
   pickFolder: HandlerContext['pickFolder'];
   showInFolder: HandlerContext['showInFolder'];
   playVideo: HandlerContext['playVideo'];
+  /** Where file dialogs open until the user has chosen a folder. */
+  dialogFolders?: DialogDefaults;
   isFullScreen: HandlerContext['isFullScreen'];
   setFullScreen: HandlerContext['setFullScreen'];
   answerClose: HandlerContext['answerClose'];
@@ -106,6 +109,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     cacheDirFixed: env.fixedFolders ?? isCacheDirFixed(),
     settingsDir: env.settingsDir,
     shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
+    offerTutorials: env.user === undefined && !env.commandLine,
     helperExecutable: env.helperExecutable,
     builtinSkins: env.builtinSkins,
     builtinStyles: env.builtinStyles,
@@ -156,6 +160,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
       path.join(env.settingsDir, DIALOG_FOLDERS_FILE),
       {
         'export-thumbnail': env.defaultVideoFolder,
+        ...env.dialogFolders,
       },
       async (folder) => !(await osuFolders.contain(folder)),
     ),

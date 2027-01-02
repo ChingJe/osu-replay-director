@@ -122,7 +122,7 @@ it (types included): the building blocks (`render/`, `audio/`, `skin/`, `library
 `geometry/`, `fonts/`); `prefs/`; `assets/`, `playback/` and `scenes/`; `project/` (what a project
 is and how it is stored and edited); `layout-presets/`; `export/` and `style-preview/` (the page that draws a folder of styles for the command line); then the interface: `ui/`, then
 `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`, then the screens `studio/`,
-`settings/`, `shell/` and `play/`.
+`settings/`, `shell/` and `play/`, then `tutorial/` (the steps shown over the screens in a practice).
 
 **Watched style folders.** A person (or a program) edits a folder of styles while the studio is
 open. The main process reads the folder and keeps every usable version of it as a draft, an

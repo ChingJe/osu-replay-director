@@ -29,9 +29,8 @@ export function takeReturnPlace(): unknown {
   }
 }
 
-/** Starts a practice; the page loads again when it has. Resolves with why it could not. */
-export async function startPractice(place: unknown): Promise<string | null> {
-  // Once the main process answers with the practice's services, nothing of the user's is to reach them.
+async function changeToPractice(reloading: () => void): Promise<string | null> {
+  // Once the main process answers with the new services, nothing of the ones before is to reach them.
   const release = holdSaves();
   try {
     await call('practice.start', {});
@@ -39,9 +38,25 @@ export async function startPractice(place: unknown): Promise<string | null> {
     release();
     return describeError(error);
   }
-  sessionStorage.setItem(RETURN_KEY, JSON.stringify(place));
+  reloading();
   location.reload();
   return null;
+}
+
+/** Starts a practice; the page loads again when it has. Resolves with why it could not. */
+export function startPractice(place: unknown): Promise<string | null> {
+  return changeToPractice(() => sessionStorage.setItem(RETURN_KEY, JSON.stringify(place)));
+}
+
+/**
+ * Has a new practice take the place of this one; `reloading` runs before the page loads again.
+ * Resolves with why it could not, and this one goes on.
+ */
+export async function practiceAnew(reloading: () => void): Promise<string | null> {
+  const unblock = blockInput('Going back…');
+  const refused = await changeToPractice(reloading);
+  if (refused !== null) unblock();
+  return refused;
 }
 
 /** Leaves the practice, with what the page holds written first; the page loads again. */
@@ -69,7 +84,10 @@ const OPEN = 'dialog[open], [role="dialog"], .menu.is-open';
 const somethingOpen = (): boolean =>
   [...document.querySelectorAll(OPEN)].some((open) => open.checkVisibility());
 
-export function mountPracticeBar(settle: () => Promise<unknown>): void {
+export function mountPracticeBar(settle: () => Promise<unknown>): {
+  readonly element: HTMLElement;
+  leave(): Promise<void>;
+} {
   document.documentElement.toggleAttribute('data-practising', true);
   const leave = async (): Promise<void> => {
     await leavePractice(settle).catch((error: unknown) => {
@@ -82,15 +100,14 @@ export function mountPracticeBar(settle: () => Promise<unknown>): void {
     attrs: { type: 'button', 'data-action': 'practice-leave' },
   });
   button.addEventListener('click', () => void leave());
-  document.body.prepend(
-    el('div', { class: 'practice-bar', attrs: { role: 'status' } }, [
-      el('span', {
-        class: 'practice-bar__text',
-        text: 'Practice: sample beatmaps and replays. Nothing here is saved.',
-      }),
-      button,
-    ]),
-  );
+  const element = el('div', { class: 'practice-bar', attrs: { role: 'status' } }, [
+    el('span', {
+      class: 'practice-bar__text',
+      text: 'Practice: sample beatmaps and replays. Nothing here is saved.',
+    }),
+    button,
+  ]);
+  document.body.prepend(element);
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.repeat) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
@@ -114,4 +131,5 @@ export function mountPracticeBar(settle: () => Promise<unknown>): void {
       { capture: true },
     );
   }
+  return { element, leave };
 }

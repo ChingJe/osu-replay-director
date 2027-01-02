@@ -70,6 +70,7 @@
     "settings-import-videos": "guide/settings#library",
     "settings-theme": "guide/settings#appearance",
     "settings-intro-music": "guide/settings#video-export",
+    "settings-tutorials": "guide/settings#tutorials",
     "settings-shortcuts": "guide/settings#keyboard-shortcuts",
     "settings-start-layout-preset": "guide/layout-presets#new-projects",
     "settings-start-vertical-layout-preset": "guide/layout-presets#new-vertical-versions",

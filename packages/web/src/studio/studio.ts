@@ -12,6 +12,8 @@
 import type { AssetRef, CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import { restoreUntouched, withTouched } from './control/studio-view.ts';
+import { studioFacts } from './studio-facts.ts';
+import type { StudioFacts } from './studio-facts.ts';
 import type { StudioView } from './control/studio-view.ts';
 import { playsOf, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
@@ -334,6 +336,21 @@ export class Studio {
   /** Where the playhead is (video ms) and whether the preview plays. */
   position(): { time: number; playing: boolean } {
     return { time: this.playhead.time, playing: this.preview.playing };
+  }
+
+  /** The picture is there, and what it was to open with is put back. */
+  get settled(): boolean {
+    return this.preview.ready && !this.placing && !this.viewing;
+  }
+
+  facts(): StudioFacts {
+    const { state, frameMs } = this.config;
+    return studioFacts(state, {
+      platforms: this.layout.platformAreas,
+      playhead: this.playhead.time,
+      razor: this.timeline.razorOn,
+      frameMs: frameMs(),
+    });
   }
 
   /** What the studio shows that is not in the project, to be put back by {@link restoreView}. */

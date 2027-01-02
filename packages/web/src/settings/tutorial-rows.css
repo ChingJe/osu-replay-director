@@ -1,0 +1,64 @@
+.setting-tours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setting-tour {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 60px 130px minmax(168px, auto);
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.setting-tour:last-child {
+  border-bottom: 0;
+}
+
+.setting-tour__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.setting-tour__name[aria-expanded='true'] .icon {
+  rotate: 90deg;
+}
+
+.setting-tour__count,
+.setting-tour__status {
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.setting-tour__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-2);
+}
+
+.setting-tour__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.setting-tour__steps {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-10);
+  color: var(--color-text-2);
+  line-height: 1.9;
+}

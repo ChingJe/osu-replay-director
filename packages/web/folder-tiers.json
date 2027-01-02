@@ -24,7 +24,8 @@
     { "name": "studio", "folders": ["studio"], "interface": true },
     { "name": "settings", "folders": ["settings"], "interface": true },
     { "name": "shell", "folders": ["shell"], "interface": true },
-    { "name": "play", "folders": ["play"], "interface": true }
+    { "name": "play", "folders": ["play"], "interface": true },
+    { "name": "tutorial", "folders": ["tutorial"], "interface": true }
   ],
   "entries": ["main.ts", "export-main.ts", "style-preview-main.ts"]
 }

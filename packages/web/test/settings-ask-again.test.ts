@@ -18,6 +18,7 @@ function openPage() {
   const loads: [category: string, again: boolean][] = [];
   const ctx = {
     prefs: () => DEFAULT_PREFS,
+    host: { tutorials: () => [] },
     signal: new AbortController().signal,
     words: [],
     data: { failures: new Map(), api: null, mediaLibrary: null },
