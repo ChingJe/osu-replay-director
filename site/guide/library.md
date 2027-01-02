@@ -23,7 +23,7 @@ Select a beatmap and one of its difficulties.
 | Watch Auto play it            | Press **Play with Auto**                                            |
 | See the scores on the website | Open the [**Online leaderboard**](#online-leaderboard) tab          |
 | Stop the preview of the song  | Turn off **Music preview** in the top bar                           |
-| Compare two of your replays   | Press **Compare two…** in the **Local replays** tab                 |
+| Compare two replays           | Press **Compare two…** in the **Local replays** tab                 |
 
 ### Auto
 

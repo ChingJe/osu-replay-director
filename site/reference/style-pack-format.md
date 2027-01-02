@@ -196,8 +196,7 @@ another state of the play does.
 
 ### Version 6: the character, the cursor and the flag
 
-Version 6 adds the `character` element, which a pack of an earlier version cannot style. It also adds
-the cursor, how long ago each key moved, three functions and the flag of a country:
+Version 6 adds the `character` element, which a pack of an earlier version cannot style. It also adds these:
 
 - `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
   1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
@@ -227,6 +226,11 @@ the cursor, how long ago each key moved, three functions and the flag of a count
 - `scene.fade` of a card: with `false` the program does not fade the whole card out and enlarge it
   at its end, so how the card leaves is up to the animations on `scene.exit`. It and `scene.out`
   may be expressions of the parameters.
+- `play.unstableRate` of a card: the unstable rate of the play, with its text in
+  `play.unstableRate.text`. It has no value before the first hit, or where the hits are not known.
+- `"optional": true` of a child of a group with `hug`, `fitWidth` and a layout in a row: when the row is
+  wider than `fitWidth`, every optional child is left out before anything is drawn smaller. A child with
+  a place or size in percent cannot have it.
 
 ### Version 6: how a card leaves
 
@@ -285,14 +289,15 @@ A video can [compare two replays](/guide/compare-replays). Version 6 adds the st
   plays by the formula of osu!lazer. `left.failed.time` and `right.failed.time` are `failed.time` of each
   play. A value without a side, such as `pp`, is the first play's, whichever side it is on.
   `transition()` can smooth the four numbers.
-- `failed.time`: the time in the beatmap at which the play failed and stopped, from then on, so compare it
-  with `beatmapTime`. It has no value before that, for a play that did not stop, and for one that goes on
-  after failing.
+- `failed.time`: the time in the beatmap at which the play failed and stopped, on the same clock as
+  `beatmapTime`. It has no value until the play fails, and none for a play that goes on after failing.
 - `"plays": 2` of a card (`playerCard`, `beatmapCard` or `results`) for a video of two plays. It reads
   the `player.` and `play.` values of each play with its side before the name: `left.player.name`,
   `right.play.pp`. It also reads `left.pp`, `right.pp`, `left.score` and `right.score` as a comparison
   does, and `play.score` has no side, as each game counts it its own way. A name without a side is of the
-  first play, and the `beatmap.` values are the same for both. `plays` on any other kind of style is refused, and a card of one play leaves it out.
+  first play, and the `beatmap.` values are the same for both. The time at which a play failed is in
+  `left.play.failedAt` here, not in `left.failed.time`. `plays` on any other kind of style is refused,
+  and a card of one play leaves it out.
 - `"balance": true` of a text that wraps: the lines are broken at the narrowest width that gives no more lines,
   so they are about as long as each other and no word stands alone under a full line.
 

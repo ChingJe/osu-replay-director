@@ -156,8 +156,8 @@ start with **Arc**, **Block**, **Hairline**, **Arcade**, **Riso**, **Visor** or 
 gets the version of that layout for two replays, and otherwise it gets **Arc**. The list also has the
 horizontal layouts for two replays, the built-in ones and yours.
 
-Applying a layout in the studio never changes this setting. How dark the background is comes from
-**Background dim** in the same settings.
+Applying a layout in the studio never changes this setting. **Background dim** in the same settings sets
+how dark the background is.
 
 ### The rules a new project starts with
 

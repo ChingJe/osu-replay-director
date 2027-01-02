@@ -18,8 +18,8 @@ what you get when you export.
 
 **Video** and **Thumbnail** at the top switch between the video and its
 [thumbnail](/guide/thumbnail). The film icon at the top right opens the [export dialog](/guide/export).
-In a project with one replay, **Compare with…** to the left of **Video** puts
-[another replay next to this one](/guide/compare-replays).
+To put [another replay next to this one](/guide/compare-replays), choose **Compare with…** in the menu of
+the project's name. In a wide window, a project with one replay also has it to the left of **Video**.
 
 When nothing is selected, the inspector shows the **Project** panel. It has **Skip intro**, which
 starts the gameplay where the skip button would go, and [Website data](#website-data). In a comparison

@@ -10,16 +10,16 @@ already have of that replay does not change.
 
 1. In the library, open the **…** menu of a replay, or right-click the replay, and choose **Compare
    with…**.
-2. The dialog lists your other replays of this difficulty. Click the one to put next to it. If it is not
-   in your library yet, add it with **Choose files…** or **Paste score link…**.
+2. The dialog lists the other replays of this difficulty in your library. Click the one to put next to
+   it. If it is not there, add it with **Choose files…** or **Paste score link…**.
 3. Press **Create**. The comparison opens in the studio, and its name ends with the other player's name,
    such as "(vs Mia K.)".
 
 :::
 
 **Compare two…** in the **Local replays** tab starts from the replay at the top of the list. It is there
-when the difficulty has two or more of your replays. In the studio, **Compare with…** is in the menu of
-the project's name. A project with one replay has it in the top bar too, if the window is wide.
+when the difficulty has two or more replays in your library. In the studio, **Compare with…** is in the
+menu of the project's name. A project with one replay has it in the top bar too, if the window is wide.
 
 A new comparison has the layout chosen under
 [New comparisons start from](/guide/layout-presets#new-comparisons).
@@ -66,7 +66,8 @@ vertical video), which says whose play is on that side. **Swap sides** changes i
 
 Under the name of each player, the **Replays** section has a **Skin** row. It changes the skin of every clip
 of that player: the gameplay, the game sound, the failure effect and the elements drawn with the skin.
-The **Skin** menu in the top bar still changes every clip of both players.
+The **Skin** menu in the top bar still changes every clip of both players. Clips on locked tracks keep
+their skin.
 
 The song plays once, with the game sound of the first player. The game sound of the second player starts
 with **Music** and **Hit sounds** at -60 dB and **Effects** at 0 dB. So you hear the combo breaks of both
@@ -76,10 +77,11 @@ three rows in the inspector. Each player also has a track in the [Mixer](/guide/
 ## Compare pp or score
 
 The **Comparison** element between the two playfields shows the pp of both players. The one who leads is
-brighter, and the gap is written too. When the two numbers are the same, nobody leads.
+brighter, and the gap is written too.
 
 To compare the score instead, select the **Comparison** clip and set **Compare** to **Score**. The results
-card has the same option. Each clip keeps its own choice, also when you change its style.
+card has the same option. With the score, neither side leads while the gap is under 1,000, except on the
+results card. Each clip keeps its own choice, also when you change its style.
 
 If you deleted the element, add **Comparison** again from the **Elements** tab. The tab lists it only in a
 video of two replays.
@@ -122,7 +124,9 @@ A comparison has two replays. Auto cannot be one of them, and the studio of an A
 
 - The playback screen, and the **Style folders** of the **Layouts** tab.
 - The player card.
-- Exporting from the [command line](/guide/command-line), which makes the video of a replay on its own.
+- A replay given to the [command line](/guide/command-line), which makes the video of that replay on its
+  own. To export a comparison from there, save a [job file](/guide/command-line#job-files) in the export
+  dialog and use that.
 - Versions before 0.5.0 of the app cannot open a comparison, and they do not change its file.
 
 :::
