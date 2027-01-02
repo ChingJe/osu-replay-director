@@ -467,7 +467,7 @@ export class ImportJobs {
           args,
           output,
           input: request.file,
-          durationMs: copyLengthMs(facts, start, clock?.lengthFrom),
+          durationMs: copyLengthMs(facts, start, clock?.lengthFromStart),
           signal,
           progress: report,
         });

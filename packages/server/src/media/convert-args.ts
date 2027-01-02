@@ -27,7 +27,6 @@ import type {
   SoundChoice,
   VideoFacts,
 } from '@ord/core';
-import type { LengthStart } from '../ffmpeg/probe.ts';
 
 /** The H.264 encoders a conversion may use, in the order they are tried. */
 export type ConversionEncoder =
@@ -311,7 +310,7 @@ function inputArguments(request: ConvertRequest): string[] {
   ];
 }
 
-/** The containers whose writer `parseLengthStart` reads. */
+/** The containers whose writer `parseLengthFromStart` reads. */
 const MATROSKA: ReadonlySet<string> = new Set(['webm', 'matroska', 'mka']);
 
 /** The containers whose times this application reads as they are, so that a copy keeps them. */
@@ -337,17 +336,17 @@ function keptClock(facts: MediaFacts, start: number | null | undefined): { shift
 }
 
 /**
- * How long the copy of `facts` is, ms; null when not known. Unless its writer says (`lengthFrom`),
- * a length no longer than the start was not counted from 0: an MP4 of fragments without an edit
- * list plays only as long as its samples.
+ * How long the copy of `facts` is, ms; null when not known. Unless its writer says
+ * (`lengthFromStart`), a length no longer than the start was not counted from 0: an MP4 of
+ * fragments without an edit list plays only as long as its samples.
  */
 export function copyLengthMs(
   facts: MediaFacts,
   start: number | null | undefined,
-  lengthFrom: LengthStart | null = null,
+  lengthFromStart = false,
 ): number | null {
   if (facts.durationMs === null) return null;
-  if (lengthFrom === 'start' && MATROSKA.has(facts.container)) return facts.durationMs;
+  if (lengthFromStart && MATROSKA.has(facts.container)) return facts.durationMs;
   const less = facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000;
   return less > 0 ? less : facts.durationMs;
 }

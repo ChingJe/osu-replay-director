@@ -324,34 +324,30 @@ export function parseStart(output: string): number | null {
   return start === null ? null : Number(start[1]);
 }
 
-/** Where the length a file says it has is counted from: 0, or its earliest time. */
-export type LengthStart = 'zero' | 'start';
-
 /**
- * Where the length ffmpeg's `-i` prints of a Matroska or WebM file is counted from, by the program
- * that wrote it: its `MuxingApp`, which ffmpeg prints as `encoder`
- * (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/matroskadec.c). ffmpeg counts from 0,
- * mkvmerge (libebml and libmatroska) from the first picture or sound. Null for another program, or
- * none named.
+ * Whether the length ffmpeg's `-i` prints of a Matroska or WebM file is counted from its earliest
+ * time, by the program that wrote it: its `MuxingApp`, which ffmpeg prints as `encoder`
+ * (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/matroskadec.c). mkvmerge (libebml and
+ * libmatroska) counts from the first picture or sound; ffmpeg, another program or none named from
+ * 0. A file mkvmerge wrote that keeps the `ENCODER` tag of an earlier ffmpeg has `-i` print only
+ * that tag, so it reads as ffmpeg's and its length is counted from 0.
  */
-export function parseLengthStart(output: string): LengthStart | null {
+export function parseLengthFromStart(output: string): boolean {
   const { head, length } = headOf(output);
   const encoder = head
     .slice(0, Math.max(0, length))
     .findLast((text) => /^ {4}encoder\s*: /i.test(text))
     ?.replace(/^ {4}encoder\s*: /i, '');
-  if (encoder === undefined) return null;
-  if (/^Lavf/.test(encoder)) return 'zero';
-  return /^libebml\b|mkvmerge/i.test(encoder) ? 'start' : null;
+  return encoder !== undefined && /^libebml\b|mkvmerge/i.test(encoder);
 }
 
-/** What ffmpeg reads of a file's times (see `parseStart` and `parseLengthStart`). */
+/** What ffmpeg reads of a file's times (see `parseStart` and `parseLengthFromStart`). */
 export interface FileClock {
   readonly start: number | null;
-  readonly lengthFrom: LengthStart | null;
+  readonly lengthFromStart: boolean;
 }
 
-const UNKNOWN_CLOCK: FileClock = { start: null, lengthFrom: null };
+const UNKNOWN_CLOCK: FileClock = { start: null, lengthFromStart: false };
 
 /**
  * The times of `file` as ffmpeg reads them (see `FileClock`); unknown when it cannot tell, also
@@ -371,7 +367,7 @@ export async function clockWithFfmpeg(
     });
     return code === null
       ? UNKNOWN_CLOCK
-      : { start: parseStart(stderr), lengthFrom: parseLengthStart(stderr) };
+      : { start: parseStart(stderr), lengthFromStart: parseLengthFromStart(stderr) };
   } catch {
     return UNKNOWN_CLOCK;
   }
