@@ -435,6 +435,11 @@ function placeNow(): PlaybackPlace | null {
 /** Starts a practice, with what the page holds written first; resolves with why it did not. */
 async function practise(): Promise<string | null> {
   const unblock = blockInput('Starting the practice…');
+  // Where an import's file goes in the project is known to this page alone.
+  if ((await runningAtClose.read()).imports > 0) {
+    unblock();
+    return 'Wait until the import is done, then start again.';
+  }
   if (!(await settleSaves())) {
     unblock();
     return 'The open project could not be saved, so the practice did not start.';

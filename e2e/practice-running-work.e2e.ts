@@ -1,13 +1,17 @@
 // End-to-end check of a practice beside work of the user's that is still running: closing the window
-// while the page loads for the practice asks about their export.
+// while the page loads for the practice asks about their export, and no practice starts on an import.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { ExportWork } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exportWorker } from './export-worker.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { reloaded } from './practising.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { ffmpeg } from './test-videos.ts';
 
 const QUESTION = 'dialog[data-dialog="quit-running"]';
 
@@ -58,4 +62,23 @@ describe('a practice while the user’s work is running', () => {
     const { items } = await invoke(page, 'export.queue', {});
     expect(items.map((item) => item.state)).toEqual(['running']);
   }, 180_000);
+
+  it('does not start during an import, which then ends in the project', async () => {
+    const clip = path.join(launched.tempDir, 'long clip.nut');
+    const source = 'testsrc2=size=1280x720:rate=30:duration=60';
+    ffmpeg(['-f', 'lavfi', '-i', source, '-c:v', 'mpeg4', '-q:v', '4', clip]);
+    await page.click('[data-tab="media"]');
+    await openImportPanel(launched, [clip]);
+    await confirmImportPanel(page);
+    await page.locator('[data-job]').waitFor({ timeout: 30_000 });
+    expect(await page.evaluate(() => window.__ordTestPractise!())).toBe(
+      'Wait until the import is done, then start again.',
+    );
+    await page.waitForSelector('dialog[data-dialog="busy"]', { state: 'detached' });
+    await page.locator('[data-job]').waitFor({ state: 'detached', timeout: 120_000 });
+    await page.evaluate(() => window.__ordTestFlush!());
+    const id = (await page.evaluate(() => window.__ordTestProject?.()))!.id!;
+    const file = path.join(launched.dataDir, 'projects', `${id}.json`);
+    expect(await readFile(file, 'utf8')).toContain('long clip');
+  }, 240_000);
 });
