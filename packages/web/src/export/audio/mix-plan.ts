@@ -13,6 +13,8 @@
  *   on the effects' level. A failure item (`kind: 'fail'`) plays the song only, winding down
  *   when the schedule says so.
  * - **songs** play the song from their `from` at rate 1 (`normal`) or the play's speed.
+ * - the song's online offset (`songOffsetMs`) moves where in its file each of these plays it from,
+ *   and nothing else: no other sound, no edge, no fade.
  * - **one-shots**: the failsound plays the skin's file; a storyboard's sample the file it names
  *   (`storyboardSample`), at the schedule's rate (its pitch moving with it).
  * - **media**: a file's sound from `inPoint`, ramping over 40 ms (`MEDIA_FADE_MS`) at its own
@@ -85,6 +87,8 @@ export interface MixPlay extends SampleSet {
 export interface MixSources {
   readonly schedule: AudioSchedule;
   readonly plays: PerPlay<MixPlay>;
+  /** `StudioProject.songOffsetMs`; absent: none. */
+  readonly songOffsetMs?: number | undefined;
   /**
    * The sound tracks of the time line's media clips (by `mediaKey`): the key of the decoded sound
    * and the file's duration, ms (where a looping file's time wraps). A track without one is silent.
@@ -232,9 +236,16 @@ function planMedia(
   };
 }
 
+/**
+ * How far into the song's file beatmap time `time` is heard. osu! counts the online offset in
+ * real time, so a faster song moves by more of its file (osu!lazer's `OffsetCorrectionClock`).
+ */
+const songPosition = (time: number, rate: number, songOffsetMs: number): number =>
+  time + songOffsetMs * rate;
+
 /** The mix plan of `sources.schedule`, by the rules above. Pure. */
 export function planMix(sources: MixSources): MixPlan {
-  const { schedule, plays } = sources;
+  const { schedule, plays, songOffsetMs = 0 } = sources;
   // Every play of a video is of one song at one speed; its pitch may differ from play to play.
   const { speed } = plays.first;
   const music: MusicCue[] = [];
@@ -247,7 +258,7 @@ export function planMix(sources: MixSources): MixPlan {
         track: item.track,
         at: item.at,
         duration: item.duration,
-        from: item.source.from,
+        from: songPosition(item.source.from, item.source.rate, songOffsetMs),
         speed: { rate: item.source.rate, pitch: speed.pitch },
         ...(item.windDown === null ? {} : { windDown: { ...item.windDown } }),
         level: scaled(item.level, item.stems.music),
@@ -256,12 +267,13 @@ export function planMix(sources: MixSources): MixPlan {
     if (item.kind === 'play') planGameplaySounds(item, plays.of(playOf(item)), sounds);
   }
   for (const song of schedule.songs) {
+    const songSpeed = song.speed === 'play' ? speed : { rate: 1, pitch: 1 };
     music.push({
       track: song.track,
       at: song.at,
       duration: song.duration,
-      from: song.from,
-      speed: song.speed === 'play' ? speed : { rate: 1, pitch: 1 },
+      from: songPosition(song.from, songSpeed.rate, songOffsetMs),
+      speed: songSpeed,
       level: scaled(song.level),
     });
   }
