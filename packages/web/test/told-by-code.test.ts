@@ -93,3 +93,14 @@ it('changes to a file of a newer version are not said to be written later', () =
     detail: `${sentence} The file is not written over, so the changes are lost when you close the app.`,
   });
 });
+
+it('changes refused over a file changed elsewhere are not said to be written later', () => {
+  const sentence =
+    'The settings file can be read now, perhaps because it has finished syncing. Restart the app to use it; until then it is not written over.';
+  expect(
+    problemOfFailedWrite('The settings', new IpcCallError('CHANGED_ELSEWHERE', sentence)),
+  ).toEqual({
+    short: 'Not saved — the file was changed elsewhere.',
+    detail: `${sentence} The changes made here are not written, so they are lost when you close the app.`,
+  });
+});
