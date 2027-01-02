@@ -36,6 +36,7 @@ import { startStudioProject } from '../layout-presets/project-start.ts';
 import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { SkinMenu } from './skin-menu.ts';
+import { songFileOffset } from './song-file-offset.ts';
 import { createPlaybackRenderer } from '../playback/playback-setup.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
@@ -227,11 +228,7 @@ function mountOnce(
   // settled by the time the playback starts.
   const music = new MusicPlayer(output.context, {
     destination: master,
-    // As the mix moves the song (`planMix`), whatever speed the player plays at.
-    fileOffset() {
-      const { state } = project;
-      return state === null ? 0 : (state.project.songOffsetMs ?? 0) * state.timeline.clockRate;
-    },
+    fileOffset: () => songFileOffset(project.state),
   });
   // The Skin menu is the project's: the same in the player's top bar and the studio's. It exists
   // from the start (so that a skin chosen after a load that failed loads again) and reads the

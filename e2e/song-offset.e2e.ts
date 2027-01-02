@@ -32,47 +32,6 @@ const FPS = 60;
 /** What is exported around it. */
 const MARGIN = 300;
 
-let launched: LaunchedApp;
-let page: Page;
-/** The video time of beatmap time 0. */
-let origin = 0;
-let job: ExportJob;
-let moved: ExportedItem;
-let still: ExportedItem;
-
-beforeAll(async () => {
-  let root = '';
-  launched = await launchApp(
-    async ({ tempDir }) => {
-      root = path.join(tempDir, 'osu!');
-      await makePlayableStable(root, OFFSET_MS);
-    },
-    () => ({ ORD_STABLE_PATH: root }),
-  );
-  ({ page } = launched);
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.click(`[data-set-id="stable:${STABLE_FOLDER}"]`);
-  await page.click('#play-button');
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await waitForPlayback(page, (now) => now.playing);
-  await page.keyboard.press('Space');
-  await waitForPlayback(page, (now) => !now.playing);
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
-  const { audio } = await savedTimeline(page);
-  const [game] = audio
-    .flatMap(({ clips }) => clips)
-    .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play');
-  if (game?.kind !== 'gameplayAudio' || game.part !== 'play') throw new Error('No game sound');
-  origin = game.start - game.inPoint;
-  await markAt(page, origin + FROM - MARGIN, 'KeyI');
-  await markAt(page, origin + TO + MARGIN, 'KeyO');
-}, 300_000);
-
-afterAll(async () => {
-  await launched?.close();
-});
-
 /** `samples` at `ratio` times their rate: the player plays at the rate of the sound card. */
 function resampled(samples: Float32Array, ratio: number): Float32Array {
   if (ratio === 1) return samples;
@@ -124,81 +83,134 @@ function bestMatch(recording: Float32Array, wanted: Float32Array): number {
   return best;
 }
 
-describeWithFfmpeg('a beatmap with an online offset', () => {
-  it('has it in its project, and so in the jobs made of it', async () => {
-    expect((await savedProject(page)).project.songOffsetMs).toBe(OFFSET_MS);
-    await rememberQueuedJobs(page);
-    await page.keyboard.press('Control+KeyE');
-    await page.waitForSelector('dialog[data-dialog="export"][open]');
-    await page.click('[data-segmented="export-range"] [data-value="marks"]');
-    await page.click('#export-start');
-    await afterExportStart(page);
-    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-    const { id } = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-    expect((await exportEnd(page, id)).state).toBe('done');
-    job = await rememberedJob(page, id);
-    expect(job).toMatchObject({ version: 3, songOffsetMs: OFFSET_MS });
-  }, 600_000);
+const PLAYS = [
+  { play: 'the normal speed', mods: [], rate: 1 },
+  { play: 'NC', mods: ['NC'], rate: 1.5 },
+];
 
-  it('moves the song in the export, and neither the pictures nor the other sounds', async () => {
-    ({ moved, still } = await expectOnlySongMoved(page, job));
-  }, 900_000);
+for (const { play, mods, rate } of PLAYS) {
+  describeWithFfmpeg(`a beatmap with an online offset, at ${play}`, () => {
+    let launched: LaunchedApp;
+    let page: Page;
+    /** The video time of beatmap time 0. */
+    let origin = 0;
+    const videoTime = (time: number): number => origin + time / rate;
+    let job: ExportJob;
+    let moved: ExportedItem;
+    let still: ExportedItem;
 
-  it('has it in a job of a replay that was never opened', async () => {
-    const [replay] = await invoke(page, 'library.listReplays', {});
-    const beatmap = { setId: `stable:${STABLE_FOLDER}`, md5: replay!.beatmapMd5! };
-    const made = await renderWindowOf(page).evaluate(
-      (asked) =>
-        (window as unknown as { ordExportPage: ExportPageApi }).ordExportPage.replayJob(asked),
-      { replayId: replay!.id, beatmap },
-    );
-    expect(made).toMatchObject({ job: { version: 3, songOffsetMs: OFFSET_MS } });
-  }, 120_000);
+    beforeAll(async () => {
+      let root = '';
+      launched = await launchApp(
+        async ({ tempDir }) => {
+          root = path.join(tempDir, 'osu!');
+          await makePlayableStable(root, OFFSET_MS);
+        },
+        () => ({ ORD_STABLE_PATH: root }),
+      );
+      ({ page } = launched);
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await page.click(`[data-set-id="stable:${STABLE_FOLDER}"]`);
+      await page.click('[data-subtab="auto"]');
+      for (const mod of mods) await page.click(`[data-auto-mod="${mod}"]`);
+      await page.click('#play-button');
+      await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+      await waitForPlayback(page, (now) => now.playing);
+      await page.keyboard.press('Space');
+      await waitForPlayback(page, (now) => !now.playing);
+      await page.keyboard.press('KeyE');
+      await page.waitForSelector('.playback[data-studio]');
+      const { audio } = await savedTimeline(page);
+      const [game] = audio
+        .flatMap(({ clips }) => clips)
+        .filter((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play');
+      if (game?.kind !== 'gameplayAudio' || game.part !== 'play') throw new Error('No game sound');
+      origin = game.start - game.inPoint / rate;
+      await markAt(page, videoTime(FROM - MARGIN), 'KeyI');
+      await markAt(page, videoTime(TO + MARGIN), 'KeyO');
+    }, 300_000);
 
-  it('sounds in the preview and in the player as in the export', async () => {
-    await page.evaluate(
-      (frame) => window.__ordTestPreview!.seekFrame(frame),
-      Math.round(((origin + FROM - MARGIN) * FPS) / 1000),
-    );
-    await page.waitForFunction(
-      (until) => window.__ordTestPreview!.status().time <= until,
-      origin + FROM,
-      { timeout: 30_000 },
-    );
-    await page.evaluate(() => window.__ordTestPreview!.play());
-    await page.waitForFunction(
-      (until) => window.__ordTestPreview!.status().time >= until,
-      origin + TO + MARGIN,
-      { timeout: 60_000 },
-    );
-    await page.evaluate(() => window.__ordTestPreview!.pause());
-    await page.keyboard.press('KeyE');
-    await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
-    const { range } = (await playbackSnapshot(page))!;
-    await clickTimeline(page, FROM - MARGIN, range);
-    await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => now.time >= TO + MARGIN);
-    await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => !now.playing);
+    afterAll(async () => {
+      await launched?.close();
+    });
 
-    const folder = await captureAudio(page);
-    const { taps } = await captureEvents(folder);
-    const start = MARGIN;
-    const end = MARGIN + TO - FROM;
-    const wanted = await mixedSound(page, moved, start, end);
-    const unmoved = await mixedSound(page, still, start, end);
-    // The preview's two (before and after the volume) and the player's.
-    expect(new Set(Object.values(taps).map(({ context }) => context))).toEqual(
-      new Set(['preview', 'player']),
-    );
-    for (const tap of Object.keys(taps)) {
-      const captured = await floats(folder, tap);
-      const left = resampled(captured.left, wanted.sampleRate / taps[tap]!.sampleRate);
-      const match = bestMatch(left, wanted.samples);
-      const otherwise = bestMatch(left, unmoved.samples);
-      console.info(`${tap}: ${match.toFixed(5)}, without the offset ${otherwise.toFixed(5)}`);
-      expect(match, tap).toBeGreaterThan(0.98);
-      expect(otherwise, tap).toBeLessThan(0.9);
-    }
-  }, 600_000);
-});
+    it('has it in its project, and so in the jobs made of it', async () => {
+      expect((await savedProject(page)).project.songOffsetMs).toBe(OFFSET_MS);
+      await rememberQueuedJobs(page);
+      await page.keyboard.press('Control+KeyE');
+      await page.waitForSelector('dialog[data-dialog="export"][open]');
+      await page.click('[data-segmented="export-range"] [data-value="marks"]');
+      await page.click('#export-start');
+      await afterExportStart(page);
+      await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+      const { id } = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+      expect((await exportEnd(page, id)).state).toBe('done');
+      job = await rememberedJob(page, id);
+      expect(job).toMatchObject({ version: 3, songOffsetMs: OFFSET_MS });
+    }, 600_000);
+
+    it('moves the song in the export, and neither the pictures nor the other sounds', async () => {
+      ({ moved, still } = await expectOnlySongMoved(page, job));
+    }, 900_000);
+
+    it('has it in a job of a replay that was never opened', async () => {
+      const [replay] = await invoke(page, 'library.listReplays', {});
+      const beatmap = { setId: `stable:${STABLE_FOLDER}`, md5: replay!.beatmapMd5! };
+      const made = await renderWindowOf(page).evaluate(
+        (asked) =>
+          (window as unknown as { ordExportPage: ExportPageApi }).ordExportPage.replayJob(asked),
+        { replayId: replay!.id, beatmap },
+      );
+      expect(made).toMatchObject({ job: { version: 3, songOffsetMs: OFFSET_MS } });
+    }, 120_000);
+
+    it('sounds in the preview and in the player as in the export', async () => {
+      await page.evaluate(
+        (frame) => window.__ordTestPreview!.seekFrame(frame),
+        Math.round((videoTime(FROM - MARGIN) * FPS) / 1000),
+      );
+      await page.waitForFunction(
+        (until) => window.__ordTestPreview!.status().time <= until,
+        videoTime(FROM),
+        { timeout: 30_000 },
+      );
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await page.waitForFunction(
+        (until) => window.__ordTestPreview!.status().time >= until,
+        videoTime(TO + MARGIN),
+        { timeout: 60_000 },
+      );
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+      await page.keyboard.press('KeyE');
+      await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
+      const { range } = (await playbackSnapshot(page))!;
+      await clickTimeline(page, FROM - MARGIN, range);
+      await page.keyboard.press('Space');
+      await waitForPlayback(page, (now) => now.time >= TO + MARGIN);
+      await page.keyboard.press('Space');
+      await waitForPlayback(page, (now) => !now.playing);
+
+      const folder = await captureAudio(page);
+      const { taps } = await captureEvents(folder);
+      const start = MARGIN / rate;
+      const end = (MARGIN + TO - FROM) / rate;
+      const wanted = await mixedSound(page, moved, start, end);
+      const unmoved = await mixedSound(page, still, start, end);
+      // The preview's two (before and after the volume) and the player's.
+      expect(new Set(Object.values(taps).map(({ context }) => context))).toEqual(
+        new Set(['preview', 'player']),
+      );
+      for (const tap of Object.keys(taps)) {
+        const captured = await floats(folder, tap);
+        const left = resampled(captured.left, wanted.sampleRate / taps[tap]!.sampleRate);
+        const match = bestMatch(left, wanted.samples);
+        const otherwise = bestMatch(left, unmoved.samples);
+        console.info(
+          `${play}, ${tap}: ${match.toFixed(5)}, without the offset ${otherwise.toFixed(5)}`,
+        );
+        expect(match, tap).toBeGreaterThan(0.98);
+        expect(otherwise, tap).toBeLessThan(0.9);
+      }
+    }, 600_000);
+  });
+}
