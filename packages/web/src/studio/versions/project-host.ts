@@ -49,7 +49,8 @@ import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
 import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
-import { marksThrough, openProject, projectOf } from '../../project/project.ts';
+import { marksThrough, openProject } from '../../project/project.ts';
+import { projectOf } from '../../project/project-of.ts';
 import { lookOfNewComparison } from '../../layout-presets/two-plays-look.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -58,13 +59,8 @@ import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts
 import { playerNames } from '../../ui/replay-names.ts';
 import type { NamedReplay } from '../../ui/replay-names.ts';
 import { showToast } from '../../ui/toast.ts';
-import type {
-  Beside,
-  OpenedProject,
-  SceneDefaults,
-  StudioProject,
-  TimelineOrigin,
-} from '../../project/project.ts';
+import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
+import type { TimelineOrigin } from '../../project/project-of.ts';
 import type { ProjectFile } from './file-host.ts';
 import { projectMetaOf } from './project-meta.ts';
 import type { PlayDescription } from './project-meta.ts';

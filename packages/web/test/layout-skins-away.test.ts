@@ -22,7 +22,7 @@ import { startStudioProject } from '../src/layout-presets/project-start.ts';
 import { StartSeedSource } from '../src/layout-presets/start-seed-source.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset, rememberLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import { skinsNamedBy } from '../src/project/skin-replacement.ts';
 import { UNNAMED_SKIN, nameSkinsAsSaved } from '../src/layout-presets/unnamed-skins.ts';
 import { FACTS, PLAYER_DIM, openProject, projectMemory } from './project-fixtures.ts';

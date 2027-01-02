@@ -30,7 +30,8 @@ import {
 import { missingReplay } from '../../project/missing-replay.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
-import { openProject, projectOf } from '../../project/project.ts';
+import { openProject } from '../../project/project.ts';
+import { projectOf } from '../../project/project-of.ts';
 import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { createdNotOpened } from '../../messages.ts';

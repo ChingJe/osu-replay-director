@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { second, twoPlays } from '../../core/test/two-plays-fixtures.ts';
 import {

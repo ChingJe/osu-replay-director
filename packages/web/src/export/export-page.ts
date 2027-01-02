@@ -47,7 +47,8 @@ import {
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
 import { withPreset } from '../layout-presets/preset-on-project.ts';
 import { misfitOf } from '../project/look-fit.ts';
-import { loadLookOf, projectOf } from '../project/project.ts';
+import { loadLookOf } from '../project/project.ts';
+import { projectOf } from '../project/project-of.ts';
 import type { Acceleration } from './encode/codecs.ts';
 import { encodeWithFallback, hardwareChoiceOf } from './encode/hardware-fallback.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';

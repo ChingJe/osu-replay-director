@@ -35,7 +35,7 @@ import {
   selectedLayoutPreset,
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import type { LayoutPresetSource } from '../src/layout-presets/start-choice.ts';

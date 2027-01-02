@@ -20,7 +20,6 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   applyBuiltinLayoutPreset,
   checkAssetRefs,
-  defaultPresetTracks,
   checkYoutubeTemplates,
   keptThumbnailDesign,
   parseLibraryId,
@@ -51,45 +50,23 @@ import type {
   ThumbnailDesign,
   YoutubeTemplates,
 } from '@ord/core';
-import {
-  buildEditTimeline,
-  buildTwoPlaysTimeline,
-  firstLooksOf,
-  editTimelineProblem,
-  fitTimelineToPlayWithMap,
-  settleTimelineRounding,
-  dropUnreadBeatmapValues,
-  settleTimelineTransitions,
-  timelineAssets,
-  timelineEnd,
-  storedPlayfieldSeed,
-  storedShapeOf,
-  DEFAULT_PLAYFIELD_SEED,
-  withClipSkins,
-  withStoryboardSkins,
-} from '@ord/core/edit';
+import { firstLooksOf, storedPlayfieldSeed, DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import type {
-  BackgroundDefaults,
   BackgroundLook,
   CardBehind,
   EditTimeline,
-  PlayFacts,
   PlayNumber,
-  PlaysFacts,
   LayoutPresetTracks,
   PlayfieldLook,
   PlayfieldSeed,
   TimelineRules,
 } from '@ord/core/edit';
-import { logToApp } from '../page-log.ts';
-import { PlayLoadError } from '../playback/load.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { joinNotices } from '../text-format.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
-import { layingNotes } from './laying-notes.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
 export interface InOut {
@@ -377,7 +354,7 @@ export interface OpenedProject {
    * one written before Auto was kept): the host then gives an Auto play the settings'.
    */
   readonly auto: AutoSettings | null;
-  /** What {@link projectOf} tells about a new project's start. */
+  /** What `projectOf` tells about a new project's start. */
   readonly notice: string | null;
   /** The skin part of the layout preset the project starts from, when it has one (see `startNewProject`). */
   readonly skin?: LayoutPresetParts['skin'];
@@ -394,7 +371,7 @@ export interface OpenedProject {
  * default look (with `scenes`), which {@link withStart} gives the look of the layout preset new
  * projects start from. A stored project that does not pass is told in the new one's `notice`. Nothing
  * but the stored project is read: a layout preset that was deleted, renamed or changed since does
- * not change it. Its time line is made by {@link projectOf} once the play is known.
+ * not change it. Its time line is made by `projectOf` once the play is known.
  */
 export function openProject(scenes: SceneDefaults, stored: unknown = null): OpenedProject {
   const look = stored === null || stored === undefined ? null : readLook(stored);
@@ -475,65 +452,6 @@ function movedMarks(marks: InOut, map: (t: number) => number): InOut {
 }
 
 /**
- * How a project's time line came to be: `kept` as stored, `fitted` to a play that changed, `new`
- * for a project with none, `rebuilt` made again because the stored one could not be used.
- */
-export type TimelineOrigin = 'kept' | 'fitted' | 'new' | 'rebuilt';
-
-/**
- * Why a stored time line does not pass; null when it does. What the check needs of it (the
- * assets its audio clips name) is read first, so that a badly shaped value is a problem like any
- * other and not an error.
- */
-function storedTimelineProblem(stored: EditTimeline): string | null {
-  let assets: ReturnType<typeof timelineAssets>;
-  try {
-    assets = timelineAssets(stored);
-  } catch (error) {
-    if (error instanceof TypeError) return 'the stored time line is not shaped like one';
-    throw error;
-  }
-  return editTimelineProblem(stored, { looks: 'stored', assets, severalPlays: true });
-}
-
-/**
- * Files of earlier versions hold rounding errors, and transitions of clips that were removed; a
- * file of another version or edited by hand, beatmap values this one does not read.
- */
-function usableTimeline(stored: EditTimeline): EditTimeline {
-  const problem = storedTimelineProblem(stored);
-  if (problem === null) return stored;
-  const settled = structuredClone(stored);
-  let unread: string[];
-  try {
-    unread = dropUnreadBeatmapValues(settled);
-    settleTimelineRounding(settled);
-    settleTimelineTransitions(settled);
-  } catch (error) {
-    if (error instanceof TypeError) throw new RangeError(problem);
-    throw error;
-  }
-  if (storedTimelineProblem(settled) !== null) throw new RangeError(problem);
-  if (unread.length > 0) {
-    logToApp(
-      'warn',
-      'Beatmap values of a stored project that could not be read were left out.',
-      unread.join('\n'),
-    );
-  }
-  const kept = new Set(settled.video.flatMap((track) => track.transitions.map(({ id }) => id)));
-  const dropped = stored.video.flatMap((t) => t.transitions).filter(({ id }) => !kept.has(id));
-  if (dropped.length > 0) {
-    logToApp(
-      'warn',
-      'Transitions with no place on the time line of a stored project were left out.',
-      JSON.stringify(dropped),
-    );
-  }
-  return settled;
-}
-
-/**
  * What the background clip under a card of `kind` in the look `choice` starts with: its scene
  * style says (a pack's `scene.background`); a style this version does not have is the scene's
  * default.
@@ -564,172 +482,6 @@ export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, Ba
     beatmapCard: cardBackgroundOf('beatmapCard', firsts.beatmapCard),
     results: cardBackgroundOf('results', firsts.results),
   };
-}
-
-/** The background clips of a new time line start as the cards' styles and the player's dimming say. */
-function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
-  return {
-    gameplay: { dim: gameplayDim, blur: 0, colour: null },
-    cards: cardBackgroundLooks(scenes),
-  };
-}
-
-/**
- * The tracks of a video made without a layout preset: the default look's elements, drawn with the
- * theme of the project's look for new player cards (the classic theme in the settings' accent in
- * a new project), so that they look like its cards.
- */
-function defaultTracksOf(look: Pick<ProjectLook, 'scenes'>): LayoutPresetTracks {
-  return defaultPresetTracks(look.scenes.playerCard[0]?.theme ?? CLASSIC_THEME);
-}
-
-/**
- * The project of a play with `facts`: the stored one with its time line fitted to the play
- * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
- * layout preset it starts from (else `rules`) with that layout preset's tracks. A stored time line that does
- * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
- * and the shape it says it has. `notes` tell what could not be done as the layout preset has it.
- * A new time line's background clips start with the dimming and blur of the cards' templates and,
- * under the gameplay, `gameplayDim` (0–1: the player's dimming in the settings).
- * Throws a `PlayLoadError` when no time line can be made for the play.
- */
-export function projectOf(
-  opened: OpenedProject,
-  rules: Readonly<TimelineRules>,
-  facts: Readonly<PlayFacts>,
-  gameplayDim: number,
-  others: PlaysFacts['others'] = [],
-  /** The second play of a time line made again, when the stored one cannot be used; absent: one play. */
-  again?: Beside,
-): {
-  project: StudioProject;
-  origin: TimelineOrigin;
-  notes: string[];
-  /** Where a video time of the stored time line went in the fitted one (the identity for the same rate); absent for a time line made new. */
-  map?: (t: number) => number;
-} {
-  const { look, kept, tracks: laidTracks, auto, beside } = opened;
-  let notes: string[] = opened.notice === null ? [] : [opened.notice];
-  const fresh = (side: Beside | undefined, scenes: ProjectLook['scenes']): StudioProject => {
-    const shape = storedShapeOf(kept?.timeline);
-    const laid = { unplaced: 0, dropped: 0 };
-    const build = (tracks: LayoutPresetTracks): EditTimeline =>
-      buildEditTimeline(
-        {
-          rules: opened.rules ?? rules,
-          cards: firstLooksOf(scenes),
-          tracks,
-          facts,
-          seed: opened.seed,
-          backgrounds: backgroundsOf(scenes, gameplayDim),
-          styles: currentStyles(),
-          shape,
-        },
-        laid,
-      );
-    const buildBoth = ({ replay, tracks, ...sides }: Beside): EditTimeline =>
-      buildTwoPlaysTimeline({
-        ...sides,
-        ...(tracks === undefined ? {} : { tracks, styles: currentStyles() }),
-        ...(opened.secondSeed === undefined ? {} : { secondSeed: opened.secondSeed }),
-        rules: opened.rules ?? rules,
-        facts: { first: facts, others },
-        second: replay,
-        shape,
-        seed: opened.seed,
-        cards: firstLooksOf(scenes),
-        backgrounds: backgroundsOf(scenes, gameplayDim),
-      });
-    try {
-      let timeline: EditTimeline;
-      try {
-        timeline =
-          side === undefined ? build(laidTracks ?? defaultTracksOf(look)) : buildBoth(side);
-      } catch (error) {
-        // Tracks that do not fit this play (a limit) are not the play's problem: its time line
-        // is made with the default look's.
-        if (!(error instanceof RangeError) || laidTracks === null || side !== undefined)
-          throw error;
-        timeline = build(defaultTracksOf(look));
-        notes = [
-          ...notes,
-          'The layout preset’s tracks do not fit this play, so the tracks of Default are used',
-        ];
-        logToApp('warn', 'The tracks of a layout preset could not be laid on a play.', error);
-      }
-      notes = [...notes, ...layingNotes(laid)];
-      return {
-        ...look,
-        scenes,
-        ...(side && { layoutPresetId: null }),
-        auto,
-        timeline,
-        inOut: { in: null, out: null },
-        loudness: null,
-        // A time line made again keeps the media list the stored project had.
-        media: kept?.media ?? [],
-        ...(kept?.website === undefined
-          ? {}
-          : { website: side === undefined ? withoutOthers(kept.website) : kept.website }),
-      };
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      const message =
-        'The timeline of this play could not be made. The logs folder (Settings → General) says more.';
-      throw new PlayLoadError(message, { cause: error });
-    }
-  };
-  if (kept === null) {
-    const scenes =
-      beside === undefined || beside.tracks !== undefined
-        ? look.scenes
-        : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
-    const project = fresh(beside, scenes);
-    return { project, origin: 'new', notes };
-  }
-  try {
-    const stored = usableTimeline(kept.timeline as EditTimeline);
-    // A time line an earlier version stored has no skin on its skin elements, game sound clips and
-    // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
-    // file is not written because of it; it is written with them at the next save. So are the
-    // skins of storyboard clips saved before they kept one, on a storyboard that asks for them.
-    const read = withStoryboardSkins(
-      withClipSkins(stored, currentStyles()),
-      facts.storyboard?.skinSprites === true,
-    );
-    const fit = fitTimelineToPlayWithMap(read, { first: facts, others });
-    const { timeline } = fit;
-    const same = JSON.stringify(timeline) === JSON.stringify(read);
-    // A slower play makes a very long video longer than one may be, say.
-    const unfit = storedTimelineProblem(same ? read : timeline);
-    if (unfit !== null) throw new RangeError(unfit);
-    return {
-      project: {
-        ...look,
-        auto,
-        timeline: same ? read : timeline,
-        // A play at another rate moves the marks with the clips they lie over.
-        inOut: same
-          ? kept.inOut
-          : inOutWithin(movedMarks(kept.inOut, fit.map), timelineEnd(timeline)),
-        // A time line fitted to the play sounds different: its measure is made again.
-        loudness: same ? kept.loudness : null,
-        media: kept.media,
-        ...(kept.madeChanges && { madeChanges: kept.madeChanges }),
-        ...(kept.website === undefined ? {} : { website: kept.website }),
-      },
-      origin: same ? 'kept' : 'fitted',
-      notes,
-      map: fit.map,
-    };
-  } catch (error) {
-    // Only a time line that does not pass or fit is made again (made by another version, edited
-    // by hand); anything else is a bug and is not hidden.
-    if (!(error instanceof RangeError)) throw error;
-    logToApp('warn', 'The time line of a project could not be used; a new one is made.', error);
-    const project = fresh(again, look.scenes);
-    return { project, origin: 'rebuilt', notes };
-  }
 }
 
 /** The 32 hex digits of a replay's file hash, which follow the source in its library id. */

@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, clipProperties, primaryPlayfieldLook } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import { PLAYER_DIM } from './project-fixtures.ts';
 import { SAMPLE_FACTS } from './format-sample.ts';
 
