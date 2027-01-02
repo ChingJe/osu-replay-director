@@ -22,6 +22,7 @@ import {
   builtinLookNamesForText,
 } from '../src/layout-presets/builtin-layout-presets.ts';
 import { styleJsonText } from '../src/style-folders/style-json-text.ts';
+import { filesOfPack } from './style-pack-fixtures.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 import { VALUES_TEXT } from '../src/style-folders/values-text.ts';
@@ -67,7 +68,7 @@ describe('the folder a new look starts from', () => {
       const made = newFolder(manifest.id);
       if ('error' in made) throw new Error(made.error);
       const json = JSON.parse(text(made.files, 'style.json')) as Record<string, unknown>;
-      const checked = validateStylePack(json, ['style.json'], { maxErrors: 1000 });
+      const checked = validateStylePack(json, filesOfPack(manifest), { maxErrors: 1000 });
       expect(checked.ok ? [] : checked.errors, manifest.id).toEqual([]);
     }
   });

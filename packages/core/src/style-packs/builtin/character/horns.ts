@@ -5,13 +5,14 @@
 
 import type { StyleNode } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
-import { DESK_VARS, deskNodes, hitMarks } from './desk.ts';
+import { DESK_VARS, backEdgeLine, darkEdge, deskNodes, hitMarks } from './desk.ts';
 import { armNodes, armShadow, shoulder, sleeve, sleeveInside, sleeveRim } from './horns-arm.ts';
 import { HORNS_DESK } from './horns-desk.ts';
 import { HORNS_VARS, PEN_HOLD, SWAY_CENTRE } from './horns-motion.ts';
 import { DYES, HAIR } from './horns-tones.ts';
 import { DESK_ROWS, colourRow } from './params.ts';
 import { penNode } from './pen.ts';
+import { EDGE_TURN } from './projection.ts';
 import { EYES_SHUT } from './stance.ts';
 
 /** The part of the drawing the element shows, in drawing units. */
@@ -82,12 +83,12 @@ const body = (id: string): StyleNode => ({
   children: BODY.map((name) => picture(name, {}, `${id}-${name.slice('body-'.length)}`)),
 });
 
-/** What of `children` lies on one side of the back edge of the desk, which runs at 12 degrees. */
+/** What of `children` lies on one side of the back edge of the desk. */
 function besideEdge(id: string, side: 'behind' | 'on', children: StyleNode[]): StyleNode {
   const [x, y] = HORNS_DESK.at;
   const [width, height] = [1600, 900];
-  // Over the edge by a little: the line along it has to cover where the body ends.
-  const up = side === 'behind' ? height + 3 : 0;
+  // The cut is rough: behind the edge it is under the middle of the line along it.
+  const up = side === 'behind' ? height + darkEdge(LINE).above : 0;
   return {
     type: 'group',
     id,
@@ -96,7 +97,7 @@ function besideEdge(id: string, side: 'behind' | 'on', children: StyleNode[]): S
     width,
     height,
     origin: [width / 2, up],
-    rotate: 12,
+    rotate: EDGE_TURN,
     clip: true,
     children: [
       {
@@ -105,12 +106,30 @@ function besideEdge(id: string, side: 'behind' | 'on', children: StyleNode[]): S
         x: width / 2,
         y: up,
         origin: [0, 0],
-        rotate: -12,
+        rotate: -EDGE_TURN,
         children: [{ type: 'group', id: `${id}-drawing`, x: -x, y: -y, children }],
       },
     ],
   };
 }
+
+/** How far to both sides of the middle the body reaches where the desk hides it. */
+const WAIST = 108;
+
+/** The line of the desk over the end of the body. */
+const edgeLine: StyleNode = {
+  type: 'group',
+  id: 'desk-back',
+  x: HORNS_DESK.at[0],
+  y: HORNS_DESK.at[1],
+  origin: [0, 0],
+  rotate: EDGE_TURN,
+  children: [
+    backEdgeLine(HORNS_DESK, 'desk-back-line', `${v('sdx')} - ${WAIST}`, `${v('sdx')} + ${WAIST}`, {
+      line: LINE,
+    }),
+  ],
+};
 
 const iris: StyleNode = {
   type: 'group',
@@ -145,6 +164,7 @@ const drawing: StyleNode[] = [
   sleeveRim('p'),
   sleeveRim('k'),
   besideEdge('body-front', 'behind', [body('body')]),
+  edgeLine,
   sleeveInside('p'),
   sleeveInside('k'),
   ...armNodes('k'),
@@ -188,6 +208,10 @@ export const CHARACTER_HORNS = builtinManifest({
       id: 'horns',
       scale: BOX.width / VIEW.width,
       origin: [0, 0],
+      // All she does is inside; the transparent borders of the pictures are not.
+      width: VIEW.width,
+      height: VIEW.height,
+      clip: true,
       children: [{ type: 'group', id: 'drawing', x: -VIEW.x, y: -VIEW.y, children: drawing }],
     },
   ],

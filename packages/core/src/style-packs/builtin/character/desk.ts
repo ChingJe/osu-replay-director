@@ -187,9 +187,30 @@ export const keyTop = (layout: DeskLayout, index: 0 | 1, h: number): Point => {
   return project(layout, (k.x0 + k.x1) / 2, (k.t0 + k.t1) / 2, h);
 };
 
-/** The light line along the desk's back edge, in the frame of that edge, from `x0` to `x1`. */
-export function backEdgeLine(place: DeskPlace, id: string, x0: string, x1: string): StyleNode {
-  const [, y] = onEdge(place.at, project(place, 0, DESK_LIP / 2));
+/**
+ * What of the line round the desk (`line` wide, see `deskNodes`) shows along its back edge: how far
+ * over the edge its middle is, and its width.
+ */
+export const darkEdge = (line: number) => ({ above: line * 0.345, width: line * 1.31 });
+
+/**
+ * The line along the desk's back edge, in the frame of that edge, from `x0` to `x1`: the light rim,
+ * or the dark one when it has a `line`.
+ */
+export function backEdgeLine(
+  place: DeskPlace,
+  id: string,
+  x0: string,
+  x1: string,
+  dark?: { readonly line: number },
+): StyleNode {
+  const rim = onEdge(place.at, project(place, 0, DESK_LIP / 2))[1];
+  const { above, width } = darkEdge(dark?.line ?? 0);
+  const y = dark === undefined ? rim : -above;
+  const stroke =
+    dark === undefined
+      ? { width: DESK_LIP * 2.6, colour: lip(DESK_COLOURS.desk) }
+      : { width, colour: line(DESK_COLOURS.desk) };
   return {
     type: 'polygon',
     id,
@@ -198,7 +219,7 @@ export function backEdgeLine(place: DeskPlace, id: string, x0: string, x1: strin
       [x1, y],
     ],
     close: 'none',
-    stroke: { width: DESK_LIP * 2.6, colour: lip(DESK_COLOURS.desk) },
+    stroke,
   };
 }
 
