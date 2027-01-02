@@ -36,6 +36,7 @@ export function comparePlay(ctx: PlayContext): void {
     importSettings: importSettingsOf(ctx),
     take: async (second, closed) => {
       const { setId, filename } = target;
+      const [current] = ctx.loaded?.others ?? [];
       const first = {
         replay,
         setId,
@@ -43,6 +44,7 @@ export function comparePlay(ctx: PlayContext): void {
         title,
         beatmapMd5,
         projectName: project.file.name(),
+        ...(current === undefined ? {} : { opponent: playerNames([replay, current.info])[1]! }),
       };
       const made = await createTwoPlays(first, second, closed);
       if (made === null) return null;

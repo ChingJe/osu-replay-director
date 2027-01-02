@@ -19,8 +19,12 @@ vi.mock('../src/shell/compare/compare-dialog.ts', () => ({
     stage.dialog = options;
   },
 }));
+const made = vi.hoisted(() => ({ from: [] as unknown[] }));
 vi.mock('../src/shell/compare/create-two-plays.ts', () => ({
-  createTwoPlays: async () => ({ id: 'made', name: 'Song (vs Nerisse)' }),
+  createTwoPlays: async (first: unknown) => {
+    made.from.push(first);
+    return { id: 'made', name: 'Song (vs Nerisse)' };
+  },
 }));
 vi.mock('../src/ui/toast.ts', () => ({ showToast: (text: string) => stage.told.push(text) }));
 vi.mock('../src/shell/compare/read-beside.ts', () => ({
@@ -50,6 +54,7 @@ beforeEach(() => {
   stage.dialog = null;
   stage.told = [];
   stage.read = async () => {};
+  made.from = [];
   savePrefs(DEFAULT_PREFS);
 });
 
@@ -121,4 +126,19 @@ it('says that a project was made when it cannot be opened', async () => {
   expect(stage.told).toEqual([
     'Created “Song (vs Nerisse)”, but it could not be opened: That version was made by a newer version of the program.',
   ]);
+});
+
+it('tells who the open project compares with, so that the new name does not say both', async () => {
+  const file = { name: () => 'Song (vs Marlowick)', switchTo: async () => {} };
+  const options = { replay: of('Ostrelle'), target: {}, title: 'Song', beatmapMd5: md5('map') };
+  const loaded = { others: [{ info: of('Marlowick') }] };
+  comparePlay({ options, project: { file }, loaded } as never);
+  await stage.dialog!.take(of('Nerisse'), new AbortController().signal);
+  comparePlay({ options, project: { file }, loaded: null } as never);
+  await stage.dialog!.take(of('Nerisse'), new AbortController().signal);
+  expect(made.from).toMatchObject([
+    { projectName: 'Song (vs Marlowick)', opponent: 'Marlowick' },
+    { projectName: 'Song (vs Marlowick)' },
+  ]);
+  expect(made.from[1]).not.toHaveProperty('opponent');
 });

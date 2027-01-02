@@ -81,24 +81,32 @@ export function verticalVersionName(name: string, taken: readonly string[]): str
 }
 
 /**
- * The name of the version made from the one called `name` that compares its play with the one of
- * `opponent`, a number too when a name of `taken` is that already. "(Vertical)" is left out, as the
- * new version is not. The name gives way to who is compared where the two do not fit.
+ * The name of the version made from `name` that compares its play with `opponent`'s, numbered when
+ * `taken` has it. "(Vertical)" and `name`'s own opponent (`current`) are left out where it ends so.
  */
 export function comparisonVersionName(
   name: string,
   opponent: string,
   taken: readonly string[],
+  current?: string,
 ): string {
   const cut = (text: string, length: number): string =>
     Array.from(freeVersionName(text, [])).slice(0, length).join('').trim();
   // Room for a number of up to three digits after the words.
   const room = PROJECT_NAME_LIMITS.max - 4;
-  const suffix = ` (vs ${cut(opponent, room / 2)})`;
-  return freeVersionName(
-    `${cut(name.replace(VERTICAL_END, ''), room - Array.from(suffix).length)}${suffix}`,
-    taken,
-  );
+  const against = (who: string): string => ` (vs ${cut(who, room / 2)})`;
+  const suffix = against(opponent);
+  const stem = withoutEnd(name.replace(VERTICAL_END, ''), current && against(current));
+  return freeVersionName(`${cut(stem, room - Array.from(suffix).length)}${suffix}`, taken);
+}
+
+function withoutEnd(name: string, end: string | undefined): string {
+  if (end === undefined || end === '') return name;
+  const numbered = /^(.*\)) \d+$/su.exec(name)?.[1];
+  for (const whole of numbered === undefined ? [name] : [name, numbered]) {
+    if (foldName(whole.slice(-end.length)) === foldName(end)) return whole.slice(0, -end.length);
+  }
+  return name;
 }
 
 /** Whether `project` is grouped under the play with the key `key`: its first play is that one. */

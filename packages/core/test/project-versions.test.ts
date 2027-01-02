@@ -499,6 +499,35 @@ describe('the name of a version that compares two plays', () => {
     }
   });
 
+  it('takes the place of who the version it is made from compares with, once', () => {
+    const from = comparisonVersionName('Copper Tide', 'Marlowick', []);
+    expect(comparisonVersionName(from, 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide (vs Fennisk)',
+    );
+    for (const name of [
+      'Copper Tide (vs Marlowick) 2',
+      'Copper Tide (VS MARLOWICK) (Vertical)',
+      'Copper Tide (vs Marlowick) (Vertical) 3',
+    ]) {
+      expect(comparisonVersionName(name, 'Fennisk', [], 'Marlowick'), name).toBe(
+        'Copper Tide (vs Fennisk)',
+      );
+    }
+    const long = comparisonVersionName('N'.repeat(80), 'P'.repeat(200), []);
+    expect(comparisonVersionName(long, 'Fennisk', [], 'P'.repeat(200))).toMatch(
+      /^N+ \(vs Fennisk\)$/,
+    );
+  });
+
+  it('keeps a name the user gave, and who it names when the version is not of them', () => {
+    expect(comparisonVersionName('Copper Tide vs rivals', 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide vs rivals (vs Fennisk)',
+    );
+    expect(comparisonVersionName('Copper Tide (vs Oaken)', 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide (vs Oaken) (vs Fennisk)',
+    );
+  });
+
   it('cuts the name, not who is compared, to a name a version may have', () => {
     const name = comparisonVersionName('N'.repeat(80), 'Marlowick · HDHR', []);
     expect(name).toMatch(/^N+ \(vs Marlowick · HDHR\)$/);

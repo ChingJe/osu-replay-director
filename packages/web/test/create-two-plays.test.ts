@@ -76,6 +76,15 @@ it('writes both replays and players, under the name of the project it is made be
   });
 });
 
+it('says only the new opponent when it is made beside a comparison', async () => {
+  const made = await createTwoPlays(
+    { ...FIRST, projectName: 'Final cut (vs Nerisse)', opponent: 'Nerisse' },
+    SECOND,
+    closed.signal,
+  );
+  expect(await metaOf(made)).toMatchObject({ name: 'Final cut (vs Marlowick)' });
+});
+
 it('takes the name of the version the replay opens with, else the title', async () => {
   expect(await metaOf(await make())).toMatchObject({
     name: 'Artist - Song [Normal] (vs Marlowick)',

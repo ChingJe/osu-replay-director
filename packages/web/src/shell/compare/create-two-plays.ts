@@ -27,6 +27,8 @@ export interface ComparedPlay {
   readonly beatmapMd5: string;
   /** The name of the project the comparison is made beside; absent: that of the version the play opens with. */
   readonly projectName?: string | null;
+  /** Who the second play of that project is, as its name says; absent: it has one play. */
+  readonly opponent?: string;
 }
 
 /**
@@ -69,6 +71,7 @@ export async function createTwoPlays(
         freeVersionName(first.title, []),
       two!,
       versionNames(listed, play),
+      first.opponent,
     );
     if (closed.aborted) return null;
     const id = newProjectId();
