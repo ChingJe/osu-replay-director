@@ -35,7 +35,8 @@ This is only the volume you hear. The volume of the video is set in the [Mixer](
 studio.
 
 osu! plays the music of some beatmaps a few milliseconds earlier or later to put it in time with the circles.
-If osu! has set this for a beatmap on your computer, you hear it the same way here and in the exported video.
+If osu! has set this for a beatmap on your computer, the player, the studio and the exported video play the
+music the same way.
 
 ## Timeline markers
 
