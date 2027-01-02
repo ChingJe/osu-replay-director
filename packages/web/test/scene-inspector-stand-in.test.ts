@@ -16,7 +16,6 @@ vi.mock('../src/studio/panel/style-section.ts', () => ({
 
 const { cardStyleRows } = await import('../src/studio/panel/scene-inspector.ts');
 
-/** A video of two plays in `shape` whose results card is in a style this version lacks. */
 function video(shape: 'horizontal' | 'vertical'): { timeline: EditTimeline; card: SceneClip } {
   const made = sideBySide();
   const card = clipPlaces(made).get('card')!.clip as SceneClip;
@@ -24,7 +23,6 @@ function video(shape: 'horizontal' | 'vertical'): { timeline: EditTimeline; card
   return { timeline: shape === 'vertical' ? { ...made, shape } : made, card };
 }
 
-/** The theme items the Inspector's rows of the card are drawn from. */
 function usedRows(shape: 'horizontal' | 'vertical'): ReadonlySet<ThemeItemId> {
   const { timeline, card } = video(shape);
   shown.length = 0;

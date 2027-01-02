@@ -107,8 +107,8 @@ describe('the stand-in of a missing style', () => {
 });
 
 describe('a theme item set on a card in a missing style', () => {
-  // The stand-in of a vertical video of two plays drawn as a card whose letters can have an
-  // outline; that of a horizontal one has none.
+  // The built-in stand-ins for two plays store the same in both shapes, so the vertical one is
+  // given a look whose letters can have an outline.
   const LINED = BUILTIN_STYLES.styles.map((style) => {
     if (style.id !== 'builtin:results.arc-pair-vertical') return style;
     const lined = { ...style };
