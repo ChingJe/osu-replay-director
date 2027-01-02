@@ -216,6 +216,37 @@ describe('a block of two plays', () => {
       ]);
     });
 
+    it('comes after the song of the block before, where the song outlasts its pictures', () => {
+      const value = fields(
+        [
+          [100, 1000, 15_000],
+          [21_100, 30_000, 45_000],
+        ],
+        [
+          [0, 1000, 20_000],
+          [21_000, 30_000, 50_000],
+        ],
+        [
+          [1000, 45_000],
+          [1000, 50_000],
+        ],
+      );
+      value.audio = [
+        audioTrack('song', [
+          playAudio('s', 100, 1000, 20_000),
+          playAudio('t', 21_100, 30_000, 45_000),
+        ]),
+      ];
+      const fitted = fitTimelineToPlay(value, to([1000, 45_000], [25_000, 50_000]));
+      expect(said(fitted)).toEqual([
+        'a1 100: 1000-15000',
+        'b1 19100: 30000-45000',
+        'a2 18500: 25000-25500 off',
+        'b2 19000: 30000-50000',
+      ]);
+      expect(heard(fitted)).toEqual(['s 100: 1000-20000', 't 19100: 30000-45000']);
+    });
+
     it('lies on no block before it and keeps its song, through random cuts', () => {
       const problems: string[] = [];
       const next = random(4);
