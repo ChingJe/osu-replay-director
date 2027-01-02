@@ -1,13 +1,5 @@
-/**
- * Keeping up with a folder: one step at a time, ask the machine (`link-state.ts`) what to do,
- * do it against the file system, and tell it what happened. The file system is reached through a
- * {@link LinkEnvironment}, and the time is given, so the same steps run against a real folder, in
- * the service, and against a made-up one with a clock the test turns.
- *
- * One step runs at a time; what a person asks (show a version, put one back, pause, stop) is
- * applied to the machine at once, between steps, and an answer to a step that was under way when
- * that happened is ignored by the machine (it carries the epoch it was asked in).
- */
+// Keeping up with a folder one step at a time: ask the machine (`link-state.ts`) what to do, do it
+// through a `LinkEnvironment` and tell it what happened, so a test can run it on a made-up folder.
 
 import type { LinkModel } from './link-state.ts';
 import type { AppliedLook } from './applied-store.ts';
@@ -62,7 +54,6 @@ export interface LinkEnvironment<Payload, Proof = unknown> {
   retain(ids: readonly string[]): void;
 }
 
-/** What putting a version back came to. */
 export type UseResult =
   | { status: 'done' }
   /** The folder has changes that are in no version, and `replace` was false. */
@@ -72,7 +63,6 @@ export type UseResult =
   /** The link was paused or stopped before anything was written. */
   | { status: 'gone' };
 
-/** What a step says about the next. */
 export type Pause =
   /** Go on at once. */
   | { kind: 'now' }
@@ -84,7 +74,6 @@ export type Pause =
 interface UseWaiter {
   epoch: number;
   replace: boolean;
-  /** Only the `layout.json` of a look is written. */
   layoutOnly: boolean;
   resolve(result: UseResult): void;
 }
@@ -122,7 +111,6 @@ export class LinkRunner<Payload, Proof = unknown> {
     return this.#model;
   }
 
-  /** Tells the owner when the model's snapshot is new. */
   #announce(): void {
     const { revision } = this.#model.snapshot();
     if (revision === this.#revision) return;
@@ -131,7 +119,6 @@ export class LinkRunner<Payload, Proof = unknown> {
     this.#env.retain(this.#model.versionIds());
   }
 
-  /** Does the next thing the machine asks for. */
   async step(): Promise<Pause> {
     const task = this.#model.task(this.#clock());
     switch (task.kind) {
@@ -246,8 +233,6 @@ export class LinkRunner<Payload, Proof = unknown> {
     this.#waiter = null;
     waiter?.resolve({ status: 'gone' });
   }
-
-  // -- what a person asks ----------------------------------------------------------------------
 
   /** Shows the version `number`; false when there is none of that number. */
   show(number: number): boolean {

@@ -1,17 +1,5 @@
-/**
- * What to do with a file the application's own reader cannot make sense of (it fails on a detail,
- * does not know the format, or only recognises it, as an AVI): the user's ffmpeg is asked before
- * the file is refused, since a file that plays elsewhere is far more often unusual than damaged.
- *
- * - ffmpeg reads it: its facts stand in, and the file is converted.
- * - ffmpeg cannot read it either: a file the application recognised as media may be damaged or
- *   incomplete, and says why; a file it did not recognise is not a media file at all.
- * - ffmpeg finds streams but nothing it can convert (no length, not a single picture): the kind
- *   of file is not supported, which is not a damaged file.
- * - the file is clearly not media (text, archives, the application's own files): not asked.
- * - there is no ffmpeg: nothing is known; the user is told how to find out. A recognised format
- *   keeps its facts, whose judgement asks for ffmpeg.
- */
+// What to do with a file the application's own reader cannot make sense of: the user's ffmpeg is
+// asked before it is refused, since a file that plays elsewhere is more often unusual than damaged.
 
 import path from 'node:path';
 import { trimEndOf } from '@ord/core';
@@ -41,7 +29,6 @@ export const NOT_MEDIA_EXTENSIONS: ReadonlySet<string> = new Set([
 export interface ReadableFactsOptions {
   /** Where a failure of the application's own reader is noted, with its detail (the log). */
   warn?: (message: string) => void;
-  /** For tests: runs ffmpeg. */
   run?: RunProgram;
 }
 

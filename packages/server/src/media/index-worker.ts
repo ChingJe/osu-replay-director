@@ -1,10 +1,5 @@
-/**
- * The worker thread that makes media indexes (see `media-indexer.ts`): it reads a media file a
- * part at a time with core's `buildMediaIndex` and writes the index to a temporary file beside
- * the one asked for, then renames it, so that a reader never sees half an index. One request at
- * a time: `{ id, file, key, out }` is answered with `{ id, ok: true }` or `{ id, ok: false, code,
- * message }`.
- */
+// The worker thread that makes media indexes with core's `buildMediaIndex`, written to a temporary
+// file that is then renamed, so that a reader never sees half an index. One request at a time.
 
 import { closeSync, openSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { parentPort } from 'node:worker_threads';

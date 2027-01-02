@@ -1,8 +1,5 @@
-/**
- * What kind of file the library keeps a linked file as, from its container: the movies and M4A
- * files the page reads a part at a time through a media index, and the plain sound files it
- * decodes whole (which have no index).
- */
+// What kind of file the library keeps a linked file as, from its container: one read a part at a
+// time through a media index (movies, M4A), or a plain sound file decoded whole.
 
 import { judgeMedia } from '@ord/core';
 import type { AssetType, MediaFacts } from '@ord/core';

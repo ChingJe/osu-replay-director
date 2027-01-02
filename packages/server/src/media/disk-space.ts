@@ -1,9 +1,5 @@
-/**
- * Whether the disk of the library has room for what an import writes: the size of the file (or
- * the converted file's estimated size) and the margin a move of the library keeps too, so that
- * the disk is never filled to the last byte. A message tells the user which disk and by how
- * much, as "Not enough space on D: (needs 8.6 GB, 3.1 GB free)."
- */
+// Whether the library's disk has room for what an import writes and the margin a move of the
+// library keeps too, so that the disk is never filled to the last byte.
 
 import path from 'node:path';
 import { OrdError } from '../errors.ts';

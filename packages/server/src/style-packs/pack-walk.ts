@@ -1,14 +1,9 @@
-/**
- * The files of an unpacked style pack, the one way every reader of such a folder walks it: the
- * plain files at its top and those of `images/` and `fonts/`, by the name a pack gives them. A
- * pack folder is one the application made itself (an installed pack, a draft), so nothing else
- * is in it; links are not followed.
- */
+// The files of a pack folder the application made (an installed pack, a draft): those at its top
+// and in `images/` and `fonts/`, by the names the pack gives them. Links are not followed.
 
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-/** The names of the files of the pack folder `root` (`style.json` among them). */
 export async function packFileNames(root: string): Promise<string[]> {
   const names: string[] = [];
   for (const entry of await readdir(root, { withFileTypes: true })) {
@@ -22,7 +17,6 @@ export async function packFileNames(root: string): Promise<string[]> {
   return names;
 }
 
-/** The files of the pack folder `root` with their content, by name. */
 export async function readPackFiles(root: string): Promise<Map<string, Uint8Array>> {
   const files = new Map<string, Uint8Array>();
   for (const name of await packFileNames(root)) {

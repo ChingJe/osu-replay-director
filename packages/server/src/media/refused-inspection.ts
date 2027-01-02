@@ -1,13 +1,9 @@
-/**
- * The inspection of a file that was not looked at: a dropped path that is not a local file, a
- * folder, or a file that could not be read. It is `refused` with a sentence for the user and has
- * no token, so nothing can be imported from it.
- */
+// The inspection of a file that was not looked at (not a local file, a folder, unreadable): refused
+// with a sentence for the user and no token, so that nothing can be imported from it.
 
 import path from 'node:path';
 import type { MediaInspection, MediaJudgePrefs } from '@ord/core';
 
-/** The inspection of `file` that says `refusal` and nothing else. */
 export function refusedInspection(
   file: string,
   prefs: Pick<MediaJudgePrefs, 'quality'>,

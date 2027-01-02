@@ -35,14 +35,9 @@ const BEATMAP_GONE = 'This beatmap is not in the library any more. Import it aga
 const SKIN_GONE = 'This skin is not in the library any more. Import it again to use it.';
 
 /**
- * Access to the library: the imported beatmap sets, skins and replays, the
- * built-in skins, and the items of the local osu! installations (when the
- * library has {@link LibraryOptions.local}). Items are named by library ids
- * (`imported:<folder>`, `builtin:<name>`, `stable:…`, `lazer:…`; see
- * `LibraryRef` in `@ord/core`). The same beatmap set or replay in several
- * sources is listed once (see `installs/merge.ts`). Methods reject with an
- * {@link OrdError} for expected failures such as an unknown id; any other
- * rejection is treated as an internal error.
+ * Access to the library: the imported sets, skins and replays, the built-in skins and the items
+ * of the local osu! installations, named by library ids (`LibraryRef` in `@ord/core`). Expected
+ * failures reject with an {@link OrdError}; any other rejection is an internal error.
  */
 export interface LibraryService {
   listBeatmapSets(): Promise<BeatmapSetInfo[]>;
@@ -71,7 +66,6 @@ export interface LibraryService {
   sources(): Promise<LocalSourceStatus[]>;
   /** See the `sources.configure` channel; `SOURCE_UNAVAILABLE` without local installations. */
   configureSource(configuration: SourceConfiguration): Promise<LocalSourceStatus>;
-  /** See the `sources.rescan` channel. */
   rescan(sources?: readonly LocalSource[]): Promise<LocalSourceStatus[]>;
   /**
    * Reads the library folder's sets, skins and replays again, after the imports and deletes in
@@ -79,9 +73,7 @@ export interface LibraryService {
    * Returns the kinds whose lists changed; nothing while the folder moves or after `halt`.
    */
   rereadImported(): Promise<LibraryKind[]>;
-  /** See the `sources.check` channel. */
   checkSources(): Promise<LocalSourceStatus[]>;
-  /** See the `sources.findSkins` channel. */
   findSkins(ids: readonly string[]): Promise<void>;
   /**
    * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
@@ -113,7 +105,6 @@ export interface LibraryService {
    * that does not exist (or is not of `kind`), SOURCE_UNAVAILABLE as for manifests.
    */
   itemPath(item: LibraryItemKey): Promise<string>;
-  /** The library folder in use. */
   dataDir(): string;
   /**
    * Runs `task` with the library to itself, for moving its folder: the imports and deletes in
@@ -152,9 +143,7 @@ export interface LibraryOptions {
    * read, and may be missing (then there are no built-in skins).
    */
   builtinSkins: string;
-  /** Defaults to {@link DEFAULT_IMPORT_LIMITS}. */
   limits?: Partial<ImportLimits>;
-  /** Defaults to the console. */
   logger?: LibraryLogger;
   /**
    * Called after each import that changed the stored files, for example to
@@ -173,16 +162,9 @@ const consoleLogger: LibraryLogger = {
 };
 
 /**
- * Opens the library: creates missing folders, recovers from imports
- * interrupted by a crash (leaving alone the work of imports still running in
- * another process) and loads everything into memory. A single unreadable
- * beatmap set or skin is left out (and logged) instead of failing the whole
- * library.
- *
- * Only one process should use a library at a time; the application makes
- * sure of that for its own instances. A second process does not damage
- * imports in progress, but its in-memory view does not see the other's
- * changes.
+ * Opens the library: makes missing folders, recovers from imports a crash interrupted (not those
+ * still running in another process) and loads everything; an unreadable set or skin is left out
+ * and logged. A library is for one process at a time: a second does not see the other's changes.
  */
 export async function openLibrary(options: LibraryOptions): Promise<LibraryService> {
   const logger = options.logger ?? consoleLogger;

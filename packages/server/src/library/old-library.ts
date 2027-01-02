@@ -30,7 +30,6 @@ export interface OldLibraryOptions {
   settingsFile: string;
   defaultDir: string;
   fixed: boolean;
-  /** The library folder that is open. */
   openLibrary(): string;
   writeSetting(setting: LibrarySetting): Promise<void>;
   onProgress(progress: MoveProgress): void;
@@ -48,7 +47,6 @@ interface OldFolder {
   move: MoveRecord | null;
 }
 
-/** What there is to do with the old folder the settings name. */
 type Old =
   /** The user has gone back to it, or on to another library: nothing in it is removed any more. */
   | { state: 'void' }
@@ -336,7 +334,6 @@ async function partIn({ folder, complete }: PartLibrary): Promise<LeftBehind> {
   return { what: 'part', ...firstOf(folder, names), complete };
 }
 
-/** One pass over an old folder. */
 class Removal {
   readonly kept: string[] = [];
   later = false;

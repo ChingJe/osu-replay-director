@@ -1,20 +1,5 @@
-/**
- * The drafts of a folder of styles that is being edited: every usable version of the folder is
- * kept as an ordinary style pack, by content, in the library (see `PackStore`):
- *
- *     style-drafts/<sha256>.ordstyle  the pack as it was written (layout presets pack it as it is)
- *     style-drafts/<sha256>/          the files unpacked, served as `ord://style/<sha256>/…`
- *
- * The pack's id is the folder's own with a namespace made of a hash of what the folder held
- * (`draft-<16 hex>:combo.glow`, see core's `style-packs/draft-id.ts`), so that a project, a
- * layout preset and a queued export that name a draft keep naming exactly that version, and every
- * reader of packs (the page, the export, the layout presets) reads it as any other. The hash
- * also covers the folder's real path: two folders that were made alike are two families.
- *
- * The folder of drafts is made when the first draft is kept: a library of someone who never
- * edits a folder of styles does not get one. It is a folder of the library, so it moves with it;
- * nothing here is cached beyond what a draft's id is (a kept draft never changes).
- */
+// Every usable version of a style folder being edited, kept as a style pack by content in the
+// library; the pack's id (`draft-<16 hex>:combo.glow`) names exactly that version.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
@@ -34,9 +19,7 @@ import type { FolderPack } from './folder.ts';
 import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
-/** What keeping a draft gave. */
 export interface KeptDraft {
-  /** The draft's id (`draft-<16 hex>:combo.glow`). */
   id: string;
   /** The SHA-256 of its `.ordstyle` file: where it is kept, and what `ord://style/` serves. */
   sha256: string;
@@ -125,7 +108,6 @@ export class DraftStore {
     this.#store = new PackStore({ folder: options.folder, warn: options.warn });
   }
 
-  /** The folder the drafts are kept in. */
   get folder(): string {
     return this.#options.folder();
   }
@@ -135,7 +117,6 @@ export class DraftStore {
     return this.#store.directory(sha256);
   }
 
-  /** The `.ordstyle` file of the draft `sha256`. */
   archiveFile(sha256: string): string {
     return this.#store.archiveFile(sha256);
   }
@@ -146,10 +127,8 @@ export class DraftStore {
   }
 
   /**
-   * Keeps the version of a folder `pack` as a draft: its files, with the pack's id made a draft
-   * id, written as a pack, checked again as one, and put in its place (unless that content is
-   * kept already). `root` is the folder's real path. Fails with an OrdError that says why when
-   * the files cannot be written; a pack the checks refuse again is a bug and fails the same way.
+   * `root` is the folder's real path. Fails with an OrdError that says why when the files cannot
+   * be written, or when the checks refuse the written pack (a bug).
    */
   keep(pack: FolderPack, root: string): Promise<KeptDraft> {
     const run = this.#queue.then(

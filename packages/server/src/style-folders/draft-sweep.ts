@@ -1,10 +1,5 @@
-/**
- * Cleaning the folder of drafts (`style-packs/drafts.ts`) and the records of what the page
- * applied last (`applied-store.ts`). A draft is named in files this program does not read the
- * shape of (a project, a layout preset, a queued export, a backup of one, a damaged file), so
- * what names one is found by reading those files as text for the ids of drafts. The rules of
- * what is marked and what is deleted are at `sweepStyles` and `sweepApplied`.
- */
+// Cleaning the folder of drafts and the records of what the page applied last. What names a draft
+// is found by reading the files that may name one as text, for the ids of drafts.
 
 import type { Dirent } from 'node:fs';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -22,7 +17,6 @@ import type { DraftStore } from '../style-packs/drafts.ts';
 export const UNUSED_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 /** How old what a crash left in the folder must be before it is removed, ms. */
 const STALE_MS = 60 * 60 * 1000;
-/** The end of the name of the mark of a draft that nothing names. */
 const MARK_SUFFIX = '.unused';
 
 export interface SweepOptions {
@@ -40,7 +34,6 @@ export interface SweepOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/** What a round did. */
 export interface SweepResult {
   /** A file could not be read: nothing was marked or deleted. */
   stopped: boolean;
@@ -52,7 +45,6 @@ export interface SweepResult {
 const PLACE = 'A folder that may name drafts';
 const NOT_CLEANED = 'nothing was cleaned';
 
-/** Adds the drafts `file` names to `named`. */
 const scanDrafts = (
   file: string,
   named: Set<string>,
@@ -123,10 +115,8 @@ export async function sweepDrafts(options: SweepOptions): Promise<SweepResult> {
 }
 
 /**
- * Marks and deletes the records of what was applied last that no project uses, the same way as
- * the drafts (`sweepStyles`): a record that its project does not use (the project is gone, or
- * names none of the drafts the record was made for) is marked, and deleted when it is still
- * unused seven days later.
+ * A record its project does not use (the project is gone, or names none of the record's drafts)
+ * is marked, and deleted when it is still unused seven days later, as `sweepStyles` does drafts.
  */
 async function sweepApplied(options: SweepOptions, result: SweepResult): Promise<void> {
   const { applied, projectFile, now } = options;
@@ -168,16 +158,9 @@ async function sweepApplied(options: SweepOptions, result: SweepResult): Promise
 }
 
 /**
- * One round over the drafts. Nothing is deleted on a doubt:
- *
- * - one file that cannot be read ends the round, whatever else was found;
- * - a draft nothing names is only marked at first (`<sha256>.unused`, holding the time); it is
- *   deleted when it is still named by nothing seven days later, and a draft that is named again
- *   loses its mark;
- * - a draft this run kept or served is left alone;
- * - a draft whose `style.json` cannot be read is left as it is.
- *
- * Nothing is read, and nothing is made, for a library that has no drafts.
+ * Nothing is deleted on a doubt: an unreadable file ends the round; a draft nothing names is marked
+ * (`<sha256>.unused`) and deleted if still unnamed seven days later; one this run kept or served,
+ * or whose `style.json` cannot be read, is left. A library with no drafts is not read.
  */
 async function sweepStyles(options: SweepOptions, result: SweepResult): Promise<void> {
   const { drafts, now } = options;

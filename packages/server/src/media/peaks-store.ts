@@ -1,10 +1,5 @@
-/**
- * The waveform peaks of the sound tracks of media files, kept in the cache folder
- * (`<cache>/media-peaks/<key>-<track>.peaks`, see core's `media/index-file/peaks-file.ts`): the
- * page decodes a window of a track, reduces it to peaks and has them saved here, so that opening
- * a project again shows the waveform at once. The page reads the file back by `ord://media-peaks/`.
- * Peaks are a cache: deleting the folder only means they are made again.
- */
+// The waveform peaks of the sound tracks of media files, kept in the cache folder for the page to
+// read back by `ord://media-peaks/`, so that a project opened again shows them at once.
 
 import { mkdir, open, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,13 +20,11 @@ import {
 import type { MediaIndexHeader } from '@ord/core';
 import { OrdError } from '../errors.ts';
 
-/** The folder of the peaks inside the cache folder. */
 export function mediaPeaksDir(cacheDir: string): string {
   return path.join(cacheDir, 'media-peaks');
 }
 
 export interface PeaksStoreOptions {
-  /** The cache folder's `media-peaks` folder (`mediaPeaksDir`). */
   folder: string;
   /** The index of a file of the library (it makes it when it is not made yet): `ord://media-index/` serves the same files. */
   indexFile(key: string): Promise<string>;
@@ -48,7 +41,6 @@ export class PeaksStore {
     this.options = options;
   }
 
-  /** Where the peaks of track `stream` of `key` are. */
   fileOf(key: string, stream: number): string {
     return path.join(this.options.folder, `${key}-${stream}.peaks`);
   }
@@ -82,7 +74,6 @@ export class PeaksStore {
     }
   }
 
-  /** Writes the peaks of window `window` of sound track `stream` of the file `key`. */
   save(key: string, stream: number, window: number, peaks: Float32Array): Promise<void> {
     const generation = this.generations.get(key) ?? 0;
     const run = this.queue.then(() =>

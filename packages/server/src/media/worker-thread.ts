@@ -1,15 +1,4 @@
-/**
- * Starting and ending the worker threads of the media code. A Node worker that is terminated
- * while it is still starting can take the whole process down (a crash, not an error): its module
- * loader is then in the middle of reading files, and what it had open is closed from the wrong
- * thread (the warning "Closing a FileHandle object on garbage collection" comes first, a
- * segmentation fault sometimes after). The `online` event is too early to tell it is safe, as
- * that is fired before the worker's script is loaded. So a worker says when its script has
- * been loaded (`announceReady`, the last line of the script), and one is ended only after that:
- * one that is given up on earlier is ended as soon as it is ready. A worker that is not ready in
- * time (it cannot be, unless its script is stuck) is ended all the same, so that closing the
- * application never waits for it for ever.
- */
+// Starting and ending the worker threads of the media code.
 
 import { Worker, parentPort } from 'node:worker_threads';
 
@@ -20,7 +9,6 @@ function isReady(message: unknown): boolean {
   return message !== null && typeof message === 'object' && 'workerReady' in message;
 }
 
-/** The workers whose script is loaded. */
 const ready = new WeakSet<Worker>();
 
 /** The longest a worker that is given up on is waited for until it is ready, ms. */
@@ -29,10 +17,12 @@ const READY_WAIT_MS = 10_000;
 /** The longest {@link endWorker} waits for a worker to be gone once it has told it to end, ms. */
 const TERMINATE_WAIT_MS = 3000;
 
-/** The workers that have ended. */
 const gone = new WeakSet<Worker>();
 
-/** Called by a worker script as its last line, when it is loaded and listening for requests. */
+/**
+ * Called by a worker script as its last line. A worker is ended only after it: one ended while its
+ * module loader still reads files can crash the process, and `online` is fired before that.
+ */
 export function announceReady(): void {
   parentPort?.postMessage(READY);
 }
@@ -56,10 +46,9 @@ export interface EndWaits {
 }
 
 /**
- * Ends `worker`, once its script is loaded (at once if it is), or it has ended by itself, or
- * `readyMs` have passed. Resolves when it is gone, or `terminateMs` after it was told to end: a
- * thread that is stuck in a read that never returns (a drive that does not answer) cannot be
- * ended, and closing the application must not wait for it; it dies with the process.
+ * Ends `worker` once its script is loaded, it ended by itself or `readyMs` passed. Resolves when it
+ * is gone, or `terminateMs` after it was told to end: a thread stuck in a read that never returns
+ * cannot be ended, and closing the application must not wait for it; it dies with the process.
  */
 export function endWorker(worker: Worker, waits: EndWaits = {}): Promise<unknown> {
   const { readyMs = READY_WAIT_MS, terminateMs = TERMINATE_WAIT_MS } = waits;

@@ -1,20 +1,10 @@
-/**
- * Where a linked file that is not where it was linked may be now, as places to look (not
- * decisions: each is compared with the registered file before the user is offered it):
- *
- * - the same path on another drive letter (Windows: `D:` to `Z:`), as when an external drive gets
- *   another letter; or the same path below another mount point (`/Volumes/*`, `/media/*`,
- *   `/media/<user>/*`, `/mnt/*`), as when a disk is mounted under another name;
- * - a file of the same name in a folder the user already relinked a file to in this session (the
- *   files of a recording folder that moved together).
- */
+// Where a linked file that is gone from where it was linked may be now: the same path on another
+// drive or mount point, or the same name in a folder the user relinked a file to in this session.
 
 import path from 'node:path';
 
-/** What the search needs of the computer (fakes in tests). */
 export interface CandidateHost {
   platform: NodeJS.Platform;
-  /** Whether a file is there. */
   exists(file: string): Promise<boolean>;
   /** The folders directly inside `folder`; empty when there is none. */
   folders(folder: string): Promise<string[]>;

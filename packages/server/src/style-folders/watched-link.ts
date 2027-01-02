@@ -1,4 +1,3 @@
-/** One folder the service links, with the project it belongs to and what it remembers. */
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import type { AppliedRecord } from './applied-store.ts';
@@ -8,7 +7,6 @@ import type { LinkModel } from './link-state.ts';
 import { LinkRunner } from './link-watch.ts';
 import type { Seen } from './write-version.ts';
 
-/** One watched folder. */
 export class Link {
   readonly id = randomBytes(16).toString('hex');
   readonly root: string;
