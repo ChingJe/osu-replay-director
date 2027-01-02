@@ -40,6 +40,10 @@ const CORNERS = [
 ] as const;
 /** The points of the arm of Horns at which the round end of the hand begins and ends. */
 const ROUND_END = [18, 34] as const;
+/** The points of the top of the first button along the middle of the mouse, from its front. */
+const INNER_EDGE = { first: 10, last: 16 } as const;
+/** Where the mouse ends and its buttons begin, in mm in front of the sensor. */
+const MOUSE_MM = { rear: -38, seam: 3, front: 34 } as const;
 const BUTTONS = ['M1', 'M2'] as const;
 const held = (...keys: (1 | 2)[]): Press[] => keys.map((key) => ({ key, down: 0, up: 999 }));
 
@@ -120,6 +124,31 @@ describe.each(CHARACTERS)('$name with a mouse', ({ name, pack, desk, hand, paw }
     }
   });
 
+  it('reaches with the hand to four fifths of the mouse, from its rear', () => {
+    const nodes = at(0.5, 0.5);
+    const [hx, hy] = handOf(nodes);
+    const edge = outline(nodes, 'mouse-button-1-top').slice(INNER_EDGE.first, INNER_EDGE.last + 1);
+    const clear = edge.map(([x, y]) => Math.hypot(x - hx, y - hy) - hand).reverse();
+    const beyond = clear.findIndex((distance) => distance > 0);
+    expect(beyond).toBeGreaterThan(0);
+    const [under, out] = [clear[beyond - 1]!, clear[beyond]!];
+    const part = (beyond - 1 - under / (out - under)) / (clear.length - 1);
+    const { rear, seam, front } = MOUSE_MM;
+    expect((seam + (front - seam) * part - rear) / (front - rear)).toBeCloseTo(0.8, 2);
+  });
+
+  it('lies over its pad and the keys, under both hands and their sleeves', () => {
+    const order = [...byId(frame({ presses: held(1), time: 40 })).keys()];
+    const places = (ids: RegExp) => order.flatMap((id, i) => (ids.test(id) ? [i] : []));
+    const mouse = places(/^mouse/);
+    const below = places(/^(pad|key-[12])/);
+    const above = places(/^(pen|key)-(leg|arm)-(?!shad)/);
+    for (const found of [mouse, below, above]) expect(found.length).toBeGreaterThan(5);
+    expect(Math.max(...below)).toBeLessThan(Math.min(...mouse));
+    expect(Math.min(...above)).toBeGreaterThan(Math.max(...mouse));
+    if (name === 'Ink') expect(order).toContain('pen-leg-sock-rim');
+  });
+
   it('takes the keys with the other hand while the keys are not named after the mouse', () => {
     for (const key of [1, 2] as const) {
       const ids = byId(frame({ time: 40, presses: held(key) }));
@@ -156,6 +185,15 @@ describe.each(CHARACTERS)('$name with a mouse', ({ name, pack, desk, hand, paw }
     };
     expect(middle('mouse-button-1-top')).toBeGreaterThan(middle('mouse-button-2-top') + 20);
     expect(keyTop(desk, 0, 0)[0]).toBeGreaterThan(keyTop(desk, 1, 0)[0]);
+  });
+
+  it('presses the keys on the desk with a tablet, in a play of clicks alone too', () => {
+    for (const key of [1, 2] as const) {
+      const ids = byId(frame({ time: 40, labels: BUTTONS, presses: held(key) }, 'tablet'));
+      for (const each of [1, 2] as const)
+        expect(ids.has(`key-${each}-down`), `${each} of ${key}`).toBe(each === key);
+      expect(ids.has('hit')).toBe(true);
+    }
   });
 
   it('presses a button into the mouse, the hand with it and the mouse not', () => {
