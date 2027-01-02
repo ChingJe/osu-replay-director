@@ -83,3 +83,7 @@ See [Style pack format](/reference/style-pack-format#a-style-for-vertical-videos
 ### A leaderboard that follows the play
 
 See [Style pack format](/reference/style-pack-format#a-leaderboard-that-follows-the-play).
+
+### A style for two replays side by side
+
+See [Style pack format](/reference/style-pack-format#version-6-two-plays-side-by-side).
