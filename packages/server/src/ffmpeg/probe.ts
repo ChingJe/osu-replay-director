@@ -329,8 +329,10 @@ export type LengthStart = 'zero' | 'start';
 
 /**
  * Where the length ffmpeg's `-i` prints of a Matroska or WebM file is counted from, by the program
- * that wrote it (its `MuxingApp`, printed as `encoder`): ffmpeg counts from 0, mkvmerge (libebml
- * and libmatroska) from the first picture or sound. Null for another program, or none named.
+ * that wrote it: its `MuxingApp`, which ffmpeg prints as `encoder`
+ * (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/matroskadec.c). ffmpeg counts from 0,
+ * mkvmerge (libebml and libmatroska) from the first picture or sound. Null for another program, or
+ * none named.
  */
 export function parseLengthStart(output: string): LengthStart | null {
   const { head, length } = headOf(output);
