@@ -306,7 +306,8 @@ changes to another style and when its options are reset. The built-in styles use
 
 To start from a built-in style, run `--style-new <folder> --from builtin:comparison.arc`, or
 `--from builtin:results.arc-pair` for the results card. Their ids for vertical videos end with
-`-vertical`.
+`-vertical`. A built-in element that draws one play beside the other, such as
+`builtin:accuracy.arc-pair`, cannot start a folder. Start from a style of one play instead.
 
 ### Version 6: limits and previews
 

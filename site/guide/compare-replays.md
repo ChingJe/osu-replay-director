@@ -45,8 +45,9 @@ K.…**. The same dialog opens, and **Change** puts the replay you choose in pla
 
 The places, styles, skins and sounds stay as they were. The clips of that player move to fit the length of
 the new replay, and the cards at the end move with them. Groups and tracks named after the old player get
-the new name, unless you renamed them. The name of the project does not change. <kbd>Ctrl+Z</kbd> takes
-back the whole change.
+the new name, unless you renamed them. If the name of the project still ends with "(vs" and the old
+player's name, the new player's name takes its place, also when "(Vertical)" comes after it. A name you
+changed yourself stays. <kbd>Ctrl+Z</kbd> takes back the whole change, the name too.
 
 The first player cannot be changed. To put another replay first, start a new comparison from that replay.
 
