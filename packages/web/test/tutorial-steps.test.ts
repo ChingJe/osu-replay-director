@@ -37,7 +37,7 @@ describe('the targets', () => {
   it('are found by ids, roles, data attributes and names, not by classes or words', () => {
     for (const selector of Object.values(TARGETS)) {
       expect(selector).toMatch(
-        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label)(?:="[\w-]+")?\])+\s?)+$/i,
+        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label|aria-pressed)(?:="[\w-]+")?\])+\s?)+$/i,
       );
     }
   });
