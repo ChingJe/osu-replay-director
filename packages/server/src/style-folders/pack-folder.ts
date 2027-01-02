@@ -1,11 +1,5 @@
-/**
- * Packing a folder of styles into the file the application installs: a `.ordstyle` for a style
- * folder, a `.ordlayout` for a look folder. The folder is checked first, with the checks the
- * installer runs, and nothing is written while it has a problem. The file is written to a
- * temporary file beside the target, which then takes its place; an existing file is replaced only
- * when an earlier run of this command made it (the archive says so in its comment), so a file
- * somebody else made, or the folder's own work, is never written over.
- */
+// Packing a style folder into a `.ordstyle`, or a look folder into a `.ordlayout`, after the
+// installer's checks. An existing file is replaced only when this command made it.
 
 import { mkdtemp, open, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -25,7 +19,6 @@ export interface PackResult {
   file: string | null;
   kind: 'style' | 'look';
   problems: FolderProblem[];
-  /** How many styles the file holds. */
   styles: number;
   /** What the check of the folder warns of; a warning does not stop the file being written. */
   warnings: FolderProblem[];

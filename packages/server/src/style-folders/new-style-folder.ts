@@ -1,14 +1,5 @@
-/**
- * Making a new folder of one style: what the person starts from (a built-in style, an installed
- * one or a draft), and writing it. The command line (`--style-new`) and the studio share the
- * writing and the check that follows it, so a folder either makes starts out sound or says why.
- *
- * The texts that explain the folder (the guide, the schemas) are core's `newFolder`, passed in
- * by whoever asks (the main process loads them only when a folder is made); the style itself
- * comes from the built-in style's text and its pictures, or, for an installed pack or a draft,
- * from its manifest, which is written under the `mine` namespace with `(copy)` after its name, and
- * its pictures and fonts, copied from where the pack is kept.
- */
+// Making a new folder of one style, from a built-in style, an installed one or a draft. The command
+// line and the studio share the writing and its check: a new folder starts out sound or says why.
 
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
@@ -40,9 +31,7 @@ export type StarterFolder =
     }
   | { error: string };
 
-/** What a person can start a folder from, besides the built-in styles. */
 export interface StarterSource {
-  /** Core's `newFolder`. */
   newFolder(from: string): StarterFolder;
   /** The folder of the built-in styles' pictures. */
   builtinStyles: string;
@@ -70,7 +59,6 @@ export function builtinCopies(
   );
 }
 
-/** What a look folder can be started from. */
 export interface LookStarterSource {
   /** Core's `newFolderFromPreset`: `external` gives the style of an installed pack or a draft. */
   newLook(
@@ -88,7 +76,6 @@ export interface LookStarterSource {
   } | null>;
 }
 
-/** What a new look folder holds. */
 export interface PreparedLook {
   files: Map<string, string>;
   copies: Map<string, string>;
@@ -126,9 +113,7 @@ export async function prepareLookFolder(
   return { files: made.files, copies, unheld: made.unheld };
 }
 
-/** What a new folder holds. */
 export interface PreparedFolder {
-  /** The type of the style it holds. */
   type: StyledType;
   /** Text files by path (forward slashes). */
   files: Map<string, string>;
@@ -141,7 +126,6 @@ export interface PreparedFolder {
 /** The namespace of the styles written into a new folder (see core's `newFolder`). */
 const OWN_NAMESPACE = 'mine';
 
-/** The type of the style in a built-in style's `style.json`. */
 function typeOf(files: Map<string, string>): StyledType {
   return (JSON.parse(files.get(STYLE_PACK_JSON_NAME) ?? '{}') as { type: StyledType }).type;
 }
@@ -207,7 +191,6 @@ export async function isFreeFolder(folder: string): Promise<boolean> {
   }
 }
 
-/** What writing a new folder gave. */
 export interface WrittenFolder {
   /** The paths written, sorted. */
   files: string[];
