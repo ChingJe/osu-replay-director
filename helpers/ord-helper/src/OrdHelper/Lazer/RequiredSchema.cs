@@ -15,13 +15,14 @@ internal enum PropertyKind
     List,
 }
 
-internal sealed record RequiredProperty(string Name, PropertyKind Kind, string? Target = null);
+/// <param name="Optional">Without it (or with it retyped) the index is still read.</param>
+internal sealed record RequiredProperty(string Name, PropertyKind Kind, string? Target = null, bool Optional = false);
 
 /// <summary>
 /// The classes and properties of osu!lazer's database (<c>client.realm</c>) the index is read
 /// from, by their persisted names. Anything else in the file is ignored, so lazer may add
-/// classes and properties freely; a missing or retyped one stops the read with
-/// REALM_SCHEMA_UNSUPPORTED. The names follow osu!lazer's models (ppy/osu, MIT):
+/// classes and properties freely; a missing or retyped one that is not optional stops the read
+/// with REALM_SCHEMA_UNSUPPORTED. The names follow osu!lazer's models (ppy/osu, MIT):
 /// BeatmapSetInfo, BeatmapInfo, BeatmapDifficulty, BeatmapMetadata, RealmUser,
 /// RealmNamedFileUsage, RealmFile, RulesetInfo, ScoreInfo and SkinInfo.
 /// </summary>
@@ -37,6 +38,8 @@ internal static class RequiredSchema
                 new("DateAdded", PropertyKind.Date),
                 new("DeletePending", PropertyKind.Bool),
                 new("Protected", PropertyKind.Bool),
+                // Added with version 53 of lazer's schema (osu.Game/Database/RealmAccess.cs).
+                new("OnlineOffset", PropertyKind.Integer, Optional: true),
                 new("Files", PropertyKind.List, "RealmNamedFileUsage"),
                 new("Beatmaps", PropertyKind.List, "Beatmap"),
             ],

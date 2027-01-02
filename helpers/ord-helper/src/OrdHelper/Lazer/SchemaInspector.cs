@@ -26,7 +26,7 @@ internal static class SchemaInspector
                 problems.Add($"{className} (class)");
                 continue;
             }
-            foreach (var property in required)
+            foreach (var property in required.Where(p => !p.Optional))
             {
                 if (!objectSchema.TryFindProperty(property.Name, out var found))
                     problems.Add($"{className}.{property.Name}");
@@ -39,6 +39,12 @@ internal static class SchemaInspector
         unknown.Sort(StringComparer.Ordinal);
         return (new LazerSchemaSummary(classes, unknown), problems);
     }
+
+    /// <summary>Whether the database has the property <paramref name="name"/> as the reader expects it.</summary>
+    public static bool Has(RealmSchema schema, string className, string name) =>
+        schema.TryFindObjectSchema(className, out var objectSchema)
+        && objectSchema!.TryFindProperty(name, out var found)
+        && Matches(found, RequiredSchema.Classes[className].Single(p => p.Name == name));
 
     private static bool Matches(Property found, RequiredProperty required)
     {

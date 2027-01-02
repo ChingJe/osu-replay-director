@@ -4,7 +4,7 @@
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileIndexKey, formatLibraryId, isMd5Hex, isSafeSegment } from '@ord/core';
+import { fileIndexKey, formatLibraryId, isMd5Hex, isSafeSegment, songOffsetOf } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, FileIndex, ReplayInfo, SkinInfo } from '@ord/core';
 import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
 import type { StoredReplay } from '../../model/replays.ts';
@@ -12,7 +12,7 @@ import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
 
 /** The index format this version reads (`header.format`). */
-const INDEX_FORMAT = 1;
+const INDEX_FORMAT = 2;
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
@@ -32,6 +32,8 @@ type NamedFiles = Map<string, { name: string; hash: string }>;
 interface LazerSet {
   meta: BeatmapSetMeta;
   files: NamedFiles;
+  /** In milliseconds, as the osu! website set it; 0 without one. */
+  onlineOffsetMs: number;
 }
 
 interface LazerSkin {
@@ -162,6 +164,7 @@ function setOf(value: Record<string, unknown>): LazerSet | null {
       dateAdded: isFiniteNumber(value.dateAdded) && value.dateAdded > 0 ? value.dateAdded : null,
     },
     files,
+    onlineOffsetMs: songOffsetOf(value.onlineOffsetMs),
   };
 }
 
@@ -286,6 +289,8 @@ export class LazerIndex {
   private readonly sets: ReadonlyMap<string, LazerSet>;
   private readonly skins: ReadonlyMap<string, LazerSkin>;
   readonly heldSkins: ReadonlySet<string> | null;
+  /** The online offsets by difficulty MD5; a difficulty without one is not in it. */
+  readonly onlineOffsets: ReadonlyMap<string, number>;
   /** By replay id: the file's hash and its header. */
   private readonly replays: ReadonlyMap<string, { hash: string; info: StoredReplay }>;
 
@@ -297,6 +302,12 @@ export class LazerIndex {
     this.root = root;
     this.sets = contents.sets;
     this.skins = contents.skins;
+    const offsets = new Map<string, number>();
+    for (const { meta, onlineOffsetMs } of contents.sets.values()) {
+      if (onlineOffsetMs === 0) continue;
+      for (const { md5 } of meta.difficulties) offsets.set(md5, onlineOffsetMs);
+    }
+    this.onlineOffsets = offsets;
     // A line that was not understood could be any skin.
     this.heldSkins =
       contents.skippedLines > 0
@@ -338,6 +349,10 @@ export class LazerIndex {
   beatmapSetFiles(id: string): FileIndex | null {
     const set = this.sets.get(id.toLowerCase());
     return set ? fileIndexOf(set.files) : null;
+  }
+
+  difficultyMd5s(id: string): string[] {
+    return this.sets.get(id.toLowerCase())?.meta.difficulties.map(({ md5 }) => md5) ?? [];
   }
 
   /** The file index of the skin `id`; null when there is no such skin. */
