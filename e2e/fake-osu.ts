@@ -22,8 +22,8 @@ export const STABLE_FOLDER = '1 Synthetic Artist - Synthetic Song';
 export const LAZER_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e1';
 const LAZER_SHARED_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e2';
 
-/** stable with the shared difficulty and its replay. */
-export async function makePlayableStable(root: string): Promise<void> {
+/** stable with the shared difficulty, `onlineOffsetMs` as the offset osu! has for it, and its replay. */
+export async function makePlayableStable(root: string, onlineOffsetMs = 0): Promise<void> {
   const folder = path.join(root, 'Songs', STABLE_FOLDER);
   await mkdir(folder, { recursive: true });
   await writeFile(path.join(folder, 'synthetic.osu'), SHARED_OSU);
@@ -44,6 +44,7 @@ export async function makePlayableStable(root: string): Promise<void> {
           objects: [3, 1, 1],
           difficulty: [8, 4, 4, 6],
           totalTimeMs: 6500,
+          onlineOffsetMs,
         },
       ],
     }),

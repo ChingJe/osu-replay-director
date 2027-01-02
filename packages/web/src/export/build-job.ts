@@ -73,6 +73,7 @@ export interface ExportJobInput extends PlayOfJob {
     readonly timeline: EditTimeline;
     /** What the preview measured of the loudness of the whole video's mix; the job carries it. */
     readonly loudness?: ExportLoudness | null;
+    readonly songOffsetMs?: number | undefined;
   };
   /** The files of the library by hash (`assets.list`), which name the clips' pictures. */
   assets?: ReadonlyMap<string, AssetInfo>;
@@ -126,10 +127,12 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const { timeline } = resolveClipLooks(sourced, currentStyles());
   const styled = styledClipsOf(timeline);
   const others = othersOf(input, timeline);
+  const { songOffsetMs } = project;
+  const readBy04 = others.length === 0 && songOffsetMs === undefined;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
   return structuredClone({
-    version: others.length === 0 ? EXPORT_JOB_VERSION : NEWEST_EXPORT_JOB_VERSION,
+    version: readBy04 ? EXPORT_JOB_VERSION : NEWEST_EXPORT_JOB_VERSION,
     source: { ...input.source, skipIntro: project.skipIntro },
     ...(others.length === 0 ? {} : { others }),
     look: {
@@ -148,5 +151,6 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       ? {}
       : { placeCards: placeCardIds(timeline, input.drawsPlace) }),
     ...(project.loudness == null ? {} : { loudness: project.loudness }),
+    ...(songOffsetMs === undefined ? {} : { songOffsetMs }),
   });
 }

@@ -629,6 +629,7 @@ export { layoutPresetChanges, madeChangesOf } from './layout-presets/layout-pres
 export { readMadeChanges } from './layout-presets/made-changes.ts';
 export type { MadeChanges } from './layout-presets/made-changes.ts';
 export { sameData } from './same-data.ts';
+export { songOffsetOf } from './song-offset.ts';
 export type { LayoutPresetChange } from './layout-presets/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes, jobAssetTypes } from './style-packs/style-assets.ts';

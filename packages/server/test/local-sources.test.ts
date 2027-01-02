@@ -4,8 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { ordUrl, replayUrl } from '@ord/core';
 import type { LibraryKind, LocalSourceStatus } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lazerHash, makeFakeLazerInstall } from '../../../test-support/lazer-install.ts';
+import {
+  fakeLazerIndex,
+  lazerHash,
+  makeFakeLazerInstall,
+} from '../../../test-support/lazer-install.ts';
 import type { FakeLazerContent } from '../../../test-support/lazer-install.ts';
+import { osuDbFile } from '../../../test-support/osu-db.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
@@ -20,7 +25,7 @@ import type { LazerIndex } from '../src/installs/lazer/lazer-index.ts';
 import { lazerCacheDir, scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import type { LocalSourcesOptions } from '../src/installs/sources.ts';
-import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
+import { importBytes, makeTempRoot, makeZip, removeTempRoot, settled } from './helpers.ts';
 import { until } from '../../../test-support/timing.ts';
 
 const FAKE_HELPER = fileURLToPath(
@@ -264,6 +269,60 @@ describe('LocalSources', () => {
     expect(shared!.id.startsWith('stable:')).toBe(true);
     expect(shared!.alsoIn).toEqual([`lazer:${shared!.id.slice('stable:'.length)}`]);
     await expectUntouched();
+  });
+
+  describe('the online offset of a set', () => {
+    const LAZER_ALPHA = 'lazer:0a7c4c5e-3b1f-4c55-9a51-000000000002';
+
+    /** The offsets that the manifests of Alpha in both installs, lazer's own set and two imported sets give. */
+    async function offsetsWith(given: { stable: number; lazer: number; own: number }) {
+      const folder = stable.folders.alpha;
+      const alpha = { folder, osuFile: 'alpha.osu', md5: stable.md5.alpha, title: 'Alpha' };
+      await writeFile(
+        path.join(stable.root, 'osu!.db'),
+        osuDbFile({ entries: [{ ...alpha, onlineOffsetMs: given.stable }] }),
+      );
+      const alphaFile = path.join(stable.root, 'Songs', folder, 'alpha.osu');
+      const alphaText = await readFile(alphaFile, 'utf-8');
+      const content = lazerContent(stable, alphaText);
+      content.sets![0]!.onlineOffsetMs = given.own;
+      content.sets![1]!.onlineOffsetMs = given.lazer;
+      await writeFile(indexFile, fakeLazerIndex(content));
+
+      const sources = makeSources();
+      await sources.start();
+      await settled(sources);
+      const service = await library(sources);
+      const importSet = async (name: string, text: string): Promise<string> => {
+        const osz = makeZip([{ name: 'a.osu', data: text }]);
+        const result = await importBytes(service, root, name, osz);
+        if (!result.ok) throw new Error(result.error.message);
+        return result.id;
+      };
+      const ids = {
+        stable: `stable:${folder}`,
+        lazer: LAZER_ALPHA,
+        own: `lazer:${SET_ID}`,
+        imported: await importSet('alpha.osz', alphaText),
+        unknown: await importSet('unknown.osz', sampleOsuFile({ title: 'Unknown' })),
+      };
+      const found: Record<string, number | undefined> = {};
+      for (const [name, id] of Object.entries(ids)) {
+        const manifest = await service.beatmapSetManifest(id);
+        if ('songOffsetMs' in manifest) found[name] = manifest.songOffsetMs;
+      }
+      return found;
+    }
+
+    it('is stable’s where it has one, for every copy of the set', async () => {
+      const found = await offsetsWith({ stable: -24, lazer: 16, own: 60 });
+      expect(found).toEqual({ stable: -24, lazer: -24, own: 60, imported: -24 });
+    });
+
+    it('is lazer’s where stable has none, and absent where neither has one', async () => {
+      const found = await offsetsWith({ stable: 0, lazer: 16, own: 0 });
+      expect(found).toEqual({ stable: 16, lazer: 16, imported: 16 });
+    });
   });
 
   it('lists the cached index at the next start before reading, and does not read an unchanged database again', async () => {

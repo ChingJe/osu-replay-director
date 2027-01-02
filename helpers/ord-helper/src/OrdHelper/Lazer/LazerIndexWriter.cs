@@ -18,7 +18,7 @@ namespace OrdHelper.Lazer;
 internal static class LazerIndexWriter
 {
     /// <summary>The format of the index, in its header line.</summary>
-    public const int Format = 1;
+    public const int Format = 2;
 
     private static readonly JsonWriterOptions WriterOptions = new()
     {
@@ -123,6 +123,7 @@ internal static class LazerIndexWriter
     {
         private readonly Utf8JsonWriter writer = new(stream, WriterOptions);
         private readonly Stopwatch sinceProgress = Stopwatch.StartNew();
+        private readonly bool hasOnlineOffset = SchemaInspector.Has(realm.Schema, "BeatmapSet", "OnlineOffset");
         private long done;
         private long total;
         private int beatmaps;
@@ -177,6 +178,7 @@ internal static class LazerIndexWriter
             writer.WriteNumber("dateAdded", Date(set, "DateAdded"));
             writer.WriteBoolean("deletePending", Bool(set, "DeletePending"));
             writer.WriteBoolean("protected", Bool(set, "Protected"));
+            writer.WriteNumber("onlineOffsetMs", hasOnlineOffset ? Integer(set, "OnlineOffset", 0) : 0);
             var setFiles = WriteFiles(set);
             var nameByHash = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (name, hash) in setFiles)

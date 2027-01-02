@@ -39,6 +39,21 @@ export function pointTimeAt(clip: Readonly<AudioClip>, rel: number, clockRate: n
   return clip.inPoint + rel * sourceRate(clip, clockRate);
 }
 
+/**
+ * The time of its file `clip` sounds at `rel` ms from its start: the song's `songOffsetMs` further
+ * than its points are stored at (`planMix`).
+ */
+export function fileTimeAt(
+  clip: Readonly<AudioClip>,
+  rel: number,
+  clockRate: number,
+  songOffsetMs: number,
+): number {
+  const ofSong = clip.kind === 'song' || clip.kind === 'gameplayAudio';
+  const moved = ofSong ? songOffsetMs * sourceRate(clip, clockRate) : 0;
+  return pointTimeAt(clip, rel, clockRate) + moved;
+}
+
 /** The ms from the clip's start of a point stored at `at`; the inverse of {@link pointTimeAt}. */
 export function relOfPoint(clip: Readonly<AudioClip>, at: number, clockRate: number): number {
   if (clip.kind === 'gameplayAudio' && clip.part === 'fail') return at;

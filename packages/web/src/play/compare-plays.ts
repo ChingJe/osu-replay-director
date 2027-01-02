@@ -44,6 +44,7 @@ export function comparePlay(ctx: PlayContext): void {
         title,
         beatmapMd5,
         projectName: project.file.name(),
+        songOffsetMs: project.state?.committed.songOffsetMs,
         ...(current === undefined ? {} : { opponent: playerNames([replay, current.info])[1]! }),
       };
       const made = await createTwoPlays(first, second, closed);

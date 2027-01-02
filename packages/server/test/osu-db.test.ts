@@ -32,6 +32,8 @@ const ENTRIES: OsuDbEntry[] = [
     totalTimeMs: 120_500,
     previewTime: -1,
     beatmapSetId: 100,
+    localOffsetMs: -35,
+    onlineOffsetMs: 24,
   },
   // Not osu!standard: skipped.
   { mode: 1, md5: 'c'.repeat(32), folder: '100 Artist - Song', version: 'Taiko' },
@@ -76,6 +78,7 @@ describe('parseOsuDb', () => {
         totalTimeMs: 120_500,
         objectCount: 152,
         beatmapSetId: 100,
+        onlineOffsetMs: 24,
         bpm: 120,
       },
       {
@@ -95,6 +98,7 @@ describe('parseOsuDb', () => {
         totalTimeMs: 90_000,
         objectCount: 16,
         beatmapSetId: -1,
+        onlineOffsetMs: 0,
         // No timing point.
         bpm: null,
       },

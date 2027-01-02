@@ -28,6 +28,8 @@ export interface FakeLazerSet {
   files: Record<string, string | Uint8Array>;
   beatmaps: FakeLazerBeatmap[];
   deletePending?: boolean;
+  /** Default: 0. */
+  onlineOffsetMs?: number;
 }
 
 export interface FakeLazerSkin {
@@ -67,7 +69,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
   const lines: unknown[] = [
     {
       type: 'header',
-      format: 1,
+      format: 2,
       helperVersion: 'fake',
       schema: { classes: {}, unknownProperties: [] },
     },
@@ -81,6 +83,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
       dateAdded: Date.UTC(2026, 0, 1),
       deletePending: set.deletePending ?? false,
       protected: false,
+      onlineOffsetMs: set.onlineOffsetMs ?? 0,
       files,
       beatmaps: set.beatmaps.map((beatmap, index) => {
         const data = set.files[beatmap.osuFile];

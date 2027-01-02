@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { md5Hex } from '../../../test-support/hashes.ts';
 import { fakeLazerIndex, lazerHash } from '../../../test-support/lazer-install.ts';
 import { DirectoryListings } from '../src/directory-listings.ts';
 import { resolveLazerFile } from '../src/installs/lazer/lazer-files.ts';
@@ -122,12 +123,37 @@ describe('readLazerIndexFile', () => {
     expect(undated.listBeatmapSets()[0]!.dateAdded).toBeNull();
   });
 
+  it('gives the online offset of a set to each of its difficulties', async () => {
+    const files = { 'a.osu': 'first', 'b.osu': 'second' };
+    const beatmaps = [{ osuFile: 'a.osu' }, { osuFile: 'b.osu' }];
+    const offsetsOf = async (onlineOffsetMs: number) => {
+      const other = { id: `${SET.slice(0, -1)}2`, files: { 'c.osu': 'third' } };
+      const text = fakeLazerIndex({
+        sets: [
+          { id: SET, files, beatmaps, onlineOffsetMs },
+          { ...other, beatmaps: [{ osuFile: 'c.osu' }] },
+        ],
+      });
+      return new LazerIndex(root, await read(text), new Map()).onlineOffsets;
+    };
+    const [a, b] = [md5Hex('first'), md5Hex('second')];
+    expect(await offsetsOf(16)).toEqual(
+      new Map([
+        [a, 16],
+        [b, 16],
+      ]),
+    );
+    for (const unusable of [0, 1001, 0.5]) expect((await offsetsOf(unusable)).size).toBe(0);
+  });
+
   it('refuses an index without a header of the known format', async () => {
     await expect(read('')).rejects.toBeInstanceOf(LazerIndexFormatError);
     await expect(read('{"type":"set","id":"x"}\n')).rejects.toBeInstanceOf(LazerIndexFormatError);
-    await expect(read('{"type":"header","format":2}\n')).rejects.toBeInstanceOf(
-      LazerIndexFormatError,
-    );
+    for (const format of [1, 3]) {
+      await expect(read(`{"type":"header","format":${format}}\n`)).rejects.toBeInstanceOf(
+        LazerIndexFormatError,
+      );
+    }
   });
 });
 

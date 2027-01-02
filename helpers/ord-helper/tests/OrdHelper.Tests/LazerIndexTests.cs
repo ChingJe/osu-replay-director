@@ -46,7 +46,7 @@ public sealed class LazerIndexTests : IDisposable
         Assert.False(result.UpgradedFormat);
 
         var header = lines[0];
-        Assert.Equal(1, header.GetProperty("format").GetInt32());
+        Assert.Equal(2, header.GetProperty("format").GetInt32());
         Assert.False(string.IsNullOrEmpty(header.GetProperty("helperVersion").GetString()));
         var classes = header.GetProperty("schema").GetProperty("classes");
         Assert.Equal(["Hash"], classes.GetProperty("File").EnumerateArray().Select(e => e.GetString()));
@@ -59,7 +59,7 @@ public sealed class LazerIndexTests : IDisposable
         SyntheticLazerRealm.Create(realmPath);
         var result = Write();
         Assert.Equal(
-            ["Beatmap.BeatmapSet", "Beatmap.LastPlayed", "BeatmapDifficulty.SliderMultiplier", "BeatmapSet.OnlineOffset", "BeatmapSet.Status", "RealmUser.OnlineID", "Ruleset.OnlineID"],
+            ["Beatmap.BeatmapSet", "Beatmap.LastPlayed", "BeatmapDifficulty.SliderMultiplier", "BeatmapSet.Status", "RealmUser.OnlineID", "Ruleset.OnlineID"],
             result.Schema.UnknownProperties);
     }
 
@@ -75,6 +75,7 @@ public sealed class LazerIndexTests : IDisposable
         Assert.Equal(SyntheticLazerRealm.SetADateAdded.ToUnixTimeMilliseconds(), setA.GetProperty("dateAdded").GetInt64());
         Assert.False(setA.GetProperty("deletePending").GetBoolean());
         Assert.False(setA.GetProperty("protected").GetBoolean());
+        Assert.Equal(-24, setA.GetProperty("onlineOffsetMs").GetInt32());
         var files = Files(setA);
         Assert.Equal(5, files.Count);
         Assert.Contains(["sb/star.png", SyntheticLazerRealm.Hash("star")], files);
@@ -307,6 +308,21 @@ public sealed class LazerIndexTests : IDisposable
         Assert.Contains("Skin (class)", missing);
         Assert.Contains(missing, m => m!.StartsWith("Score.Date (expected date", StringComparison.Ordinal));
         Assert.False(File.Exists(outPath));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadsADatabaseWithoutAUsableOnlineOffset(bool retyped)
+    {
+        var schema = SyntheticLazerRealm.Schema();
+        schema["BeatmapSet"].Properties.RemoveAll(p => p.Name == "OnlineOffset");
+        if (retyped)
+            schema["BeatmapSet"].Properties.Add(Property.PrimitiveList("OnlineOffset", RealmValueType.Int));
+        SyntheticLazerRealm.Create(realmPath, schema);
+
+        Assert.Equal(2, Write().Counts.BeatmapSets);
+        Assert.Equal(0, Find(ReadLines(), "set", SyntheticLazerRealm.SetA).GetProperty("onlineOffsetMs").GetInt32());
     }
 
     [Fact]

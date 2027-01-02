@@ -14,7 +14,11 @@ const PARSED = parseBeatmap(
   'stable',
 );
 const SOURCE = {
-  data: { parsed: PARSED, beatmap: processBeatmap(PARSED, { mods: [] }) } as unknown as PlayData,
+  data: {
+    parsed: PARSED,
+    beatmap: processBeatmap(PARSED, { mods: [] }),
+    manifest: {},
+  } as unknown as PlayData,
   rules: autoRules([]),
   startTime: 0,
   songLength: 90_000,
