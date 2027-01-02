@@ -12,6 +12,8 @@ const injected = vi.hoisted(() => ({
   copyAtWrite: [] as boolean[],
   failCopies: false,
   failRenames: false,
+  /** Whether a new settings file is put in place and the rename then told as failed. */
+  loseRenames: false,
   /** Written over the settings file while a new one is being written, as a sync may. */
   meanwhile: null as Buffer | null,
 }));
@@ -35,6 +37,8 @@ vi.mock('node:fs/promises', async (original) => {
       if (!/settings\.json$/.test(to)) return actual.rename(from, to);
       if (injected.failRenames) return Promise.reject(failure('rename'));
       injected.copyAtWrite.push(existsSync(`${to}.damaged`));
+      if (injected.loseRenames)
+        return actual.rename(from, to).then(() => Promise.reject(failure('rename')));
       return actual.rename(from, to);
     },
   };
@@ -54,6 +58,7 @@ beforeEach(async () => {
   injected.copyAtWrite.length = 0;
   injected.failCopies = false;
   injected.failRenames = false;
+  injected.loseRenames = false;
   injected.meanwhile = null;
   store = new SettingsStore({
     portableFile: () => fileOf('portable'),
@@ -120,6 +125,33 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     await store.write(kind, { theme: 'light' });
     expect((await read()).settings).toEqual({ theme: 'light' });
     expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are written again after a write put them in place but was told as failed', async () => {
+    rmSync(fileOf(kind));
+    await read();
+    injected.loseRenames = true;
+    await expect(store.write(kind, { theme: 'light' })).rejects.toThrow('not saved');
+    injected.loseRenames = false;
+    await store.write(kind, { theme: 'dark' });
+    expect((await read()).settings).toEqual({ theme: 'dark' });
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are not written over their own lost write once a read found the file missing', async () => {
+    rmSync(fileOf(kind));
+    await read();
+    injected.loseRenames = true;
+    await expect(store.write(kind, { theme: 'light' })).rejects.toThrow('not saved');
+    injected.loseRenames = false;
+    const lost = readFileSync(fileOf(kind));
+    rmSync(fileOf(kind));
+    await read();
+    writeFileSync(fileOf(kind), lost);
+    await expect(store.write(kind, { theme: 'dark' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(lost)).toBe(true);
   });
 
   it('are not written once refused, though the file cannot be read again', async () => {

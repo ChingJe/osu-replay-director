@@ -47,6 +47,7 @@ function settingsFileText(kind: SettingsKind, settings: SettingsObject): string 
 }
 
 type ReadSettings = { settings: SettingsObject } | { problem: string } | { newer: true };
+type ReadFile = { settings: SettingsObject; text: string } | { problem: string } | { newer: true };
 
 function parseSettingsFile(text: string, kind: SettingsKind): ReadSettings {
   let parsed: unknown;
@@ -66,7 +67,7 @@ function parseSettingsFile(text: string, kind: SettingsKind): ReadSettings {
 }
 
 /** What the file `file` holds; null when there is none. Throws when it cannot be opened. */
-async function readSettingsFile(file: string, kind: SettingsKind): Promise<ReadSettings | null> {
+async function readSettingsFile(file: string, kind: SettingsKind): Promise<ReadFile | null> {
   let text: string;
   try {
     const info = await stat(file);
@@ -77,7 +78,8 @@ async function readSettingsFile(file: string, kind: SettingsKind): Promise<ReadS
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
   }
-  return parseSettingsFile(text, kind);
+  const read = parseSettingsFile(text, kind);
+  return 'settings' in read ? { ...read, text } : read;
 }
 
 /** `settings` as text within the limit; BAD_REQUEST when it is larger. */
@@ -96,6 +98,11 @@ export class SettingsStore {
   readonly #unread = new Set<string>();
   /** The files a write was refused for, until a read finds their settings. */
   readonly #refused = new Set<string>();
+  /**
+   * The text each file was last about to be replaced with; a write told as failed may still have
+   * put it there.
+   */
+  readonly #tried = new Map<string, string>();
   readonly #listeners = new Set<(settings: SettingsObject) => void>();
   readonly #guarded: Guarded;
 
@@ -116,7 +123,7 @@ export class SettingsStore {
   ): Promise<SettingsObject | null> {
     const file = this.#file(kind);
     const label = kind === 'portable' ? 'The settings kept with the library' : 'The settings';
-    let read: ReadSettings | null;
+    let read: ReadFile | null;
     try {
       read = await readSettingsFile(file, kind);
     } catch (error) {
@@ -129,6 +136,7 @@ export class SettingsStore {
       return null;
     }
     if (!peek) {
+      this.#tried.delete(file);
       if (read === null || 'problem' in read) {
         this.#unread.add(file);
       } else {
@@ -172,9 +180,13 @@ export class SettingsStore {
       try {
         await mkdir(path.dirname(file), { recursive: true });
         await writeFileAtomic(file, text, {
-          beforeRename: () => this.#requireWritable(file, kind),
+          beforeRename: async () => {
+            await this.#requireWritable(file, kind);
+            this.#tried.set(file, text);
+          },
         });
         this.#unread.delete(file);
+        this.#tried.delete(file);
         this.#options.onWritten?.();
       } catch (error) {
         if (error instanceof OrdError) throw error;
@@ -195,6 +207,7 @@ export class SettingsStore {
     if (this.#refused.has(file)) {
       throw new OrdError('CHANGED_ELSEWHERE', readable ? READABLE_NOW : CHANGED_SINCE);
     }
+    if (readable && read.text === this.#tried.get(file)) this.#unread.delete(file);
     if (this.#unread.has(file) && readable) {
       this.#refused.add(file);
       throw new OrdError('CHANGED_ELSEWHERE', READABLE_NOW);
