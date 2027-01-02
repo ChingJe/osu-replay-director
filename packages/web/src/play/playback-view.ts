@@ -221,7 +221,14 @@ function mountOnce(
   const lifetime = new AbortController();
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
-  const music = new MusicPlayer(output.context, { destination: master });
+  const music = new MusicPlayer(output.context, {
+    destination: master,
+    // As the mix moves the song (`planMix`), whatever speed the player plays at.
+    fileOffset() {
+      const { state } = project;
+      return state === null ? 0 : (state.project.songOffsetMs ?? 0) * state.timeline.clockRate;
+    },
+  });
   // The Skin menu is the project's: the same in the player's top bar and the studio's. It exists
   // from the start (so that a skin chosen after a load that failed loads again) and reads the
   // project once there is one.
