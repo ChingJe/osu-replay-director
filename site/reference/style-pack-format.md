@@ -36,14 +36,14 @@ A pack that uses something its own version does not have is refused, with the ve
 pack of a later version than the app knows is refused too, and the message says that the pack needs a
 newer version of the app.
 
-| Format version | Needs osu-replay-director | What it added                                                                                                                    |
-| -------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1              | Any                       | The first version                                                                                                                |
-| 2              | Any                       | The total score of a leaderboard row, and a leaderboard that follows the player                                                  |
-| 3              | 0.3.0                     | Five properties of a text, the font JetBrains Mono, and mod icons                                                                |
-| 4              | 0.4.0                     | The distribution of the hits                                                                                                     |
-| 5              | 0.4.0                     | Styles for vertical videos, the final tag, key lanes, and edges that follow the outline                                          |
-| 6              | 0.5.0                     | The character, the cursor, the time since each key moved, the flag of a country, and cards that leave by a movement of their own |
+| Format version | Needs osu-replay-director | What it added                                                                                                                                                                                      |
+| -------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1              | Any                       | The first version                                                                                                                                                                                  |
+| 2              | Any                       | The total score of a leaderboard row, and a leaderboard that follows the player                                                                                                                    |
+| 3              | 0.3.0                     | Five properties of a text, the font JetBrains Mono, and mod icons                                                                                                                                  |
+| 4              | 0.4.0                     | The distribution of the hits                                                                                                                                                                       |
+| 5              | 0.4.0                     | Styles for vertical videos, the final tag, key lanes, and edges that follow the outline                                                                                                            |
+| 6              | 0.5.0                     | The character, the cursor, the time since each key moved, the flag of a country, cards that leave by a movement of their own, styles for two plays side by side, and texts that wrap in even lines |
 
 ### Version 2
 
@@ -274,6 +274,38 @@ and on the node that leaves:
 
 When an animation has run, its node is as it was before. So what is to stay gone runs until the clip
 ends: here over all 700 ms of `scene.out`, out after the first 400 (`57%`) and held there.
+
+### Version 6: two plays side by side
+
+A video can [compare two replays](/guide/compare-replays). Version 6 adds the styles for it:
+
+- The element type `comparison`, which draws both plays at once. Its clip reads no play of its own.
+  `left.pp` and `right.pp` are the pp so far of the play on the left and on the right (above and below in
+  a vertical video). `left.score` and `right.score` are their scores out of a million, counted for both
+  plays by the formula of osu!lazer. `left.failed.time` and `right.failed.time` are `failed.time` of each
+  play. A value without a side, such as `pp`, is the first play's, whichever side it is on.
+  `transition()` can smooth the four numbers.
+- `failed.time`: the time in the beatmap at which the play failed and stopped, from then on, so compare it
+  with `beatmapTime`. It has no value before that, for a play that did not stop, and for one that goes on
+  after failing.
+- `"plays": 2` of a card (`playerCard`, `beatmapCard` or `results`) for a video of two plays. It reads
+  each play with its side before the name of a value: `left.player.name`, `right.play.pp`. It also reads
+  `left.pp`, `right.pp`, `left.score` and `right.score` as a comparison does. A name without a side is of
+  the first play. `plays` on any other kind of style is refused, and a card of one play leaves it out.
+- `balance` of a text that wraps: the lines are broken at the narrowest width that gives no more lines,
+  so they are about as long as each other and no word stands alone under a full line.
+
+A video of one play does not list these styles, and a video of two plays does not list cards of one.
+The app gives every comparison and every card of two plays an option of its own, `left-play`, which says
+which play is on the left. The inspector shows it as **Left** (**Top** in a vertical video), with the
+names of the players. It is not written in `style.json`, and no parameter can have its name, as a key
+cannot hold a hyphen. A parameter with the key `compare` in these styles keeps its value when the clip
+changes to another style and when its options are reset. The built-in styles use it to choose `pp` or
+`score`.
+
+To start from a built-in style, run `--style-new <folder> --from builtin:comparison.arc`, or
+`--from builtin:results.arc-pair` for the results card. Their ids for vertical videos end with
+`-vertical`.
 
 ### Version 6: limits and previews
 
