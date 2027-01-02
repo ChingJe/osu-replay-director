@@ -7,7 +7,7 @@ import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
-import { closeOrKill } from './close-app.ts';
+import { appProcessId, closeOrKill } from './close-app.ts';
 import { displaySwitches, hostGpuEnvironment } from '../test-support/e2e-display.ts';
 import { desktopDir, electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
 import { allowRenderSwitches, setRenderSwitches } from './render-switches.ts';
@@ -192,6 +192,8 @@ export async function launchDrawing(
 ): Promise<{ app: ElectronApplication; page: Page }> {
   for (let attempt = 1; ; attempt += 1) {
     const app = await launch();
+    // Asked while the app surely answers, for `closeOrKill`.
+    appProcessId(app).catch(() => {});
     let kept = false;
     try {
       // A window that cannot even be found is not the fault described above: it is not made
@@ -315,14 +317,6 @@ async function start(
   page.on('pageerror', (error) => launched.consoleErrors.push(`pageerror: ${error.message}`));
   await page.waitForLoadState('domcontentloaded');
   return launched;
-}
-
-/**
- * The process id of the app itself. On Windows `app.process()` is the shell Playwright starts it
- * through (`launch` in Playwright's `electron.ts`).
- */
-export function appProcessId(app: ElectronApplication): Promise<number> {
-  return app.evaluate(() => process.pid);
 }
 
 /** Replaces the native file dialog, which automated tests cannot operate, with a fixed answer. */
