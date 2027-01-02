@@ -8,7 +8,7 @@ import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { PACK_STATES, checkedPacks, paramsOf } from './set-pack-states.ts';
 import { middle } from '../src/style-folders/hud-states.ts';
-import { frameOf } from './style-pack-run-fixtures.ts';
+import { frameOf, playData, textOf } from './style-pack-run-fixtures.ts';
 
 const AFTER_BREAK = PACK_STATES.find((state) => state.name === 'after-break')!;
 /** The play stops here, 100 ms after the miss of the state: its animations are on their way. */
@@ -42,6 +42,18 @@ function drawn(
 it('finds the packs whose animations events start', () => {
   expect(started.map(({ manifest }) => manifest.id)).toContain('builtin:health.avatar');
   expect(started.length).toBeGreaterThan(8);
+});
+
+it('counts since() to where the glides are once the play has stopped', () => {
+  const play = playData(AFTER_BREAK.events, {}, 1.5);
+  const at = (time: number, glideTime?: number): string | null =>
+    textOf('{since(combo.break)}', {
+      time,
+      ...(glideTime === undefined ? {} : { glideTime }),
+      play,
+    });
+  expect(at(STOP, LATER)).toBe(at(LATER));
+  expect(at(STOP, LATER)).not.toBe(at(STOP));
 });
 
 describe.each(started.map((pack) => [pack.manifest.id, pack] as const))('%s', (_, pack) => {
