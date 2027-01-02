@@ -139,8 +139,8 @@ inspector. **Reset framing** centres it and fills the frame again.
 
 ## The character
 
-The **Character** element sits at a desk and plays along with the replay. The pen follows the cursor, and
-the other hand presses the keys.
+The **Character** element sits at a desk and plays along with the replay. The pen or the
+mouse follows the cursor, and the other hand presses the keys.
 
 Open the **Elements** tab and drag **Character** onto the picture. No built-in layout has it, so if you
 apply one, the character is removed. A layout you save yourself keeps it. Exports take longer with the
@@ -156,8 +156,20 @@ change are below the list.
 | Ink   | A black cat       | Body, outline, eyes and paws                         |
 | Horns | A girl with horns | Hair, the inside of the hair, eyes, jacket and horns |
 
-Both also have the colours of the desk, the tablet, the keys, a pressed key and the pen. If you change to
-the other style, all colours go back to the defaults of that style.
+Both also have the colours of the desk, the keys, a pressed key, the tablet with its pen and the mouse with
+its pad. If you change to the other style, all colours go back to the defaults of that style.
+
+### Tablet or mouse
+
+The character starts with a tablet and a pen. To give it a mouse, select it and set **Device** to **Mouse**
+in the inspector. The character stays where it is and keeps its colours.
+
+The colours of the device that is not on the desk are grey in the inspector. They are kept, so the tablet
+looks the same when you go back to **Tablet**.
+
+If a stable replay was played with the mouse buttons alone, the character clicks with the mouse and the
+other hand rests. In all other stable replays the other hand presses the keys. It does so in every lazer
+replay too, because lazer does not record whether a key or a mouse button was pressed.
 
 ### Your own character
 
