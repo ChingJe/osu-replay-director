@@ -293,7 +293,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     const first = await runExport(page, named(job, 'offline-1'));
     expect(first.error).toBeNull();
     expect(first.warnings).toEqual([
-      '1 media file was missing; placeholders were drawn: hand-cam-overlay.png',
+      '1 media file was missing; placeholders were drawn: hand-cam-overlay.png.',
     ]);
     const second = await runExport(page, named(job, 'offline-2'));
     const hashes = await drawnFrameHashes(page, first);

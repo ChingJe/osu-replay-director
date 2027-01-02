@@ -106,7 +106,7 @@ export function offlineWarning(media: Readonly<OfflineMedia>): string | null {
   const count = media.files.length;
   if (count === 0) return null;
   const names = media.files.map((file) => file.asset.name).join(', ');
-  const text = `${count} media ${count === 1 ? 'file was' : 'files were'} missing; placeholders were drawn: ${names}`;
+  const text = `${count} media ${count === 1 ? 'file was' : 'files were'} missing; placeholders were drawn: ${names}.`;
   if (text.length <= MAX_WARNING_LENGTH) return text;
   // Cut between characters: a pair of UTF-16 units (an emoji in a file name) is not split.
   let kept = '';

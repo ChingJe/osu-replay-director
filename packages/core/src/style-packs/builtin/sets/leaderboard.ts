@@ -53,6 +53,11 @@ const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 
 /** The least space between the misses and the texts beside them, px. */
 const MISSES_APART = 2;
+/**
+ * The least space between the combo and fewer than five digits of misses, px: Facet's own font
+ * leaves two tabular digits only 0.37 px, and a wider space would shrink them.
+ */
+const MISSES_CLEAR = 0.25;
 
 /** A row whose accuracy is written as 100.00 and has misses. */
 const PERFECT_BESIDE_MISSES = 'item.count.miss > 0 and length(item.accuracy.text) > 5';
@@ -213,8 +218,8 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
   const misses = '(item.count.miss ?? 0)';
   const tenThousands = 2 * comboGives.thousands - comboGives.hundreds;
-  const missesRoom = fromRight.combo + tenThousands - fromRight.miss - MISSES_APART;
-  const comboRight = `${right(fromRight.combo)} - (${misses} >= 10000 ? ${tenThousands} : ${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
+  const comboGivesNow = `(${misses} >= 10000 ? ${tenThousands} : ${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
+  const comboRight = `${right(fromRight.combo)} - ${comboGivesNow}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const plain = shape.kind === 'plain';
   const text = plain ? 'theme.text' : plateInkOf('ink');
@@ -376,8 +381,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         weight: 700,
         colour: plain ? 'theme.judgement.miss' : plateInkOf('miss'),
         tabular: true,
-        // 0 is no limit: from five digits on the misses shrink to stay clear of the combo.
-        maxWidth: `${misses} >= 10000 ? ${missesRoom} : 0`,
+        maxWidth: `${misses} >= 10000 ? ${fromRight.combo + tenThousands - fromRight.miss - MISSES_APART} : ${fromRight.combo - fromRight.miss - MISSES_CLEAR} + ${comboGivesNow}`,
         shrink: 'both',
       }),
       cell(tokens, {

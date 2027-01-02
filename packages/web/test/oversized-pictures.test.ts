@@ -1,7 +1,8 @@
-// A skin's picture or a background over the GPU's side (64 here) is scaled down to it, drawn at
-// its file's size; one the GPU takes, or one of up to 8192 when the GPU cannot be asked, is as decoded.
+// A skin's picture, its mod icons or a background over the GPU's side (64 here) is scaled down to it,
+// drawn at its file's size; one the GPU takes, or one of up to 8192 when the GPU cannot be asked, is
+// as decoded.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCALED_IMAGE_SIDE, defaultSkinIni } from '@ord/core';
+import { SCALED_IMAGE_SIDE, defaultSkinIni, fileIndexKey } from '@ord/core';
 import type { FileIndex, SkinManifest } from '@ord/core';
 import type { Texture, WebGLRenderer } from 'pixi.js';
 import { solidPng, statingSize } from '../../../test-support/images.ts';
@@ -17,6 +18,8 @@ vi.mock('../src/render/gpu-limits.ts', () => ({
 const { loadImageTexture, loadSkinTextures } = await import('../src/render/skin-textures.ts');
 const { loadRendererParts } = await import('../src/render/renderer-load.ts');
 const { loadTexture } = await import('../src/scenes/scene-images.ts');
+const { ModIconStore } = await import('../src/render/media/mod-icon-store.ts');
+const { PictureCache } = await import('../src/thumbnail/pictures.ts');
 
 const files = new Map<string, Uint8Array>();
 let decoded: Bitmap[] = [];
@@ -51,8 +54,13 @@ beforeEach(() => {
   });
   vi.stubGlobal(
     'createImageBitmap',
-    async (from: Blob | Bitmap, options?: { resizeWidth: number; resizeHeight: number }) => {
+    async (
+      from: Blob | Bitmap,
+      options?: { resizeWidth: number; resizeHeight: number } | number,
+      ...part: number[]
+    ) => {
       if (from instanceof Bitmap) {
+        if (typeof options === 'number') return new Bitmap(part[1]!, part[2]!);
         if (scalingFails) throw new Error('out of memory');
         return new Bitmap(options!.resizeWidth, options!.resizeHeight);
       }
@@ -173,6 +181,52 @@ describe('a picture over the side every picture was taken to', () => {
     const picture = (await loadTexture('ord://beatmap/long.png'))!;
     expect(pixels(picture)).toEqual([8192, 91]);
     expect([picture.width, picture.height]).toEqual([9000, 100]);
+  });
+
+  it('as a mod icon of a skin is drawn too, in place of the text badge', async () => {
+    gpu.side = 4096;
+    files.set('selection-mod-easy.png', png(8400, 4600));
+    const manifest: SkinManifest = {
+      id: 'imported:made-up',
+      files: { [fileIndexKey('selection-mod-easy.png')]: 'selection-mod-easy.png' },
+      ini: defaultSkinIni(),
+    };
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async () => ({
+          ok: true,
+          value: manifest,
+        }),
+        on: () => () => {},
+      },
+    });
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        readonly pixels: number;
+        constructor(width: number, height: number) {
+          this.pixels = width * height;
+        }
+        getContext = () => ({
+          drawImage: () => {},
+          getImageData: () => ({ data: new Uint8ClampedArray(this.pixels * 4).fill(255) }),
+        });
+      },
+    );
+    const icons = new ModIconStore();
+    await icons.ready([manifest.id]);
+    expect(icons.lookup(manifest.id)('EZ')).toMatchObject({ aspect: 4096 / 2243 });
+  });
+
+  it('as a thumbnail’s background is drawn too', async () => {
+    gpu.side = 8192;
+    files.set('long.png', png(20_000, 1000));
+    const pictures = new PictureCache();
+    expect(await pictures.get('ord://beatmap/long.png')).toMatchObject({
+      width: 8192,
+      height: 410,
+    });
+    pictures.dispose();
   });
 
   it('is still not decoded over the pixels or the longest side that are taken', async () => {

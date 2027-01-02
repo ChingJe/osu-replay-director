@@ -344,6 +344,24 @@ describe('the progress of a conversion', () => {
     expect(done.map((entry) => entry.error)).toEqual([null]);
     expect(ratios[0]).toBeCloseTo(0.5, 3);
   });
+
+  it.each([
+    ['ffmpeg, whose length counts from 0', 'ENCODER         : Lavf60.16.100', 1600],
+    ['mkvmerge, whose length counts from its start', 'encoder         : libebml v1.4.5', 1000],
+  ])('is told of a Matroska file written by %s', async (_name, encoder, durationMs) => {
+    const facts = { ...movie(), container: 'matroska', durationMs } as MediaFacts;
+    const length = `00:00:${(durationMs / 1000).toFixed(2).padStart(5, '0')}`;
+    const read: RunProgram = async () => ({
+      code: 1,
+      stdout: '',
+      stderr: `Input #0, matroska,webm, from 'movie.mkv':\n  Metadata:\n    ${encoder}\n  Duration: ${length}, start: 0.600000, bitrate: 8 kb/s\n`,
+    });
+    const { jobs, start } = await setup(true, async () => {}, facts, 0, read);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(ratios[0]).toBeCloseTo(0.5, 3);
+  });
 });
 
 describe('a start ffmpeg does not print', () => {
