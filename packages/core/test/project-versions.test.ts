@@ -545,9 +545,12 @@ describe('the name of a comparison whose opponent changes', () => {
     expect(opponentChangedName('Copper Tide (vs Marlowick)', 'Marlowick', 'Fennisk', [])).toBe(
       'Copper Tide (vs Fennisk)',
     );
-    expect(opponentChangedName('Copper Tide (vs Marlowick) 2', 'Marlowick', 'Fennisk', [])).toBe(
-      'Copper Tide (vs Fennisk)',
-    );
+    for (const number of [2, 10, 999]) {
+      const name = `Copper Tide (vs Marlowick) ${number}`;
+      expect(opponentChangedName(name, 'Marlowick', 'Fennisk', []), name).toBe(
+        'Copper Tide (vs Fennisk)',
+      );
+    }
     expect(
       opponentChangedName('Copper Tide (vs Marlowick) (Vertical) 3', 'Marlowick', 'Fennisk', []),
     ).toBe('Copper Tide (vs Fennisk) (Vertical)');
@@ -563,7 +566,13 @@ describe('the name of a comparison whose opponent changes', () => {
   });
 
   it('leaves a name the user gave', () => {
-    for (const name of ['My best run', 'Copper Tide (vs Oaken)', 'Copper Tide (vs Marlowick) x']) {
+    for (const name of [
+      'My best run',
+      'Copper Tide (vs Oaken)',
+      'Copper Tide (vs Marlowick) x',
+      'Finals (vs Marlowick) 2026',
+      'Finals (vs Marlowick) (Vertical) 2026',
+    ]) {
       expect(opponentChangedName(name, 'Marlowick', 'Fennisk', []), name).toBeNull();
     }
   });

@@ -64,7 +64,7 @@ export function freeVersionName(text: string, taken: readonly string[]): string 
 }
 
 const VERTICAL_SUFFIX = ' (Vertical)';
-const VERTICAL_END = /\s*\(vertical\)(?: \d+)?\s*$/i;
+const VERTICAL_END = /\s*\(vertical\)(?: \d{1,3})?\s*$/i;
 
 /**
  * The name of the vertical version made from the one called `name`: the name with "(Vertical)"
@@ -129,7 +129,7 @@ export function opponentChangedName(
 
 function withoutEnd(name: string, end: string | undefined): string {
   if (end === undefined || end === '') return name;
-  const numbered = /^(.*\)) \d+$/su.exec(name)?.[1];
+  const numbered = /^(.*\)) \d{1,3}$/su.exec(name)?.[1];
   for (const whole of numbered === undefined ? [name] : [name, numbered]) {
     if (foldName(whole.slice(-end.length)) === foldName(end)) return whole.slice(0, -end.length);
   }
