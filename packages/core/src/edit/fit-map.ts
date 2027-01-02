@@ -94,7 +94,6 @@ export class TimeMap implements VideoTimeMap {
   map(t: number): number {
     let shift = 0;
     let latest = Number.NEGATIVE_INFINITY;
-    let reached = Number.NEGATIVE_INFINITY;
     for (const { from, to } of this.refits) {
       if (t < from.start - TIME_EPSILON) break;
       if (Math.abs(t - from.start) <= TIME_EPSILON) return to.start;
@@ -111,8 +110,7 @@ export class TimeMap implements VideoTimeMap {
         }
         return to.start + (kept - to.in) / this.rates.to;
       }
-      reached = Math.max(reached, from.end);
-      shift = latest - reached;
+      shift = latest - from.end;
     }
     return t + shift;
   }

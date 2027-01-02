@@ -182,18 +182,24 @@ export function moveBlocks(
   const readers = new Map<Body, Reader[]>(pieces.map(({ block }) => [block, []]));
   for (const [reader, block] of blocks) readers.get(block)?.push(reader);
   const refits: Refit[] = [];
-  for (const piece of pieces) {
-    const { block, from, left } = piece;
-    const before = refits.filter((one) => one.from.end <= from.start + TIME_EPSILON);
+  const hosts: Refit[] = [];
+  const placed = (at: number): number => {
+    const before = refits.filter((one) => one.from.end <= at + TIME_EPSILON);
     const latest = Math.max(...before.map(({ to }) => to.end));
     const reached = Math.max(...before.map((one) => one.from.end));
-    let start = from.start + (before.length === 0 ? 0 : latest - reached);
+    return at + (before.length === 0 ? 0 : latest - reached);
+  };
+  for (const piece of pieces) {
+    const { block, from, left } = piece;
+    let start = placed(from.start);
     const own = pieces.filter((one) => one.block === block);
     if (block.move === null && (left !== null || piece === own.at(-1))) {
+      const host = own.find((one) => one.body === block && one.left !== null);
       // A block of which no piece is left keeps the moment its last piece ended at.
-      const lead = left === null ? piece : shownSoonestBeside(piece, own, rates.from);
+      const lead = left === null ? piece : (host ?? shownSoonestBeside(piece, own, rates.from));
       const first = left === null ? from.out : firstLeft(lead)!;
-      block.move = first - start * rates.to - originOf(lead.from, rates.from);
+      const at = lead === host ? placed(lead.from.start) : start;
+      block.move = first - at * rates.to - originOf(lead.from, rates.from);
       const push = pushOf(block, start, own, readers, rates);
       block.move -= push * rates.to;
       start += push;
@@ -202,8 +208,9 @@ export function moveBlocks(
     const range = left ?? { in: from.in, out: from.in };
     const end = start + (range.out - range.in) / rates.to;
     refits.push({ from, to: { start, end, ...range } });
+    if (piece.body === block) hosts.push(refits.at(-1)!);
   }
-  return new TimeMap(refits, rates);
+  return new TimeMap(hosts, rates);
 }
 
 function blockOf(body: Body): Body {
