@@ -450,5 +450,17 @@
   "neon/spinner-spin@2x.png": "b1629d4908d8e83336ac77af60ecfc4daa3c9ae9a874284b220d56fabde14471",
   "neon/spinner-top@2x.png": "6a76cbd3d9fc1e438cdd9f14d72632b7bbae19d788568ff24372a495f33c994d",
   "neon/spinnerbonus.wav": "8e0719dafea9b5e5cfe65705d28c29dc7783fef263c8097cca37446c82416b61",
-  "neon/spinnerspin.wav": "e2d11c81d4a90337ea68fb72934f599e8ef4b240e640f35bb0f8259bd3f5d39e"
+  "neon/spinnerspin.wav": "e2d11c81d4a90337ea68fb72934f599e8ef4b240e640f35bb0f8259bd3f5d39e",
+  "samples/pictures/Mountains.png": "78ef18f7b63edbc2d5c10612945786cd6433a8b267a202df892bf7a690a5f201",
+  "samples/pictures/Waves.png": "2e48aec2d6789cf346d966787bdd817b3b9b5bb6063c28257a821d495d693a81",
+  "samples/player/player.json": "dbe92e9cd56156616edaa1168ce6cc471f3a1865bc207eda19d9e8ba5eef1dd8",
+  "samples/player/profile.png": "6b21e5589cf00507f2c94d1c71f911aba5a71357d9c6e511360eee1c8454a835",
+  "samples/replays/Player - Sample March [Hard].osr": "9d691b2065b1e50166270bbc61b24867d548384a48c59c277b235327bdbcab1a",
+  "samples/replays/Player - Sample Waltz [Normal].osr": "231427dbd43c1ced9c543bbd5e0846bcef2a5d681b1f6e645ce9442719447ec1",
+  "samples/songs/4200000001 Practice Artist - Sample Waltz/Practice Artist - Sample Waltz (Sample Mapper) [Normal].osu": "007aaec5e3ac3e35910f0c1424b39da43f2686f73a743c8edfd7d892825c67e2",
+  "samples/songs/4200000001 Practice Artist - Sample Waltz/audio.wav": "3ce1b4ad3f8e6151a33f3ca0178ffc25a152b3854ed7f8cc6e9dedcd03b1db2f",
+  "samples/songs/4200000001 Practice Artist - Sample Waltz/background.png": "9d2057425ebbdecd4dc5035bdc73cc403e1a565dd96890f4ea9ea30165dfdbe6",
+  "samples/songs/4200000002 Practice Artist - Sample March/Practice Artist - Sample March (Sample Mapper) [Hard].osu": "5cf54af539526ff6881e41be418940ee2cd301d35d4473981103d56f2a503113",
+  "samples/songs/4200000002 Practice Artist - Sample March/audio.wav": "d54a649c26b09190d4104e3217df599ea9f4a8f8743a681af84a5ae2a5cb3924",
+  "samples/songs/4200000002 Practice Artist - Sample March/background.png": "7671805c04301712fd922fda68e1391795dfc90bdc4f3f74ec76fbeeda1240af"
 }

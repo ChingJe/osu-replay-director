@@ -4,17 +4,23 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { desktopDir, electronEnv, electronExecutable, root, run, viteBin, webDir } from './lib.mjs';
+import {
+  desktopDir,
+  electronEnv,
+  electronExecutable,
+  root,
+  runNpm,
+  viteBin,
+  webDir,
+} from './lib.mjs';
 
 const port = Number(process.env.ORD_WEB_PORT) || 5173;
 const devServerUrl = `http://127.0.0.1:${port}/`;
 /** Extra arguments for Electron, e.g. `npm run dev -- --inspect=9229`. */
 const electronArgs = process.argv.slice(2);
 
-const pictures = await run(process.execPath, [
-  path.join(root, 'packages', 'builtin-skin', 'src', 'build-styles.ts'),
-]);
-if (pictures !== 0) process.exit(pictures);
+const builtinCode = await runNpm(['run', 'build', '-w', '@ord/builtin-skin'], { cwd: root });
+if (builtinCode !== 0) process.exit(builtinCode);
 
 const { buildDesktop } = await import(pathToFileURL(path.join(desktopDir, 'build.mjs')).href);
 
