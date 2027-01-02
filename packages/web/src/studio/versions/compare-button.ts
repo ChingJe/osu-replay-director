@@ -8,6 +8,8 @@ export class CompareButton {
   private readonly button: HTMLButtonElement;
   private readonly stop: () => void;
   private readonly sized: ResizeObserver | null;
+  private cutAt: { bar: number; short: number } | null = null;
+  private barSeen = false;
 
   constructor(state: StudioState, compare: () => void) {
     this.button = el('button', {
@@ -25,18 +27,36 @@ export class CompareButton {
       if (change === 'project') shown();
     });
     // Cut by a full header, the button is out of sight (on a line of its own) but could still be
-    // reached by Tab.
+    // reached by Tab. Cut, it takes no room, so it comes back only once the header has grown by
+    // what it lacked: else it would be cut and shown by turns.
     this.sized =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            const { top } = this.button.getBoundingClientRect();
-            this.button.classList.toggle(
-              'is-cut',
-              top >= this.element.getBoundingClientRect().bottom,
-            );
-          });
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.measure());
     this.sized?.observe(this.element);
+  }
+
+  private measure(): void {
+    const bar = this.element.parentElement;
+    if (bar !== null && !this.barSeen) {
+      this.barSeen = true;
+      this.sized?.observe(bar);
+    }
+    if (bar === null || this.element.getClientRects().length === 0) {
+      this.cut(null);
+      return;
+    }
+    if (this.cutAt !== null) {
+      if (bar.clientWidth >= this.cutAt.bar + this.cutAt.short) this.cut(null);
+      return;
+    }
+    const span = this.element.getBoundingClientRect();
+    if (this.button.getBoundingClientRect().top < span.bottom) return;
+    const gap = Number.parseFloat(getComputedStyle(this.button).marginInlineStart) || 0;
+    this.cut({ bar: bar.clientWidth, short: this.button.offsetWidth + gap - span.width });
+  }
+
+  private cut(at: { bar: number; short: number } | null): void {
+    this.cutAt = at;
+    this.button.classList.toggle('is-cut', at !== null);
   }
 
   dispose(): void {

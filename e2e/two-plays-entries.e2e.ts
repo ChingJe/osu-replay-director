@@ -208,26 +208,57 @@ describe('the entries', () => {
 
 describe('the header of a project of one play', () => {
   it(
-    'cuts no other control earlier for its Compare with…',
+    'cuts no other control earlier for its Compare with…, and leaves no room once it is cut',
     async () => {
-      const widths = (): Promise<number[]> =>
-        page.locator('.playback-top > *').evaluateAll((all) =>
-          all
-            .filter((one) => !one.classList.contains('studio-compare'))
-            .filter((one) => getComputedStyle(one).flexGrow === '0')
-            .map((one) => Math.round(one.getBoundingClientRect().width)),
+      await openOwn(plays.stable);
+      const widths = (all: boolean): Promise<number[]> =>
+        page.locator('.playback-top > *').evaluateAll(
+          (children, every) =>
+            children
+              .filter((one) => !one.classList.contains('studio-compare'))
+              .filter((one) => every || getComputedStyle(one).flexGrow === '0')
+              .map((one) => Math.round(one.getBoundingClientRect().width)),
+          all,
         );
-      for (let width = 1100; width <= 1600; width += 50) {
+      const compare = page.locator('.studio-compare');
+      const shownAs = (): Promise<{ cut: boolean; whole: boolean }> =>
+        compare.evaluate(async (one) => {
+          // The button is cut or shown by a ResizeObserver, which runs before the next frame.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const button = one.querySelector('button')!;
+          const room = one.getBoundingClientRect().width;
+          return { cut: button.classList.contains('is-cut'), whole: room >= button.offsetWidth };
+        });
+      // A block this wide leaves the bar about 50 px short at 1350 px, so that at some widths the
+      // button has only part of its width.
+      await page.setViewportSize({ width: 1350, height: 800 });
+      await page.locator('.playback-top').evaluate((bar) => {
+        const free = [...bar.children]
+          .filter((one) => getComputedStyle(one).flexGrow !== '0')
+          .reduce((sum, one) => sum + one.getBoundingClientRect().width, 0);
+        const block = document.createElement('span');
+        block.className = 'wide-block';
+        block.style.flex = 'none';
+        block.style.width = `${free + 50}px`;
+        bar.querySelector('.studio-compare')!.before(block);
+      });
+      let cuts = 0;
+      for (let width = 1100; width <= 1600; width += 10) {
         await page.setViewportSize({ width, height: 800 });
-        const shown = await widths();
-        await page.locator('.studio-compare').evaluate((one) => {
+        const { cut, whole } = await shownAs();
+        if (cut) cuts += 1;
+        else expect(whole, `at ${width}`).toBe(true);
+        const shown = await widths(cut);
+        await compare.evaluate((one) => {
           (one as HTMLElement).style.display = 'none';
         });
-        expect(shown, `at ${width}`).toEqual(await widths());
-        await page.locator('.studio-compare').evaluate((one) => {
+        expect(shown, `at ${width}`).toEqual(await widths(cut));
+        await compare.evaluate((one) => {
           (one as HTMLElement).style.display = '';
         });
       }
+      expect(cuts).toBeGreaterThan(0);
+      await page.locator('.wide-block').evaluate((block) => block.remove());
       await page.setViewportSize(WIDE);
     },
     TIMEOUT,
