@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { snapshotTree } from '../test-support/stable-install.ts';
 import { centreOf, letGo, pickUpFiles } from './drop-files.ts';
 import { exportWorker } from './export-worker.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { appProcessId, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot } from './player.ts';
 import { practise, reloaded } from './practising.ts';
@@ -253,7 +253,7 @@ describe('practising', () => {
     before = await usersFiles();
     await practise(page);
     expect(await practiceRuns()).toHaveLength(1);
-    process.kill(launched.app.process().pid!, 'SIGKILL');
+    process.kill(await appProcessId(launched.app), 'SIGKILL');
     launched = await launched.restart();
     page = launched.page;
     await page.waitForSelector('#beatmap-sets[data-state="ready"]', { timeout: 60_000 });

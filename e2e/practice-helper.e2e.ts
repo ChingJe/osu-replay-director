@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { describeWithHelperBuild, helperExecutable } from '../test-support/helper.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { appProcessId, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { practise, reloaded } from './practising.ts';
 import { MAX_LISTING_MS, programProcesses } from './processes.ts';
@@ -18,7 +18,7 @@ const measured: string[] = [];
 
 /** The helpers this app started: those of the tests that run beside it are the same program. */
 async function helpers(): Promise<number[]> {
-  const app = launched.app.process().pid;
+  const app = await appProcessId(launched.app);
   const found = await programProcesses(path.basename(helperExecutable()), helperExecutable());
   return found
     .filter((entry) => entry.parent === app)

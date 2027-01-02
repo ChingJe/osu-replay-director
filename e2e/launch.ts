@@ -317,6 +317,14 @@ async function start(
   return launched;
 }
 
+/**
+ * The process id of the app itself. On Windows `app.process()` is the shell Playwright starts it
+ * through (`launch` in Playwright's `electron.ts`).
+ */
+export function appProcessId(app: ElectronApplication): Promise<number> {
+  return app.evaluate(() => process.pid);
+}
+
 /** Replaces the native file dialog, which automated tests cannot operate, with a fixed answer. */
 export async function answerImportDialog(app: ElectronApplication, files: string[]): Promise<void> {
   await app.evaluate(({ dialog }, paths) => {
