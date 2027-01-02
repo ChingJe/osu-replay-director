@@ -10,7 +10,11 @@ import { withThemeItem } from '../src/index.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 
 interface Look {
   styleId?: string;

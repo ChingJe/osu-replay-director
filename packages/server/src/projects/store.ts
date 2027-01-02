@@ -1,17 +1,5 @@
-/**
- * The studio's projects, one file each in the library's `projects` folder. A file is named by
- * its project's id (`<id>.json`; a file whose name is not an id is not a project and is left
- * alone), and its text is one JSON object whose first line holds everything but the project
- * itself:
- *
- *     {"format":"…","version":1,"id":"…","meta":{…},"project":
- *     <the project, compact JSON>}
- *
- * (after the meta, a vertical project's `"shape":"vertical"`) so that listing the projects reads
- * one short line of each file. Writes replace a file at once (never half written). A file that cannot be read as a
- * project is set aside as `<name>.damaged` when its project is opened, so that it affects no
- * other project and a new project can take its place.
- */
+// The studio's projects, one `<id>.json` each in the library's `projects` folder. A file's first
+// line holds all but the project itself, so that listing the projects reads one short line of each.
 
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
@@ -305,7 +293,6 @@ export class ProjectStore {
     });
   }
 
-  /** Whether the project file `id` is there. */
   async #exists(id: string): Promise<boolean> {
     try {
       return (await stat(this.#file(id))).isFile();
@@ -316,11 +303,9 @@ export class ProjectStore {
   }
 
   /**
-   * Writes the project `id`. With `create` it is a new one: CONFLICT when its id is taken (by more
-   * than a file that a try told as failed made) or its play has a version of that name. Without it
-   * the file keeps its name, first play and creation time (another window may have renamed it), and
-   * with `keepTime` the time it was saved last. `version`: 1 for an imported project the page has
-   * yet to upgrade.
+   * Writes the project `id`. With `create` it is new: CONFLICT when its id is taken (by more than a
+   * failed try's file) or its play has a version of that name. Without it the file keeps its name,
+   * first play, creation and, with `keepTime`, save time. `version` 1: an import not upgraded yet.
    */
   async save(
     id: string,
@@ -538,7 +523,6 @@ export class ProjectStore {
     };
   }
 
-  /** The summary of the project `id` as listed. */
   async #summaryOf(id: string): Promise<ProjectSummary> {
     const found = (await this.list()).find((entry) => entry.id === id);
     if (found === undefined) throw new OrdError('NOT_FOUND', 'That project is not there.');
@@ -546,10 +530,9 @@ export class ProjectStore {
   }
 
   /**
-   * Gives the project `id` the name `name` (cut of the spaces around it) and changes nothing
-   * else of it, the time it was saved last included: a rename is not an edit, so it does not
-   * make the version the play opens with. NOT_FOUND when it is not there, CONFLICT when another version of its play has the
-   * name, BAD_REQUEST for a name that is not one.
+   * Gives the project `id` the name `name` (cut of the spaces around it) and nothing else, its save
+   * time included: a rename is not an edit. NOT_FOUND when it is not there, CONFLICT when another
+   * version of its play has the name, BAD_REQUEST for a name that is not one.
    */
   async rename(id: string, name: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
@@ -665,10 +648,9 @@ export class ProjectStore {
   }
 
   /**
-   * Every SHA-256 the project files hold, read as text: the files the projects use, those of
-   * projects this version cannot read included, and those of any other `.json` file of the
-   * folder (a project file of an older form is read and never changed) and of the copies kept.
-   * Throws when a file cannot be read, so that nothing is taken as unused because of it.
+   * Every SHA-256 the project files hold, read as text, those of projects this version cannot
+   * read, of any other `.json` of the folder and of the copies kept included. Throws when a file
+   * cannot be read, so that nothing is taken as unused because of it.
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();

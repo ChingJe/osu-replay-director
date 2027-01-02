@@ -13,20 +13,20 @@ const unlistedCard = { kind: 'scene', scene: 'results', styleId: 'imported:not-i
 
 describe('the clips with a Mod icons row', () => {
   it('are the element clips whose style draws icons', () => {
-    expect(clipsWithModIcons([arc, plain])).toEqual([arc]);
+    expect(clipsWithModIcons([arc, plain], 'horizontal')).toEqual([arc]);
   });
 
   it('are the card clips whose style draws icons, with the elements in one list', () => {
-    expect(clipsWithModIcons([card, arc, plain])).toEqual([card, arc]);
+    expect(clipsWithModIcons([card, arc, plain], 'horizontal')).toEqual([card, arc]);
     const player = { ...card, scene: 'playerCard', styleId: 'builtin:playerCard.arc' };
-    expect(clipsWithModIcons([player])).toEqual([player]);
+    expect(clipsWithModIcons([player], 'horizontal')).toEqual([player]);
   });
 
   it('count a card clip of a style that is not installed as the default style of its card', () => {
-    expect(clipsWithModIcons([unlistedCard])).toEqual([unlistedCard]);
+    expect(clipsWithModIcons([unlistedCard], 'horizontal')).toEqual([unlistedCard]);
   });
 
   it('leave out the clips that are not elements', () => {
-    expect(clipsWithModIcons([{ kind: 'playfield' }, { kind: 'media' }])).toEqual([]);
+    expect(clipsWithModIcons([{ kind: 'playfield' }, { kind: 'media' }], 'horizontal')).toEqual([]);
   });
 });

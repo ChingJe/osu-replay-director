@@ -66,7 +66,7 @@ export async function runStyleCommand(command: StyleCommand, host: StyleHost): P
         code = await runStyleCheck(command, processIo);
         break;
       case 'style-new':
-        code = await runStyleNew(command, osuFolders, processIo);
+        code = await runStyleNew(command, { ...host, osuFolders }, processIo);
         break;
       case 'style-pack':
         code = await runStylePack(command, { ...host, osuFolders }, processIo);

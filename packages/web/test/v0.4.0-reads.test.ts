@@ -145,7 +145,13 @@ describe('what the application reads from the 0.4.0 horizontal sample', () => {
     // Where nothing was chosen, the setting of the computer (here: the local scores) decides.
     const from = (project: StudioProject) =>
       scoresFromOf(
-        sourcedQuery(boardQueryOf(BUILTIN_STYLES, element(project, 'leaderboard')), 'local'),
+        sourcedQuery(
+          boardQueryOf(BUILTIN_STYLES, {
+            ...element(project, 'leaderboard'),
+            shape: shapeOf(project.timeline),
+          }),
+          'local',
+        ),
       );
     expect(from(wide)).toBe('osuWebsite');
     expect(from(tall)).toBe('local');

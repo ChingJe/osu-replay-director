@@ -48,7 +48,7 @@ const MANIFEST = {
 
 let source: ReturnType<typeof scenePackOf>;
 afterAll(() => {
-  if (source !== undefined) packResources(source).retire(true);
+  if (source !== undefined) packResources(source).dispose();
   setInstalledPacks([]);
 });
 

@@ -24,6 +24,7 @@ export async function prepareDrafts(ids: readonly string[], fetch: FetchDrafts):
   }
   const sources = ids.map((id) => packSourceOf(id));
   if (sources.some((source) => source === undefined)) return false;
-  await preparePacks(sources.filter((source) => source !== undefined));
+  const prepared = await preparePacks(sources.filter((source) => source !== undefined));
+  prepared.release();
   return true;
 }

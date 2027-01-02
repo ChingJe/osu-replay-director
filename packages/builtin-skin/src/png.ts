@@ -95,6 +95,7 @@ export function encodePng(width: number, height: number, rgba: Uint8Array): Uint
         bestType = type;
         best.set(candidate);
       }
+      if (score === 0) break;
     }
     raw[y * (stride + 1)] = bestType;
     raw.set(best, y * (stride + 1) + 1);

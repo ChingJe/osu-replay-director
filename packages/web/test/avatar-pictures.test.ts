@@ -146,7 +146,7 @@ function made(
   media: AssetMedia,
   options: Record<string, boolean> = {},
 ): HudElement {
-  const resolved = resolveHudStyle(element(styleId, options));
+  const resolved = resolveHudStyle(element(styleId, options), 'horizontal');
   if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(styleId);
   const textures = { image: () => null, animation: () => [], font: () => new Map() };
   const part = resolved.style.create(

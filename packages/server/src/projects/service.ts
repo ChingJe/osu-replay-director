@@ -1,7 +1,4 @@
-/**
- * The studio's projects of the library (`projects.*`): listing, opening, saving and deleting
- * them. The files are the {@link ProjectStore}'s.
- */
+// The studio's projects of the library (`projects.*`); the files are the `ProjectStore`'s.
 
 import type {
   ProjectExportPlan,
@@ -161,7 +158,6 @@ export class ProjectService {
     return this.#transfer.exportInto(id, pack, folder, name);
   }
 
-  /** What the project `id` can take along in a `.ordproject` file. */
   exportPlan(id: string): Promise<ProjectExportPlan> {
     return this.#transfer.exportPlan(id);
   }
@@ -171,7 +167,6 @@ export class ProjectService {
     return this.#transfer.previewImport(file);
   }
 
-  /** Imports the `.ordproject` file `file` (see `projects.import`). */
   import(file: string, sha256: string): Promise<ProjectImportResult> {
     return this.#transfer.import(file, sha256);
   }

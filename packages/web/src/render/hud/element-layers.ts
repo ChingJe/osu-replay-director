@@ -75,7 +75,7 @@ export class ElementLayers {
     };
     const warnings: StyleWarning[] = [];
     for (const clipLook of look.looks ?? []) {
-      const resolved = resolveHudStyle(clipLook);
+      const resolved = resolveHudStyle(clipLook, clipLook.shape);
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;

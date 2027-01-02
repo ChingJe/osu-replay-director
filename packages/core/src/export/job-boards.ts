@@ -21,13 +21,16 @@ import {
 } from '../widgets/board-query.ts';
 import type { BoardQuery, SourcedQuery, UnsetScoresFrom } from '../widgets/board-query.ts';
 import { effectiveModsFilter } from '../widgets/leaderboard-filter.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
+import { shapeOf } from '../edit/frame-shape.ts';
+import { styledOwnerOf } from '../edit/styled-owner.ts';
 
 /**
  * Whether a card draws the play's place, for the cards whose look is known to draw none to be
  * left out of the boards that are asked for: false only when it is known not to (what is not
  * known, such as the play's data not being there yet, is true).
  */
-export type CardPlaceJudge = (card: Readonly<SceneClip>) => boolean;
+export type CardPlaceJudge = (card: Readonly<SceneClip>, shape: FrameShape) => boolean;
 
 /** The judgement that takes every card as not drawing a place: only the boards nothing else can do without. */
 export const NO_CARD_PLACES: CardPlaceJudge = () => false;
@@ -37,20 +40,19 @@ export const NO_CARD_PLACES: CardPlaceJudge = () => false;
  * board owners; a card `drawsPlace` says draws no place is left out.
  */
 export function drawnBoardOwners(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
   drawsPlace?: CardPlaceJudge,
 ): BoardOwner[] {
+  const shape = shapeOf(timeline);
   return timeline.video.flatMap((track) =>
     track.disabled
       ? []
       : track.clips.flatMap((clip): BoardOwner[] => {
           if (clip.disabled) return [];
-          if (clip.kind === 'element') {
-            return [{ type: clip.type, styleId: clip.styleId, options: clip.options }];
-          }
+          if (clip.kind === 'element') return [styledOwnerOf(clip, shape)];
           if (clip.kind === 'scene') {
-            if (drawsPlace?.(clip) === false) return [];
-            return [{ type: clip.scene, styleId: clip.styleId, options: clip.options }];
+            if (drawsPlace?.(clip, shape) === false) return [];
+            return [styledOwnerOf(clip, shape)];
           }
           return [];
         }),
@@ -59,11 +61,12 @@ export function drawnBoardOwners(
 
 /** The ids of the card clips of `timeline` that `drawsPlace` says draw the play's place (what a job records as `placeCards`). */
 export function placeCardIds(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
   drawsPlace: CardPlaceJudge,
 ): string[] {
+  const shape = shapeOf(timeline);
   return cardClipsOf(timeline)
-    .filter((card) => drawsPlace(card))
+    .filter((card) => drawsPlace(card, shape))
     .map((card) => card.id);
 }
 
@@ -72,7 +75,7 @@ export function placeCardIds(
  * `drawsPlace` leaves out excepted). The leaderboards of a job all name their source.
  */
 export function jobBoardQueries(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
   styles: StyleRegistry,
   drawsPlace?: CardPlaceJudge,
 ): Readonly<SourcedQuery>[] {

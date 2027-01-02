@@ -1,13 +1,5 @@
-/**
- * The library folder the user chose, kept in `app-settings.json` in the application's settings
- * folder.
- *
- * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "...", "moveId": "..." }`. No
- * `libraryDir` means the default folder. `movedFrom` names the old folder of a move, renamed
- * aside, that is still to be removed, and `moveId` the record of that move (see
- * `old-library.ts`). `linkedFolders` are the places links of a library lead to that the user
- * confirmed (see `library-entry.ts`).
- */
+// The library folder the user chose, kept in `app-settings.json` in the application's settings
+// folder, with the old folder of a move that is still to be removed.
 
 import type { Dirent } from 'node:fs';
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
@@ -22,7 +14,6 @@ import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson, refuseLater } from '../fs/own-json.ts';
 
-/** The application settings file in the settings folder. */
 export const APP_SETTINGS_FILE = 'app-settings.json';
 
 const SETTINGS_VERSION = 1;
@@ -45,7 +36,6 @@ const ASIDE_MARKER = '.ord-moved-';
  */
 export const RENAME_RETRY_DELAYS_MS = [100, 200, 400, 800, 1200, 1200];
 
-/** What the settings file says about the library folder. */
 export interface LibrarySetting {
   /** The folder chosen; null for the default one. */
   dir: string | null;

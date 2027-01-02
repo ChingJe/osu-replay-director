@@ -1,12 +1,5 @@
-/**
- * The checks every reader of a style pack's files applies once the files are in memory, whether
- * they came out of a `.ordstyle` archive or lie in a folder: each picture must pass the check the
- * library's pictures pass (its structure and limits, no animation) and be of the kind its name
- * says, within the size a pack's picture may have; each font must start with the bytes of its
- * kind; `style.json` is checked as a whole by core's validator. Every problem is listed with where
- * it is (a JSON path in `style.json`, or the file's name). One function, so that installing a
- * file and checking a folder say the same things.
- */
+// The checks of a style pack's files once they are in memory, from a `.ordstyle` or a folder, so
+// that installing a file and checking a folder say the same things.
 
 import {
   STYLE_PACK_JSON_NAME,
@@ -20,31 +13,24 @@ import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 import { utf8Strict } from '../fs/zip.ts';
 
-/** One file of a pack, read whole. */
 export interface PackFile {
   /** The name inside the pack (`style.json`, `images/frame.png`). */
   name: string;
   content: Buffer;
-  /** Its first bytes (a font's kind is read from them). */
   head: Uint8Array;
 }
 
-/** What the checks gave. */
 export type PackFilesChecked =
   | { ok: true; pack: ValidatedStylePack; fileNames: string[] }
   | { ok: false; errors: StylePackError[]; omitted: number };
 
-/** The extension a picture of each kind has in a pack. */
 const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   png: 'png',
   jpeg: 'jpg',
   webp: 'webp',
 };
 
-/**
- * The value of a pack's `style.json`, read as UTF-8 without a byte order mark. Throws a
- * `SyntaxError` for bytes that are not UTF-8 text or not JSON.
- */
+/** Throws a `SyntaxError` for bytes that are not UTF-8 text or not JSON. */
 export function packJsonValue(content: Uint8Array): unknown {
   let text: string;
   try {
@@ -64,7 +50,7 @@ function parseJson(content: Buffer, problems: StylePackError[]): unknown {
   }
 }
 
-/** What is wrong with a picture of the pack; null when it is sound. */
+/** Null when the picture is sound. */
 async function imageProblem(
   content: Buffer,
   name: string,
@@ -91,9 +77,8 @@ async function imageProblem(
 }
 
 /**
- * Checks the files of one pack. The names must already be ones a pack may have
- * (`styleEntryKind` is not null for each) and `style.json` among them. At most `maxErrors`
- * problems are listed, the others counted.
+ * The names must already be ones a pack may have (`styleEntryKind` not null) and include
+ * `style.json`. At most `maxErrors` problems are listed, the others counted.
  */
 export async function checkPackFiles(
   files: readonly PackFile[],

@@ -155,7 +155,7 @@ describe('which fields a style offers', () => {
     const of = (
       type: 'playerCard' | 'results' | 'leaderboard' | 'pp' | 'beatmapCard',
       id: string,
-    ) => playerFieldsOf(BUILTIN_STYLES, { type, styleId: id, options: {} });
+    ) => playerFieldsOf(BUILTIN_STYLES, { shape: 'horizontal', type, styleId: id, options: {} });
     expect(of('playerCard', 'builtin:playerCard.arc')).toContain('cover');
     expect(of('playerCard', 'builtin:playerCard.arc')).not.toContain('place');
     expect(of('results', 'builtin:results.arc')).toEqual([
@@ -176,6 +176,7 @@ describe('which fields a style offers', () => {
     const template = text.options.find((spec) => spec.kind === 'template')!.key;
     const of = (line: string) =>
       playerFieldsOf(BUILTIN_STYLES, {
+        shape: 'horizontal',
         type: 'text',
         styleId: text.id,
         options: { [template]: line },
@@ -207,6 +208,7 @@ describe('which fields a style offers', () => {
     };
     expect(
       playerFieldsOf(registryWithPacks(BUILTIN_STYLES, [own]), {
+        shape: 'horizontal',
         type: 'text',
         styleId: own.id,
         options: {},

@@ -1,8 +1,5 @@
-/**
- * Checking that a folder can be used as the existing library folder (`library.checkUse`): it
- * must already be a library (made by this application, on this computer or another), and must
- * not overlap the other folders the application keeps apart. Changes nothing.
- */
+// Checking that a folder can be used as the existing library folder (`library.checkUse`): it must
+// be a library already, and must not overlap the other folders the application keeps apart.
 
 import { readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
@@ -52,11 +49,9 @@ export async function anyLibraryFolder(
   return false;
 }
 
-/** What {@link checkUse} needs to know of the application. */
 export interface UseContext {
   /** The library folder is fixed (`ORD_DATA_DIR`). */
   fixed: boolean;
-  /** The library folder in use. */
   libraryPath: string;
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;

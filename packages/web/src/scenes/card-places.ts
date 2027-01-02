@@ -17,7 +17,7 @@ import {
   resolveStoredOptions,
   resolveStyle,
 } from '@ord/core';
-import type { CardPlaceJudge, SceneData } from '@ord/core';
+import type { CardPlaceJudge, FrameShape, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { scenePackOf } from './create-scene-view.ts';
@@ -25,11 +25,18 @@ import { scenePackOf } from './create-scene-view.ts';
 const check = new PlaceCheck();
 
 /** Whether the look of `clip` draws the place on the map (a clip that is not a card always does). */
-export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): boolean {
+export function drawsPlace(
+  clip: ElementClip | SceneClip,
+  data: SceneData | null,
+  shape: FrameShape,
+): boolean {
   if (clip.kind !== 'scene' || data === null) return true;
   try {
     const styles = currentStyles();
-    const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId, clip);
+    const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId, {
+      options: clip.options,
+      shape,
+    });
     const pack = style === null ? undefined : scenePackOf(style.id);
     if (style === null || pack === undefined) return true;
     const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
@@ -56,5 +63,6 @@ export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null
 export function cardPlaceJudge(data: SceneData | null): CardPlaceJudge {
   // Without a known player the data has no online part, board or not, so that the judgement is
   // the same before the boards are loaded (when the playback starts) and after (the preview's data).
-  return (card) => data === null || (data.play.failed == null && drawsPlace(card, data));
+  return (card, shape) =>
+    data === null || (data.play.failed == null && drawsPlace(card, data, shape));
 }

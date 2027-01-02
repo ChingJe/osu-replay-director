@@ -3,7 +3,7 @@
  * covers and badges of the cards), one that is no longer kept is left out and told of, and what
  * was loaded is let go of when loading the rest fails, so that a failed export holds no pictures.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, PictureRef } from '@ord/core';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 import { sampleOnline, sampleSceneData } from '../../../test-support/scene-data.ts';
@@ -14,6 +14,8 @@ import type { Picture } from '../src/render/media/asset-media.ts';
 import { flagKey } from '../src/render/media/flag-files.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
+import { HORNS_PICTURES, LONG, servePictures, withHorns } from './character-pictures.ts';
+import { timed } from './website-play.ts';
 
 /** What the scene data was made from. */
 const made = vi.hoisted(() => ({ pictures: null as SceneDataInput['pictures'] | null }));
@@ -79,6 +81,7 @@ function fakePictures(gone: readonly string[] = [], loading: Promise<void> = Pro
 
 afterEach(() => {
   made.pictures = null;
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -166,5 +169,44 @@ describe('the pictures of an export', () => {
     expect(both.warnings).toEqual([
       '2 covers and badges were no longer kept (the osu! API cache was cleared): the cards are drawn without them.',
     ]);
+  });
+});
+
+describe('the pictures of a built-in style that an export draws', () => {
+  const hornsJob = (): ExportJob => {
+    const job = sampleExportJob();
+    return { ...job, timeline: withHorns(job.timeline, 30_000) };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('window', {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it('are waited for, and held until the export ends', async () => {
+    let arrive = (): void => {};
+    const served = servePictures({ arrived: new Promise((resolve) => (arrive = resolve)) });
+    let loaded = false;
+    const loading = loadExport(hornsJob()).finally(() => (loaded = true));
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(served.asked[0]).toMatch(/^ord:\/\/builtin\/styles\/character\.horns\/images\//);
+    expect(loaded).toBe(false);
+    arrive();
+    const { value } = await timed(loading);
+    expect(value.warnings).toEqual([]);
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(served.open()).toBe(HORNS_PICTURES);
+    value.releasePictures();
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(served.open()).toBe(0);
+  });
+
+  it('fail the export when they are not there', async () => {
+    servePictures({ status: 404 });
+    await expect(timed(loadExport(hornsJob()))).rejects.toThrow(
+      /^The files of a style are no longer kept \(builtin:character\.horns: .+\)\. Install the application again\.$/,
+    );
+    await vi.advanceTimersByTimeAsync(LONG);
   });
 });

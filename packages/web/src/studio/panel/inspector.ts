@@ -15,7 +15,7 @@ import type {
   LeaderboardOrder,
   SceneData,
 } from '@ord/core';
-import { clipPlaces, lookKey, isWholeLink } from '@ord/core/edit';
+import { clipPlaces, lookKey, isWholeLink, shapeOf } from '@ord/core/edit';
 import type { ElementClip, PlayNumber, PlaysFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
@@ -234,7 +234,7 @@ export class Inspector {
       this.config.secondSceneData(),
       // `sceneData()` stays the same object when only a card's own board changes: without this
       // the Place hint goes stale.
-      placeHints(this.placeClips(), this.config).join(),
+      placeHints(this.placeClips(), shapeOf(state.timeline), this.config).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skip intro.
@@ -279,9 +279,10 @@ export class Inspector {
   } | null = null;
 
   private placeClips(): readonly (ElementClip | SceneClip)[] {
-    const of = [this.styledClips(), currentStyles()];
+    const shape = shapeOf(this.config.state.timeline);
+    const of = [this.styledClips(), currentStyles(), shape];
     if (this.placed === null || !same(this.placed.of, of)) {
-      this.placed = { of, clips: clipsShowingPlace(this.styledClips()) };
+      this.placed = { of, clips: clipsShowingPlace(this.styledClips(), shape) };
     }
     return this.placed.clips;
   }

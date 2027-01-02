@@ -24,7 +24,6 @@ export function temporaryFor(target: string): string {
   return path.join(path.dirname(target), name);
 }
 
-/** The names being written now. */
 const writing = new Set<string>();
 
 /** {@link temporaryFor}, which no clean-up of this process removes until {@link endTemporary}. */

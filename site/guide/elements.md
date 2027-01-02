@@ -139,19 +139,49 @@ inspector. **Reset framing** centres it and fills the frame again.
 
 ## The character
 
-The **Character** element is a black cat at a desk that plays along with the replay. Its pen follows
-the cursor, and its other paw presses the keys. You can change nine colours of the cat and the desk in the
-inspector.
+The **Character** element sits at a desk and plays along with the replay. The pen follows the cursor, and
+the other hand presses the keys.
 
-Add it from the **Elements** tab. No built-in layout has it, so if you apply one, the cat is removed. A
-layout you save yourself keeps it. Exports take longer with the character in the video.
+Open the **Elements** tab and drag **Character** onto the picture. No built-in layout has it, so if you
+apply one, the character is removed. A layout you save yourself keeps it. Exports take longer with the
+character in the video.
+
+### Ink and Horns
+
+Select the character, open **Style** in the inspector and click **Ink** or **Horns**. The colours you can
+change are below the list.
+
+| Style | Who it is         | Its own colours                                      |
+| ----- | ----------------- | ---------------------------------------------------- |
+| Ink   | A black cat       | Body, outline, eyes and paws                         |
+| Horns | A girl with horns | Hair, the inside of the hair, eyes, jacket and horns |
+
+Both also have the colours of the desk, the tablet, the keys, a pressed key and the pen. If you change to
+the other style, all colours go back to the defaults of that style.
+
+### Your own character
+
+Horns is drawn from pictures that you can replace with your own.
+
+::: steps
+
+1. Select the character, press the **+** next to **Style** in the inspector and choose **New style folder…**.
+2. Under **Start from**, choose **Horns**. Then press **Create folder** and pick an empty folder.
+3. Draw your pictures and save them in `images` in that folder, with the name and size of the ones they
+   replace.
+
+:::
+
+The hair, the jacket and the other parts with a colour in the inspector are white in the pictures, because
+the app colours them. The arms and the desk are shapes in `style.json`.
+[Make your own style](/guide/style-folders) explains how to change that file.
 
 ::: details Why the pen goes the other way, and plays without keys
 
-- The cat faces you, so its right is your left. When the cursor goes right, the pen goes to the left of
-  the picture, and when the cursor goes up, the pen comes toward you.
-- In fast alternating presses the paw stays near the middle and leans toward the key that is down.
-- A stable play with Relax has no keys, so that paw rests.
+- The character faces you, so its right is your left. When the cursor goes right, the pen goes to the left
+  of the picture, and when the cursor goes up, the pen comes toward you.
+- In fast alternating presses the hand stays near the middle and leans toward the key that is down.
+- A stable play with Relax has no keys, so that hand rests.
 - If the cursor leaves the playfield, the pen waits at the edge of the tablet.
 
 :::

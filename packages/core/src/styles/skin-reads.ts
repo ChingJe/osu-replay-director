@@ -6,8 +6,7 @@
  */
 
 import { resolveStyle } from './registry.ts';
-import type { StyleDefinition, StyleRegistry } from './registry.ts';
-import type { StyledType } from './element-types.ts';
+import type { StyleDefinition, StyleRegistry, StyledOwner } from './registry.ts';
 
 /** The countdown draws the skin's numbers without the styles' `skin` need. */
 const SKIN_COUNTDOWN = 'builtin:countdown.classic';
@@ -21,10 +20,7 @@ export function styleDrawsSkin(style: Readonly<Pick<StyleDefinition, 'id' | 'nee
  * Whether a clip of `type` drawn in the style `styleId` (as it is drawn: a style the registry
  * lacks is the type's default) draws the images of a skin.
  */
-export function clipDrawsSkin(
-  styles: StyleRegistry,
-  clip: Readonly<{ type: StyledType; styleId: string }>,
-): boolean {
-  const { style } = resolveStyle(styles, clip.type, clip.styleId);
+export function clipDrawsSkin(styles: StyleRegistry, clip: Readonly<StyledOwner>): boolean {
+  const { style } = resolveStyle(styles, clip.type, clip.styleId, clip);
   return style !== null && styleDrawsSkin(style);
 }

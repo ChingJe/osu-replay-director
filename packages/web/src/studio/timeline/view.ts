@@ -12,7 +12,7 @@
  */
 
 import { sceneSettleAt } from '@ord/core';
-import { knownFactsOf, playOf, unseenSpans } from '@ord/core/edit';
+import { knownFactsOf, playOf, shapeOf, unseenSpans } from '@ord/core/edit';
 import type { AudioClip, ElementClip, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -186,7 +186,7 @@ function clipNode(
             ? `Missing: ${file.name}`
             : name,
     }),
-    boardBadge(clip, model.drawsPlace, model.unsetScoresFrom),
+    boardBadge(clip, shapeOf(model.timeline), model.drawsPlace, model.unsetScoresFrom),
     speedBadge(clip),
   ]);
   if (clip.kind === 'element') node.dataset.element = clip.type;

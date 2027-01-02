@@ -25,7 +25,11 @@ import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
 
 const KEY = 'countryAs';
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 
 const presetOf = (id: string) => BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id)!;
 

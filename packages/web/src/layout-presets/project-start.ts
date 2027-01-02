@@ -29,7 +29,7 @@ import { readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { readStart } from './start-choice.ts';
+import { NEW_VIDEO_SHAPE, readStart } from './start-choice.ts';
 import type { LayoutPresetSource } from './start-choice.ts';
 import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
@@ -108,7 +108,7 @@ async function startOf(
   inputs: StartInputs,
   source: LayoutPresetSource,
 ): Promise<Resolved> {
-  const chosen = await readStart(selected, 'horizontal', source);
+  const chosen = await readStart(selected, NEW_VIDEO_SHAPE, source);
   switch (chosen.kind) {
     case 'none': {
       const notice = chosen.told('the new project starts from Default');
@@ -229,7 +229,11 @@ export async function startNewProject(
   const skinList = listed === null ? null : await listed;
   const missing: string[] = [];
   if (tracks !== null && skinList !== null) {
-    const named = withSkinIds(tracks, (name) => skinByName(skinList, name)?.id ?? null);
+    const named = withSkinIds(
+      tracks,
+      (name) => skinByName(skinList, name)?.id ?? null,
+      NEW_VIDEO_SHAPE,
+    );
     tracks = named.tracks;
     missing.push(...named.missing);
     // A skin element whose skin the library lacks starts with the skin the clips start with.

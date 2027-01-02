@@ -17,6 +17,7 @@ import {
   PROPERTY_OWNERS,
   clipProperties,
   ownerOf,
+  shapeOf,
   thumbnailProperties,
 } from '@ord/core/edit';
 import type { AnyClip, EditTimeline } from '@ord/core/edit';
@@ -125,7 +126,7 @@ function snapshotOf(
   const result: Snapshot = new Map();
   for (const clip of clipsOf(state.timeline)) {
     if (clip.id === a.id) continue;
-    const inputs = clipDrawInputs(clip, frames, sources).map((input) =>
+    const inputs = clipDrawInputs(clip, shapeOf(state.timeline), frames, sources).map((input) =>
       ignoreLayers.has(clip.id) ? { ...input, layer: null } : input,
     );
     result.set(`${ownerOf(clip)}|${clip.id}`, JSON.stringify([clip, inputs]));
@@ -222,7 +223,8 @@ function findViolations(): Found {
         const before = snapshotOf(state, a, b, new Set());
         const unedited = JSON.stringify(timeline);
         for (const property of properties) {
-          if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
+          if (!property.owners.includes(owner) || !property.applies(a, STYLES, shapeOf(timeline)))
+            continue;
           if (!property.id.startsWith('option:') && property.id !== 'style') {
             const once = `${property.id} ${index} ${isOfTwo(styleId)}`;
             if (inOneStyle.has(once)) continue;

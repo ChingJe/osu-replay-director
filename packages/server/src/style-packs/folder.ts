@@ -1,14 +1,5 @@
-/**
- * Reading a folder of styles (see core's `style-folders/names.ts`): one style (`style.json` and its
- * pictures and fonts) or a whole look (`layout.json` and a folder for each style it uses).
- *
- * A folder is data from outside, like an archive: nothing in it is trusted. It is walked without
- * following links (a link, or anything that is not a plain file, is refused), a style's files get
- * the limits of an archive's entries (their number, their names, their sizes, in all), the
- * files are read with a bound of their own, and the checks that follow are the ones an installed
- * file gets (`checkPackFiles`), so the same texts come out. Every problem is listed, each with
- * the file it is in; nothing is written.
- */
+// Reading a folder of styles: one style (`style.json`) or a whole look (`layout.json`). Nothing in
+// it is trusted: links are refused, an archive's limits and checks apply; nothing is written.
 
 import { lstat, open, readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -39,16 +30,14 @@ import type { PackFile } from './pack-files.ts';
 import { utf8Strict } from '../fs/zip.ts';
 import { packedBytesIfLarge, tooLarge } from './write-archive.ts';
 
-/** One problem of a folder: the file it is in (relative to the folder), the place in it and what. */
 export interface FolderProblem {
-  /** `style.json`, `styles/combo/images/frame.png`, `layout.json`. */
+  /** Relative to the folder: `style.json`, `styles/combo/images/frame.png`, `layout.json`. */
   file: string;
   /** The place inside a JSON file (`root[0].fill`), or null. */
   path: string | null;
   message: string;
 }
 
-/** The text a problem is printed as: the same words an install shows, with the file first. */
 export function folderProblemText(problem: FolderProblem): string {
   const file = shownName(problem.file);
   return problem.path === null
@@ -69,7 +58,6 @@ export interface FolderRead {
   kind: 'style' | 'look';
   root: string;
   problems: FolderProblem[];
-  /** The styles that passed, by folder. */
   packs: Map<string, FolderPack>;
   /** `layout.json` of a look folder, when it is sound. */
   layout: LayoutFile | null;
@@ -77,7 +65,6 @@ export interface FolderRead {
   layoutBytes: Buffer | null;
 }
 
-/** What a folder may hold, besides the styles. */
 const FOLDER_LIMITS = Object.freeze({
   /** Files a style's folder may list while it is walked; more is refused without listing them. */
   walked: 10_000,
@@ -93,7 +80,6 @@ const FOLDER_LIMITS = Object.freeze({
 
 const SHOWN_AT_ROOT = [GUIDE_FILE_NAME, VALUES_FILE_NAME, SCHEMA_FOLDER_NAME] as const;
 
-/** What the folder of a style holds, listed before anything is read. */
 interface Listed {
   entries: ArchiveEntry[];
   /** The names of the folders that are deeper than a style may go. */
@@ -150,10 +136,8 @@ async function walk(folder: string, skip: readonly string[]): Promise<Listed> {
 }
 
 /**
- * What the files of the style folder `root` are now, as text: the name, kind, size and times
- * (modified and changed) of each, so that two prints are alike when nothing in the folder was
- * written between them (the files that are listed are the ones {@link readStyleFolder} reads of a
- * style folder, and the same names are left out). Rejects when the folder cannot be listed.
+ * The name, kind, size and times of each file {@link readStyleFolder} reads, so that two prints
+ * are alike when nothing was written between them. Rejects when the folder cannot be listed.
  */
 export async function fingerprintStyleFolder(root: string): Promise<string> {
   const listed = await walk(root, SHOWN_AT_ROOT);
@@ -199,9 +183,8 @@ interface Listing {
 }
 
 /**
- * Lists the style in `folder` and says what is wrong with the list: no `style.json`, files that
- * have no place, a file or the whole too large (all before any file is read, so that a folder of
- * large files costs no memory). `name` is its place in the root, '' for the root itself.
+ * Lists the style in `folder` and what is wrong with the list, before any file is read, so that a
+ * folder of large files costs no memory. `name` is its place in the root, '' for the root itself.
  */
 async function listStyle(
   root: string,
@@ -334,9 +317,8 @@ async function loadStyle(
 }
 
 /**
- * The text of the `layout.json` bytes `bytes`, as the reader takes it: UTF-8 without the byte
- * order mark an editor may put in front. The one place the text of a layout is made from its
- * bytes; the hash and what is written back stay the bytes. Throws for bytes that are not UTF-8.
+ * UTF-8 without the byte order mark an editor may put in front: the one place a layout's text is
+ * made from its bytes (the hash and what is written back stay the bytes). Throws for non-UTF-8.
  */
 export function layoutText(bytes: Uint8Array): string {
   return utf8Strict.decode(bytes);
@@ -424,7 +406,6 @@ async function styleFolders(root: string, problems: FolderProblem[]): Promise<st
   return found;
 }
 
-/** What the root of a look folder holds besides its styles. */
 const LOOK_ROOT = [LAYOUT_FILE_NAME, ...SHOWN_AT_ROOT, 'styles', 'cards', 'thumbnail'];
 
 /** Names at the root of a look folder that have no place there (a misspelt folder, a stray file). */

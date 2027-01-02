@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ThumbnailDesign } from '@ord/core';
 import type { Page } from 'playwright';
-import { clipSkinOf, skinClipsOf } from '@ord/core/edit';
+import { clipSkinOf, skinClipsOf, shapeOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuDbFile } from '../test-support/osu-db.ts';
@@ -31,7 +31,7 @@ let page: Page;
 let osu: string;
 
 const skinsIn = (timeline: EditTimeline): (string | undefined)[] => [
-  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip)?.skinId)),
+  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip, shapeOf(timeline))?.skinId)),
 ];
 
 const thumbnailSkin = (saved: SavedProject): string | undefined =>

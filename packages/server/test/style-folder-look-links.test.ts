@@ -668,6 +668,7 @@ describe('the drafts a page asks for', () => {
 describe('making a look folder from a layout preset', () => {
   const source = {
     newLook: newFolderFromPreset,
+    builtinStyles: 'pictures',
     find: async () => null,
   };
 

@@ -176,6 +176,7 @@ export class PlanRenderer {
         const environment = environments.of(playOf(clip)).of(clip);
         const look: PartLook = {
           key,
+          shape: shapeOf(timeline),
           type: clip.type,
           styleId: clip.styleId,
           options: clip.options,

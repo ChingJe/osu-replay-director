@@ -3,7 +3,7 @@
  * place, and the thumbnail's, kept apart (see `BoardPool.setMatched`).
  */
 
-import { boardQueriesOf, boardQueryKey, drawnBoardOwners } from '@ord/core';
+import { boardQueriesOf, boardQueryKey, drawnBoardOwners, thumbnailOwnerOf } from '@ord/core';
 import type {
   BoardOwner,
   BoardQuery,
@@ -47,10 +47,7 @@ export function projectBoards(
   const owners = drawnBoardOwners(timeline, drawsPlace).sort(
     (a, b) => Number(b.type === 'leaderboard') - Number(a.type === 'leaderboard'),
   );
-  const thumbnailOwners: BoardOwner[] =
-    thumbnail === null
-      ? []
-      : [{ type: 'thumbnail', styleId: thumbnail.styleId, options: thumbnail.options }];
+  const thumbnailOwners: BoardOwner[] = thumbnail === null ? [] : [thumbnailOwnerOf(thumbnail)];
   return {
     clips: boardQueriesOf(styles, owners),
     thumbnail: boardQueriesOf(styles, thumbnailOwners),

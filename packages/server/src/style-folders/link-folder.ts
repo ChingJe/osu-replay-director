@@ -1,9 +1,5 @@
-/**
- * The real folder behind a link: listing it, reading and checking it, and the text of what went
- * wrong. Reading is the checks of `--style-check` (`readStyleFolder`), so what is refused here is
- * refused there, in the same words; nothing in the folder is written (writing a version back is
- * `write-version.ts`). Links inside the folder are never followed.
- */
+// The real folder behind a link, read with the checks of `--style-check` so that the same things
+// are refused in the same words. Nothing in the folder is written; links in it are not followed.
 
 import { createHash } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
@@ -29,7 +25,6 @@ export const WHOLE_LOOK_PROBLEM =
 export const ONE_STYLE_PROBLEM =
   'This folder holds one style (style.json), not a whole look. Use Open style folder in the Style section of an element.';
 
-/** What a folder that holds neither is told when a whole look is wanted. */
 const NO_LAYOUT_PROBLEM = 'layout.json: is missing';
 
 /** The checked files of a look folder: the style of each place, and `layout.json` as written. */
@@ -39,15 +34,12 @@ export interface LookPayload {
   layout: Buffer;
 }
 
-/** What a link reads of its folder: one style, or a whole look. */
 export type FolderPayload = FolderPack | LookPayload;
 
-/** Whether `payload` is the files of a look. */
 export function isLookPayload(payload: FolderPayload): payload is LookPayload {
   return 'packs' in payload;
 }
 
-/** The folder of `place` (`styles/combo`) inside the look folder `root`. */
 export function placeFolder(root: string, place: string): string {
   return path.join(root, ...place.split('/'));
 }
@@ -67,7 +59,6 @@ export function lookVersionId(
   return `look-${hash.digest('hex').slice(0, 32)}`;
 }
 
-/** The SHA-256 of `bytes`, hex. */
 export function sha256Hex(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }

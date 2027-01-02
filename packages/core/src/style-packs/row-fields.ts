@@ -19,7 +19,7 @@ import {
   topPlayFieldsRead,
 } from './row-reads.ts';
 import type { BoardRowField, TopPlayField } from './row-reads.ts';
-import { resolveStyle } from '../styles/registry.ts';
+import { registeredStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 
@@ -46,8 +46,8 @@ function knownStyle(
   type: 'leaderboard' | 'results',
   styleId: string,
 ): StyleDefinition | null {
-  const { style, warning } = resolveStyle(styles, type, styleId);
-  return style !== null && warning === null && style.reads !== undefined ? style : null;
+  const style = registeredStyle(styles, type, styleId);
+  return style !== null && style.reads !== undefined ? style : null;
 }
 
 /**

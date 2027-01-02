@@ -62,6 +62,7 @@ import {
   withPlayfieldSeed,
   withRulesMix,
   withoutPlayerNames,
+  shapeOf,
 } from '@ord/core/edit';
 import type {
   AppliedTracks,
@@ -427,6 +428,7 @@ export function projectFromParts(
       const named = withSkinIds(
         parts.tracks,
         (name) => skinByName(skins ?? [], name)?.id ?? null,
+        shapeOf(timeline),
         context.styles,
       );
       for (const name of skins === null ? [] : named.missing) {

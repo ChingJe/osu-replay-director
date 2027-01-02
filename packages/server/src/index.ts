@@ -56,6 +56,7 @@ export { StyleLinkService } from './style-folders/links.ts';
 export {
   isFreeFolder,
   prepareLookFolder,
+  builtinCopies,
   prepareStyleFolder,
   writeStyleFolder,
 } from './style-folders/new-style-folder.ts';

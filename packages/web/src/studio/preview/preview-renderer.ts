@@ -16,6 +16,7 @@ import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { boardQueryOf } from '@ord/core';
 import type {
   AssetRef,
+  FrameShape,
   LayoutRect,
   MotionBlurSettings,
   PictureRef,
@@ -28,6 +29,7 @@ import {
   cardLookKey,
   clipLayers,
   clipsOfPlay,
+  shapeOf,
   ownValuesOf,
   skinEnvironmentKey,
   skinEnvironmentsOf,
@@ -266,8 +268,13 @@ export class PreviewRenderer {
   }
 
   /** The data a card of `kind` in `look` is drawn from, as text: the plays ranked among its own board. */
-  private cardText(scenes: PreviewScenes, kind: SceneKind, look: SceneChoice): string {
-    const query = boardQueryOf(currentStyles(), { type: kind, ...look });
+  private cardText(
+    scenes: PreviewScenes,
+    kind: SceneKind,
+    look: SceneChoice,
+    shape: FrameShape,
+  ): string {
+    const query = boardQueryOf(currentStyles(), { type: kind, ...look, shape });
     return [scenes, scenes.second]
       .flatMap((play) => (play === undefined ? [] : [this.dataTexts.of(play.dataFor(query))]))
       .join('\n');
@@ -283,6 +290,7 @@ export class PreviewRenderer {
     look: SceneChoice,
     own: CardChanges,
     scenes: PreviewScenes | null,
+    shape: FrameShape,
   ): string {
     return JSON.stringify([
       cardLookKey({ scene: kind, ...look, ...own }),
@@ -290,12 +298,13 @@ export class PreviewRenderer {
       scenes?.avatarUrl ?? null,
       scenes?.second?.avatarUrl ?? null,
       // The data's text goes after the list, not in it, where it would be escaped a second time.
-    ]).concat('\n', scenes === null ? '' : this.cardText(scenes, kind, look));
+    ]).concat('\n', scenes === null ? '' : this.cardText(scenes, kind, look, shape));
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
+    const shape = shapeOf(project.timeline);
     for (const { kind, look, own } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, own, scenes);
+      const key = this.viewKey(kind, look, own, scenes, shape);
       makeOnce(
         this.making,
         key,
@@ -303,7 +312,7 @@ export class PreviewRenderer {
         async () =>
           this.wholeView(
             scenes,
-            { kind, choice: look, own },
+            { kind, choice: look, own, shape },
             cardLookKey({ scene: kind, ...look, ...own }),
           ),
         (view) => {
@@ -398,7 +407,7 @@ export class PreviewRenderer {
     const shown = new Map<string, string>();
     this.viewless.clear();
     for (const [lookKey, { kind, look, own, cards }] of cardLooks(project.timeline)) {
-      const wanted = this.viewKey(kind, look, own, scenes);
+      const wanted = this.viewKey(kind, look, own, scenes, shapeOf(project.timeline));
       // Until the view of a card's new data is made, the card shows the one it had (not nothing,
       // which the video playing past it would show as a gap); one that could not be made leaves it
       // on show too, until the next sync tries again.

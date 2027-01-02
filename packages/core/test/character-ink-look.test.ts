@@ -65,6 +65,18 @@ describe('the colours of Ink', () => {
     ...['#ff0000', '#00ff00', '#0000ff', '#ff00ff', '#00aa55', '#f5c542', '#ff7a3d', '#8040c0'],
   ];
 
+  it('lets the shadow of a key fall under the key beside it, not across it', () => {
+    for (const presses of [
+      [],
+      [{ key: 1, down: 0, up: 999 }],
+      [{ key: 2, down: 0, up: 999 }],
+    ] as const) {
+      const order = [...byId(frame({ time: 300, presses })).keys()];
+      const first = (id: string) => order.findIndex((each) => each.startsWith(id));
+      expect(first('key-2')).toBeLessThan(first('key-1'));
+    }
+  });
+
   it('draws the edges and the marks of the desk and the pen apart from any colour picked', () => {
     for (const hex of PICKED) {
       const params = Object.fromEntries(

@@ -63,12 +63,15 @@ function skinRowOf(ctx: PanelContext, play: PlayNumber): HTMLElement[] {
   const { state } = ctx;
   const { timeline } = state;
   const styles = currentStyles();
+  const shape = shapeOf(timeline);
   const ofPlay = [...clipPlaces(timeline).values()].filter(
-    ({ clip }) => canNameAPlay(clip.kind) && playOf(clip) === play && clipHasSkin(clip, styles),
+    ({ clip }) =>
+      canNameAPlay(clip.kind) && playOf(clip) === play && clipHasSkin(clip, shape, styles),
   );
   const unlocked = ofPlay.filter(({ track }) => !track.locked);
   const shown = selectionSkinOf(
     (unlocked.length === 0 ? ofPlay : unlocked).map(({ clip }) => clip),
+    shape,
     styles,
     primaryPlayfieldLook(timeline, play),
   );

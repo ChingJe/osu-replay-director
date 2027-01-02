@@ -651,5 +651,6 @@ builtin:thumbnail.visor
 builtin:thumbnail.facet
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect
-builtin:character.ink"
+builtin:character.ink
+builtin:character.horns"
 `;

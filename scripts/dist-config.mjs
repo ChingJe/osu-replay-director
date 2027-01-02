@@ -138,12 +138,18 @@ export function builtinSkinsFolder(root) {
   return path.join(root, 'packages', 'builtin-skin', 'skins');
 }
 
+/** The pictures of the built-in styles, made by the build: the same for every platform. */
+export function builtinStylesFolder(root) {
+  return path.join(root, 'packages', 'builtin-skin', 'dist', 'styles');
+}
+
 /** The folders and files of the repository the package takes its resources from. */
 export function repoLayout(root, helperRid) {
   const packages = path.join(root, 'packages');
   return {
     webDist: path.join(packages, 'web', 'dist'),
     builtinSkins: builtinSkinsFolder(root),
+    builtinStyles: builtinStylesFolder(root),
     desktopDist: path.join(packages, 'desktop', 'dist'),
     assets: path.join(packages, 'desktop', 'assets'),
     helper: path.join(root, 'helpers', 'ord-helper', 'dist', helperRid),
@@ -183,8 +189,8 @@ export function stagedPackageJson(desktopPackage) {
  * The electron-builder configuration for `platform` (a key of {@link PLATFORMS}).
  *
  * The application's own code is one `app.asar`; what the app reads from disk at run time (the
- * renderer, the built-in skins, the helper, the icons) is in `resources/` beside it, outside the
- * archive. The media workers start from inside the archive (Electron reads it for them).
+ * renderer, the built-in skins, pictures and icons, the helper) is in `resources/` beside it,
+ * outside the archive. The media workers start from inside it (Electron reads it for them).
  * `signAndEditExecutable` is off on Windows: it makes electron-builder download a signing
  * toolset, which needs a privilege (creating symbolic links) an ordinary Windows user may lack;
  * the icon and version information are written by the `afterPack` hook with rcedit instead.
@@ -218,6 +224,7 @@ export function distConfig({
     extraResources: [
       { from: layout.webDist, to: 'web' },
       { from: layout.builtinSkins, to: 'builtin-skins' },
+      { from: layout.builtinStyles, to: 'builtin-styles' },
       // The helper is a self-contained .NET build; its debug symbols and build stamp stay out.
       { from: layout.helper, to: 'helper', filter: ['**/*', '!**/*.pdb', '!.build-stamp'] },
       { from: layout.assets, to: 'icons', filter: ['icon.ico', 'png/**/*'] },

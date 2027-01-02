@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS, BUILTIN_STYLES, playerFieldsOf } from '@ord/core';
 import type { PlayerField, StyleDefinition, StylePackManifest } from '@ord/core';
 import type { SceneClip, ElementClip } from '@ord/core/edit';
+import { styledOwnerOf } from '@ord/core/edit';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { playerFieldsOfNames } from '../../core/src/styles/player-names.ts';
 import { sceneValues } from '../../core/src/style-packs/run/scene-values.ts';
@@ -12,7 +13,7 @@ import { DIRECTOR_THEME } from '../../core/src/theme/theme.ts';
 import { cardFrame } from '../../core/test/card-fixtures.ts';
 import { middle } from '../../core/src/style-folders/hud-states.ts';
 import { PACK_STATES, frameIn } from '../../core/test/set-pack-states.ts';
-import { ownerOf, playerNeeds, topPlayNames } from '../src/project/website-needs.ts';
+import { playerNeeds, topPlayNames } from '../src/project/website-needs.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -73,13 +74,13 @@ function valueNames({ scene, plays }: StylePackManifest): Iterable<string> {
 
 function lacks(clip: StyledClip, field: PlayerField | 'topPlays'): boolean {
   const styles = currentStyles();
-  if (field === 'topPlays') return topPlayNames(styles, clip).length > 0;
+  if (field === 'topPlays') return topPlayNames(styles, clip, 'horizontal').length > 0;
   const player = Object.fromEntries(
-    playerFieldsOf(styles, ownerOf(clip))
+    playerFieldsOf(styles, styledOwnerOf(clip, 'horizontal'))
       .filter((shown) => shown !== field)
       .map((shown) => [shown, null]),
   );
-  return playerNeeds(styles, [{ ...clip, player } as StyledClip]).player;
+  return playerNeeds(styles, [{ ...clip, player } as StyledClip], 'horizontal').player;
 }
 
 function clipOf(style: StyleDefinition, options: Record<string, boolean>): StyledClip {
@@ -113,7 +114,7 @@ describe('the values of the website a switched-off option leaves out', () => {
   });
 
   it.each(cases)('are those $id no longer draws with $key off', ({ style, manifest, key }) => {
-    const shown = playerFieldsOf(currentStyles(), ownerOf(clipOf(style, {})));
+    const shown = playerFieldsOf(currentStyles(), styledOwnerOf(clipOf(style, {}), 'horizontal'));
     const fields = [
       ...shown.filter((field) => !NOT_PROFILE.has(field)),
       ...(style.type === 'results' ? (['topPlays'] as const) : []),

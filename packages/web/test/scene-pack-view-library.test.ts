@@ -90,7 +90,7 @@ describe('the library file of a card', () => {
     expect(released).toEqual([]);
     view.destroy();
     expect(released).toEqual([FILE]);
-    packResources(pack).retire(true);
+    packResources(pack).dispose();
   });
 
   it('draws nothing while the file is not loaded, and asks for none when no file is chosen', async () => {
@@ -105,7 +105,7 @@ describe('the library file of a card', () => {
     second.view.update(1000, 4000);
     expect(none.used).toEqual([]);
     second.view.destroy();
-    packResources(second.pack).retire(true);
+    packResources(second.pack).dispose();
   });
 });
 
@@ -128,7 +128,7 @@ describe('a picture of the osu! website in a card', () => {
     expect(used).toEqual([`picture:${FILE}`]);
     view.destroy();
     expect(released).toEqual([`picture:${FILE}`]);
-    packResources(pack).retire(true);
+    packResources(pack).dispose();
   });
 
   it('asks for nothing when the cover was not downloaded', async () => {
@@ -138,6 +138,6 @@ describe('a picture of the osu! website in a card', () => {
     expect(used).toEqual([]);
     expect(shownPictures(view.display)).toHaveLength(0);
     view.destroy();
-    packResources(pack).retire(true);
+    packResources(pack).dispose();
   });
 });

@@ -9,7 +9,11 @@ import { createStyleRegistry } from '../src/styles/registry.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import { RELEASED_TUNING } from './released-tuning.ts';
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 const OWN = '#123456';
 
 const labels = (

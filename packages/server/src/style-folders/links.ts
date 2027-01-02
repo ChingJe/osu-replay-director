@@ -1,17 +1,5 @@
-/**
- * The folders of styles the person is editing (`styleFolders.*`): one link for each folder, kept
- * by the main process. A link watches its folder (see `link-watch.ts`), keeps every usable
- * version of it as a draft (`style-packs/drafts.ts`) and says what the page needs to show it
- * (`StyleFolderState`); the page only replaces, in the project it has open, the styles that are
- * the link's with the version the link shows.
- *
- * Links belong to projects. Only the links of the project the page has open are watched; the
- * others wait, with their versions, for the project to be open again. A project that has no file
- * yet (a draft) has links too, until the page leaves it.
- *
- * Nothing outside the folder the person chose is read or written, and the folder is known by its
- * real path, taken once, when it is linked.
- */
+// The folders of styles the person is editing (`styleFolders.*`): one link for each, watched only
+// while its project is open. Nothing outside the chosen folder is read or written.
 
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -66,7 +54,6 @@ export const RESEND_MS = 5000;
 
 export interface StyleLinkServiceOptions {
   drafts: DraftStore;
-  /** Sends the state of a link to the page (`styleFolders.changed`). */
   emit(state: StyleFolderState): void;
   clock?: LinkClock;
   refuseWrite?: (folder: string) => Promise<void>;
@@ -78,7 +65,6 @@ export interface StyleLinkServiceOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/** What linking a folder came to. */
 export type LinkOutcome =
   | { status: 'linked'; state: StyleFolderState }
   /** The page left the project with no file the folder was asked for in: nothing is linked. */
@@ -105,7 +91,6 @@ export class StyleLinkService {
   #current: string | null = null;
   /** How many projects the page has left: two projects with no file are told apart by it. */
   #visits = 0;
-  /** The links that are watched now. */
   #active = new Set<string>();
   #resending: { cancel(): void } | null = null;
   /**
@@ -121,8 +106,6 @@ export class StyleLinkService {
     this.#options = options;
     this.#clock = options.clock ?? systemClock;
   }
-
-  // -- states ----------------------------------------------------------------------------------
 
   #stateOf(link: Link): StyleFolderState {
     return { link: link.id, name: link.name, ...link.runner.model.snapshot() };
@@ -143,8 +126,6 @@ export class StyleLinkService {
   states(): StyleFolderState[] {
     return [...this.#active].map((id) => this.#stateOf(this.#links.get(id)!));
   }
-
-  // -- linking ---------------------------------------------------------------------------------
 
   /**
    * Links the folder `chosen`, which the person chose: it must hold one usable style (of `type`
@@ -321,13 +302,10 @@ export class StyleLinkService {
     this.#options.emit(this.#stateOf(link));
   }
 
-  // -- following the project ---------------------------------------------------------------------
-
   /**
-   * Which project the page has open. The links of the other projects wait; those of a project
-   * that had no file end when the page leaves it. With `carry` the links watched now go with the
-   * page to the project `project` (its file got an id, or it was saved as another project).
-   * Answers the states of the links of the project.
+   * Which project the page has open: the links of the others wait, and those of a project that
+   * had no file end when the page leaves it. With `carry` the watched links go with the page to
+   * `project` (its file got an id, or it was saved as another). Answers the states of its links.
    */
   follow(project: string | null, carry: boolean): StyleFolderState[] {
     if (carry) {
@@ -368,8 +346,6 @@ export class StyleLinkService {
     }
     return this.states();
   }
-
-  // -- what a person asks ----------------------------------------------------------------------
 
   show(id: string, number: number): StyleFolderState {
     const link = this.#link(id);
@@ -519,10 +495,9 @@ export class StyleLinkService {
   }
 
   /**
-   * The layout preset the version shown of a look makes: with its styles as the drafts (`drafts`;
-   * a layout preset kept in the library or saved as a file names them), or as the person wrote
-   * them (`originals`: their files are made in the folder `scratch`, named by their hashes, for
-   * a file to install them from).
+   * The layout preset the version shown of a look makes, with its styles as the drafts (`drafts`)
+   * or as the person wrote them (`originals`: their files are made in `scratch`, named by their
+   * hashes, for a file to install them from).
    */
   async lookPreset(
     id: string,
@@ -650,10 +625,9 @@ export class StyleLinkService {
   }
 
   /**
-   * `made` (the `layout.json` a layout preset gives) with what a person keeps in the folder that
-   * the preset does not have: the name, author, description and `$schema`; and for an entry that
-   * names a style that is neither built in nor the folder's (one the folder cannot hold), the
-   * entry of `before`, told in `unheld`. A line is added to `unheld` for each.
+   * `made` (a preset's `layout.json`) with what the person keeps in the folder that the preset
+   * lacks: the name, author, description and `$schema`, and the entry of `before` for one that
+   * names a style the folder cannot hold. A line is added to `unheld` for each.
    */
   #layoutKeeping(
     before: LayoutFile & { $schema?: string },
@@ -719,8 +693,6 @@ export class StyleLinkService {
     this.#resending?.cancel();
     await this.endAll();
   }
-
-  // -- the loops ---------------------------------------------------------------------------------
 
   /** Starts the loop of `link` if it has none, and the periodic sending of the states if it is not going. */
   #begin(link: Link): void {

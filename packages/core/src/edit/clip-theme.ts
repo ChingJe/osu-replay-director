@@ -10,6 +10,7 @@ import type { LetterFacts } from '../style-packs/letter-reads.ts';
 import { isPackStyle, themeItemsUsed } from '../style-packs/theme-reads.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { themeResetItems } from '../theme/theme-items.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
 import { drawnStyle, letterFactsOfClip } from './clip-letters.ts';
@@ -82,12 +83,13 @@ const groupItems = ({ groups }: LetterFacts): ThemeItemId[] =>
 export function themeItemsUsedBy(
   clip: Readonly<ThemedClip>,
   styles: StyleRegistry,
+  shape: FrameShape,
 ): ReadonlySet<ThemeItemId> {
-  const drawn = drawnStyle(clip, styles);
+  const drawn = drawnStyle(clip, styles, shape);
   if (drawn === null) return new Set();
   const read = themeItemsUsed(drawn.style, drawn.options);
   if (!isPackStyle(drawn.style)) return read;
-  const letters = groupItems(letterFactsOfClip(clip, styles));
+  const letters = groupItems(letterFactsOfClip(clip, styles, shape));
   return new Set([...read, ...PACK_TEXT_ITEMS, ...letters]);
 }
 
@@ -95,10 +97,11 @@ export function themeItemsUsedBy(
 export function themeItemsUsedByAny(
   clips: readonly Readonly<ThemedClip>[],
   styles: StyleRegistry,
+  shape: FrameShape,
 ): ReadonlySet<ThemeItemId> {
   const used = new Set<ThemeItemId>();
   for (const clip of clips) {
-    for (const item of themeItemsUsedBy(clip, styles)) used.add(item);
+    for (const item of themeItemsUsedBy(clip, styles, shape)) used.add(item);
   }
   return used;
 }

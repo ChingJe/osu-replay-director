@@ -9,7 +9,7 @@
 
 import { isRowOfPlayer } from '@ord/core';
 import type { BoardQuery, BoardRowEntry, LeaderboardRow, RowId } from '@ord/core';
-import { playOf } from '@ord/core/edit';
+import { playOf, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { assetPictureUrl } from '../../thumbnail/pictures.ts';
@@ -67,10 +67,11 @@ function originText(entry: BoardRowEntry): string {
 
 /** The leaderboards among `clips` with the rows their boards list now. */
 function viewsOf(ctx: PanelContext, clips: readonly ElementClip[]): BoardView[] {
+  const shape = shapeOf(ctx.state.timeline);
   return clips
     .filter((clip) => clip.type === 'leaderboard')
     .map((clip) => {
-      const query = boardQueryOfClip(clip);
+      const query = boardQueryOfClip(clip, shape);
       return {
         clip,
         query,

@@ -62,27 +62,43 @@ function lacksOf(
   });
 }
 
-/** Where an export asked of a playback that is being mounted again goes, with the version it was asked of. */
+/** One press of export, on any playback of the player. */
+export type ExportPress = object;
+
+/**
+ * Where an export asked of a playback that is being mounted again goes, with the version it was
+ * asked of and the press it was asked by.
+ */
 export interface LaterExport {
-  ask(lineage: object | undefined): void;
+  pressed(): ExportPress;
+  ask(lineage: object | undefined, press: ExportPress): void;
 }
 
 /**
  * The export asked while the playback was being mounted again (another skin, a layout preset): the
- * dialog opens once a playback of the same version has loaded, and not after a load that failed.
+ * dialog opens once a playback of the same version has loaded. Only the last press is kept: not one
+ * pressed again since or made before a load that failed, and not while another dialog is open.
  */
 export class ExportOnLoad implements LaterExport {
   private asked: { readonly lineage: object | undefined } | null = null;
+  private last: ExportPress | null = null;
   private run: (() => void) | null = null;
   private disposed = false;
   private readonly lineage: () => object | undefined;
+  private readonly dialogOpen: () => boolean;
 
-  constructor(lineage: () => object | undefined) {
+  constructor(lineage: () => object | undefined, dialogOpen: () => boolean) {
     this.lineage = lineage;
+    this.dialogOpen = dialogOpen;
   }
 
-  ask(lineage: object | undefined): void {
-    if (this.disposed) return;
+  pressed(): ExportPress {
+    this.last = {};
+    return this.last;
+  }
+
+  ask(lineage: object | undefined, press: ExportPress): void {
+    if (this.disposed || press !== this.last) return;
     this.asked = { lineage };
     if (this.run !== null) this.loaded(this.run);
   }
@@ -92,7 +108,7 @@ export class ExportOnLoad implements LaterExport {
     this.run = run;
     const { asked } = this;
     this.asked = null;
-    if (asked !== null && asked.lineage === this.lineage()) run();
+    if (asked !== null && asked.lineage === this.lineage() && !this.dialogOpen()) run();
   }
 
   /** The playback whose export `run` opens was let go of. */
@@ -102,11 +118,13 @@ export class ExportOnLoad implements LaterExport {
 
   failed(): void {
     this.asked = null;
+    this.last = null;
   }
 
   dispose(): void {
     this.disposed = true;
     this.asked = null;
+    this.last = null;
     this.run = null;
   }
 }
@@ -118,8 +136,9 @@ export function exportVideoOf(ctx: PlayContext, later: LaterExport): () => Promi
   /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
   return async function exportVideo(): Promise<void> {
     if (exporting) return;
+    const press = later.pressed();
     if (ctx.loaded === null) {
-      later.ask(project.state?.lineage);
+      later.ask(project.state?.lineage, press);
       return;
     }
     // A time line that keeps nothing of this play makes no video.
@@ -145,7 +164,7 @@ export function exportVideoOf(ctx: PlayContext, later: LaterExport): () => Promi
       project.state?.lineage === asked.whose;
     const askLaterIfMountedAgain = (): void => {
       const mountedAgain = ctx.disposed || ctx.loaded !== asked.loaded;
-      if (mountedAgain && project.state?.lineage === asked.whose) later.ask(asked.whose);
+      if (mountedAgain && project.state?.lineage === asked.whose) later.ask(asked.whose, press);
     };
     try {
       // First: a skin that is gone is replaced in the project.

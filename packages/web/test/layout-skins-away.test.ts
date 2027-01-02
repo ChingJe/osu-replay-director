@@ -94,7 +94,8 @@ describe('a new project started from a layout preset whose skin', () => {
     expect(skinsNamedBy(project, BUILTIN_STYLES)).toEqual([FAR.id]);
     const clips = skinClipsOf(project.timeline);
     expect(clips.length).toBeGreaterThan(0);
-    for (const clip of clips) expect(clipSkinOf(clip)?.skinId, clip.kind).toBe(FAR.id);
+    for (const clip of clips)
+      expect(clipSkinOf(clip, 'horizontal')?.skinId, clip.kind).toBe(FAR.id);
     expect(project.thumbnail.skinId).toBe(FAR.id);
     expect(project.scenes.results[0]!.skinId).toBe(FAR.id);
   });

@@ -14,6 +14,7 @@ import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { facts } from './edit-fixtures.ts';
 import { newVideo } from './two-plays-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 const PLAYERS = ['Made Up', 'Invented'] as const;
 const LONG = facts({});
@@ -50,7 +51,12 @@ describe('the built-in presets of two plays', () => {
         newVideo(LONG, SHORT, { look, shape }),
         newVideo(SHORT, LONG, { look, shape, tracks }),
       ]) {
-        const context = { structure: timelineStructure(timeline), frameMs: 20, timeline };
+        const context = {
+          structure: timelineStructure(timeline),
+          frameMs: 20,
+          timeline,
+          shape: shapeOf(timeline),
+        };
         expect(layoutPresetChanges({ tracks }, partsOf(timeline), context)).toEqual([]);
       }
     }

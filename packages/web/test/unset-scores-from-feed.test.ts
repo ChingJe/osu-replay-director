@@ -20,6 +20,7 @@ import { newTimeline } from './project-fixtures.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const UNSET = boardQueryOf(BUILTIN_STYLES, {
+  shape: 'horizontal',
   type: 'leaderboard',
   styleId: 'builtin:leaderboard.classic',
   options: {},

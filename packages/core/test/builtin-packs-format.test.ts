@@ -8,6 +8,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { formatStylePackError, packReads, validateStylePack } from '../src/style-packs/validate.ts';
+import { filesOfPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
@@ -37,7 +38,7 @@ describe('the format the built-in style packs are written in', () => {
 
   it('is the public one: each pack is sound under the namespace of anyone else', () => {
     for (const { manifest, needs, reads } of BUILTIN_PACKS) {
-      const result = validateStylePack(asAnyones(manifest), ['style.json']);
+      const result = validateStylePack(asAnyones(manifest), filesOfPack(manifest));
       const lines = result.ok ? [] : result.errors.map(formatStylePackError);
       expect(lines, manifest.id).toEqual([]);
       // And what the application derives from it is the same.

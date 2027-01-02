@@ -1,12 +1,5 @@
-/**
- * Deleting imported items: a beatmap set's or skin's folder, a replay's file. The files go to
- * the system's trash, which only the desktop shell can reach, so the caller passes the step
- * that moves a path there; the library then forgets the item. Items of the local osu!
- * installations and the built-in skins are never deleted.
- *
- * Replays of a deleted beatmap set are kept: they are listed without a beatmap until it is
- * imported again.
- */
+// Deleting imported items: the files go to the system's trash through the step the caller passes,
+// then the library forgets them. Items of the osu! installations and the built-in skins never go.
 
 import { isLocalSource, parseLibraryId } from '@ord/core';
 import type { DeleteResult, LibraryItemKey } from '@ord/core';

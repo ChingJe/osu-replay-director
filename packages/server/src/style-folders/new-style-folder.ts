@@ -1,16 +1,8 @@
-/**
- * Making a new folder of one style: what the person starts from (a built-in style, an installed
- * one or a draft), and writing it. The command line (`--style-new`) and the studio share the
- * writing and the check that follows it, so a folder either makes starts out sound or says why.
- *
- * The texts that explain the folder (the guide, the schemas) are core's `newFolder`, passed in
- * by whoever asks (the main process loads them only when a folder is made); the style itself
- * comes from the built-in style's text, or, for an installed pack or a draft, from its manifest,
- * which is written under the `mine` namespace with `(copy)` after its name, and its pictures and
- * fonts, copied from where the pack is kept.
- */
+// Making a new folder of one style, from a built-in style, an installed one or a draft. The command
+// line and the studio share the writing and its check: a new folder starts out sound or says why.
 
-import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BUILTIN_PACKS,
@@ -30,12 +22,19 @@ import { checkStyleTarget } from './style-check.ts';
 
 /** The files of a new folder made from a built-in look or style (core's `newFolder`), or why it cannot be. */
 export type StarterFolder =
-  { kind: 'look' | 'style'; files: Map<string, string>; unheld: string[] } | { error: string };
+  | {
+      kind: 'look' | 'style';
+      files: Map<string, string>;
+      /** By path in the folder, the file below the folder of the built-in styles' pictures. */
+      pictures: Map<string, string>;
+      unheld: string[];
+    }
+  | { error: string };
 
-/** What a person can start a folder from, besides the built-in styles. */
 export interface StarterSource {
-  /** Core's `newFolder`. */
   newFolder(from: string): StarterFolder;
+  /** The folder of the built-in styles' pictures. */
+  builtinStyles: string;
   /** The installed pack or draft with the id `id`, and where its files are; null when there is none. */
   find(id: string): Promise<{ manifest: StylePackManifest; directory: string } | null>;
 }
@@ -43,18 +42,31 @@ export interface StarterSource {
 /** The files of a new look folder made from a layout preset (core's `newFolderFromPreset`), and what it needs of installed styles. */
 export interface StarterLookFolder {
   files: Map<string, string>;
+  /** By path in the folder, the file below the folder of the built-in styles' pictures. */
+  pictures: Map<string, string>;
   unheld: string[];
   /** The folders (`styles/combo`) whose style an installed pack or a draft gave: the pack's id by folder. */
   copied: Map<string, string>;
 }
 
-/** What a look folder can be started from. */
+/** The pictures a new folder needs of built-in styles, as the files to copy. */
+export function builtinCopies(
+  pictures: ReadonlyMap<string, string>,
+  builtinStyles: string,
+): Map<string, string> {
+  return new Map(
+    [...pictures].map(([name, file]) => [name, path.join(builtinStyles, ...file.split('/'))]),
+  );
+}
+
 export interface LookStarterSource {
   /** Core's `newFolderFromPreset`: `external` gives the style of an installed pack or a draft. */
   newLook(
     preset: LayoutPreset,
     external: (styleId: string) => FolderStyle | undefined,
   ): StarterLookFolder;
+  /** The folder of the built-in styles' pictures. */
+  builtinStyles: string;
   /** The installed pack or draft with the id `id`, and where its files are; null when there is none. */
   find(id: string): Promise<{
     manifest: StylePackManifest;
@@ -64,7 +76,6 @@ export interface LookStarterSource {
   } | null>;
 }
 
-/** What a new look folder holds. */
 export interface PreparedLook {
   files: Map<string, string>;
   copies: Map<string, string>;
@@ -92,7 +103,7 @@ export async function prepareLookFolder(
       ? undefined
       : { manifest: own.manifest, needs: own.needs, sha256: own.sha256 };
   });
-  const copies = new Map<string, string>();
+  const copies = builtinCopies(made.pictures, source.builtinStyles);
   for (const [folder, id] of made.copied) {
     const own = found.get(id);
     if (own == null) continue;
@@ -102,13 +113,11 @@ export async function prepareLookFolder(
   return { files: made.files, copies, unheld: made.unheld };
 }
 
-/** What a new folder holds. */
 export interface PreparedFolder {
-  /** The type of the style it holds. */
   type: StyledType;
   /** Text files by path (forward slashes). */
   files: Map<string, string>;
-  /** Files copied from where an installed pack is kept: by path in the folder, the file to copy. */
+  /** Files copied from where a style is kept: by path in the folder, the file to copy. */
   copies: Map<string, string>;
   /** What of a look the folder could not hold (only for a look, which the command line makes). */
   unheld: string[];
@@ -117,7 +126,6 @@ export interface PreparedFolder {
 /** The namespace of the styles written into a new folder (see core's `newFolder`). */
 const OWN_NAMESPACE = 'mine';
 
-/** The type of the style in a built-in style's `style.json`. */
 function typeOf(files: Map<string, string>): StyledType {
   return (JSON.parse(files.get(STYLE_PACK_JSON_NAME) ?? '{}') as { type: StyledType }).type;
 }
@@ -145,7 +153,8 @@ export async function prepareStyleFolder(
     const made = source.newFolder(from);
     if ('error' in made) throw new OrdError('BAD_REQUEST', made.error);
     if (made.kind !== 'style') throw new OrdError('BAD_REQUEST', 'That is not a style.');
-    return { type: typeOf(made.files), files: made.files, copies: new Map(), unheld: [] };
+    const copies = builtinCopies(made.pictures, source.builtinStyles);
+    return { type: typeOf(made.files), files: made.files, copies, unheld: [] };
   }
   const found = await source.find(from);
   if (found === null) throw new OrdError('BAD_REQUEST', 'That style is not installed.');
@@ -182,7 +191,6 @@ export async function isFreeFolder(folder: string): Promise<boolean> {
   }
 }
 
-/** What writing a new folder gave. */
 export interface WrittenFolder {
   /** The paths written, sorted. */
   files: string[];
@@ -190,9 +198,57 @@ export interface WrittenFolder {
   problems: FolderProblem[];
 }
 
+/** What a new folder was given so far, to take it back when the rest cannot be written. */
+class Begun {
+  readonly #files: string[] = [];
+  readonly #folders: string[] = [];
+
+  async write(place: string, data: string | Uint8Array): Promise<void> {
+    await this.#folder(path.dirname(place));
+    try {
+      await writeFile(place, data, { flag: 'wx' });
+    } catch (error) {
+      // A file that came to be there since is another program's; any other failure can leave a part.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') this.#files.push(place);
+      throw error;
+    }
+    this.#files.push(place);
+  }
+
+  async #folder(folder: string): Promise<void> {
+    const missing: string[] = [];
+    for (let at = folder; at !== path.dirname(at) && !existsSync(at); at = path.dirname(at)) {
+      missing.push(at);
+    }
+    this.#folders.push(...missing.reverse());
+    await mkdir(folder, { recursive: true });
+  }
+
+  /** Only what was made here, and a folder only when nothing else is in it. */
+  async takeBack(): Promise<void> {
+    for (const file of this.#files) await rm(file, { force: true }).catch(() => {});
+    for (const folder of this.#folders.reverse()) await rmdir(folder).catch(() => {});
+  }
+}
+
+/** A file of the style to copy; its bytes only, not that it may be read only. */
+async function styleFile(name: string, source: string): Promise<Uint8Array> {
+  try {
+    return await readFile(source);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    throw new OrdError(
+      'NOT_FOUND',
+      `A file of the style is missing (${name}): install the application, or the style, again.`,
+      error,
+    );
+  }
+}
+
 /**
  * Writes the folder `target` (made when it is not there; BAD_REQUEST when it holds anything) and
- * checks what was written with the checks of `--style-check`.
+ * checks what was written with the checks of `--style-check`. When a file cannot be written the
+ * folder is left as it was.
  */
 export async function writeStyleFolder(
   target: string,
@@ -204,15 +260,16 @@ export async function writeStyleFolder(
       'That folder is not free: choose a folder that is new or empty.',
     );
   }
-  for (const [name, text] of prepared.files) {
-    const place = path.join(target, ...name.split('/'));
-    await mkdir(path.dirname(place), { recursive: true });
-    await writeFile(place, text);
-  }
-  for (const [name, source] of prepared.copies) {
-    const place = path.join(target, ...name.split('/'));
-    await mkdir(path.dirname(place), { recursive: true });
-    await copyFile(source, place);
+  const begun = new Begun();
+  const placeOf = (name: string): string => path.resolve(target, ...name.split('/'));
+  try {
+    for (const [name, text] of prepared.files) await begun.write(placeOf(name), text);
+    for (const [name, source] of prepared.copies) {
+      await begun.write(placeOf(name), await styleFile(name, source));
+    }
+  } catch (error) {
+    await begun.takeBack();
+    throw error;
   }
   const check = await checkStyleTarget(target);
   return {

@@ -151,7 +151,10 @@ const NO_TEXTURES = {
 function widget(type: (typeof INFO_IDS)[number], options: OptionValues = {}) {
   const styleId = `builtin:${type}.classic`;
   const defaults = defaultOptions(BUILTIN_STYLES.get(styleId)!.options);
-  const resolved = resolveHudStyle({ type, styleId, options: { ...defaults, ...options } });
+  const resolved = resolveHudStyle(
+    { type, styleId, options: { ...defaults, ...options } },
+    'horizontal',
+  );
   if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(type);
   const context = {
     skin: { textures: NO_TEXTURES, ini: defaultSkinIni() },

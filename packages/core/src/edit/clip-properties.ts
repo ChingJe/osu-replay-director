@@ -52,6 +52,8 @@ import { FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
 import { shownProperties, SOURCE_OWNERS } from './clip-properties-rows.ts';
 import { themeProperties } from './clip-properties-theme.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
+import { styledOwnerOf } from './styled-owner.ts';
 
 /**
  * What kind of clip a property belongs to: `background`, a storyboard clip of the part behind the
@@ -114,8 +116,8 @@ export interface ClipProperty {
   readonly row: string | null;
   /** The kinds of clips that have it. */
   readonly owners: readonly PropertyOwner[];
-  /** Whether `clip` has it now (an option of the style it is drawn in; a point on a volume line). */
-  applies(clip: Readonly<AnyClip>, styles: StyleRegistry): boolean;
+  /** Whether `clip`, in a video of `shape`, has it now (an option of the style it is drawn in; a point on a volume line). */
+  applies(clip: Readonly<AnyClip>, styles: StyleRegistry, shape: FrameShape): boolean;
   /** Values to set, each different from the clip's own and accepted by the edit. */
   samples(clip: Readonly<AnyClip>, styles: StyleRegistry): unknown[];
   /** The edit that sets `value` on the clip, as the inspector does it (the clip alone, never its link). */
@@ -223,7 +225,7 @@ interface Fixed {
   id: string;
   row?: string | null;
   owners: readonly PropertyOwner[];
-  applies?: (clip: Readonly<AnyClip>, styles: StyleRegistry) => boolean;
+  applies?: (clip: Readonly<AnyClip>, styles: StyleRegistry, shape: FrameShape) => boolean;
   samples: (clip: Readonly<AnyClip>, styles: StyleRegistry) => unknown[];
   edit: ClipProperty['edit'];
 }
@@ -644,10 +646,11 @@ function fixedProperties(): ClipProperty[] {
         'gameplayAudio',
         'storyboardAudio',
       ],
-      applies: (clip, styles) =>
+      applies: (clip, styles, shape) =>
         clip.kind === 'gameplayAudio' ||
         clip.kind === 'storyboardAudio' ||
-        ((clip.kind === 'element' || clip.kind === 'storyboard') && clipHasSkin(clip, styles)),
+        ((clip.kind === 'element' || clip.kind === 'storyboard') &&
+          clipHasSkin(clip, shape, styles)),
       samples: (clip) =>
         ['builtin:flat', 'builtin:neon'].filter(
           (value) =>
@@ -663,8 +666,8 @@ function fixedProperties(): ClipProperty[] {
     fixed({
       id: 'skin:ignoreBeatmapSkin',
       owners: [...ELEMENT_OWNERS, 'storyboard', 'storyboardFront'],
-      applies: (clip, styles) =>
-        (clip.kind === 'element' || clip.kind === 'storyboard') && clipHasSkin(clip, styles),
+      applies: (clip, styles, shape) =>
+        (clip.kind === 'element' || clip.kind === 'storyboard') && clipHasSkin(clip, shape, styles),
       samples: (clip) => [!((clip as ElementClip | StoryboardClip).ignoreBeatmapSkin ?? false)],
       edit: (target, value) => ({
         op: 'setClipSkin',
@@ -706,12 +709,9 @@ function fixedProperties(): ClipProperty[] {
     fixed({
       id: 'modIcons',
       owners: STYLED_OWNERS,
-      applies: (clip, styles) =>
+      applies: (clip, styles, shape) =>
         (clip.kind === 'element' || clip.kind === 'scene') &&
-        clipReadsModIcons(styles, {
-          type: clip.kind === 'scene' ? clip.scene : clip.type,
-          styleId: clip.styleId,
-        }),
+        clipReadsModIcons(styles, styledOwnerOf(clip, shape)),
       samples: (clip) =>
         ['builtin:flat', 'builtin:neon'].filter(
           (value) => value !== (clip as ElementClip | SceneClip).skinId,
@@ -727,9 +727,8 @@ function fixedProperties(): ClipProperty[] {
     fixed({
       id: 'hiddenMods',
       owners: SCENE_OWNERS,
-      applies: (clip, styles) =>
-        clip.kind === 'scene' &&
-        clipReadsModIcons(styles, { type: clip.scene, styleId: clip.styleId }),
+      applies: (clip, styles, shape) =>
+        clip.kind === 'scene' && clipReadsModIcons(styles, styledOwnerOf(clip, shape)),
       samples: (clip) => {
         const hidden = hiddenModsOf((clip as SceneClip).hiddenMods);
         const free = HIDEABLE_MODS.filter((mod) => !hidden.includes(mod));

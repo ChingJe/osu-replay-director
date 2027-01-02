@@ -73,7 +73,7 @@ function draw(speed: boolean): { text: string; icons: boolean } {
 
 describe('a Mods element of a play at a speed of its own', () => {
   beforeAll(() => preparePacks([source]));
-  afterAll(() => packResources(source).retire(true));
+  afterAll(() => packResources(source).dispose());
 
   it('keeps the icon beside the speed it writes, and writes the mod when its Speed is off', () => {
     const written = draw(true);

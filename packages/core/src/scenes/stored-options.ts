@@ -21,8 +21,7 @@ import { playerFieldsOfNames, playerNamesInText } from '../styles/player-names.t
 import type { BeatmapField } from '../styles/beatmap-overrides.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
-import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
-import type { StyledType } from '../styles/element-types.ts';
+import type { StyleDefinition, StyleRegistry, StyledOwner } from '../styles/registry.ts';
 import type { TextToken } from '../text-template.ts';
 
 /**
@@ -37,11 +36,8 @@ export function resolveStoredOptions(
   return resolveOptions(style.options, isPlainObject(stored) ? stored : {});
 }
 
-/** What a clip has of its own that names a board: its type or scene, its style and the stored options. */
-export interface BoardOwner {
-  readonly type: StyledType;
-  readonly styleId: string;
-  readonly options: unknown;
+/** What a clip has of its own that names a board: its type or scene, its style, the stored options and its video's shape. */
+export interface BoardOwner extends StyledOwner {
   /** The rows a leaderboard clip changed; they are part of the board it draws. */
   readonly rows?: Readonly<BoardRows> | undefined;
 }
@@ -117,7 +113,7 @@ export function playerFieldsOf(styles: StyleRegistry, owner: BoardOwner): Player
 /** The website's beatmap values the clip `owner` shows: the fields it can have of its own. */
 export function beatmapFieldsOf(
   styles: StyleRegistry,
-  owner: Readonly<Pick<BoardOwner, 'type' | 'styleId' | 'options'>>,
+  owner: Readonly<StyledOwner>,
 ): readonly BeatmapField[] {
   return resolveStyle(styles, owner.type, owner.styleId, owner).style?.beatmapFields ?? [];
 }

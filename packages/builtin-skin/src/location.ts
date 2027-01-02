@@ -14,3 +14,6 @@ export const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.u
 
 /** Folder with one sub-folder per built-in skin style. */
 export const SKINS_DIR = path.join(PACKAGE_DIR, 'skins');
+
+/** Folder with one sub-folder per built-in style that has pictures; made by the build, not kept. */
+export const STYLES_DIR = path.join(PACKAGE_DIR, 'dist', 'styles');

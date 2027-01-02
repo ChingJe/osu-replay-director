@@ -30,6 +30,7 @@ import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
 import { element, FACTS, facts, media, audioTrack, timeline, videoTrack } from './edit-fixtures.ts';
 import { BARE_TRACKS, projectOf } from './project-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 const clip = (timeline: EditTimeline, id: string): ElementClip =>
   elementClipsOf(timeline).find((entry) => entry.id === id)!;
@@ -450,6 +451,7 @@ describe('layoutPresetChanges of tracks', () => {
     structure: timelineStructure(timeline),
     frameMs: 20,
     timeline,
+    shape: shapeOf(timeline),
   });
   const now = (timeline: EditTimeline) => layoutPresetTracksOf(timeline, 20);
   const changes = (saved: LayoutPresetTracks, timeline: EditTimeline) =>

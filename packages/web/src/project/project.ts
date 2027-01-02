@@ -30,7 +30,7 @@ import {
   savedElementClips,
   checkStoredScenes,
   resolveSceneChoice,
-  resolveStyle,
+  registeredStyle,
   newCardBehind,
   sceneStyleTiming,
   newThumbnailDesign,
@@ -467,8 +467,12 @@ function movedMarks(marks: InOut, map: (t: number) => number): InOut {
  * style says (a pack's `scene.background`); a style this version does not have is the scene's
  * default.
  */
-export function cardBackgroundOf(kind: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook {
-  const { choice: resolved } = resolveSceneChoice(kind, choice, currentStyles());
+export function cardBackgroundOf(
+  kind: SceneKind,
+  choice: Readonly<SceneChoice>,
+  shape: FrameShape,
+): BackgroundLook {
+  const { choice: resolved } = resolveSceneChoice(kind, choice, currentStyles(), shape);
   return { ...sceneStyleTiming(resolved.styleId, installedPacks())!.background };
 }
 
@@ -478,7 +482,7 @@ export function cardBehindOf(
   choice: Readonly<SceneChoice>,
   shape: FrameShape,
 ): CardBehind {
-  const { styleId } = resolveSceneChoice(kind, choice, currentStyles()).choice;
+  const { styleId } = resolveSceneChoice(kind, choice, currentStyles(), shape).choice;
   return newCardBehind({ scene: kind, styleId }, shape, installedPacks())!;
 }
 
@@ -486,12 +490,15 @@ export function cardBehindOf(
  * What the background clip under each kind of card starts with, in the first look `scenes` has for
  * it (a new time line has one card of each kind).
  */
-export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
+export function cardBackgroundLooks(
+  scenes: ProjectScenes,
+  shape: FrameShape,
+): Record<SceneKind, BackgroundLook> {
   const firsts = firstLooksOf(scenes);
   return {
-    playerCard: cardBackgroundOf('playerCard', firsts.playerCard),
-    beatmapCard: cardBackgroundOf('beatmapCard', firsts.beatmapCard),
-    results: cardBackgroundOf('results', firsts.results),
+    playerCard: cardBackgroundOf('playerCard', firsts.playerCard, shape),
+    beatmapCard: cardBackgroundOf('beatmapCard', firsts.beatmapCard, shape),
+    results: cardBackgroundOf('results', firsts.results, shape),
   };
 }
 
@@ -521,7 +528,7 @@ export function layoutPresetFallbacks(layoutPresetId: string): number {
   if (builtin === undefined) return 0;
   const { warnings, tracks } = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   const clips = savedElementClips(tracks).filter(
-    (clip) => resolveStyle(currentStyles(), clip.type, clip.styleId).warning !== null,
+    (clip) => registeredStyle(currentStyles(), clip.type, clip.styleId) === null,
   );
   return clips.length + warnings.scenes.length;
 }

@@ -43,6 +43,7 @@ function scoreLook(key: string, environment?: SkinEnvironment): PartLook {
   const style = BUILTIN_STYLES.get('builtin:score.skin')!;
   return {
     key,
+    shape: 'horizontal',
     type: 'score',
     styleId: 'builtin:score.skin',
     options: defaultOptions(style.options),

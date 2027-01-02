@@ -18,4 +18,5 @@ export const TRACKS_CONTEXT: TracksContext = {
     }),
   ),
   frameMs: 20,
+  shape: 'horizontal',
 };

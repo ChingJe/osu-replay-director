@@ -23,6 +23,7 @@ describe('the character in the studio', () => {
 
   it('keeps its proportions when it is sized', () => {
     expect(ELEMENT_TYPE_INFO.character.sizing).toBe('uniform');
-    expect(sizeKeepsAspect('character', 'builtin:character.ink')).toBe(true);
+    for (const style of ['ink', 'horns'])
+      expect(sizeKeepsAspect('character', `builtin:character.${style}`), style).toBe(true);
   });
 });

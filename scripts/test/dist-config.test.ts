@@ -152,6 +152,7 @@ describe('the package contents', () => {
         path.posix.relative(resources, folder.replaceAll('\\', '/'));
       expect(places.has(target(paths.webDist)), `${key} web`).toBe(true);
       expect(places.has(target(paths.builtinSkins)), `${key} builtin skins`).toBe(true);
+      expect(places.has(target(paths.builtinStyles)), `${key} builtin styles`).toBe(true);
       expect(places.has(path.posix.dirname(target(paths.helper ?? ''))), `${key} helper`).toBe(
         true,
       );

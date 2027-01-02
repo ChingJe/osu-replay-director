@@ -11,6 +11,8 @@ import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
+import { shapeOf } from '../frame-shape.ts';
+import { styledOwnerOf } from '../styled-owner.ts';
 
 type SetHiddenMods = Extract<TimelineEdit, { op: 'setHiddenMods' }>;
 
@@ -31,7 +33,7 @@ export function setHiddenMods(draft: Draft, edit: SetHiddenMods): Outcome {
   }
   const cards = listed(draft, edit.clips).map((id) => cardOf(draft, id));
   const reading = cards.filter((card) =>
-    clipReadsModIcons(draft.ctx.styles, { type: card.scene, styleId: card.styleId }),
+    clipReadsModIcons(draft.ctx.styles, styledOwnerOf(card, shapeOf(draft.tl))),
   );
   const subject = (those: readonly SceneClip[]): string =>
     those.length === 1 ? clipName(those[0]!) : `${those.length} clips`;

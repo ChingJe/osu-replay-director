@@ -123,16 +123,21 @@ describe('the tracks of two plays', () => {
       ],
     );
 
-  it.each([
-    ['on', false],
-    ['off', true],
-  ])('cut a clip out of step that is %s where the plays come up against it', (_, disabled) => {
+  it('cut a clip out of step that is off where the plays come up against it', () => {
     const value = again();
-    clipOf(value, 'a2')!.disabled = disabled;
+    clipOf(value, 'a2')!.disabled = true;
     expect(said(fitTimelineToPlay(value, to([1000, 51_000], WHOLE)))).toEqual([
       'a1 3000: 36000-51000',
-      `a2 8000: 30000-40000${disabled ? ' off' : ''}`,
+      'a2 8000: 30000-40000 off',
       'b2 18000: 1000-21000',
+    ]);
+  });
+
+  it('keep a clip out of step that is on, and what comes after it, where the other play ends sooner', () => {
+    expect(said(fitTimelineToPlay(again(), to([1000, 51_000], WHOLE)))).toEqual([
+      'a1 3000: 36000-51000',
+      'a2 8000: 30000-50000',
+      'b2 28000: 1000-21000',
     ]);
   });
 

@@ -187,7 +187,11 @@ describe('the skin of a clip in a stored time line', () => {
     (clipOf(tl, 'a') as ElementClip).skinId = SKIN;
     (clipOf(tl, 'b') as ElementClip).skinId = SKIN;
     const named = layoutPresetTracksOf(tl, 20, () => 'Some skin');
-    const here = withSkinIds(named, (name) => (name === 'Some skin' ? 'imported:Mine' : null));
+    const here = withSkinIds(
+      named,
+      (name) => (name === 'Some skin' ? 'imported:Mine' : null),
+      'horizontal',
+    );
     expect(savedElementClips(here.tracks).map((clip) => clip.skinId)).toEqual([
       'imported:Mine',
       'imported:Mine',
@@ -196,7 +200,7 @@ describe('the skin of a clip in a stored time line', () => {
     ]);
     expect(here.missing).toEqual([]);
     expect(savedElementClips(here.tracks).some((clip) => 'skinName' in clip)).toBe(false);
-    const gone = withSkinIds(named, () => null);
+    const gone = withSkinIds(named, () => null, 'horizontal');
     expect(savedElementClips(gone.tracks).every((clip) => clip.skinId === undefined)).toBe(true);
     expect(gone.missing).toEqual(['Some skin']);
   });
@@ -209,10 +213,12 @@ describe('the catalogue of what an inspector changes', () => {
     expect(property).toBeDefined();
     expect(property.row).toBe('modIcons');
     const tl = scenario();
-    const drawn = ['a', 'b', 'card'].map((id) => property.applies(clipIn(tl, id), BUILTIN_STYLES));
+    const drawn = ['a', 'b', 'card'].map((id) =>
+      property.applies(clipIn(tl, id), BUILTIN_STYLES, 'horizontal'),
+    );
     expect(drawn).toEqual([true, true, true]);
     for (const id of ['c', 'pp']) {
-      expect(property.applies(clipIn(tl, id), BUILTIN_STYLES), id).toBe(false);
+      expect(property.applies(clipIn(tl, id), BUILTIN_STYLES, 'horizontal'), id).toBe(false);
     }
   });
 

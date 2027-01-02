@@ -75,6 +75,7 @@ export function trimBounds(
   rgba: Readonly<Uint8ClampedArray | Uint8Array>,
   width: number,
   height: number,
+  faintest = TRANSPARENT_ALPHA,
 ): PixelBounds | null {
   let left = width;
   let top = height;
@@ -82,7 +83,7 @@ export function trimBounds(
   let bottom = -1;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (rgba[(y * width + x) * 4 + 3]! <= TRANSPARENT_ALPHA) continue;
+      if (rgba[(y * width + x) * 4 + 3]! <= faintest) continue;
       if (x < left) left = x;
       if (x > right) right = x;
       if (y < top) top = y;

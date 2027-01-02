@@ -430,13 +430,13 @@ describe('a pack of a third party', () => {
       'shadowColour',
     ];
     // The rows of the group its letters fall into come with them.
-    expect([...themeItemsUsedBy(clip, styles)]).toEqual([
+    expect([...themeItemsUsedBy(clip, styles, 'horizontal')]).toEqual([
       'muted',
       ...outline,
       'textOutline.muted',
       'textOutlineColour.muted',
     ]);
-    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles)]).toEqual([
+    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles, 'horizontal')]).toEqual([
       ...outline,
       'textOutline.others',
       'textOutlineColour.others',
@@ -446,7 +446,7 @@ describe('a pack of a third party', () => {
       styleId: 'gone:score.x',
       options: { flag: true },
     });
-    const fallback = [...themeItemsUsedBy(gone, BUILTIN_STYLES)].sort();
+    const fallback = [...themeItemsUsedBy(gone, BUILTIN_STYLES, 'horizontal')].sort();
     const groups = ['accent', 'others'].flatMap((group) => [
       `textOutline.${group}`,
       `textOutlineColour.${group}`,
@@ -459,13 +459,17 @@ describe('the items of a clip’s theme that its style draws', () => {
   it('are the union over the clips selected, so that a row is greyed only when no clip uses it', () => {
     const block = scene('b', 0, 3000, { scene: 'results', styleId: 'builtin:results.block' });
     const arc = scene('a', 0, 3000, { scene: 'results', styleId: 'builtin:results.arc' });
-    expect(themeItemsUsedBy(block, BUILTIN_STYLES).has('card.radius')).toBe(false);
-    expect(themeItemsUsedByAny([block], BUILTIN_STYLES).has('card.radius')).toBe(false);
-    expect(themeItemsUsedByAny([block, arc], BUILTIN_STYLES).has('card.radius')).toBe(true);
-    expect(themeItemsUsedByAny([], BUILTIN_STYLES).size).toBe(0);
+    expect(themeItemsUsedBy(block, BUILTIN_STYLES, 'horizontal').has('card.radius')).toBe(false);
+    expect(themeItemsUsedByAny([block], BUILTIN_STYLES, 'horizontal').has('card.radius')).toBe(
+      false,
+    );
+    expect(themeItemsUsedByAny([block, arc], BUILTIN_STYLES, 'horizontal').has('card.radius')).toBe(
+      true,
+    );
+    expect(themeItemsUsedByAny([], BUILTIN_STYLES, 'horizontal').size).toBe(0);
     // Every item is in the catalogue of items.
     const all = new Set(THEME_ITEMS.map((entry) => entry.id));
-    for (const item of themeItemsUsedByAny([block, arc], BUILTIN_STYLES)) {
+    for (const item of themeItemsUsedByAny([block, arc], BUILTIN_STYLES, 'horizontal')) {
       expect(all.has(item)).toBe(true);
     }
   });

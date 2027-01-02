@@ -99,9 +99,14 @@ describe('the comparison of saved element clips', () => {
     clipIn(preset).fadeInMs = 30_000;
     clipIn(preset).fadeOutMs = 30_000;
     const short = facts({ start: 1000, end: 3000 });
-    const named = withSkinIds(preset, (name) => (name === 'Mine' ? SAVED_SKIN : null)).tracks;
+    const named = withSkinIds(
+      preset,
+      (name) => (name === 'Mine' ? SAVED_SKIN : null),
+      'horizontal',
+    ).tracks;
     const laid = projectOf(named, { facts: short });
     const context = (timeline: EditTimeline): TracksContext => ({
+      shape: 'horizontal',
       structure: timelineStructure(timeline),
       frameMs: 20,
     });

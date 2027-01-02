@@ -16,7 +16,9 @@ import { MODS_SIZE_NEW } from '../style-packs/builtin/thumbnails/mods-size.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import { defaultStyleId, resolveStyle } from '../styles/registry.ts';
-import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
+import { shapeOfSize } from '../styles/reference-frame.ts';
+import type { StyleRegistry, StyleWarning, StyledOwner } from '../styles/registry.ts';
+import { THUMBNAIL_FRAME } from '../thumbnail/design.ts';
 import type {
   ThumbnailDesign,
   ThumbnailElement,
@@ -29,6 +31,19 @@ import {
   rectElement,
   textElement,
 } from '../thumbnail/element-defaults.ts';
+
+const THUMBNAIL_SHAPE = shapeOfSize(THUMBNAIL_FRAME);
+
+export function thumbnailOwnerOf(
+  design: Readonly<Pick<ThumbnailDesign, 'styleId' | 'options'>>,
+): StyledOwner {
+  return {
+    type: THUMBNAIL_TYPE,
+    styleId: design.styleId,
+    options: design.options,
+    shape: THUMBNAIL_SHAPE,
+  };
+}
 
 /** The key of the option that sets the height of the mods row of a thumbnail style. */
 const MODS_SIZE_KEY = 'modsSize';
@@ -176,7 +191,12 @@ export function resolveThumbnailStyle(
   design: Readonly<ThumbnailDesign>,
   registry: StyleRegistry,
 ): { design: ThumbnailDesign; warning: StyleWarning | null } {
-  const { style, warning } = resolveStyle(registry, THUMBNAIL_TYPE, design.styleId);
+  const { style, warning } = resolveStyle(
+    registry,
+    THUMBNAIL_TYPE,
+    design.styleId,
+    thumbnailOwnerOf(design),
+  );
   if (style === null) return { design: copyData(design), warning };
   const given = warning === null ? design.options : {};
   const { values } = resolveOptions(style.options, given);
@@ -255,7 +275,12 @@ export function themeItemsUsedByThumbnail(
   design: Readonly<ThumbnailDesign>,
   registry: StyleRegistry,
 ): ReadonlySet<ThemeItemId> {
-  const { style, warning } = resolveStyle(registry, THUMBNAIL_TYPE, design.styleId);
+  const { style, warning } = resolveStyle(
+    registry,
+    THUMBNAIL_TYPE,
+    design.styleId,
+    thumbnailOwnerOf(design),
+  );
   if (style === null) return new Set();
   return themeItemsUsed(
     style,

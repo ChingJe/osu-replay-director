@@ -8,11 +8,10 @@ import {
   playerFieldsOf,
 } from '@ord/core';
 import type { PlayerOverrides, StyleDefinition, StylePackManifest } from '@ord/core';
-import { cardClipsOf, styledClipsOf } from '@ord/core/edit';
+import { cardClipsOf, styledClipsOf, styledOwnerOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import {
   beatmapNeeds,
-  ownerOf,
   playerNeeds,
   profileFields,
   videoNeeds,
@@ -45,8 +44,14 @@ const needsOf = (timeline: EditTimeline) => videoNeeds(currentStyles(), timeline
 /** Every value of the website the clip's style shows, typed over. */
 function typeOver(clip: StyledClip): void {
   const styles = currentStyles();
-  const player = playerFieldsOf(styles, ownerOf(clip)).map((field) => [field, null]);
-  const beatmap = beatmapFieldsOf(styles, ownerOf(clip)).map((field) => [field, null]);
+  const player = playerFieldsOf(styles, styledOwnerOf(clip, 'horizontal')).map((field) => [
+    field,
+    null,
+  ]);
+  const beatmap = beatmapFieldsOf(styles, styledOwnerOf(clip, 'horizontal')).map((field) => [
+    field,
+    null,
+  ]);
   Object.assign(clip, {
     player: Object.fromEntries(player),
     beatmap: Object.fromEntries(beatmap),
@@ -102,13 +107,13 @@ describe('what a video draws of the website', () => {
       clip.player = { avatar: OWN_PICTURE };
     });
     expect(needsOf(faces).player).toBe(true);
-    expect(playerNeeds(currentStyles(), styledClipsOf(faces)).player).toBe(false);
+    expect(playerNeeds(currentStyles(), styledClipsOf(faces), 'horizontal').player).toBe(false);
   });
 
   it('counts the best scores a card lists, which no field of its Player section has', () => {
     const card = only('results', typeOver);
     expect(needsOf(card)).toMatchObject({ player: false, topPlays: true });
-    expect(playerNeeds(currentStyles(), cardClipsOf(card))).toMatchObject({
+    expect(playerNeeds(currentStyles(), cardClipsOf(card), 'horizontal')).toMatchObject({
       player: false,
       topPlays: false,
     });
@@ -124,9 +129,9 @@ describe('what a video draws of the website', () => {
       expect(style.options.map((spec) => spec.key)).toContain(option);
       const clip = typedClip(style);
       for (const field of fields) delete clip.player![field];
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(true);
       clip.options = { [option]: false };
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(false);
     }
   });
 
@@ -141,14 +146,14 @@ describe('what a video draws of the website', () => {
     expect(playerInfoSets.length).toBeGreaterThan(1);
     for (const style of playerInfoSets) {
       const clip = typedClip(style);
-      const shown = playerFieldsOf(currentStyles(), ownerOf(clip));
+      const shown = playerFieldsOf(currentStyles(), styledOwnerOf(clip, 'horizontal'));
       const hidden = fields.filter((field) => shown.includes(field));
       // A vertical style has neither a country nor the option for one.
       if (hidden.length === 0) continue;
       for (const field of hidden) delete clip.player![field];
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(true);
       clip.options = { [option]: false };
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(false);
     }
   });
 
@@ -168,7 +173,7 @@ describe('what a video draws of the website', () => {
     ] as const) {
       const { [field]: _, ...player } = clip.player!;
       const one = { ...clip, player, options: left } as StyledClip;
-      expect(playerNeeds(currentStyles(), [one]).player).toBe(true);
+      expect(playerNeeds(currentStyles(), [one], 'horizontal').player).toBe(true);
     }
     setInstalledPacks([]);
   });
@@ -181,7 +186,7 @@ describe('what a video draws of the website', () => {
       const style = profileStyles.find((one) => one.type === type)!;
       const clip = { ...typedClip(style), styleId: `gone:${type}.old`, options: off } as StyledClip;
       delete clip.player![field];
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(true);
     }
   });
 
@@ -190,9 +195,12 @@ describe('what a video draws of the website', () => {
       const clip = typedClip(style);
       delete clip.player;
       clip.options = { ranks: false, country: false, avatar: false };
-      expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal')).toMatchObject({
+        player: false,
+        untyped: false,
+      });
       clip.options = { ranks: false, country: false };
-      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(true);
     }
   });
 
@@ -211,9 +219,12 @@ describe('what a video draws of the website', () => {
       styleId: 'builtin:health.avatar',
       options: {},
     } as unknown as StyledClip;
-    expect(playerNeeds(currentStyles(), [clip]).untyped).toBe(true);
+    expect(playerNeeds(currentStyles(), [clip], 'horizontal').untyped).toBe(true);
     clip.options = { avatar: false };
-    expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+    expect(playerNeeds(currentStyles(), [clip], 'horizontal')).toMatchObject({
+      player: false,
+      untyped: false,
+    });
   });
 
   it('counts the pass rate a style reads, which no field has', () => {
@@ -229,7 +240,7 @@ describe('what a video draws of the website', () => {
     setInstalledPacks([{ sha256: 'b'.repeat(64), manifest, needs: [] }]);
     const card = only('beatmapCard', (clip) => (clip.styleId = manifest.id));
     expect(needsOf(card).beatmap).toBe(true);
-    expect(beatmapNeeds(currentStyles(), cardClipsOf(card)).beatmap).toBe(false);
+    expect(beatmapNeeds(currentStyles(), cardClipsOf(card), 'horizontal').beatmap).toBe(false);
     setInstalledPacks([]);
   });
 
@@ -243,7 +254,7 @@ describe('what a video draws of the website', () => {
   it('counts the beatmap’s page where the replay’s files give none', () => {
     const text = only('leaderboard', (clip) => (clip.disabled = true));
     expect(videoNeeds(currentStyles(), text, { page: null })).toEqual(NOTHING);
-    expect(beatmapNeeds(currentStyles(), cardClipsOf(text))).toEqual(NOTHING);
+    expect(beatmapNeeds(currentStyles(), cardClipsOf(text), 'horizontal')).toEqual(NOTHING);
   });
 
   it.each([
@@ -291,15 +302,18 @@ describe('what the Player section of some clips draws', () => {
   it('has a line when any of them needs the website', () => {
     const [first, second] = clips();
     first.player = { country: 'NZ' };
-    expect(playerNeeds(currentStyles(), [first])).toMatchObject({ player: true, untyped: false });
-    expect(playerNeeds(currentStyles(), [first, second])).toMatchObject({
+    expect(playerNeeds(currentStyles(), [first], 'horizontal')).toMatchObject({
+      player: true,
+      untyped: false,
+    });
+    expect(playerNeeds(currentStyles(), [first, second], 'horizontal')).toMatchObject({
       player: true,
       untyped: true,
     });
   });
 
   it('is untouched until any player value is typed', () => {
-    expect(playerNeeds(currentStyles(), [typed({ name: 'Made Up' })])).toMatchObject({
+    expect(playerNeeds(currentStyles(), [typed({ name: 'Made Up' })], 'horizontal')).toMatchObject({
       player: true,
       untyped: false,
     });
@@ -323,7 +337,7 @@ describe('what the Player section of some clips draws', () => {
   it.each(profileStyles.filter((style) => style.type !== 'thumbnail'))(
     'lacks nothing once every field of $id is typed',
     (style) => {
-      expect(playerNeeds(currentStyles(), [typedClip(style)])).toMatchObject({
+      expect(playerNeeds(currentStyles(), [typedClip(style)], 'horizontal')).toMatchObject({
         player: false,
         topPlays: false,
         untyped: false,
@@ -346,7 +360,10 @@ describe('what the Player section of some clips draws', () => {
   it('shows nothing of the profile for a style that reads none', () => {
     const [clip] = styledClipsOf(only('score'));
     expect(BUILTIN_STYLES.get(clip!.styleId)?.players ?? []).toEqual([]);
-    expect(playerNeeds(currentStyles(), [clip!])).toMatchObject({ player: false, untyped: false });
+    expect(playerNeeds(currentStyles(), [clip!], 'horizontal')).toMatchObject({
+      player: false,
+      untyped: false,
+    });
   });
 });
 
@@ -359,20 +376,20 @@ describe('a clip filled with a player’s badges and months', () => {
 
   it('lacks nothing of the two, with or without entries of its own', () => {
     const marked = card({ ownBadgesOnly: true, ownMonthlyOnly: true });
-    const lacked = profileFields(currentStyles(), marked);
+    const lacked = profileFields(currentStyles(), marked, 'horizontal');
     expect(lacked).toContain('pp');
     expect(lacked).not.toContain('badges');
     expect(lacked).not.toContain('monthly');
     const typed = card({ monthly: { '2025-01': 1 } });
-    expect(profileFields(currentStyles(), typed)).toContain('monthly');
+    expect(profileFields(currentStyles(), typed, 'horizontal')).toContain('monthly');
   });
 
   it('asks nothing of the website once every other value is typed too', () => {
     const clip = card({});
     typeOver(clip);
     for (const field of ['badges', 'monthly'] as const) delete clip.player![field];
-    expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(true);
     Object.assign(clip.player!, { ownBadgesOnly: true, ownMonthlyOnly: true });
-    expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+    expect(playerNeeds(currentStyles(), [clip], 'horizontal').player).toBe(false);
   });
 });
