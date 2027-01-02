@@ -8,8 +8,11 @@ import { makeGif } from '../../../test-support/images.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
+import type { VideoBackend } from '../src/render/media/video-clip.ts';
 
 const FILE = 'a'.repeat(64);
+const OTHER_FILE = 'b'.repeat(64);
+const VIDEO = 'c'.repeat(64);
 const RED = [255, 0, 0, 255] as const;
 /** Five frames of 100 ms, for ever; a decoded frame is 4 × 2 × 4 bytes. */
 const GIF = makeGif(
@@ -21,8 +24,17 @@ const GIF = makeGif(
 );
 const FRAME_BYTES = 4 * 2 * 4;
 
-/** Media that keeps two frames, and the frames it decoded, in order. */
-function twoFrameMedia(): { media: AssetMedia; decoded: number[] } {
+const NO_VIDEO: VideoBackend = {
+  open: async () => null,
+  unsupported: async () => null,
+  codec: () => {
+    throw new Error('no video is decoded');
+  },
+  texture: async () => new Texture(),
+};
+
+/** Media that keeps two frames, or `budget` bytes of them, and the frames it decoded, in order. */
+function twoFrameMedia(budget = () => 2 * FRAME_BYTES): { media: AssetMedia; decoded: number[] } {
   const decoded: number[] = [];
   const decoder: PictureDecoder = {
     fetch: async () => GIF,
@@ -38,7 +50,36 @@ function twoFrameMedia(): { media: AssetMedia; decoded: number[] } {
       close: () => {},
     }),
   };
-  return { media: new AssetMedia(decoder, () => 2 * FRAME_BYTES), decoded };
+  return { media: new AssetMedia(decoder, budget, NO_VIDEO), decoded };
+}
+
+/**
+ * Clip a of one picture and clip b of another show a frame each, filling the budget, and clip a
+ * has asked for a frame with no room; each redraw asks for it again.
+ */
+async function waitingForRoom(budget?: () => number) {
+  const { media, decoded } = twoFrameMedia(budget);
+  const picture = media.use(FILE);
+  const other = media.use(OTHER_FILE);
+  await Promise.all([picture.loaded, other.loaded]);
+  picture.textureAt(0, 'a');
+  other.textureAt(0, 'b');
+  await nextTurn();
+  expect([picture.textureAt(0, 'a')?.label, other.textureAt(0, 'b')?.label]).toEqual([
+    'frame 0',
+    'frame 0',
+  ]);
+  let redraws = 0;
+  media.subscribe(() => {
+    redraws++;
+    if (redraws < 20) picture.textureAt(200, 'a');
+  });
+  decoded.length = 0;
+  picture.textureAt(200, 'a');
+  await nextTurn();
+  expect(decoded).toEqual([2]);
+  expect(redraws).toBe(0);
+  return { media, decoded, picture, other, redraws: () => redraws };
 }
 
 describe('animated pictures whose frames on screen fill the budget', () => {
@@ -84,5 +125,35 @@ describe('animated pictures whose frames on screen fill the budget', () => {
     expect(redraws).toBe(2);
     expect(picture.textureAt(time, 'a')?.label).toBe('frame 3');
     media.release(picture);
+  });
+
+  it('ask again when a picture that held frames is closed', async () => {
+    const { media, decoded, picture, other, redraws } = await waitingForRoom();
+    media.release(other);
+    await nextTurn();
+    expect(decoded).toEqual([2, 2]);
+    expect(redraws()).toBe(2);
+    expect(picture.textureAt(200, 'a')?.label).toBe('frame 2');
+    media.release(picture);
+  });
+
+  it('ask again once when a video is closed, and wait again when it made no room', async () => {
+    const { media, decoded, picture, redraws } = await waitingForRoom();
+    media.releaseVideo(media.useVideo(VIDEO, true), true);
+    await nextTurn();
+    expect(decoded).toEqual([2, 2]);
+    expect(redraws()).toBe(1);
+    expect(picture.textureAt(200, 'a')?.label).toBe('frame 0');
+  });
+
+  it('ask again when the budget grows', async () => {
+    let budget = 2 * FRAME_BYTES;
+    const { media, decoded, picture, redraws } = await waitingForRoom(() => budget);
+    budget = 3 * FRAME_BYTES;
+    media.trim();
+    await nextTurn();
+    expect(decoded).toEqual([2, 2]);
+    expect(redraws()).toBe(2);
+    expect(picture.textureAt(200, 'a')?.label).toBe('frame 2');
   });
 });
