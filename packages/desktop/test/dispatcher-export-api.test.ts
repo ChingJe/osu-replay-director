@@ -448,7 +448,13 @@ function setup() {
     drafts: {} as never,
     styleFolders: {} as never,
     folderStarter: async () => () => ({ error: 'none' }),
-    lookStarter: async () => () => ({ files: new Map(), unheld: [], copied: new Map() }),
+    lookStarter: async () => () => ({
+      files: new Map(),
+      pictures: new Map(),
+      unheld: [],
+      copied: new Map(),
+    }),
+    builtinStyles: '',
     showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));

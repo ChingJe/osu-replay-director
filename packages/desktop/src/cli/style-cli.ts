@@ -5,6 +5,7 @@ import path from 'node:path';
 import { newFolder, styleWarnings } from '@ord/core/style-commands';
 import {
   OrdError,
+  builtinCopies,
   checkStyleTarget,
   folderProblemText,
   isFreeFolder,
@@ -175,7 +176,7 @@ export async function runStylePack(
 
 export async function runStyleNew(
   command: Of<'style-new'>,
-  osuFolders: OsuRule,
+  { osuFolders, builtinStyles }: { osuFolders: OsuRule; builtinStyles: string },
   io: StyleIo,
 ): Promise<number> {
   const made = newFolder(command.from);
@@ -196,7 +197,10 @@ export async function runStyleNew(
     return CLI_EXIT_CODES.usage;
   }
   // What was written must be what the check accepts: a folder that starts out unsound is a bug.
-  const written = await writeStyleFolder(command.folder, { files: made.files, copies: new Map() });
+  const written = await writeStyleFolder(command.folder, {
+    files: made.files,
+    copies: builtinCopies(made.pictures, builtinStyles),
+  });
   if (written.problems.length > 0) {
     for (const problem of written.problems) io.stderr(folderProblemText(problem));
     io.stderr('The folder made does not pass its own check.');

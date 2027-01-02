@@ -4,9 +4,6 @@
  * style. Every style that is a pack becomes a `style.json` of the folder, in the `mine`
  * namespace (the application's own namespace is closed to anyone else); a style that is not a pack
  * (the skin's own HUD) stays named by its built-in id.
- *
- * The files are text only: a built-in style has no picture or font. `GUIDE.md`, `VALUES.md` and
- * `schema/` come with them, so that the folder explains itself.
  */
 
 import { unsaidInLayout } from '../stored-looks/added-options.ts';
@@ -21,6 +18,7 @@ import {
   builtinLookNames,
 } from '../layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../layout-presets/builtin-layout-preset.ts';
+import { builtinStyleFolder } from '../style-packs/builtin-folder.ts';
 import { copiedStyleName } from '../style-packs/copy-name.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
@@ -44,6 +42,12 @@ import type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
 /** The namespace of the styles written into a new folder. */
 const NEW_FOLDER_NAMESPACE = 'mine';
 
+/**
+ * The pictures of built-in styles a folder needs: by path in the folder, the file among the
+ * pictures of all built-in styles (`character.horns/images/face.png`).
+ */
+export type BuiltinPictures = Map<string, string>;
+
 /** What a new folder holds. */
 export interface NewFolder {
   kind: 'look' | 'style';
@@ -51,6 +55,7 @@ export interface NewFolder {
   from: string;
   /** Text files by path, forward slashes. */
   files: Map<string, string>;
+  pictures: BuiltinPictures;
   /** What of the look the folder could not hold, one sentence each. */
   unheld: string[];
 }
@@ -89,6 +94,16 @@ function builtinPack(id: string): StylePackManifest | undefined {
   return manifest === undefined || isUnlisted(manifest) ? undefined : manifest;
 }
 
+/** The pictures of `manifest` for the style in `folder` (`''` for the folder's root). */
+function picturesOf(manifest: StylePackManifest, folder = ''): BuiltinPictures {
+  return new Map(
+    Object.values(manifest.assets ?? {}).map(({ file }) => [
+      folder === '' ? file : `${folder}/${file}`,
+      `${builtinStyleFolder(manifest.id)}/${file}`,
+    ]),
+  );
+}
+
 /** The files every folder has besides its styles. */
 function guideFiles(kind: 'look' | 'style'): Map<string, string> {
   const files = new Map<string, string>();
@@ -113,7 +128,7 @@ export function newFolder(from: string): NewFolder | { error: string } {
     // The style is the person's own from now on: under the built-in's name the style list would
     // show two entries of one name.
     files.set('style.json', styleText(manifest, '', copiedStyleName(manifest.name)));
-    return { kind: 'style', from, files, unheld: [] };
+    return { kind: 'style', from, files, pictures: picturesOf(manifest), unheld: [] };
   }
   const looks = builtinLookNames().join(', ');
   return {
@@ -128,7 +143,8 @@ function copyName(name: string): string {
 
 function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number]): NewFolder {
   const made = newFolderFromPreset(builtinAsLayoutPreset(builtin), () => undefined);
-  return { kind: 'look', from, files: made.files, unheld: made.unheld };
+  const { files, pictures, unheld } = made;
+  return { kind: 'look', from, files, pictures, unheld };
 }
 
 /** `preset` with every style id that `replace` names given another, and the options of those entries emptied. */
@@ -155,6 +171,7 @@ function withStyleIds(
 export interface NewFolderFromPreset {
   /** Text files by path, forward slashes. */
   files: Map<string, string>;
+  pictures: BuiltinPictures;
   /** What of the layout preset the folder could not hold, one sentence each. */
   unheld: string[];
   /**
@@ -205,6 +222,7 @@ export function newFolderFromPreset(
   }
   const files = guideFiles('look');
   const copied = new Map<string, string>();
+  const pictures: BuiltinPictures = new Map();
   const written: LayoutFile = copyData(layout);
   // A style that is a pack becomes the folder's own; one that is not stays what it is named.
   const take = (choice: FolderStyleChoice | undefined, role: FolderRole): void => {
@@ -221,6 +239,7 @@ export function newFolderFromPreset(
     const manifest = builtinPack(choice.style);
     if (manifest === undefined) return;
     files.set(`${folder}/style.json`, styleText(manifest, folder));
+    for (const [name, file] of picturesOf(manifest, folder)) pictures.set(name, file);
     // What the entry left out as a built-in style's, the folder's own style would read as its default.
     const unsaid = Object.entries(unsaidInLayout(choice.style)).filter(([key, value]) =>
       manifest.params?.some((param) => param.key === key && param.default !== value),
@@ -236,5 +255,5 @@ export function newFolderFromPreset(
   written.name = copyName(given.manifest.name);
   written.description = '';
   files.set(LAYOUT_FILE_NAME, json({ $schema: SCHEMA_LAYOUT, ...written }));
-  return { files, unheld, copied };
+  return { files, pictures, unheld, copied };
 }

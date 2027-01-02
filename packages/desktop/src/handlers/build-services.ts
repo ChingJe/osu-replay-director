@@ -167,6 +167,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     styleFolders: started.styleFolders,
     folderStarter: env.folderStarter,
     lookStarter: env.lookStarter,
+    builtinStyles: env.builtinStyles,
     projects: started.projects,
     assets: started.assets,
     peaks: started.peaks,

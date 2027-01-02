@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLI_USAGE, parseCliArgs } from '../src/cli/cli.ts';
 import { builtinLookNames, guideText, newFolder } from '@ord/core/style-commands';
+import { fakeBuiltinPictures } from '../../../test-support/builtin-pictures.ts';
 import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
 import { checkStyleTarget, osuFoldersOf } from '@ord/server';
 import { runStyleCheck, runStyleNew, runStylePack } from '../src/cli/style-cli.ts';
@@ -131,8 +132,10 @@ describe('the commands', () => {
   const err: string[] = [];
   const io = { stdout: (line: string) => out.push(line), stderr: (line: string) => err.push(line) };
   const noOsu = { refuse: async () => {} };
+  let builtinStyles: string;
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'ord-style-cli-'));
+    builtinStyles = path.join(root, 'builtin-styles');
     out.length = 0;
     err.length = 0;
   });
@@ -145,7 +148,7 @@ describe('the commands', () => {
     expect(
       await runStyleNew(
         { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
-        noOsu,
+        { osuFolders: noOsu, builtinStyles },
         io,
       ),
     ).toBe(0);
@@ -157,10 +160,29 @@ describe('the commands', () => {
     expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
   });
 
+  it('writes the pictures of a built-in style that has some beside it', async () => {
+    await fakeBuiltinPictures(root);
+    const folder = path.join(root, 'girl');
+    const from = 'builtin:character.horns';
+    const made = { osuFolders: noOsu, builtinStyles };
+    expect(await runStyleNew({ kind: 'style-new', folder, from, json: true }, made, io)).toBe(0);
+    const files = (JSON.parse(out[0]!) as { files: string[] }).files;
+    const pictures = files.filter((file) => file.startsWith('images/'));
+    expect(pictures.length).toBeGreaterThan(20);
+    expect((await readdir(path.join(folder, 'images'))).sort()).toEqual(
+      pictures.map((file) => path.basename(file)),
+    );
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+  });
+
   it('writes a look folder that passes its own check, and says so', async () => {
     const folder = path.join(root, 'arc');
     expect(
-      await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, noOsu, io),
+      await runStyleNew(
+        { kind: 'style-new', folder, from: 'arc', json: false },
+        { osuFolders: noOsu, builtinStyles },
+        io,
+      ),
     ).toBe(0);
     const names = await readdir(folder);
     expect(names).toEqual(
@@ -184,7 +206,11 @@ describe('the commands', () => {
     for (const name of builtinLookNames()) {
       const folder = path.join(root, name);
       expect(
-        await runStyleNew({ kind: 'style-new', folder, from: name, json: false }, noOsu, io),
+        await runStyleNew(
+          { kind: 'style-new', folder, from: name, json: false },
+          { osuFolders: noOsu, builtinStyles },
+          io,
+        ),
       ).toBe(0);
       // Each style of the folder is a built-in pack under the id of the folder's namespace.
       const expected: string[] = [];
@@ -215,7 +241,11 @@ describe('the commands', () => {
   it('warns, and still passes and packs, a look named as a built-in look; a $schema path of before is accepted', async () => {
     const folder = path.join(root, 'named');
     expect(
-      await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, noOsu, io),
+      await runStyleNew(
+        { kind: 'style-new', folder, from: 'arc', json: false },
+        { osuFolders: noOsu, builtinStyles },
+        io,
+      ),
     ).toBe(0);
     const layoutFile = path.join(folder, 'layout.json');
     const layout = JSON.parse(await readFile(layoutFile, 'utf8')) as Record<string, unknown>;
@@ -255,14 +285,18 @@ describe('the commands', () => {
   it('refuses a folder that is not empty and an unknown start', async () => {
     await writeFile(path.join(root, 'file.txt'), 'x');
     expect(
-      await runStyleNew({ kind: 'style-new', folder: root, from: 'arc', json: false }, noOsu, io),
+      await runStyleNew(
+        { kind: 'style-new', folder: root, from: 'arc', json: false },
+        { osuFolders: noOsu, builtinStyles },
+        io,
+      ),
     ).toBe(2);
     expect(err.join('\n')).toContain('is not empty');
     err.length = 0;
     expect(
       await runStyleNew(
         { kind: 'style-new', folder: path.join(root, 'n'), from: 'nope', json: false },
-        noOsu,
+        { osuFolders: noOsu, builtinStyles },
         io,
       ),
     ).toBe(2);
@@ -286,14 +320,18 @@ describe('the commands', () => {
     const osuFolders = osuFoldersOf(settings, false);
     const inside = path.join(osu, 'Skins', 'mine');
     const command = { kind: 'style-new', folder: inside, from: 'arc', json: false } as const;
-    expect(await runStyleNew(command, osuFolders, io)).toBe(2);
+    expect(await runStyleNew(command, { osuFolders, builtinStyles }, io)).toBe(2);
     expect(err.join('\n')).toContain('inside an osu! folder');
 
     err.length = 0;
     const folder = path.join(root, 'small');
     const from = 'builtin:score.small';
     expect(
-      await runStyleNew({ kind: 'style-new', folder, from, json: false }, osuFolders, io),
+      await runStyleNew(
+        { kind: 'style-new', folder, from, json: false },
+        { osuFolders, builtinStyles },
+        io,
+      ),
     ).toBe(0);
     const file = path.join(osu, 'Skins', 'small.ordstyle');
     expect(
@@ -312,7 +350,7 @@ describe('the commands', () => {
     expect(
       await runStyleNew(
         { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
-        noOsu,
+        { osuFolders: noOsu, builtinStyles },
         io,
       ),
     ).toBe(0);
@@ -354,7 +392,7 @@ describe('the commands', () => {
     expect(
       await runStyleNew(
         { kind: 'style-new', folder, from: 'builtin:combo.arc', json: false },
-        noOsu,
+        { osuFolders: noOsu, builtinStyles },
         io,
       ),
     ).toBe(0);

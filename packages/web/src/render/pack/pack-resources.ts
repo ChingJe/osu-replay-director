@@ -10,6 +10,7 @@
  */
 
 import type { Texture } from 'pixi.js';
+import { builtinStyleFolder } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
 import { loadCharacterImage, loadPackImage } from './pack-images.ts';
 
@@ -41,7 +42,7 @@ export const packKey = (pack: Readonly<PackSource>): string => pack.sha256 ?? pa
 /** The URL of the folder that holds the files of a pack. */
 const filesOf = ({ manifest, sha256 }: Readonly<PackSource>): string =>
   sha256 === null
-    ? `ord://builtin/styles/${manifest.id.slice('builtin:'.length)}`
+    ? `ord://builtin/styles/${builtinStyleFolder(manifest.id)}`
     : `ord://style/${sha256}`;
 
 /** How many pictures of a pack are decoded at once: each is whole in memory until it is trimmed. */
