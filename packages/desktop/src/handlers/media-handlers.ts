@@ -124,7 +124,6 @@ export function createMediaHandlers(
       return null;
     },
     'media.status': ({ keys }) => context.mediaFiles.status(keys),
-    'media.importCount': async () => ({ count: context.imports.running }),
     'media.relinkCandidates': async ({ key }) =>
       (await context.mediaFiles.relinkCandidates(key)).map(({ file, candidate }) =>
         offerRelink(key, file, candidate),

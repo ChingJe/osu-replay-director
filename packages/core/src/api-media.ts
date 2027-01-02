@@ -160,8 +160,6 @@ export interface MediaChannels {
   };
   /** Cancels the import job `jobId`; nothing when it has ended. */
   'media.cancelImport': { request: { jobId: string }; response: null };
-  /** How many import jobs the main process is running now (waiting or under way): what closing the application would cancel. */
-  'media.importCount': { request: EmptyRequest; response: { count: number } };
   /** The state of the files `keys` (a library key: a SHA-256 or a link key). */
   'media.status': { request: { keys: string[] }; response: MediaStatus[] };
   /**
@@ -214,7 +212,6 @@ export const MEDIA_IPC_CHANNELS = [
   'media.import',
   'media.cancelImport',
   'media.status',
-  'media.importCount',
   'media.relinkCandidates',
   'dialog.pickRelink',
   'media.relink',

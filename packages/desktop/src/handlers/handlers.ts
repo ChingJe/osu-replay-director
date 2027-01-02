@@ -13,6 +13,7 @@ import type {
   OpenableFolder,
   PlayPerformance,
   PlayPerformanceRequest,
+  RunningWork,
 } from '@ord/core';
 import {
   MAX_ENTRIES_PER_SECOND,
@@ -136,6 +137,7 @@ export interface HandlerContext
   isFullScreen(): boolean;
   setFullScreen(on: boolean): void;
   answerClose(answer: CloseAnswer): void;
+  runningWork(): RunningWork;
   /**
    * Keeps the page's background colour, and the text colour on it when given, for the next start
    * and applies the background to the window (`window.setBackground`); `system` carries both
@@ -514,6 +516,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.answerClose(answer);
       return null;
     },
+    'window.runningWork': async () => context.runningWork(),
     'window.setFullScreen': async ({ on }) => {
       context.setFullScreen(on);
       return null;

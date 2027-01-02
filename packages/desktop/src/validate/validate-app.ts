@@ -84,6 +84,7 @@ export const APP_VALIDATORS: { readonly [C in AppChannel]: (request: unknown) =>
   'window.isFullScreen': isEmptyRequest,
   'window.setFullScreen': isFullScreenRequest,
   'window.setBackground': isBackgroundRequest,
+  'window.runningWork': isEmptyRequest,
   'window.closeAnswer': (value) =>
     hasExactKeys(value, ['answer']) &&
     (value.answer === 'ready' ||

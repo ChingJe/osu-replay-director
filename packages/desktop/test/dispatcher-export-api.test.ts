@@ -425,6 +425,7 @@ function setup() {
     isFullScreen: () => false,
     setFullScreen: () => {},
     answerClose: () => {},
+    runningWork: () => ({ exports: { items: [], paused: false }, imports: 0 }),
     setBackground: async () => {},
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},

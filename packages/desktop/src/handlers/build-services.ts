@@ -43,8 +43,11 @@ export interface ServicesEnvironment extends Pick<
   fixedFolders?: boolean;
   /** Where the osu! installations are looked for; the computer's own when absent. */
   detectHost?: DetectHost;
-  /** The user's services, for a practice's: nothing is saved into their osu! folders either. */
-  user?: Pick<AppServices, 'local'>;
+  /**
+   * The user's services, for a practice's: their osu! folders are not written to either, and
+   * closing the window ends their exports and imports.
+   */
+  user?: Pick<AppServices, 'local' | 'exports' | 'imports'>;
   settingsDir: string;
   logsFolder: string;
   workerFolder: string;
@@ -146,7 +149,8 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
       : {}),
   };
 
-  const { osuFolders } = (env.user ?? started).local;
+  const user = env.user ?? started;
+  const { osuFolders } = user.local;
   const fileDialogs = rememberingDialogs(
     createDialogFolders(
       path.join(env.settingsDir, DIALOG_FOLDERS_FILE),
@@ -206,6 +210,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     isFullScreen: env.isFullScreen,
     setFullScreen: env.setFullScreen,
     answerClose: env.answerClose,
+    runningWork: () => ({ exports: user.exports.state(), imports: user.imports.running }),
     setBackground: env.setBackground,
     // A changed library also starts computing the new items' pp.
     emit: started.emit,

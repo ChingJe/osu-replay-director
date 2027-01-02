@@ -119,7 +119,6 @@ export const MEDIA_VALIDATORS: {
     hasExactKeys(value, ['jobId']) &&
     typeof value.jobId === 'string' &&
     /^[0-9a-f]{32}$/.test(value.jobId),
-  'media.importCount': isEmptyRequest,
   'media.status': (value) =>
     hasExactKeys(value, ['keys']) &&
     Array.isArray(value.keys) &&
