@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { own } from '../src/style-folders/frame-affine.ts';
-import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
+import { devicePlane } from '../src/style-packs/builtin/character/desk.ts';
 import { HORNS_DESK } from '../src/style-packs/builtin/character/horns-desk.ts';
 import { FORE, PEN_HOLD, UPPER } from '../src/style-packs/builtin/character/horns-motion.ts';
 import { CHARACTER_HORNS } from '../src/style-packs/builtin/character/horns.ts';
@@ -19,7 +19,7 @@ import { framesOf } from './style-pack-run-fixtures.ts';
 
 const { byId, contrast, everyNumberFinite, node, playOf } = character;
 const frame = (stance: Stance = {}) => character.frame(stance, CHARACTER_HORNS);
-const PLANE = penPlane(HORNS_DESK);
+const PLANE = devicePlane(HORNS_DESK, 'tablet');
 
 function picture(nodes: readonly FrameNode[], id: string) {
   const found = node(nodes, id);
@@ -48,7 +48,7 @@ describe('the style Horns', () => {
     ]);
     const desk = (pack: typeof CHARACTER_INK) => pack.params?.filter((row) => row.group === 'Desk');
     expect(desk(CHARACTER_HORNS)).toEqual(desk(CHARACTER_INK));
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(13);
   });
 
   it('draws every picture it has, all on one canvas', () => {
@@ -81,7 +81,7 @@ describe('the style Horns', () => {
     };
     walk(CHARACTER_HORNS.root);
     expect(Math.max(...points)).toBeLessThanOrEqual(60);
-    expect(Object.keys(CHARACTER_HORNS.vars ?? {}).length).toBeLessThanOrEqual(60);
+    expect(Object.keys(CHARACTER_HORNS.vars ?? {}).length).toBeLessThanOrEqual(59);
   });
 });
 

@@ -139,20 +139,20 @@ inspector. **Reset framing** centres it and fills the frame again.
 
 ## The character
 
-The **Character** element is a small figure at a desk that plays along with the replay. The pen follows the cursor, and
-the other hand presses the keys.
+The **Character** element is a small figure at a desk that plays along with the replay. The pen or the
+mouse follows the cursor, and the other hand presses the keys.
 
 Open the **Elements** tab and drag **Character** onto the picture. No built-in layout has it, so if you
 apply one, the character is removed. A layout you save yourself keeps it. Exports take longer with the
 character in the video.
 
-::: details Why the pen goes the other way, and plays without keys
+::: details Why the pen or the mouse goes the other way, and plays without keys
 
-- The character faces you, so its right is your left. When the cursor goes right, the pen goes to the left
-  of the picture, and when the cursor goes up, the pen comes toward you.
+- The character faces you, so its right is your left. When the cursor goes right, the pen or the
+  mouse goes to the left of the picture, and when the cursor goes up, it comes toward you.
 - In fast alternating presses the hand stays near the middle and leans toward the key that is down.
 - A stable play with Relax has no keys, so that hand rests.
-- If the cursor leaves the playfield, the pen waits at the edge of the tablet.
+- If the cursor leaves the playfield, the pen or the mouse waits at the edge of its area.
 
 :::
 
@@ -166,8 +166,20 @@ change are below the list.
 | Ink   | A black cat       | Body, outline, eyes and paws                         |
 | Horns | A girl with horns | Hair, the inside of the hair, eyes, jacket and horns |
 
-Both also have the colours of the desk, the tablet, the keys, a pressed key and the pen. If you change to
-the other style, all colours go back to the defaults of that style.
+Both also have the colours of the desk, the keys, a pressed key, the tablet with its pen and the mouse with
+its pad. If you change to the other style, all colours and **Device** go back to the defaults of that style.
+
+### Tablet or mouse
+
+The character starts with a tablet and a pen. To give it a mouse, select it and set **Device** to **Mouse**
+in the inspector. The character stays where it is and keeps its colours.
+
+The colours of the device that is not on the desk are grey in the inspector. They are kept, so the tablet
+looks the same when you go back to **Tablet**.
+
+If a stable replay was played with the mouse buttons alone, the character clicks with the mouse and the
+other hand rests. In all other stable replays the other hand presses the keys. It does so in every lazer
+replay too, because lazer does not record whether a key or a mouse button was pressed.
 
 ### Your own character
 
@@ -251,11 +263,11 @@ sleeve.
 
 Count these places in pixels from the top left corner of a picture:
 
-| Place                             | Across | Down |
-| --------------------------------- | ------ | ---- |
-| Neck, which the head turns around | 789    | 1074 |
-| Shoulder of the arm with the pen  | 662    | 1196 |
-| Shoulder of the arm on the keys   | 891    | 1241 |
+| Place                                         | Across | Down |
+| --------------------------------------------- | ------ | ---- |
+| Neck, which the head turns around             | 789    | 1074 |
+| Shoulder of the arm with the pen or the mouse | 662    | 1196 |
+| Shoulder of the arm on the keys               | 891    | 1241 |
 
 The head can be larger or smaller than the one of Horns if its chin covers the neck. In the video the head
 is about 65 pixels lower than in the pictures, so there is a gap when you lay them on top of each other.

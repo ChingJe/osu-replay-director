@@ -1,5 +1,5 @@
 // The character that is made of pictures, in the running studio: what an export draws of it, two
-// clips with colours of their own, the change of Style, and a folder made from its style.
+// clips with colours and a device of their own, the change of Style, and a folder made from its style.
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -55,7 +55,7 @@ const shows = (picture: () => Promise<string>, wanted: string): Promise<string> 
 const showsOther = (picture: () => Promise<string>, than: string): Promise<string> =>
   untilValue(picture, (now) => now !== than && now !== empty);
 
-async function setColour(clip: string, key: string, value: string): Promise<void> {
+async function setOption(clip: string, key: string, value: string): Promise<void> {
   await edit({ op: 'setLook', clips: [clip], option: { key, value } });
   await untilValue(
     async () => (await savedElementClip(page, clip)).options[key],
@@ -104,15 +104,27 @@ afterAll(async () => {
 describe('two clips of the girl', () => {
   it('have colours of their own', async () => {
     const before = [await ofFirst(), await ofSecond()];
-    await setColour(first, 'hair', '#2f7de0');
+    await setOption(first, 'hair', '#2f7de0');
     expect(await ofFirst()).not.toBe(before[0]);
     expect(await ofSecond()).toBe(before[1]);
     expect((await savedElementClip(page, second)).options.hair).not.toBe('#2f7de0');
   });
+
+  it('have a device of their own, and draw the tablet as before once it is back', async () => {
+    const before = [await ofFirst(), await ofSecond()];
+    await setOption(second, 'device', 'mouse');
+    await showsOther(ofSecond, before[1]!);
+    expect(await ofFirst()).toBe(before[0]);
+    await setOption(second, 'device', 'tablet');
+    await shows(ofSecond, before[1]!);
+  });
 });
 
 describeWithFfmpeg('an export of the girl', () => {
-  it('draws what the preview draws, bit for bit', async () => {
+  it('draws what the preview draws, bit for bit, with the tablet and with the mouse', async () => {
+    const tablet = await ofSecond();
+    await setOption(second, 'device', 'mouse');
+    await showsOther(ofSecond, tablet);
     const at = (ms: number): number => Math.round(ms / FRAME_MS) * FRAME_MS;
     const { unequal, identical } = await comparePreviewWithExport(page, from, {
       span: SPAN_MS,
@@ -126,6 +138,8 @@ describeWithFfmpeg('an export of the girl', () => {
     expect(unequal).toEqual([]);
     expect(identical).toBe(4);
     expect(app.render.errors).toEqual([]);
+    await setOption(second, 'device', 'tablet');
+    await shows(ofSecond, tablet);
   }, 300_000);
 });
 

@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
 import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
 import type { Map2 } from '../src/style-folders/frame-affine.ts';
-import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
+import { devicePlane } from '../src/style-packs/builtin/character/desk.ts';
 import { INK_DESK } from '../src/style-packs/builtin/character/ink-desk.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
@@ -13,7 +13,7 @@ import type { Colour, Value } from '../src/style-packs/run/values.ts';
 import { frameOf, playData } from './style-pack-run-fixtures.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
 
-const PEN_PLANE = penPlane(INK_DESK);
+const PEN_PLANE = devicePlane(INK_DESK, 'tablet');
 
 export interface Press {
   key: 1 | 2;
@@ -26,6 +26,8 @@ export interface Stance {
   cursor?: readonly [number, number] | null;
   smooth?: readonly [number, number] | ((axis: 'x' | 'y', ms: number) => number);
   presses?: readonly Press[] | null;
+  /** The names of the two keys, K1 and K2 when left out. */
+  labels?: readonly [string, string];
   params?: Record<string, string>;
 }
 
@@ -56,7 +58,8 @@ export function inputOf(
   pack: StylePackManifest = CHARACTER_INK,
 ): FrameInput {
   const time = stance.time ?? 0;
-  const values: Record<string, Value> = { time };
+  const [first, second] = stance.labels ?? ['K1', 'K2'];
+  const values: Record<string, Value> = { time, 'k1.label': first, 'k2.label': second };
   const cursor = stance.cursor === undefined ? ([0, 0] as const) : stance.cursor;
   let packCursor: PackCursor | null = null;
   if (cursor !== null) {
@@ -80,9 +83,9 @@ export function inputOf(
     }
   }
   const params = Object.fromEntries(
-    Object.entries({ ...defaultsOf(pack), ...stance.params }).map(([key, hex]) => [
+    Object.entries({ ...defaultsOf(pack), ...stance.params }).map(([key, value]) => [
       key,
-      colourOfHex(hex)!,
+      colourOfHex(value) ?? value,
     ]),
   );
   return {

@@ -18,12 +18,14 @@ import {
   shutLine,
 } from './ink-shapes.ts';
 import { INK_DESK } from './ink-desk.ts';
-import { INK_VARS, PEN_HOLD } from './ink-motion.ts';
-import { PAW_HALF, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
+import { INK_VARS, MOUSE, PEN_HOLD } from './ink-motion.ts';
+import { PAW_HALF, RIM, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
 import type { Point } from './projection.ts';
 import { written } from './projection.ts';
 import { DESK_ROWS, colourRow } from './params.ts';
 import { penNode, placed } from './pen.ts';
+import { WITH_MOUSE, WITH_TABLET } from './device.ts';
+import { heldMouse } from './mouse.ts';
 import { EYES_SHUT } from './stance.ts';
 import { apart, contrast, shade } from './tones.ts';
 
@@ -31,7 +33,6 @@ import { apart, contrast, shade } from './tones.ts';
 const VIEW = { x: 232, y: 318, width: 1402, height: 1216 } as const;
 const BOX = { width: 380, height: 330 } as const;
 
-const RIM = 9;
 const SOCK = { middle: 24, sides: 8, reach: PAW_HALF + 1.5 } as const;
 
 const sockLine = (across: number): number =>
@@ -48,17 +49,20 @@ const SOCK_CORNER = (() => {
   return inside;
 })();
 
-const SOCK_SHAPE: Point[] = (() => {
+const SOCK_ARC: Point[] = (() => {
   const from = Math.atan2(SOCK_CORNER, sockLine(SOCK_CORNER));
-  const arc = Array.from({ length: 41 }, (_, i): Point => {
+  return Array.from({ length: 41 }, (_, i): Point => {
     const angle = from - (2 * from * i) / 40;
     return [SOCK.reach * Math.cos(angle), SOCK.reach * Math.sin(angle)];
   });
+})();
+
+const SOCK_SHAPE: Point[] = (() => {
   const cut = Array.from({ length: 11 }, (_, i): Point => {
     const across = -SOCK_CORNER + (2 * SOCK_CORNER * (i + 0.5)) / 11;
     return [sockLine(across), across];
   });
-  return [...arc, ...cut];
+  return [...SOCK_ARC, ...cut];
 })();
 
 const SOCK_EDGE: Point[] = Array.from({ length: 9 }, (_, i): Point => {
@@ -126,6 +130,19 @@ function leg(leg: 'p' | 'k', part: 'shadow' | 'rim' | 'fill' | 'sock'): StyleNod
     rotate: `atan2(0 - ${elbowOf(leg)}, 0 - ${v(`${leg}L`)} / 2) ?? 180`,
     origin: [0, 0],
     children: [
+      // On the mouse the paw gets in front of the body, where the outline of the leg is covered.
+      ...(leg === 'p'
+        ? [
+            {
+              type: 'polygon',
+              id: `${name}-sock-rim`,
+              visible: WITH_MOUSE,
+              points: written(SOCK_ARC),
+              close: 'none',
+              stroke: { width: RIM * 2, colour: OUTLINE, join: 'round' },
+            } as StyleNode,
+          ]
+        : []),
       { type: 'polygon', id: `${name}-sock-paw`, points: written(SOCK_SHAPE), fill: PAWS },
       {
         type: 'polygon',
@@ -228,6 +245,7 @@ function drawing(): StyleNode[] {
     leg('p', 'shadow'),
     leg('k', 'shadow'),
     hitMarks(INK_DESK),
+    heldMouse({ ...MOUSE, line: 4 }),
     leg('p', 'rim'),
     leg('k', 'rim'),
     trunk('trunk', false, FILLED),
@@ -239,7 +257,10 @@ function drawing(): StyleNode[] {
     leg('k', 'sock'),
     leg('p', 'sock'),
     { ...LEAN, id: 'eyes', children: [eye('left'), eye('right')] },
-    penNode(`${v('pHx')} + ${PEN_HOLD}`, `${v('pHy')} + ${PEN_HOLD}`, PEN),
+    {
+      ...penNode(`${v('pHx')} + ${PEN_HOLD}`, `${v('pHy')} + ${PEN_HOLD}`, PEN),
+      visible: WITH_TABLET,
+    },
   ];
 }
 

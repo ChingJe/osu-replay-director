@@ -60,7 +60,7 @@ describe('the character element', () => {
     }
   });
 
-  it('has a colour row for each part, the cat and the desk under their own headings', () => {
+  it('has a colour row for each part and a row for the device, the cat and the desk under their own headings', () => {
     const rows = (CHARACTER_INK.params ?? []).map((param) => [
       param.group,
       param.label,
@@ -72,10 +72,13 @@ describe('the character element', () => {
       ['Cat', 'Eyes', 'colour'],
       ['Cat', 'Paws', 'colour'],
       ['Desk', 'Desk', 'colour'],
+      ['Desk', 'Device', 'enum'],
       ['Desk', 'Tablet', 'colour'],
+      ['Desk', 'Mouse pad', 'colour'],
       ['Desk', 'Keys', 'colour'],
       ['Desk', 'Pressed key', 'colour'],
       ['Desk', 'Pen', 'colour'],
+      ['Desk', 'Mouse', 'colour'],
     ]);
   });
 });
