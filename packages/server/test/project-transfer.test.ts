@@ -159,6 +159,8 @@ describe('a project taken to another computer', () => {
     const { id } = await b.projects.import(file, sha256);
     const project = { ...PROJECT, songOffsetMs: 60 };
     expect(await b.projects.get(id)).toMatchObject({ status: 'ok', project });
+    const copy = await b.projects.duplicate(id, 'Copy');
+    expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', project });
     const [set] = await b.library.listBeatmapSets();
     expect(await b.library.beatmapSetManifest(set!.id)).not.toHaveProperty('songOffsetMs');
   });

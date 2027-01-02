@@ -2,12 +2,18 @@
 // installation, kept in the project, and heard the same in the export, the studio's preview and the
 // player, with the pictures and the hit sounds where they were.
 import path from 'node:path';
-import type { ExportJob } from '@ord/core';
+import type { ExportJob, ExportPageApi } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { captureAudio, captureEvents, floats } from './audio-captures.ts';
-import { afterExportStart, exportEnd, rememberQueuedJobs, rememberedJob } from './export-run.ts';
+import {
+  afterExportStart,
+  exportEnd,
+  rememberQueuedJobs,
+  rememberedJob,
+  renderWindowOf,
+} from './export-run.ts';
 import type { ExportedItem } from './export-run.ts';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { invoke, launchApp } from './launch.ts';
@@ -137,6 +143,17 @@ describeWithFfmpeg('a beatmap with an online offset', () => {
   it('moves the song in the export, and neither the pictures nor the other sounds', async () => {
     ({ moved, still } = await expectOnlySongMoved(page, job));
   }, 900_000);
+
+  it('has it in a job of a replay that was never opened', async () => {
+    const [replay] = await invoke(page, 'library.listReplays', {});
+    const beatmap = { setId: `stable:${STABLE_FOLDER}`, md5: replay!.beatmapMd5! };
+    const made = await renderWindowOf(page).evaluate(
+      (asked) =>
+        (window as unknown as { ordExportPage: ExportPageApi }).ordExportPage.replayJob(asked),
+      { replayId: replay!.id, beatmap },
+    );
+    expect(made).toMatchObject({ job: { version: 3, songOffsetMs: OFFSET_MS } });
+  }, 120_000);
 
   it('sounds in the preview and in the player as in the export', async () => {
     await page.evaluate(
