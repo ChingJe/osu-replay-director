@@ -1,8 +1,5 @@
-/**
- * The time lines `projectOf` makes of one play, and of two plays without a layout preset of the
- * user's, digest by digest as recorded: a change to any of them shows here. Record them again
- * (`vitest -u`) only in a commit that changes how such a time line is made.
- */
+// The time lines of one play, and of two without a layout preset of the user's, as recorded:
+// record them again (`vitest -u`) only in a commit that changes how they are made.
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
