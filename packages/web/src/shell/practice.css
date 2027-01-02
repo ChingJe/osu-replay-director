@@ -25,3 +25,9 @@
   height: 22px;
   min-height: 22px;
 }
+
+/* Not `.is-disabled`, which takes the pointer away and with it the tip that says why. */
+.is-practice-locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

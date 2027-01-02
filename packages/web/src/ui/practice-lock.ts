@@ -16,6 +16,7 @@ export function isPractising(): boolean {
 export function lockWhilePractising<T extends HTMLElement>(control: T): T {
   if (!practising) return control;
   control.setAttribute('aria-disabled', 'true');
+  control.classList.add('is-practice-locked');
   control.dataset.tip = NOT_WHILE_PRACTISING;
   control.addEventListener(
     'click',

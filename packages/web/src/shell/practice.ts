@@ -75,12 +75,14 @@ export function mountPracticeBar(settle: () => Promise<unknown>): void {
     ]),
   );
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
+    if (event.key !== 'Escape' || event.repeat) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (somethingOpen()) return;
-    event.preventDefault();
-    void leave();
+    // After the other listeners: the player's, added later, takes Esc to go back first.
+    setTimeout(() => {
+      if (!event.defaultPrevented) void leave();
+    });
   });
   for (const type of ['dragenter', 'dragover', 'drop'] as const) {
     window.addEventListener(
