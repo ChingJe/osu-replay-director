@@ -132,11 +132,19 @@ export class Picture implements FrameOwner {
   private readonly unfit = new Map<string, number>();
   private closed = false;
   private readonly changed: () => void;
+  private readonly roomMade: () => void;
   private readonly cache: FrameCache;
 
-  constructor(key: string, decoder: PictureDecoder, changed: () => void, cache: FrameCache) {
+  constructor(
+    key: string,
+    decoder: PictureDecoder,
+    changed: () => void,
+    roomMade: () => void,
+    cache: FrameCache,
+  ) {
     this.key = key;
     this.changed = changed;
+    this.roomMade = roomMade;
     this.cache = cache;
     this.loaded = this.load(decoder);
   }
@@ -212,7 +220,9 @@ export class Picture implements FrameOwner {
     const frame = this.frames.get(index);
     if (frame !== undefined) {
       this.cache.touch(this, index);
+      const before = this.shown.get(clip);
       this.shown.set(clip, index);
+      if (before !== undefined && before !== index && !this.shows(before)) this.roomMade();
       return frame;
     }
     if (this.status === 'ready' && this.unfit.get(clip) !== index) {
@@ -374,11 +384,11 @@ export class AssetMedia {
     this.roomMade();
   }
 
-  private roomMade(): void {
+  private readonly roomMade = (): void => {
     let asked = false;
     for (const picture of this.pictures.values()) if (picture.askAgain()) asked = true;
     if (asked) this.changed();
-  }
+  };
 
   /**
    * Closes every video decoder that has been idle for `minIdleMs` and is not decoding, whatever the
@@ -414,7 +424,7 @@ export class AssetMedia {
   use(key: string): Picture {
     let picture = this.pictures.get(key);
     if (picture === undefined) {
-      picture = new Picture(key, this.decoder, this.changed, this.cache);
+      picture = new Picture(key, this.decoder, this.changed, this.roomMade, this.cache);
       this.pictures.set(key, picture);
     }
     picture.users++;
@@ -453,7 +463,14 @@ export class AssetMedia {
   private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);
     if (video === undefined) {
-      video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache, this.decoders);
+      video = new VideoClip(
+        sha256,
+        this.videoBackend,
+        this.changed,
+        this.roomMade,
+        this.cache,
+        this.decoders,
+      );
       this.videos.set(sha256, video);
     }
     return video;
@@ -509,6 +526,8 @@ export class AssetMedia {
           this.release(media);
         }
       }
+      this.cache.trim();
+      this.roomMade();
     };
     try {
       for (const { asset, media } of used) {
@@ -558,10 +577,10 @@ export class AssetMedia {
    * longer on screen showed of an animation are let go of.
    */
   onScreen(needs: readonly MediaNeed[]): void {
-    for (const video of this.videos.values()) {
-      video.onScreen(needs.filter((need) => need.file === video.sha256));
-    }
     let left = false;
+    for (const video of this.videos.values()) {
+      if (video.onScreen(needs.filter((need) => need.file === video.sha256))) left = true;
+    }
     for (const picture of this.pictures.values()) {
       const clips = needs.filter((need) => need.file === picture.key).map((need) => need.clip);
       if (picture.onScreen(new Set(clips))) left = true;
