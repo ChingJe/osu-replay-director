@@ -352,7 +352,7 @@
     "packages/core/src/style-folders/layout-file.ts": 7,
     "packages/core/src/style-folders/look-request.ts": 4,
     "packages/core/src/style-folders/names.ts": 8,
-    "packages/core/src/style-folders/new-folder.ts": 7,
+    "packages/core/src/style-folders/new-folder.ts": 5,
     "packages/core/src/style-folders/preview-cases.ts": 10,
     "packages/core/src/style-folders/preview-findings.ts": 8,
     "packages/core/src/style-folders/preview-json.ts": 3,

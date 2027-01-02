@@ -23,6 +23,7 @@ import {
   clipsOfPlay,
   elementClipsOf,
   primaryPlayfieldLook,
+  styledClipsOf,
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, OtherPlay, PlayFacts, PlayNumber } from '@ord/core/edit';
@@ -38,7 +39,7 @@ import type {
 import { isAudioType } from '../assets/audio-files.ts';
 import { call } from '../ipc.ts';
 import { skinNames } from '../library/skin-name.ts';
-import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
+import { currentStyles, packSourcesOf, setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { preparePacks } from '../render/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { HeldFlags } from '../render/media/held-flags.ts';
@@ -275,12 +276,11 @@ const MISSING_CARD_ROWS_MESSAGE =
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   // The render window draws the packs the job carries, whatever is installed in the studio.
   setInstalledPacks(job.look.stylePacks);
-  const prepared = await preparePacks(job.look.stylePacks);
-  if (prepared.missing.length > 0) {
-    // A pack removed since the job was queued: the video would draw its elements wrongly.
-    throw new ExportFailure(
-      `The files of a style pack this job uses are no longer kept (${prepared.missing.join(', ')}); install the pack again to export it.`,
-    );
+  const prepared = await preparePacks(packSourcesOf(styledClipsOf(job.timeline)));
+  // A pack removed since the job was queued: the video would draw its elements wrongly.
+  if (prepared.missing !== null) {
+    prepared.release();
+    throw new ExportFailure(prepared.missing);
   }
   const packProblems = prepared.problems;
   const flags = flagCodesOf(
@@ -289,12 +289,13 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
       .all()
       .map(({ online }) => online.player),
   );
-  const pictures = await loadPictures({ ...job, flags });
-  const releases = [pictures.release];
+  const releases = [prepared.release];
   const release = (): void => {
     for (const each of releases) each();
   };
   try {
+    const pictures = await loadPictures({ ...job, flags });
+    releases.push(pictures.release);
     const others: [OtherPlay, WebsitePictures][] = [];
     for (const { play, online } of job.others ?? []) {
       const own = await loadWebsitePictures(online);

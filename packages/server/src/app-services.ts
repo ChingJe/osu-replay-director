@@ -94,6 +94,8 @@ export interface AppServicesOptions {
   /** The .NET helper's executable; null when there is no build for this platform. */
   helperExecutable: string | null;
   builtinSkins: string;
+  /** The folder of the pictures of the built-in styles; absent when they are not served. */
+  builtinStyles?: string;
   /** The built page served under `ord://app/`; null when a development server serves it. */
   webDist?: string | null;
   /** Whether the test overrides of the osu! folders apply (development builds only). */
@@ -278,6 +280,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     styles: stylesDir(settingsDir),
     styleDrafts: paths.styleDrafts,
     builtinSkins: options.builtinSkins,
+    builtinStyles: options.builtinStyles ?? null,
     app: options.webDist ?? null,
     local,
     importedUnavailable: () => libraryLocation.moving,

@@ -1,4 +1,4 @@
-/** Ink over whole real plays (local data): the pen, the keys, the paw and the reach of both legs. */
+/** The characters over whole real plays (local data): the pen, the keys, the hands and both arms. */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -18,11 +18,19 @@ import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
+import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
+import { HORNS_DESK } from '../src/style-packs/builtin/character/horns-desk.ts';
+import { FORE, UPPER } from '../src/style-packs/builtin/character/horns-motion.ts';
+import { CHARACTER_HORNS } from '../src/style-packs/builtin/character/horns.ts';
+import { INK_DESK } from '../src/style-packs/builtin/character/ink-desk.ts';
+import { elbowOf } from '../src/style-packs/builtin/character/ink-outline.ts';
 import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
+import type { DeskLayout } from '../src/style-packs/builtin/character/projection.ts';
 import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { buildPackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
 import { byId, inputOf, node, tipOf } from './character-ink-fixtures.ts';
 import { framesOf, programOf } from './style-pack-run-fixtures.ts';
@@ -33,10 +41,53 @@ const SAMPLE = { stable: 2, lazer: 2 };
 const RATES = [1, 1.5] as const;
 /** Real ms of a play that are drawn whole; the rest is worked out from its numbers only. */
 const DRAWN_MS = 5_000;
-/** The farthest the paw may move on a frame on which no key goes down (see the tests of the motion). */
+/** The farthest a hand may move on a frame on which no key goes down (see the tests of the motion). */
 const FARTHEST = 18;
-/** Two bones of 200 each, never quite straight. */
-const LONGEST = 397;
+
+type Arm = 'p' | 'k';
+type Read = (variable: string) => number;
+
+interface Character {
+  readonly name: string;
+  readonly pack: StylePackManifest;
+  readonly desk: DeskLayout;
+  /** How long both bones are. */
+  readonly bones: readonly [upper: number, fore: number];
+  /** The bones as they are on a frame, and how far the elbow is beside the line from shoulder to hand. */
+  armOf(arm: Arm, read: Read): { readonly bones: readonly number[]; readonly elbow: number };
+}
+
+const INK: Character = {
+  name: 'Ink',
+  pack: {
+    ...CHARACTER_INK,
+    vars: { ...CHARACTER_INK.vars, pElbow: elbowOf('p'), kElbow: elbowOf('k') },
+  },
+  desk: INK_DESK,
+  bones: [200, 200],
+  armOf(arm, read) {
+    const elbow = read(`${arm}Elbow`);
+    const bone = Math.hypot(read(`${arm}Dx`) / 2, read(`${arm}Dy`) / 2, elbow);
+    return { bones: [bone, bone], elbow };
+  },
+};
+
+const HORNS: Character = {
+  name: 'Horns',
+  pack: CHARACTER_HORNS,
+  desk: HORNS_DESK,
+  bones: [UPPER, FORE],
+  armOf(arm, read) {
+    const own = (variable: string) => read(`${arm}${variable}`);
+    const fore = [FORE * own('Vx'), FORE * own('Vy')] as const;
+    const whole = [own('Xx') * own('L'), own('Xy') * own('L')] as const;
+    const upper = [whole[0] - fore[0], whole[1] - fore[1]] as const;
+    return {
+      bones: [Math.hypot(...upper), Math.hypot(...fore)],
+      elbow: (whole[0] * upper[1] - whole[1] * upper[0]) / Math.hypot(...whole),
+    };
+  },
+};
 
 interface Play {
   readonly name: string;
@@ -67,7 +118,11 @@ function historyOf(play: Play, keys: KeyRecord, clockRate: number): PackPlayData
 }
 
 /** The place on the tablet of the cursor at `time`, from a plain walk over the recorded frames. */
-function walkedTip(frames: readonly GameFrame[], time: number): readonly [number, number] {
+function walkedTip(
+  frames: readonly GameFrame[],
+  time: number,
+  desk: DeskLayout,
+): readonly [number, number] {
   let before = frames[0]!;
   let after = before;
   for (const frame of frames) {
@@ -84,17 +139,17 @@ function walkedTip(frames: readonly GameFrame[], time: number): readonly [number
     );
     return a! + (b! - a!) * part;
   };
-  return tipOf(on('x', 512), on('y', 384));
+  return tipOf(on('x', 512), on('y', 384), penPlane(desk));
 }
 
-function check(play: Play, clockRate: number) {
-  const { frames, name } = play;
-  const placed = frames.filter(({ position }) => position !== null);
-  const cursorPath = cursorPathOf(frames);
+/** What the frames of `play` are drawn from, 60 a second of the video. */
+function framesOfPlay(play: Play, clockRate: number) {
+  const placed = play.frames.filter(({ position }) => position !== null);
+  const cursorPath = cursorPathOf(play.frames);
   const [start, end] = [placed[0]!.time, placed.at(-1)!.time];
   const keys = recordKeys(play.keyFrames, play.beatmap, { client: play.client, endTime: end });
   const history = historyOf(play, keys, clockRate);
-  const inputAt = (time: number): FrameInput => {
+  const inputAt = (time: number, pack: StylePackManifest): FrameInput => {
     const cursor = pathCursorAt(cursorPath, time)!;
     const { down } = keyStateAt(keys, time);
     const values = Object.fromEntries(
@@ -104,61 +159,76 @@ function check(play: Play, clockRate: number) {
         [`k${key}.sinceUp`, history.since(`k${key}.up`, time)],
       ]),
     );
-    const input = inputOf({ time, cursor: [cursor.x, cursor.y] }, history);
+    const input = inputOf({ time, cursor: [cursor.x, cursor.y] }, history, pack);
     return { ...input, cursor, values: { ...input.values, ...values, time: time / clockRate } };
   };
-
   const times: number[] = [];
   for (let time = start; time < end; time += (1000 / 60) * clockRate) times.push(time);
   const shown = times.filter((time) => time < start + DRAWN_MS * clockRate);
-  framesOf(CHARACTER_INK, shown.map(inputAt)).forEach((nodes, i) => {
+  return { placed, keys, history, inputAt, times, shown };
+}
+
+function check(character: Character, play: ReturnType<typeof framesOfPlay>, name: string): void {
+  const { pack, desk, bones, armOf } = character;
+  const { placed, keys, history, inputAt, times, shown } = play;
+  const at = (what: string) => `${what} of ${character.name}, ${name}`;
+  const inputs = shown.map((time) => inputAt(time, pack));
+  framesOf(pack, inputs).forEach((nodes, i) => {
     const time = shown[i]!;
-    const where = `${name} at ${time}, ${clockRate}x`;
     const pen = node(nodes, 'pen');
-    const [x, y] = walkedTip(placed, time);
-    expect(Math.hypot(pen.x - x, pen.y - y), where).toBeLessThan(0.05);
+    const [x, y] = walkedTip(placed, time, desk);
+    expect(Math.hypot(pen.x - x, pen.y - y), at(`the pen at ${time}`)).toBeLessThan(0.05);
     const ids = byId(nodes);
     const { down } = keyStateAt(keys, time);
-    expect([ids.has('key-1-down'), ids.has('key-2-down')], where).toEqual([...down]);
+    const drawn = [ids.has('key-1-down'), ids.has('key-2-down')];
+    expect(drawn, at(`the keys at ${time}`)).toEqual([...down]);
   });
 
-  const scope = new FrameScope(programOf(CHARACTER_INK).vars);
-  scope.box = CHARACTER_INK.box;
+  const scope = new FrameScope(programOf(pack).vars);
+  scope.box = pack.box;
   let last: { x: number; y: number; time: number } | null = null;
   let farthest = 0;
-  let reach = 0;
+  let stretched = 0;
+  const elbows = { p: [Infinity, -Infinity], k: [Infinity, -Infinity] };
   for (const time of times) {
-    const input = inputAt(time);
+    const input = inputAt(time, pack);
     scope.values = new Map(Object.entries(input.values!));
     scope.params = new Map(Object.entries(input.params!));
     scope.time = time;
     scope.play = history;
     scope.cursor = input.cursor!;
     scope.beginFrame();
-    const read = (variable: string) => scope.variable(variable) as number;
-    for (const leg of ['p', 'k'])
-      reach = Math.max(reach, Math.hypot(read(`${leg}Dx`), read(`${leg}Dy`)));
-    const paw = { x: read('kHx'), y: read('kHy'), time };
+    const read: Read = (variable) => scope.variable(variable) as number;
+    for (const arm of ['p', 'k'] as const) {
+      const found = armOf(arm, read);
+      found.bones.forEach((length, i) => {
+        stretched = Math.max(stretched, Math.abs(length - bones[i]!));
+      });
+      const [low, high] = elbows[arm];
+      elbows[arm] = [Math.min(low!, found.elbow), Math.max(high!, found.elbow)];
+    }
+    const hand = { x: read('kHx'), y: read('kHy'), time };
     const from = last?.time ?? time;
     const pressed = [1, 2].some((key) => {
       const pressedAt = history.lastEvent(`k${key}.down`, time)?.time;
       return pressedAt !== undefined && pressedAt > from;
     });
     if (last !== null && !pressed)
-      farthest = Math.max(farthest, Math.hypot(paw.x - last.x, paw.y - last.y));
-    last = paw;
+      farthest = Math.max(farthest, Math.hypot(hand.x - last.x, hand.y - last.y));
+    last = hand;
   }
-  expect(farthest, `the paw in ${name}, ${clockRate}x`).toBeLessThan(FARTHEST);
-  expect(reach, `a leg in ${name}, ${clockRate}x`).toBeLessThan(LONGEST);
-  return { farthest, reach, presses: keys.presses[0].length + keys.presses[1].length };
+  expect(farthest, at('the hand over the keys')).toBeLessThan(FARTHEST);
+  expect(stretched, at('a bone')).toBeLessThan(0.01);
+  for (const [low, high] of Object.values(elbows))
+    expect(low! * high!, at(`an elbow from ${low} to ${high}`)).toBeGreaterThan(0);
 }
 
 describeWithLocalData(
-  'Ink over real plays (local data)',
+  'the characters over real plays (local data)',
   [LOCAL_FILES.osuPaths, LOCAL_FILES.replaySetR1],
   () => {
     it(
-      'holds the pen at the cursor and the keys the play holds, with no jump and no stretched leg',
+      'holds the pen at the cursor and the keys the play holds, with no jump, no stretched arm and no elbow that changes sides',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const folder = localPath(LOCAL_FILES.replaySetR1);
@@ -189,11 +259,11 @@ describeWithLocalData(
         plays.push({ name: 'Auto', client: 'stable', frames, keyFrames, beatmap });
         for (const play of plays) {
           for (const rate of RATES) {
-            const found = check(play, rate);
-            expect(found.presses, play.name).toBeGreaterThan(50);
-            console.log(
-              `${play.name}, ${rate}x: ${found.presses} presses, paw up to ${found.farthest.toFixed(1)}, leg up to ${found.reach.toFixed(1)}`,
-            );
+            const frames = framesOfPlay(play, rate);
+            const { presses } = frames.keys;
+            expect(presses[0].length + presses[1].length, play.name).toBeGreaterThan(50);
+            for (const character of [INK, HORNS])
+              check(character, frames, `${play.name}, ${rate}x`);
           }
         }
       },

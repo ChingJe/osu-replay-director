@@ -14,6 +14,8 @@ export function isPackagedBuild(isPackaged: boolean, defaultApp: boolean | undef
 export interface AppPaths {
   webDist: string;
   builtinSkins: string;
+  /** The pictures of the built-in styles. */
+  builtinStyles: string;
   /**
    * The helper's executable (it may be missing: the helper is optional and
    * only needed for osu!lazer folders), or null when there is no build for
@@ -56,6 +58,7 @@ export function resolveAppPaths(context: AppPathsContext): AppPaths {
     return {
       webDist: path.join(context.resourcesPath, 'web'),
       builtinSkins: path.join(context.resourcesPath, 'builtin-skins'),
+      builtinStyles: path.join(context.resourcesPath, 'builtin-styles'),
       helper,
       icon: path.join(context.resourcesPath, 'icons', icon),
     };
@@ -64,6 +67,7 @@ export function resolveAppPaths(context: AppPathsContext): AppPaths {
   return {
     webDist: path.join(packages, 'web', 'dist'),
     builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
+    builtinStyles: path.join(packages, 'builtin-skin', 'dist', 'styles'),
     helper,
     icon: path.join(packages, 'desktop', 'assets', icon),
   };

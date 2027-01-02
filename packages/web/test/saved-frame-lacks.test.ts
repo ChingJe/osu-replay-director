@@ -1,5 +1,5 @@
 /** What a frame saved of the preview says it lacks of the osu! website, by what the frame shows. */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardPlaceJudge } from '@ord/core';
 import { PerPlay, cardClipsOf, clipsOfPlay, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayNumber } from '@ord/core/edit';
@@ -11,6 +11,7 @@ import { loadFrame } from '../src/studio/preview/frame-load.ts';
 import type { FrameHost } from '../src/studio/preview/frame-host.ts';
 import { PlayScenesCache, loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
 import type { PlayScenes } from '../src/studio/preview/play-scenes.ts';
+import { HORNS_PICTURES, LONG, servePictures, withHorns } from './character-pictures.ts';
 import { withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { ROUTES, TARGET, openPlay, serve, timed } from './website-play.ts';
@@ -43,8 +44,8 @@ const fails = (route: string) => app.website.on(route, { status: 503, json: {} }
 const never = new Promise<never>(() => {});
 
 /** The time line of a new project with only the clips `keep` names. */
-function only(keep: (type: string) => boolean): EditTimeline {
-  const timeline = structuredClone(newTimeline());
+function only(keep: (type: string) => boolean, from = newTimeline()): EditTimeline {
+  const timeline = structuredClone(from);
   for (const track of timeline.video) {
     track.clips = track.clips.filter((clip) =>
       keep(clip.kind === 'scene' ? clip.scene : clip.kind === 'element' ? clip.type : ''),
@@ -137,6 +138,7 @@ function previewOf(
       await timed(feed.settled);
       return (await timed(cache.playScenes())).value!;
     },
+    load: (ms: number) => loadFrame(host, ms),
     async frameAt(ms: number) {
       const { warnings, scenes } = (await timed(loadFrame(host, ms))).value!;
       return { warnings, scenes: scenes as PlayScenes | null };
@@ -274,4 +276,36 @@ it('is drawn with the cover that was lost on opening and is had on saving', asyn
   const { warnings, scenes } = await preview.frameAt(ms);
   expect(scenes!.data.pictures).toEqual({ [url]: sha256 });
   expect(warnings).toEqual([]);
+});
+
+describe('the pictures of a built-in style on a saved frame', () => {
+  const horns = only((type) => type === 'character', withHorns(newTimeline(), DURING - 1000));
+  const preview = () => previewOf(horns);
+
+  it('are waited for, and held until the frame is drawn', async () => {
+    let arrive = (): void => {};
+    const served = servePictures({ arrived: new Promise((resolve) => (arrive = resolve)) });
+    let loaded = false;
+    const loading = preview()
+      .load(DURING)
+      .finally(() => (loaded = true));
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(loaded).toBe(false);
+    arrive();
+    const { value } = await timed(loading);
+    expect(value!.warnings).toEqual([]);
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(served.open()).toBe(HORNS_PICTURES);
+    value!.release();
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(served.open()).toBe(0);
+  });
+
+  it('fail the saving when they are not there', async () => {
+    servePictures({ status: 404 });
+    await expect(timed(preview().load(DURING))).rejects.toThrow(
+      /^The files of a style are no longer kept \(builtin:character\.horns: .+\)\. Install the application again\.$/,
+    );
+    await vi.advanceTimersByTimeAsync(LONG);
+  });
 });

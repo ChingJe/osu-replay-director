@@ -16,6 +16,8 @@ export interface StyleHost {
   packaged: boolean;
   /** The built pages' folder; null when a development server serves them. */
   webDist: string | null;
+  /** The pictures of the built-in styles, which a look can use. */
+  builtinStyles: string;
   devServer: URL | null;
   appVersion: string;
   settingsDir: string;

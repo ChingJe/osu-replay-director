@@ -15,29 +15,33 @@ const AXES = {
   h: [0, -0.8],
 } as const;
 
-/** Pixels per millimetre, and where the point `x = FROM`, `t = 0` of the desk's back edge lands. */
-const SCALE = 3.2;
-const FROM = 124;
-const AT: Point = [1000, 1056];
+const PX_PER_MM = 3.2;
+
+/** The point of the desk's back edge `from` mm across, and where in the picture it is drawn. */
+export interface DeskPlace {
+  readonly from: number;
+  readonly at: Point;
+}
 
 /** Where the point of the desk `x` mm across, `t` mm forward and `h` mm up is drawn. */
-export function project(x: number, t: number, h = 0): Point {
-  const dx = x - FROM;
+export function project({ from, at }: DeskPlace, x: number, t: number, h = 0): Point {
+  const dx = x - from;
   return [
-    AT[0] + (dx * AXES.x[0] + t * AXES.t[0] + h * AXES.h[0]) * SCALE,
-    AT[1] + (dx * AXES.x[1] + t * AXES.t[1] + h * AXES.h[1]) * SCALE,
+    at[0] + (dx * AXES.x[0] + t * AXES.t[0] + h * AXES.h[0]) * PX_PER_MM,
+    at[1] + (dx * AXES.x[1] + t * AXES.t[1] + h * AXES.h[1]) * PX_PER_MM,
   ];
 }
 
-/**
- * The frame of the desk's back edge: across it from the point `EDGE_AT`, and straight away from it,
- * negative above the desk. It is the drawing turned by `EDGE_TURN` degrees about that point.
- */
-export const EDGE_AT = AT;
 export const [EDGE_X, EDGE_Y] = AXES.x;
-export function onEdge([x, y]: Point): Point {
-  const dx = x - AT[0];
-  const dy = y - AT[1];
+
+/**
+ * `point` in the frame of the desk's back edge: across it from the point drawn at `at`, and
+ * straight away from it, negative above the desk. It is the drawing turned by `EDGE_TURN` degrees
+ * about that point.
+ */
+export function onEdge(at: Point, [x, y]: Point): Point {
+  const dx = x - at[0];
+  const dy = y - at[1];
   return [dx * EDGE_X + dy * EDGE_Y, dy * EDGE_X - dx * EDGE_Y];
 }
 
@@ -50,37 +54,24 @@ export interface DeskRect {
   readonly r: number;
 }
 
-/** The desk, the tablet, its active area, the part the pen covers and the two keys, in mm. */
-export const DESK: DeskRect & { readonly bottom: number } = {
-  x0: -19,
-  x1: 273,
-  t0: 0,
-  t1: 162,
-  r: 8,
-  bottom: -12,
-};
-export const TABLET: DeskRect & { readonly top: number } = {
-  x0: 26,
-  x1: 176,
-  t0: 32,
-  t1: 146,
-  r: 8,
-  top: 6,
-};
-export const AREA: DeskRect = { x0: 49, x1: 170, t0: 40, t1: 138, r: 3 };
-/** Where the pen moves: 80 by 60 mm (the playfield's 4:3) in the middle of the active area. */
-export const PEN_SPAN: DeskRect = { x0: 69.5, x1: 149.5, t0: 59, t1: 119, r: 0 };
-/** The first key is at the character's left hand, which faces us: the right one of the picture. */
-export const KEYS: readonly [DeskRect, DeskRect] = [
-  { x0: 217, x1: 250, t0: 64, t1: 102, r: 7 },
-  { x0: 181, x1: 214, t0: 64, t1: 102, r: 7 },
-];
+/** What stands on a character's desk, in mm, and where the desk is drawn. */
+export interface DeskLayout extends DeskPlace {
+  readonly desk: DeskRect & { readonly bottom: number };
+  readonly tablet: DeskRect & { readonly top: number };
+  /** The tablet's active area. */
+  readonly area: DeskRect;
+  /** The part of the active area the pen covers, 4:3 as the playfield is. */
+  readonly penSpan: DeskRect;
+  /** The first key is at the character's left hand, which faces us: the right one of the picture. */
+  readonly keys: readonly [DeskRect, DeskRect];
+}
+
 /** The height of a key's top, up and pressed, mm. */
 export const KEY_UP = 11;
 export const KEY_DOWN = 3;
 
 /** The outline of `rect` at height `h`, shrunk by `inset` mm on every side: nine points a corner. */
-export function deskOutline(rect: DeskRect, h: number, inset = 0): Point[] {
+export function deskOutline(place: DeskPlace, rect: DeskRect, h: number, inset = 0): Point[] {
   const r = Math.max(0.3, rect.r - inset);
   const x0 = rect.x0 + inset;
   const x1 = rect.x1 - inset;
@@ -96,7 +87,7 @@ export function deskOutline(rect: DeskRect, h: number, inset = 0): Point[] {
   for (const [cx, ct, from] of corners) {
     for (let i = 0; i <= 8; i++) {
       const angle = (from + (i * 90) / 8) * DEG;
-      points.push(project(cx + r * Math.cos(angle), ct + r * Math.sin(angle), h));
+      points.push(project(place, cx + r * Math.cos(angle), ct + r * Math.sin(angle), h));
     }
   }
   return points;
@@ -118,9 +109,14 @@ function hull(points: readonly Point[]): Point[] {
   return [...half(sorted), ...half([...sorted].reverse())];
 }
 
-export function slab(rect: DeskRect, bottom: number, top: number): { side: Point[]; top: Point[] } {
-  const upper = deskOutline(rect, top);
-  return { side: hull([...deskOutline(rect, bottom), ...upper]), top: upper };
+export function slab(
+  place: DeskPlace,
+  rect: DeskRect,
+  bottom: number,
+  top: number,
+): { side: Point[]; top: Point[] } {
+  const upper = deskOutline(place, rect, top);
+  return { side: hull([...deskOutline(place, rect, bottom), ...upper]), top: upper };
 }
 
 export function smooth(

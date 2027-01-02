@@ -2,10 +2,13 @@
 
 import type { StyleNode } from '../../types.ts';
 import { LEAN_CENTRE, bodySide } from './ink-shapes.ts';
-import { EDGE_AT, EDGE_TURN, EDGE_X, EDGE_Y, onEdge } from './projection.ts';
+import { INK_DESK } from './ink-desk.ts';
+import { EDGE_TURN, EDGE_X, EDGE_Y, onEdge } from './projection.ts';
 
 type Leg = 'p' | 'k';
 type Pair = [string | number, string | number];
+
+const { at: EDGE_AT } = INK_DESK;
 
 const LEG_HALF = 52;
 export const PAW_HALF = 62;
@@ -76,7 +79,7 @@ const smoothstep = (x: number) => {
 function bodyAcross(leg: Leg, row: number, inset = 0): string {
   const side = outward(leg);
   const { across, slope } = bodySide(side, row);
-  const [centre, centreRow] = onEdge(LEAN_CENTRE);
+  const [centre, centreRow] = onEdge(EDGE_AT, LEAN_CENTRE);
   return [
     r(across - side * inset),
     term(EDGE_X + slope * EDGE_Y, 'ldx', 3),

@@ -79,7 +79,7 @@ function minimalScenePack(): StylePackManifest {
 
 const opened: ScenePackSource[] = [];
 afterAll(() => {
-  for (const pack of opened) packResources(pack).retire(true);
+  for (const pack of opened) packResources(pack).dispose();
 });
 
 async function source(manifest: StylePackManifest): Promise<ScenePackSource> {

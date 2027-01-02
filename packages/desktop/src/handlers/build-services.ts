@@ -43,6 +43,7 @@ export interface ServicesEnvironment extends Pick<
   workerFolder: string;
   helperExecutable: string | null;
   builtinSkins: string;
+  builtinStyles: string;
   /** The built page's folder; null when a development server serves it. */
   webDist: string | null;
   appVersion: string;
@@ -95,6 +96,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
     helperExecutable: env.helperExecutable,
     builtinSkins: env.builtinSkins,
+    builtinStyles: env.builtinStyles,
     webDist: env.webDist,
     // The test overrides of the osu! folders are for development builds only.
     pathOverrides: !env.packaged,
@@ -165,6 +167,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     styleFolders: started.styleFolders,
     folderStarter: env.folderStarter,
     lookStarter: env.lookStarter,
+    builtinStyles: env.builtinStyles,
     projects: started.projects,
     assets: started.assets,
     peaks: started.peaks,

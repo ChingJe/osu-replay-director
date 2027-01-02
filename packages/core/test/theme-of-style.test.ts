@@ -55,6 +55,7 @@ const IN_NO_SET = [
   'builtin:image.plain',
   'builtin:health.avatar',
   'builtin:character.ink',
+  'builtin:character.horns',
 ];
 
 /**

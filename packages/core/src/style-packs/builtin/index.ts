@@ -38,6 +38,7 @@ import { HIT_ERROR_CLASSIC } from './hit-error-classic.ts';
 import { HIT_ERROR_GAME } from './hit-error-game.ts';
 import { HIT_ERROR_UR } from './hit-error-ur.ts';
 import { IMAGE_PLAIN } from './image-plain.ts';
+import { CHARACTER_HORNS } from './character/horns.ts';
 import { CHARACTER_INK } from './character/ink.ts';
 import { CARD_MANIFESTS } from './cards/index.ts';
 import { LISTED_SET_MANIFESTS } from './sets/index.ts';
@@ -86,6 +87,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   ...CARD_MANIFESTS,
   ...THUMBNAIL_MANIFESTS,
   CHARACTER_INK,
+  CHARACTER_HORNS,
 ];
 
 /** The built-in packs, in the order the registry lists their styles: the one list of them. */

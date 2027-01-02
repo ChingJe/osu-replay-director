@@ -21,6 +21,12 @@ export const EXAMPLE_PACKS = [
   'follow-board',
 ] as const;
 
+/** The names of the files a pack is made of, as an archive would hold them. */
+export const filesOfPack = ({ assets = {}, fonts = {} }: StylePackManifest): string[] => [
+  'style.json',
+  ...[...Object.values(assets), ...Object.values(fonts)].map(({ file }) => file),
+];
+
 /** The smallest sound pack: a text element showing the score. */
 export function minimalPack(): Record<string, unknown> {
   return {
