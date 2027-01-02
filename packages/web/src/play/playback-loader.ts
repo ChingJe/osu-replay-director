@@ -410,7 +410,6 @@ export function showLoadedPlayback(
     const result = project.editOpen(edit);
     return result === null ? 'No project is open' : result.ok ? null : result.reason;
   });
-  if (__ORD_TEST_HOOKS__) window.__ordTestCompare = () => comparePlay(ctx);
   exposeScheduleHook(
     () => project.state,
     () => project.frameMs(),
