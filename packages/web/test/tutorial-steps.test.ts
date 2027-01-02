@@ -5,6 +5,7 @@ import type { StudioFacts } from '../src/studio/studio-facts.ts';
 import type { Facts } from '../src/tutorial/tour.ts';
 import { TOURS } from '../src/tutorial/tours.ts';
 import { CHANGE_THE_LOOK } from '../src/tutorial/change-the-look.ts';
+import { PLAYER_INFO } from '../src/tutorial/player-info.ts';
 import { FIRST_VIDEO } from '../src/tutorial/first-video.ts';
 
 const library = (more: object = {}): Facts =>
@@ -16,6 +17,7 @@ const library = (more: object = {}): Facts =>
     dialog: null,
     exports: 0,
     list: null,
+    choosingFile: false,
     ...more,
   }) as Facts;
 const play = (more: object = {}): Facts =>
@@ -28,6 +30,7 @@ const play = (more: object = {}): Facts =>
     dialog: null,
     exports: 0,
     list: null,
+    choosingFile: false,
     ...more,
   }) as Facts;
 const SHOWN: StudioFacts = {
@@ -55,7 +58,7 @@ describe('the targets', () => {
   it('are found by ids, roles, data attributes and names, not by classes or words', () => {
     for (const selector of Object.values(TARGETS)) {
       expect(selector).toMatch(
-        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label|aria-pressed|aria-expanded)(?:="[\w-]+")?\])+(?::enabled)?\s?)+$/i,
+        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label|aria-pressed|aria-expanded)(?:="[\w:-]+")?\])+(?::enabled)?\s?)+$/i,
       );
     }
   });
@@ -172,6 +175,7 @@ describe('what counts as done in the change of the look', () => {
       style: 'arc',
       position: '[0,0]',
       accent: '#4aa3df',
+      player: null,
       ...changes[i],
     }));
   const then = studio({ elements: looks() });
@@ -218,5 +222,49 @@ describe('what counts as done in the change of the look', () => {
     expect(card('style', { selected: ['pp'] })).toBe('style-fold');
     expect(card('accent', { selected: ['pp'] })).toBe('timeline');
     expect(card('accent', { selected: ['pp', 'combo'] })).toBe('theme-accent');
+  });
+});
+
+describe('what counts as done in the player information', () => {
+  type Shown = NonNullable<StudioFacts['elements'][number]['player']>;
+  const OWN: Shown = { name: null, picture: null, place: null, zoom: null };
+  const cards = (player: Partial<Shown> = {}): StudioFacts['elements'] =>
+    [{ ...OWN, ...player }, { ...OWN, ...player }, null].map((shows, i) => ({
+      id: `card-${i}`,
+      style: 'arc',
+      position: '[0,0]',
+      accent: '#4aa3df',
+      player: shows,
+    }));
+  const then = studio({ elements: cards() });
+  const done = (id: string, now: Partial<StudioFacts>, outside: object = {}): number =>
+    doneFrom(id, studio({ elements: cards(), ...now }, outside), then, PLAYER_INFO);
+
+  it('a clip that shows the player, also with the clips linked to it', () => {
+    expect(done('card', { selected: ['card-0', 'background'] })).toBe(1);
+    expect(done('card', { selected: ['card-2'] })).toBe(0);
+  });
+
+  it('every clip that shows the player, without those that do not', () => {
+    expect(done('select', { selected: ['card-0'] })).toBe(0);
+    expect(done('select', { selected: ['card-0', 'card-1'] })).toBe(1);
+  });
+
+  it('the list open, then a player filled in', () => {
+    expect(done('list', {}, { list: 'player-fill' })).toBe(1);
+    expect(done('fill', {}, { list: 'player-fill' })).toBe(0);
+    expect(done('fill', { elements: cards({ name: 'Sample Player' }) })).toBeGreaterThan(0);
+  });
+
+  it('the file window open, and only a picture chosen after it', () => {
+    expect(done('choose', {}, { choosingFile: true })).toBe(1);
+    expect(done('picture', {}, { choosingFile: true })).toBe(0);
+    expect(done('picture', { elements: cards({ picture: 'a' }) })).toBe(1);
+  });
+
+  it('the picture moved, and zoomed', () => {
+    expect(done('frame', { elements: cards({ place: '0.5,0' }) })).toBe(1);
+    expect(done('frame', { elements: cards({ zoom: 2 }) })).toBe(0);
+    expect(done('zoom', { elements: cards({ zoom: 2 }) })).toBe(1);
   });
 });

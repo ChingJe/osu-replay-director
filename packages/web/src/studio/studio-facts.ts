@@ -1,8 +1,16 @@
+import { isChosenPicture } from '@ord/core';
 import type { FrameShape } from '@ord/core';
-import { clipEnd, playfieldClipsOf, shapeOf, videoEndsRefusal } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import {
+  clipEnd,
+  clipsShowingPlayer,
+  playfieldClipsOf,
+  shapeOf,
+  videoEndsRefusal,
+} from '@ord/core/edit';
+import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import type { PlatformAreas } from '../geometry/platform-areas.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { onFrame } from './timeline/axis.ts';
 
 /** What the studio shows, for the steps of a tutorial. */
@@ -27,6 +35,28 @@ interface ElementLook {
   readonly style: string;
   readonly position: string;
   readonly accent: string;
+  /** What it shows of the player; null when it shows nothing of them. */
+  readonly player: PlayerShown | null;
+}
+
+/** The clip's own values; null where it follows the replay and the website. */
+interface PlayerShown {
+  readonly name: string | null;
+  readonly picture: string | null;
+  /** Where the picture is in its frame, and how far it is zoomed in. */
+  readonly place: string | null;
+  readonly zoom: number | null;
+}
+
+function playerShown({ player }: ElementClip | SceneClip): PlayerShown {
+  const { name, avatar } = player ?? {};
+  const chosen = isChosenPicture(avatar) ? avatar : null;
+  return {
+    name: name ?? null,
+    picture: chosen?.asset.sha256 ?? null,
+    place: chosen && `${chosen.frame.x},${chosen.frame.y}`,
+    zoom: chosen?.frame.scale ?? null,
+  };
 }
 
 interface PlayShown {
@@ -57,14 +87,16 @@ const looks = new WeakMap<EditTimeline, readonly ElementLook[]>();
 function elementsOf(timeline: EditTimeline): readonly ElementLook[] {
   const known = looks.get(timeline);
   if (known !== undefined) return known;
+  const withPlayer = new Set(clipsShowingPlayer(timeline, currentStyles()).map(({ id }) => id));
   const found = timeline.video
     .flatMap((track) => track.clips)
     .filter((clip) => clip.kind === 'element' || clip.kind === 'scene')
-    .map(({ id, styleId, transform, theme }) => ({
-      id,
-      style: styleId,
-      position: JSON.stringify(transform.position),
-      accent: theme.accent,
+    .map((clip) => ({
+      id: clip.id,
+      style: clip.styleId,
+      position: JSON.stringify(clip.transform.position),
+      accent: clip.theme.accent,
+      player: withPlayer.has(clip.id) ? playerShown(clip) : null,
     }));
   looks.set(timeline, found);
   return found;

@@ -11,8 +11,10 @@ export type Facts = (LibraryFacts | PlaybackFacts) & {
   readonly dialog: string | null;
   /** How many times `Export` was pressed in the export window. */
   readonly exports: number;
-  /** The `data-select` name of the list that is open; null when none is. */
+  /** The `data-select` or `data-list` name of the list that is open; null when none is. */
   readonly list: string | null;
+  /** The system's window to choose a file is open. */
+  readonly choosingFile: boolean;
 };
 
 export type Screen = Facts['screen'];

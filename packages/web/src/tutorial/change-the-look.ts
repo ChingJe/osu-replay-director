@@ -1,31 +1,7 @@
-import type { StudioFacts } from '../studio/studio-facts.ts';
+import { allSelected, changed, oneSelected } from './elements.ts';
 import { LAYOUT_STEP } from './shared-steps.ts';
 import { studioOf } from './tour.ts';
-import type { Card, Facts, Tour } from './tour.ts';
-
-type Look = StudioFacts['elements'][number];
-
-/** Whether `what` of an element is not as it was. */
-function changed(now: Facts, then: Facts, what: keyof Look): boolean {
-  const before = new Map(studioOf(then)?.elements.map((one) => [one.id, one]));
-  const elements = studioOf(now)?.elements ?? [];
-  return elements.some((one) => before.has(one.id) && before.get(one.id)![what] !== one[what]);
-}
-
-const isElement = (studio: StudioFacts, clip: string | undefined): boolean =>
-  studio.elements.some(({ id }) => id === clip);
-
-function oneSelected(facts: Facts): boolean {
-  const studio = studioOf(facts);
-  return studio !== null && studio.selected.length === 1 && isElement(studio, studio.selected[0]);
-}
-
-function allSelected(facts: Facts): boolean {
-  const studio = studioOf(facts);
-  if (studio === null || studio.selected.length < 2) return false;
-  const selected = new Set(studio.selected);
-  return studio.elements.every(({ id }) => selected.has(id));
-}
+import type { Card, Tour } from './tour.ts';
 
 const SELECT_ALL: Card = {
   text: 'Press `Ctrl+A` to select everything.',
@@ -46,7 +22,7 @@ export const CHANGE_THE_LOOK: Tour = {
       id: 'element',
       screen: 'studio',
       line: 'Select an element',
-      done: oneSelected,
+      done: (now) => oneSelected(now),
       card(now) {
         const nothing = studioOf(now)?.selected.length === 0;
         return {
@@ -61,7 +37,7 @@ export const CHANGE_THE_LOOK: Tour = {
       id: 'style',
       screen: 'studio',
       line: 'Change its style',
-      done: (now, then) => changed(now, then, 'style'),
+      done: (now, then) => changed(now, then, ({ style }) => style),
       card(now, shown) {
         if (!oneSelected(now)) {
           return { text: 'Click one of the numbers or bars in the picture.', target: 'monitor' };
@@ -76,21 +52,21 @@ export const CHANGE_THE_LOOK: Tour = {
       id: 'move',
       screen: 'studio',
       line: 'Move it in the picture',
-      done: (now, then) => changed(now, then, 'position'),
+      done: (now, then) => changed(now, then, ({ position }) => position),
       card: () => ({ text: 'Drag it to another place in the picture.', target: 'monitor' }),
     },
     {
       id: 'all',
       screen: 'studio',
       line: 'Select everything with Ctrl+A',
-      done: allSelected,
+      done: (now) => allSelected(now),
       card: () => SELECT_ALL,
     },
     {
       id: 'accent',
       screen: 'studio',
       line: 'Change the main colour',
-      done: (now, then) => changed(now, then, 'accent'),
+      done: (now, then) => changed(now, then, ({ accent }) => accent),
       card: (now) =>
         allSelected(now)
           ? {

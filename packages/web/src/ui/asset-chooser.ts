@@ -20,6 +20,11 @@ import type { FileChooser } from './options-form.ts';
 const isVideoType = (type: AssetType | null): boolean =>
   type !== null && (VIDEO_TYPES as readonly string[]).includes(type);
 
+let choosing = 0;
+
+/** Whether a file is being chosen in the system's window. */
+export const choosingFile = (): boolean => choosing > 0;
+
 export function libraryFileChooser(
   toast: (message: string, kind?: ToastKind) => void,
   state?: StudioState,
@@ -27,6 +32,7 @@ export function libraryFileChooser(
   return {
     async pick(types) {
       const work = state === undefined ? null : new LaterEdit(state);
+      choosing += 1;
       try {
         const picked = await call('dialog.pickAsset', { types: [...types] });
         if (picked === null) return null;
@@ -56,6 +62,8 @@ export function libraryFileChooser(
       } catch (error) {
         toast(describeError(error), 'error');
         return null;
+      } finally {
+        choosing -= 1;
       }
     },
     name: assetName,

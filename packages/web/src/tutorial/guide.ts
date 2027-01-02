@@ -4,6 +4,7 @@ import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { LibraryFacts } from '../shell/screen/library-types.ts';
 import { onPracticeExport } from '../ui/practice-lock.ts';
 import type { Coach, CoachView } from './coach.ts';
+import { choosingFile } from '../ui/asset-chooser.ts';
 import { boxOf, elementsOf } from './targets.ts';
 import type { Facts, Screen, Step, Tour } from './tour.ts';
 import { keepTour, openable } from './tour-state.ts';
@@ -43,6 +44,8 @@ function dialogOnTop(): { readonly name: string; readonly moving: boolean } | nu
 }
 
 function openList(): string | null {
+  const foldedOut = document.querySelector<HTMLElement>('[data-list]');
+  if (foldedOut !== null) return foldedOut.dataset.list!;
   const open = document.querySelector('[data-select] [aria-expanded="true"]');
   return open?.closest<HTMLElement>('[data-select]')?.dataset.select ?? null;
 }
@@ -127,6 +130,7 @@ export class Guide {
       dialog: top?.name ?? null,
       exports: this.#exports,
       list: openList(),
+      choosingFile: choosingFile(),
     };
     this.#now = now;
     if (!this.#finished && !this.#holding) this.#advance(now);
