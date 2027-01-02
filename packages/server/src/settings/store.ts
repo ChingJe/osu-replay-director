@@ -171,8 +171,9 @@ export class SettingsStore {
     await this.#writes.track(async () => {
       try {
         await mkdir(path.dirname(file), { recursive: true });
-        await this.#requireWritable(file, kind);
-        await writeFileAtomic(file, text);
+        await writeFileAtomic(file, text, {
+          beforeRename: () => this.#requireWritable(file, kind),
+        });
         this.#unread.delete(file);
         this.#options.onWritten?.();
       } catch (error) {

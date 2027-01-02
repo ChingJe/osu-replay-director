@@ -12,6 +12,8 @@ const injected = vi.hoisted(() => ({
   copyAtWrite: [] as boolean[],
   failCopies: false,
   failRenames: false,
+  /** Written over the settings file while a new one is being written, as a sync may. */
+  meanwhile: null as Buffer | null,
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -22,6 +24,13 @@ vi.mock('node:fs/promises', async (original) => {
     ...actual,
     copyFile: (...args: Parameters<typeof actual.copyFile>) =>
       injected.failCopies ? Promise.reject(failure('copyfile')) : actual.copyFile(...args),
+    writeFile: async (...args: Parameters<typeof actual.writeFile>) => {
+      await actual.writeFile(...args);
+      const temporary = String(args[0]);
+      if (injected.meanwhile !== null && /settings\.json\.[^/\\]+\.tmp$/.test(temporary)) {
+        await actual.writeFile(temporary.replace(/\.[^.]+\.tmp$/, ''), injected.meanwhile);
+      }
+    },
     rename: (from: string, to: string) => {
       if (!/settings\.json$/.test(to)) return actual.rename(from, to);
       if (injected.failRenames) return Promise.reject(failure('rename'));
@@ -45,6 +54,7 @@ beforeEach(async () => {
   injected.copyAtWrite.length = 0;
   injected.failCopies = false;
   injected.failRenames = false;
+  injected.meanwhile = null;
   store = new SettingsStore({
     portableFile: () => fileOf('portable'),
     machineFile: fileOf('machine'),
@@ -153,6 +163,16 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     await read();
     await store.write(kind, { theme: 'light' });
     expect((await read()).settings).toEqual({ theme: 'light' });
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are not written over a file that can be read by the time the new one is ready', async () => {
+    await read();
+    injected.meanwhile = whole;
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
     expect(filesBeside(kind)).toEqual([name()]);
   });
 
