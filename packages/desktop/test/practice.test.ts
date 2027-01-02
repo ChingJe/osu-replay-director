@@ -92,13 +92,21 @@ describe('Practice', () => {
       skinId: 'builtin:clean',
     });
     await user.started.settings.write('machine', { volume: { master: 0.25 }, studio: {} });
-    const switched = practice();
+    const given: AppServices[] = [];
+    const switched = practice({
+      build: (folders, theirs) => {
+        given.push(theirs);
+        return services(folders);
+      },
+    });
     switched.setUser(user);
     expect(switched.dispatchFor('main')).toBeNull();
 
     await switched.start();
     expect(switched.practising()).toBe(true);
     expect(switched.dispatchFor('render')).toBeNull();
+    expect(given).toHaveLength(1);
+    expect(given[0]).toBe(user.started);
     const answer = await switched.dispatchFor('main')!('app.info', {});
     const dataDir = (answer as { value: string }).value;
     expect(dataDir.startsWith(path.join(root, 'practices'))).toBe(true);
