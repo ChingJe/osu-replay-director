@@ -4,7 +4,7 @@ import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { withElement } from './project-fixtures.ts';
 
-/** The only opaque pixels of every picture here. */
+/** The only opaque pixels of a picture here. */
 const PAINTED = { x: 100, y: 120, width: 40, height: 30 };
 const SIZE = { width: 400, height: 300 };
 
@@ -23,28 +23,30 @@ export class FakeBitmap {
   }
 }
 
-class FakeCanvas {
-  getContext(): unknown {
-    return {
-      drawImage: () => {},
-      getImageData: (_x: number, _y: number, width: number, height: number) => {
-        const data = new Uint8ClampedArray(width * height * 4);
-        for (let y = PAINTED.y; y < PAINTED.y + PAINTED.height; y++) {
-          for (let x = PAINTED.x; x < PAINTED.x + PAINTED.width; x++) {
-            data[(y * width + x) * 4 + 3] = 255;
+const canvasOf = (empty: boolean) =>
+  class {
+    getContext(): unknown {
+      return {
+        drawImage: () => {},
+        getImageData: (_x: number, _y: number, width: number, height: number) => {
+          const data = new Uint8ClampedArray(width * height * 4);
+          if (empty) return { data };
+          for (let y = PAINTED.y; y < PAINTED.y + PAINTED.height; y++) {
+            for (let x = PAINTED.x; x < PAINTED.x + PAINTED.width; x++) {
+              data[(y * width + x) * 4 + 3] = 255;
+            }
           }
-        }
-        return { data };
-      },
-    };
-  }
-}
+          return { data };
+        },
+      };
+    }
+  };
 
 /** Every file asked for is answered with `status`, once `arrived`; undone by `unstubAllGlobals`. */
-export function servePictures({ status = 200, arrived = Promise.resolve() } = {}) {
+export function servePictures({ status = 200, arrived = Promise.resolve(), empty = false } = {}) {
   const bitmaps: FakeBitmap[] = [];
   const asked: string[] = [];
-  vi.stubGlobal('OffscreenCanvas', FakeCanvas);
+  vi.stubGlobal('OffscreenCanvas', canvasOf(empty));
   vi.stubGlobal('fetch', async (url: string) => {
     asked.push(url);
     await arrived;

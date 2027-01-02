@@ -139,12 +139,22 @@ inspector. **Reset framing** centres it and fills the frame again.
 
 ## The character
 
-The **Character** element sits at a desk and plays along with the replay. The pen follows the cursor, and
+The **Character** element is a small figure at a desk that plays along with the replay. The pen follows the cursor, and
 the other hand presses the keys.
 
 Open the **Elements** tab and drag **Character** onto the picture. No built-in layout has it, so if you
 apply one, the character is removed. A layout you save yourself keeps it. Exports take longer with the
 character in the video.
+
+::: details Why the pen goes the other way, and plays without keys
+
+- The character faces you, so its right is your left. When the cursor goes right, the pen goes to the left
+  of the picture, and when the cursor goes up, the pen comes toward you.
+- In fast alternating presses the hand stays near the middle and leans toward the key that is down.
+- A stable play with Relax has no keys, so that hand rests.
+- If the cursor leaves the playfield, the pen waits at the edge of the tablet.
+
+:::
 
 ### Ink and Horns
 
@@ -167,24 +177,109 @@ Horns is drawn from pictures that you can replace with your own.
 
 1. Select the character, press the **+** next to **Style** in the inspector and choose **New style folder…**.
 2. Under **Start from**, choose **Horns**. Then press **Create folder** and pick an empty folder.
-3. Draw your pictures and save them in `images` in that folder, with the name and size of the ones they
+3. Open `style.json` in that folder with a text editor. Near the top, change `"id"` from
+   `"mine:character.horns"` to one of your own, such as `"mine:character.kip"`, and save the file.
+4. Draw your pictures and save them in `images` in that folder, with the name and size of the ones they
    replace.
 
 :::
 
-The hair, the jacket and the other parts with a colour in the inspector are white in the pictures, because
-the app colours them. The arms and the desk are shapes in `style.json`.
-[Make your own style](/guide/style-folders) explains how to change that file.
+It can take the studio about ten seconds to show a picture you saved. Only the pictures of the style can be
+in the folder, so keep the file of your drawing program somewhere else.
 
-::: details Why the pen goes the other way, and plays without keys
+#### Why it needs its own id
 
-- The character faces you, so its right is your left. When the cursor goes right, the pen goes to the left
-  of the picture, and when the cursor goes up, the pen comes toward you.
-- In fast alternating presses the hand stays near the middle and leans toward the key that is down.
-- A stable play with Relax has no keys, so that hand rests.
-- If the cursor leaves the playfield, the pen waits at the edge of the tablet.
+Every folder made from Horns starts with the same id. If you install a style, it replaces the one with the
+same id, also in your projects, so your second character would replace the first.
+
+Keep `:character.` in the id. After it you can use small letters, digits and hyphens. If you want to share
+the character, put your name, also in small letters, in the place of `mine`.
+
+#### Which pictures to draw
+
+Horns has 29 pictures, but the eight with a yellow border are enough for a character of your own.
+
+<Shot name="elements-character-pictures" caption="The pictures of Horns, with the eight to draw in yellow" />
+
+| Picture      | What to draw in it                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `back-hair`  | The hair behind the head                                                                                                              |
+| `body-fixed` | The neck and the clothes, down to about 1500 pixels from the top. Further down they show below the desk.                              |
+| `eye-white`  | The white of the eyes, a little larger than the holes in the face                                                                     |
+| `iris-fixed` | The coloured part of the eyes, which moves a little                                                                                   |
+| `face`       | The face with the mouth, and with two transparent holes for the eyes                                                                  |
+| `lashes`     | The lashes and eyebrows. The hair in front of them lets them show through a little.                                                   |
+| `shut`       | The closed eyes and the eyebrows for when the character blinks, because `lashes` is not shown then. They have to cover the open eyes. |
+| `front-hair` | The hair in front of the face, and anything on the head such as a hat or a pair of ears                                               |
+
+Draw the lines and the shadows of each part in the same picture. For the other 21 pictures, save one
+fully transparent picture of 1600 × 1829 pixels under each of their names. If you delete one instead, the
+studio reports a missing file.
+
+#### Show the hair in your own colours
+
+The app multiplies `back-hair` and `front-hair` by the **Hair** colour, which is almost black, so blond
+hair becomes black too. With white, it shows the pictures as you drew them.
+
+::: steps
+
+1. Open `style.json` in a text editor and find `"key": "hair"` near the top.
+2. Change the `"default"` below it to `"#ffffff"` and save the file.
 
 :::
+
+You can also choose white for **Hair** in the inspector, but that is only for this clip. If you share the
+style, others get the colour in `style.json`.
+
+#### Arms and sleeves
+
+The arms and the desk are shapes in `style.json`, so there are no pictures of them. To give the arms the
+colours of your character, change these in `style.json`:
+
+| Part                        | What to change                                       |
+| --------------------------- | ---------------------------------------------------- |
+| Sleeves                     | The `"default"` below `"key": "jacket"`              |
+| Trim at the end of a sleeve | The `"default"` below `"key": "inside"`              |
+| Skin                        | Replace every `#fdf0ea` with the colour of your skin |
+| Shadow on the skin          | Replace every `#f0bdb6`                              |
+| Lines of the arms           | Replace every `#7b3d4d`                              |
+
+The app makes the shadows on the sleeves from their colour and a dark blue, so they look brown on an orange
+sleeve.
+
+#### Where the parts meet
+
+Count these places in pixels from the top left corner of a picture:
+
+| Place                             | Across | Down |
+| --------------------------------- | ------ | ---- |
+| Neck, which the head turns around | 789    | 1074 |
+| Shoulder of the arm with the pen  | 662    | 1196 |
+| Shoulder of the arm on the keys   | 891    | 1241 |
+
+The head can be larger or smaller than the one of Horns if its chin covers the neck. In the video the head
+is about 65 pixels lower than in the pictures, so there is a gap when you lay them on top of each other.
+
+The head turns and the body sways. Continue the neck up behind the chin, and the clothes to under both
+sleeves, so that no gap opens.
+
+::: details If a part is too large or in the wrong place
+
+Your drawing program has probably cut off the transparent border when it saved the picture. Turn off
+trimming when you export, so that every picture is 1600 × 1829 pixels.
+
+:::
+
+#### Name it and share it
+
+The name, the author, the description and the licence are at the top of `style.json`. Change them before you
+share the style, because others see them when they install it. The `license` is `MIT` at first, which lets
+everyone use and change your pictures. If you do not want that, write something else there, such as
+`All rights reserved`.
+
+Then press **Save as…** in the inspector to make an `.ordstyle` file.
+
+[Make your own style](/guide/style-folders) explains the folder and the rest of `style.json`.
 
 ## Outline and shadow of the text
 
