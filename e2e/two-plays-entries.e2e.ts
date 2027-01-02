@@ -251,6 +251,11 @@ describe('the header of a project of one play', () => {
         block.style.width = `${free + 50}px`;
         bar.querySelector('.studio-compare')!.before(block);
       });
+      for (let width = 1100; width <= 1600; width += 10) {
+        await page.setViewportSize({ width, height: 800 });
+        const { cut, whole } = await shownAs();
+        expect(cut || whole, `growing, at ${width}`).toBe(true);
+      }
       let cuts = 0;
       for (let width = 1100; width <= 1600; width += 10) {
         await page.setViewportSize({ width, height: 800 });

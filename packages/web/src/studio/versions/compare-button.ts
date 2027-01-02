@@ -45,8 +45,10 @@ export class CompareButton {
       return;
     }
     if (this.cutAt !== null) {
-      if (bar.clientWidth >= this.cutAt.bar + this.cutAt.short) this.cut(null);
-      return;
+      if (bar.clientWidth < this.cutAt.bar + this.cutAt.short) return;
+      // Measured again at once: where the header lacks more than that, the width stays 0, and no
+      // observer tells of it.
+      this.cut(null);
     }
     const span = this.element.getBoundingClientRect();
     if (this.button.getBoundingClientRect().top < span.bottom) return;
