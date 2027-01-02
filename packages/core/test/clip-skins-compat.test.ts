@@ -30,6 +30,7 @@ import { schedule } from './edit-audio-fixtures.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { FRAME } from './edit-plan-fixtures.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed JSON of the sample files.
 type Json = Record<string, any>;
@@ -227,6 +228,7 @@ describe('a stored layout preset that names no skin for its skin elements', () =
       frameMs: 20,
       timeline: applied,
       skinFallback: { skinName: 'Neon', ignoreBeatmapSkin: true },
+      shape: shapeOf(applied),
     };
     expect(layoutPresetChanges({ tracks: legacy }, { tracks: now }, context)).toEqual([]);
     // The same preset against the project before it was applied is told to differ.
@@ -266,6 +268,7 @@ describe('a stored layout preset that names no skin for its skin elements', () =
       { tracks: legacy },
       { tracks: now },
       {
+        shape: 'horizontal',
         structure: timelineStructure(base),
         frameMs: 20,
         timeline: base,

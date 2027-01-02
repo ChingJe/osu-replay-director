@@ -89,6 +89,7 @@ describe('the board a clip ranks the play among', () => {
     const look = newElementLook('leaderboard')!;
     expect(
       boardQueryOf(BUILTIN_STYLES, {
+        shape: 'horizontal',
         type: 'leaderboard',
         styleId: look.styleId,
         options: look.options,
@@ -96,6 +97,7 @@ describe('the board a clip ranks the play among', () => {
     ).toEqual({ ...expected, scoresFrom: 'unset', leaderboard: true });
     expect(
       boardQueryOf(BUILTIN_STYLES, {
+        shape: 'horizontal',
         type: 'results',
         styleId: 'builtin:results.arc',
         options: {},
@@ -103,6 +105,7 @@ describe('the board a clip ranks the play among', () => {
     ).toEqual(expected);
     expect(
       boardQueryOf(BUILTIN_STYLES, {
+        shape: 'horizontal',
         type: 'thumbnail',
         styleId: 'builtin:thumbnail.arc',
         options: {},
@@ -115,7 +118,7 @@ describe('the board a clip ranks the play among', () => {
       type: 'leaderboard' | 'results',
       styleId: string,
       options: Record<string, unknown>,
-    ) => boardQueryOf(BUILTIN_STYLES, { type, styleId, options });
+    ) => boardQueryOf(BUILTIN_STYLES, { shape: 'horizontal', type, styleId, options });
     const score50 = of('leaderboard', 'builtin:leaderboard.classic', {
       order: 'score',
       boardSize: '50',
@@ -141,7 +144,11 @@ describe('the board a clip ranks the play among', () => {
       const styles = registryWithPacks(BUILTIN_STYLES, [
         { ...base, id: 'pack:leaderboard.theirs', options: options(fallback) } as StyleDefinition,
       ]);
-      const owner = { type: 'leaderboard' as const, styleId: 'pack:leaderboard.theirs' };
+      const owner = {
+        type: 'leaderboard' as const,
+        styleId: 'pack:leaderboard.theirs',
+        shape: 'horizontal' as const,
+      };
       expect(boardQueryOf(styles, { ...owner, options: {} }).order).toBe(fallback);
       expect(boardQueryOf(styles, { ...owner, options: { order: 'pp' } }).order).toBe('pp');
       expect(boardQueryOf(styles, { ...owner, options: { order: 'score' } }).order).toBe('score');
@@ -150,6 +157,7 @@ describe('the board a clip ranks the play among', () => {
 
   it('is read from what the clip stored when its style is not installed', () => {
     const query = boardQueryOf(BUILTIN_STYLES, {
+      shape: 'horizontal',
       type: 'leaderboard',
       styleId: 'pack:leaderboard.gone',
       options: { order: 'score', boardSize: '50' },
@@ -161,7 +169,12 @@ describe('the board a clip ranks the play among', () => {
 describe('a clip in a style that is not installed', () => {
   it('keeps the board it stored whichever way its options are resolved', () => {
     const stored = { order: 'score', boardSize: '50', modsMode: 'replay' };
-    const gone = { type: 'results' as const, styleId: 'pack:results.gone', options: stored };
+    const gone = {
+      type: 'results' as const,
+      styleId: 'pack:results.gone',
+      options: stored,
+      shape: 'horizontal' as const,
+    };
     const asked = boardQueryOf(BUILTIN_STYLES, gone);
     const fallback = BUILTIN_STYLES.defaultOf('results')!;
     // What the drawing, the loader and an export job read of the clip's resolved options.
@@ -180,13 +193,14 @@ describe('which clips read a board, and how many requests the boards take', () =
       type: 'leaderboard' | 'results' | 'playerCard' | 'thumbnail',
       styleId: string,
       options = {},
-    ) => readsBoard(BUILTIN_STYLES, { type, styleId, options });
+    ) => readsBoard(BUILTIN_STYLES, { shape: 'horizontal', type, styleId, options });
     expect(own('leaderboard', 'builtin:leaderboard.arc')).toBe(true);
     expect(own('results', 'builtin:results.arc')).toBe(true);
     expect(own('thumbnail', 'builtin:thumbnail.arc')).toBe(true);
     expect(own('playerCard', 'builtin:playerCard.arc')).toBe(false);
     const text = (value: string) =>
       readsBoard(BUILTIN_STYLES, {
+        shape: 'horizontal',
         type: 'text',
         styleId: textStyle.id,
         options: { [template.key]: value },
@@ -201,13 +215,20 @@ describe('which clips read a board, and how many requests the boards take', () =
         type: 'leaderboard' as const,
         styleId: 'builtin:leaderboard.arc',
         options: { order: 'pp', boardSize: '100', scoresFrom: 'osuWebsite' },
+        shape: 'horizontal' as const,
       },
       {
         type: 'leaderboard' as const,
         styleId: 'builtin:leaderboard.block',
         options: { order: 'score', boardSize: '50', scoresFrom: 'osuWebsite' },
+        shape: 'horizontal' as const,
       },
-      { type: 'results' as const, styleId: 'builtin:results.arc', options: {} },
+      {
+        type: 'results' as const,
+        styleId: 'builtin:results.arc',
+        options: {},
+        shape: 'horizontal' as const,
+      },
     ];
     const queries = boardQueriesOf(BUILTIN_STYLES, owners);
     // Three clips ask for two boards (the card and the first leaderboard ask the same one) that
@@ -227,6 +248,7 @@ describe('which clips read a board, and how many requests the boards take', () =
         type: 'results',
         styleId: 'builtin:results.arc',
         options: { modsMode: 'custom', modsCombos: 'HR,DT', modsHd: true },
+        shape: 'horizontal',
       },
     ])[0]!;
     // HR with and without HD, DT and NC each with and without HD.
@@ -287,6 +309,7 @@ describe('where a leaderboard takes its scores from', () => {
     type,
     styleId: type === 'leaderboard' ? 'builtin:leaderboard.arc' : 'builtin:results.arc',
     options,
+    shape: 'horizontal' as const,
   });
 
   it.each(LEADERBOARDS)('is an option of the %s leaderboard: the website by default', (id) => {
@@ -397,6 +420,7 @@ describe('where a leaderboard takes its scores from', () => {
       type: 'leaderboard' as const,
       styleId: 'pack:leaderboard.gone',
       options: { [key]: 'both' },
+      shape: 'horizontal' as const,
     };
     const asked = boardQueryOf(BUILTIN_STYLES, gone);
     expect(asked.scoresFrom).toBe('both');

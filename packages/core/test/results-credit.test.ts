@@ -45,7 +45,7 @@ describe('the credit option of the results cards', () => {
 describe('the built-in layout presets', () => {
   it('give their results card the line', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      const { scenes } = resolveSceneLooks(preset.parts.scenes, BUILTIN_STYLES);
+      const { scenes } = resolveSceneLooks(preset.parts.scenes, BUILTIN_STYLES, 'horizontal');
       expect(scenes.results[0]!.options.credit, preset.id).toBe(true);
     }
   });

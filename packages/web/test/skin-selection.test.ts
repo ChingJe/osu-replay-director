@@ -27,7 +27,7 @@ describe('the Skin row of a selection of several kinds of clip', () => {
 
   it('is there for a selection of gameplay, skin elements, game sound and plain elements', () => {
     const selection = [...pick('playfield'), ...pick('gameplayAudio'), plain, ...pick('fail')];
-    const skins = acrossSkinOf(selection, BUILTIN_STYLES, false);
+    const skins = acrossSkinOf(selection, 'horizontal', BUILTIN_STYLES, false);
     expect(skins).not.toBeNull();
     // Only the clips that have a skin are written; the plain element is not.
     expect(skins!.clips.map((clip) => clip.kind).sort()).toEqual(
@@ -38,7 +38,9 @@ describe('the Skin row of a selection of several kinds of clip', () => {
 
   it('shows the shared skin, and Mixed (no value) when the clips differ', () => {
     const selection = [...pick('playfield'), ...pick('gameplayAudio')];
-    expect(acrossSkinOf(selection, BUILTIN_STYLES, false)!.skinId).toBe('builtin:clean');
+    expect(acrossSkinOf(selection, 'horizontal', BUILTIN_STYLES, false)!.skinId).toBe(
+      'builtin:clean',
+    );
     const state = newState(project, FAILED);
     const [playfield] = pick('playfield');
     state.edit({
@@ -50,6 +52,7 @@ describe('the Skin row of a selection of several kinds of clip', () => {
       [...pick('playfield'), ...pick('gameplayAudio')].map((clip) =>
         clipsOf(state.timeline).find((now) => now.id === clip.id)!,
       ),
+      'horizontal',
       BUILTIN_STYLES,
       false,
     );
@@ -57,11 +60,12 @@ describe('the Skin row of a selection of several kinds of clip', () => {
   });
 
   it('has the switch only for the clips that have one', () => {
-    const sounds = acrossSkinOf(pick('gameplayAudio'), BUILTIN_STYLES, false);
+    const sounds = acrossSkinOf(pick('gameplayAudio'), 'horizontal', BUILTIN_STYLES, false);
     // A selection of game sound clips only has its own section's row.
     expect(sounds).toBeNull();
     const withSound = acrossSkinOf(
       [...pick('gameplayAudio'), ...pick('playfield')],
+      'horizontal',
       BUILTIN_STYLES,
       false,
     )!;
@@ -70,21 +74,25 @@ describe('the Skin row of a selection of several kinds of clip', () => {
   });
 
   it('is not there for a selection a single section of the Inspector covers', () => {
-    expect(acrossSkinOf([...pick('playfield'), ...pick('fail')], BUILTIN_STYLES, false)).toBeNull();
-    expect(acrossSkinOf(pick('gameplayAudio'), BUILTIN_STYLES, false)).toBeNull();
+    expect(
+      acrossSkinOf([...pick('playfield'), ...pick('fail')], 'horizontal', BUILTIN_STYLES, false),
+    ).toBeNull();
+    expect(acrossSkinOf(pick('gameplayAudio'), 'horizontal', BUILTIN_STYLES, false)).toBeNull();
     const elements = skinClipsOf(project.timeline).filter((clip) => clip.kind === 'element');
-    expect(acrossSkinOf(elements, BUILTIN_STYLES, true)).toBeNull();
+    expect(acrossSkinOf(elements, 'horizontal', BUILTIN_STYLES, true)).toBeNull();
     // Elements that are not in one style section get the row.
-    expect(acrossSkinOf(elements, BUILTIN_STYLES, false)).not.toBeNull();
+    expect(acrossSkinOf(elements, 'horizontal', BUILTIN_STYLES, false)).not.toBeNull();
     // Nothing with a skin: no row.
-    expect(acrossSkinOf([plain, ...pick('background')], BUILTIN_STYLES, false)).toBeNull();
-    expect(selectionSkinOf([plain], BUILTIN_STYLES)).toBeNull();
+    expect(
+      acrossSkinOf([plain, ...pick('background')], 'horizontal', BUILTIN_STYLES, false),
+    ).toBeNull();
+    expect(selectionSkinOf([plain], 'horizontal', BUILTIN_STYLES)).toBeNull();
   });
 
   it('writes the skin to the clips that have one, never the mod icons, and is one step', () => {
     const state = newState(project, FAILED);
     const selection = [...pick('playfield'), ...pick('gameplayAudio'), plain, ...pick('fail')];
-    const skins = acrossSkinOf(selection, BUILTIN_STYLES, false)!;
+    const skins = acrossSkinOf(selection, 'horizontal', BUILTIN_STYLES, false)!;
     const before = clipsOf(state.timeline);
     const outcome = state.edit({
       op: 'setClipSkin',
@@ -95,7 +103,7 @@ describe('the Skin row of a selection of several kinds of clip', () => {
     for (const clip of clipsOf(state.timeline)) {
       const was = before.find((entry) => entry.id === clip.id)!;
       if (skins.clips.some((entry) => entry.id === clip.id)) {
-        expect(clipSkinOf(clip)?.skinId, `${clip.kind}`).toBe('imported:neon');
+        expect(clipSkinOf(clip, 'horizontal')?.skinId, `${clip.kind}`).toBe('imported:neon');
       } else {
         // The plain element, the leaderboards on mod icons and the cards: untouched.
         expect(clip, `${clip.kind} ${clip.id}`).toEqual(was);
@@ -157,10 +165,20 @@ describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
     ).toBe(true);
     const now = clipsOf(state.timeline);
     for (const id of failLink!.clips) {
-      expect(clipSkinOf(now.find((clip) => clip.id === id)!)?.skinId).toBe('imported:neon');
+      expect(
+        clipSkinOf(
+          now.find((clip) => clip.id === id)!,
+          'horizontal',
+        )?.skinId,
+      ).toBe('imported:neon');
     }
     for (const id of link!.clips) {
-      expect(clipSkinOf(now.find((clip) => clip.id === id)!)?.skinId).toBe('builtin:clean');
+      expect(
+        clipSkinOf(
+          now.find((clip) => clip.id === id)!,
+          'horizontal',
+        )?.skinId,
+      ).toBe('builtin:clean');
     }
   });
 
@@ -182,18 +200,24 @@ describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
       true,
     );
     for (const id of link!.clips) {
-      expect(clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!)?.skinId).toBe(
-        'imported:neon',
-      );
+      expect(
+        clipSkinOf(
+          clipsOf(state.timeline).find((clip) => clip.id === id)!,
+          'horizontal',
+        )?.skinId,
+      ).toBe('imported:neon');
     }
     for (const clip of skinClipsOf(state.timeline).filter((c) => c.kind === 'element')) {
-      expect(clipSkinOf(clip)?.skinId).toBe('builtin:clean');
+      expect(clipSkinOf(clip, 'horizontal')?.skinId).toBe('builtin:clean');
     }
     // The failure effect and its sound are not in that link.
     for (const id of failLink!.clips) {
-      expect(clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!)?.skinId).toBe(
-        'builtin:clean',
-      );
+      expect(
+        clipSkinOf(
+          clipsOf(state.timeline).find((clip) => clip.id === id)!,
+          'horizontal',
+        )?.skinId,
+      ).toBe('builtin:clean');
     }
   });
 
@@ -250,8 +274,8 @@ describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
     for (const clip of clipsOf(state.timeline)) {
       const was = before.find((entry) => entry.id === clip.id)!;
       if (clip.id === playfield.id) {
-        expect(clipSkinOf(clip)?.ignoreBeatmapSkin).toBe(true);
-        expect(clipSkinOf(clip)?.skinId).toBe(clipSkinOf(was)?.skinId);
+        expect(clipSkinOf(clip, 'horizontal')?.ignoreBeatmapSkin).toBe(true);
+        expect(clipSkinOf(clip, 'horizontal')?.skinId).toBe(clipSkinOf(was, 'horizontal')?.skinId);
       } else {
         expect(clip, `${clip.kind} ${clip.id}`).toEqual(was);
       }
@@ -295,7 +319,7 @@ describe("a selection with a skin element and a leaderboard on a skin's mod icon
 
   it('writes the element and leaves the leaderboard as it is, with one step', () => {
     const state = newState(project, FAILED);
-    const skins = selectionSkinOf([element, board], BUILTIN_STYLES)!;
+    const skins = selectionSkinOf([element, board], 'horizontal', BUILTIN_STYLES)!;
     expect(skins.clips.map((clip) => clip.id)).toEqual([element.id]);
     const was = clipsOf(state.timeline).find((clip) => clip.id === board.id);
     expect(
@@ -306,7 +330,10 @@ describe("a selection with a skin element and a leaderboard on a skin's mod icon
       }).ok,
     ).toBe(true);
     expect(
-      clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === element.id)!)?.skinId,
+      clipSkinOf(
+        clipsOf(state.timeline).find((clip) => clip.id === element.id)!,
+        'horizontal',
+      )?.skinId,
     ).toBe('imported:neon');
     expect(clipsOf(state.timeline).find((clip) => clip.id === board.id)).toEqual(was);
     const rows = state.edit({
@@ -325,6 +352,7 @@ describe("a selection with a skin element and a leaderboard on a skin's mod icon
     const now = clipsOf(timeline);
     const skins = selectionSkinOf(
       [playfield, fail, board].map((clip) => now.find((c) => c.id === clip.id)!),
+      'horizontal',
       BUILTIN_STYLES,
     )!;
     expect([...skins.ignoreBeatmapSkin!.clips].sort()).toEqual([fail.id, playfield.id].sort());

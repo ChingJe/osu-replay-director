@@ -10,6 +10,7 @@ import { sameData } from '../same-data.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import type { BackgroundLook } from './build-timeline.ts';
@@ -124,6 +125,7 @@ export interface LookFollowInput {
   readonly backgroundOf: (
     scene: SceneKind,
     choice: Readonly<SceneChoice>,
+    shape: FrameShape,
   ) => Readonly<BackgroundLook>;
 }
 

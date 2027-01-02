@@ -110,7 +110,10 @@ describe('an element clip in a pack style', () => {
   it('is drawn as a box of the pack natural size at its place, until packs are drawn', () => {
     setInstalledPacks([pack()]);
     expect(drawnStylesOf('combo').map((style) => style.id)).toContain('example:combo.pop');
-    const resolved = resolveHudStyle({ type: 'combo', styleId: 'example:combo.pop', options: {} });
+    const resolved = resolveHudStyle(
+      { type: 'combo', styleId: 'example:combo.pop', options: {} },
+      'horizontal',
+    );
     expect('style' in resolved && resolved.style).toMatchObject({
       placement: 'box',
       defaultBox: { x: 24, y: 960, width: 260, height: 100 },
@@ -127,7 +130,7 @@ describe('an element clip in a pack style', () => {
     const look = { type: 'combo', styleId: 'example:combo.pop', options: {} } as const;
     setInstalledPacks([]);
     expect(drawnStylesOf('combo').map((style) => style.id)).not.toContain('example:combo.pop');
-    const resolved = resolveHudStyle(look);
+    const resolved = resolveHudStyle(look, 'horizontal');
     expect(resolved.warning).toMatchObject({ problem: 'unknown', styleId: 'example:combo.pop' });
     expect('id' in resolved && resolved.id).toBe('builtin:combo.classic');
   });

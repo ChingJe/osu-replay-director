@@ -1,6 +1,6 @@
 /** What the thumbnail and the YouTube text of a video draw of the osu! website. */
 
-import { boardQueryOf, packMatches, writesToken } from '@ord/core';
+import { boardQueryOf, packMatches, thumbnailOwnerOf, writesToken } from '@ord/core';
 import type { ThumbnailDesign, TextToken, YoutubeTemplates } from '@ord/core';
 import { boardNeeds, NO_NEEDS } from '../project/website-needs.ts';
 import type { WebsiteNeeds } from '../project/website-needs.ts';
@@ -25,12 +25,12 @@ function drawsCountry(design: Readonly<ThumbnailDesign>): boolean {
     return layer.type === 'badge' && layer.source === 'custom' && layer.text.includes('{country}');
   });
   if (written || design.styleHidden) return written;
-  const { styleId, options } = resolvedStyle({ design });
-  const manifest = thumbnailPackOf(styleId)?.manifest;
+  const resolved = resolvedStyle({ design });
+  const manifest = thumbnailPackOf(resolved.styleId)?.manifest;
   if (manifest === undefined) return false;
   return (
     packMatches(manifest, /(?<![\w.])token\.country(?![\w])/g).length > 0 ||
-    writesToken(currentStyles(), { type: 'thumbnail', styleId, options }, 'country')
+    writesToken(currentStyles(), thumbnailOwnerOf(resolved), 'country')
   );
 }
 
@@ -51,11 +51,7 @@ export function youtubeNeeds(
 ): WebsiteNeeds {
   const text = `${title}\n${description}`;
   const rank = text.includes('{rank}') && !typed(design, 'rank');
-  const board = boardQueryOf(currentStyles(), {
-    type: 'thumbnail',
-    styleId: design.styleId,
-    options: design.options,
-  });
+  const board = boardQueryOf(currentStyles(), thumbnailOwnerOf(design));
   return {
     ...boardNeeds(rank ? [board] : []),
     player: text.includes('{country}') && !countryTyped(design),

@@ -12,7 +12,14 @@ import {
   clipDrawsSkin,
 } from '@ord/core';
 import type { LayoutPreset, SkinInfo } from '@ord/core';
-import { elementClipsOf, primaryPlayfieldLook, skinClipsOf, withSkinIds } from '@ord/core/edit';
+import {
+  elementClipsOf,
+  primaryPlayfieldLook,
+  skinClipsOf,
+  withSkinIds,
+  shapeOf,
+  styledOwnerOf,
+} from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -90,7 +97,8 @@ describe('saving a layout preset from clips with mod icons', () => {
       savedFrom(project).tracks!.video.flatMap((entry) =>
         'clips' in entry
           ? entry.clips.flatMap((clip) =>
-              clip.skinName === undefined || clipDrawsSkin(BUILTIN_STYLES, clip)
+              clip.skinName === undefined ||
+              clipDrawsSkin(BUILTIN_STYLES, { ...clip, shape: 'horizontal' })
                 ? []
                 : [clip.skinName],
             )
@@ -158,6 +166,7 @@ describe('applying a layout preset with mod icons', () => {
         ),
       },
       () => null,
+      'horizontal',
     );
     // Each name is in its list once; the skin elements' own names ('Clean') are told apart from the mod icons'.
     expect(twice.missing).toEqual(['My Skin']);
@@ -253,7 +262,7 @@ describe('a new project from a layout preset', () => {
       // images has the skin of the playfield clip it was made from.
       const first = primaryPlayfieldLook(project.timeline);
       for (const clip of elementClipsOf(project.timeline)) {
-        const draws = clipDrawsSkin(BUILTIN_STYLES, clip);
+        const draws = clipDrawsSkin(BUILTIN_STYLES, styledOwnerOf(clip, shapeOf(project.timeline)));
         expect(clip.skinId, `${builtin.name} ${clip.type}`).toBe(draws ? first.skinId : undefined);
       }
       const state = newState(project);
@@ -267,7 +276,7 @@ describe('a new project from a layout preset', () => {
       });
       // Neither kind follows the playfield clips' skin afterwards.
       for (const clip of elementClipsOf(state.timeline)) {
-        const draws = clipDrawsSkin(BUILTIN_STYLES, clip);
+        const draws = clipDrawsSkin(BUILTIN_STYLES, styledOwnerOf(clip, shapeOf(state.timeline)));
         expect(clip.skinId, `${builtin.name} ${clip.type} after`).toBe(
           draws ? first.skinId : undefined,
         );

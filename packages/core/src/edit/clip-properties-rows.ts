@@ -30,6 +30,7 @@ import type { PlayNumber } from './plays.ts';
 import { readsReplay, replayInPoint } from './replay.ts';
 import { isOfOnePlay } from './two-plays-sides.ts';
 import { beatmapFieldsOf, playerFieldsOf } from '../scenes/stored-options.ts';
+import { styledOwnerOf } from './styled-owner.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
 interface SharedSamples {
@@ -84,13 +85,9 @@ function playerProperties(shared: SharedSamples): ClipProperty[] {
     id: `player:${field}`,
     row: `player:${field}`,
     owners: shared.styledOwners,
-    applies: (clip, registry) =>
+    applies: (clip, registry, shape) =>
       (clip.kind === 'element' || clip.kind === 'scene') &&
-      playerFieldsOf(registry, {
-        type: clip.kind === 'scene' ? clip.scene : clip.type,
-        styleId: clip.styleId,
-        options: clip.options,
-      }).includes(field),
+      playerFieldsOf(registry, styledOwnerOf(clip, shape)).includes(field),
     samples: (clip) =>
       samples[field].filter(
         (value) => JSON.stringify(value) !== JSON.stringify(playerValueOf(clip, field)),
@@ -117,13 +114,9 @@ function beatmapProperties(shared: SharedSamples): ClipProperty[] {
     id: `beatmap:${field}`,
     row: `beatmap:${field}`,
     owners: shared.styledOwners,
-    applies: (clip, registry) =>
+    applies: (clip, registry, shape) =>
       clip.kind === 'scene' &&
-      beatmapFieldsOf(registry, {
-        type: clip.scene,
-        styleId: clip.styleId,
-        options: clip.options,
-      }).includes(field),
+      beatmapFieldsOf(registry, styledOwnerOf(clip, shape)).includes(field),
     samples: (clip) =>
       BEATMAP_SAMPLES[field].filter((value) => value !== (clip as SceneClip).beatmap?.[field]),
     edit: (target, value) => ({
@@ -383,10 +376,10 @@ function replayProperties(): ClipProperty[] {
       id: 'finalTag',
       row: 'finalTag',
       owners: ['scene:results'],
-      applies: (clip, styles) =>
+      applies: (clip, styles, shape) =>
         clip.kind === 'scene' &&
         !readsReplay(clip) &&
-        readsFinalTag(styles, { type: clip.scene, styleId: clip.styleId }),
+        readsFinalTag(styles, styledOwnerOf(clip, shape)),
       samples: (clip) => [(clip as SceneClip).finalTag !== true],
       edit: (target, value) => edit(target.clip.id, { finalTag: value as boolean }),
     },

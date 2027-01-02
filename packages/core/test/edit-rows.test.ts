@@ -341,7 +341,12 @@ describe('the look of a clip', () => {
   it('puts the rows in the board query of a leaderboard only, which has the same data key', () => {
     const rows: BoardRows = { edits: { 's:1': { shown: false } }, added: [] };
     const plain = element('a', 'leaderboard', 0, 1000);
-    const owner = { type: 'leaderboard' as const, styleId: plain.styleId, options: plain.options };
+    const owner = {
+      type: 'leaderboard' as const,
+      styleId: plain.styleId,
+      options: plain.options,
+      shape: 'horizontal' as const,
+    };
     const without = boardQueryOf(BUILTIN_STYLES, owner);
     const withRows = boardQueryOf(BUILTIN_STYLES, { ...owner, rows });
     expect(without.rows).toBeUndefined();
@@ -360,7 +365,13 @@ describe('the look of a clip', () => {
     // Another kind of clip has none, whatever it is given.
     const text = element('t', 'text', 0, 1000);
     expect(
-      boardQueryOf(BUILTIN_STYLES, { type: 'text', styleId: text.styleId, options: {}, rows }).rows,
+      boardQueryOf(BUILTIN_STYLES, {
+        shape: 'horizontal',
+        type: 'text',
+        styleId: text.styleId,
+        options: {},
+        rows,
+      }).rows,
     ).toBeUndefined();
   });
 });

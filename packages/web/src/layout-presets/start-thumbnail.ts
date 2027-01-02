@@ -25,8 +25,9 @@ import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetLook } from '../project/project.ts';
 import { layoutPresetIdOf, layoutPresetKey } from './layout-preset-library.ts';
 import { lookFromParts, withModIconSkins } from './layout-preset-look.ts';
+import { NEW_VIDEO_SHAPE } from './start-choice.ts';
 
-const NEW_PROJECT: VideoKind = { shape: 'horizontal', plays: 1 };
+const NEW_PROJECT: VideoKind = { shape: NEW_VIDEO_SHAPE, plays: 1 };
 
 /** What a holder of a theme takes of a layout preset of version 1 (see `legacyThemePaste`). */
 export function themedBy(

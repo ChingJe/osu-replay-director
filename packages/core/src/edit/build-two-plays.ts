@@ -45,6 +45,7 @@ import { STRUCTURE_IDS } from './structure-tracks.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
 import { folderOf, trackOf, withPlayerNames } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
+import { shapeOf } from './frame-shape.ts';
 
 const PLAYS = [1, 2] as const;
 
@@ -258,6 +259,7 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
   const tracks = withSkinFallback(
     withPlayerNames(onSidesOf(built, input.tracks), players),
     skinOf(seeds[1]),
+    shapeOf(built),
     input.styles,
     skinOf(seeds[2]),
   );

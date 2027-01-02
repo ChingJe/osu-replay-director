@@ -559,7 +559,7 @@ describe('a project host', () => {
       const kept = memory.filter((clip) => clip.kind === kind);
       expect(kept.length, kind).toBeGreaterThan(0);
       expect(
-        kept.every((clip) => typeof clipSkinOf(clip)?.skinId === 'string'),
+        kept.every((clip) => typeof clipSkinOf(clip, 'horizontal')?.skinId === 'string'),
         kind,
       ).toBe(true);
     }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, beatmapFieldsOf, playerFieldsOf, rowIdOfScore } from '@ord/core';
 import type { ExportOnline, OsuUser, PlayerOverrides, TopPlays } from '@ord/core';
-import { cardClipsOf, styledClipsOf } from '@ord/core/edit';
+import { cardClipsOf, styledClipsOf, styledOwnerOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { jobLacks } from '../src/export/job-lacks.ts';
@@ -72,11 +72,7 @@ function lacksOf(
   );
 }
 
-const ownerOf = (clip: StyledClip) => ({
-  type: clip.kind === 'scene' ? clip.scene : clip.type,
-  styleId: clip.styleId,
-  options: clip.options,
-});
+const ownerOf = (clip: StyledClip) => styledOwnerOf(clip, 'horizontal');
 
 /** Every field the card draws of the player and the beatmap typed over. */
 function typeOver(clip: StyledClip): void {

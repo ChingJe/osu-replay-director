@@ -66,14 +66,14 @@ function input(player: typeof SAMPLE_USER | null, failAt: number | null = null):
 
 describe('the judgement a playback makes of its cards', () => {
   it('says a card of a play of a known player draws its place', () => {
-    expect(cardPlacesOfPlay(input(SAMPLE_USER))?.(CARD)).toBe(true);
+    expect(cardPlacesOfPlay(input(SAMPLE_USER))?.(CARD, 'horizontal')).toBe(true);
   });
 
   it('says a card of an Auto play draws none', () => {
-    expect(cardPlacesOfPlay(input(null))?.(CARD)).toBe(false);
+    expect(cardPlacesOfPlay(input(null))?.(CARD, 'horizontal')).toBe(false);
   });
 
   it('says a card of a failed play draws none', () => {
-    expect(cardPlacesOfPlay(input(SAMPLE_USER, 20_000))?.(CARD)).toBe(false);
+    expect(cardPlacesOfPlay(input(SAMPLE_USER, 20_000))?.(CARD, 'horizontal')).toBe(false);
   });
 });

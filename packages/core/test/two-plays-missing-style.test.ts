@@ -65,7 +65,12 @@ describe('a card of two plays whose style is missing', () => {
   });
 
   it('asks for what the plain card of two shows', () => {
-    const owner = { type: 'results', styleId, options: { 'left-play': 'first' } } as const;
+    const owner = {
+      type: 'results',
+      styleId,
+      options: { 'left-play': 'first' },
+      shape: 'horizontal',
+    } as const;
     expect(readsBoard(BUILTIN_STYLES, owner)).toBe(false);
     expect(readsBoard(BUILTIN_STYLES, { ...owner, options: {} })).toBe(true);
     const plain = { ...owner, styleId: 'builtin:results.arc-pair' };

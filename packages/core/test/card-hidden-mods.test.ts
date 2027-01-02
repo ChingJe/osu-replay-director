@@ -23,6 +23,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { clipOf, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 import { element, FACTS, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 /** Two beatmap cards and a results card, a player box (it reads no mods of a card) and a pp counter. */
 function scenario(): EditTimeline {
@@ -196,7 +197,12 @@ describe('the hidden mods in the look of a card', () => {
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
     });
-    const structure = { structure: timelineStructure(made), frameMs: 20, timeline: made };
+    const structure = {
+      structure: timelineStructure(made),
+      frameMs: 20,
+      timeline: made,
+      shape: shapeOf(made),
+    };
     const saved = { scenes: cardLooksOf(made, builtinSceneLooks()) };
     expect(layoutPresetChanges(saved, saved, structure)).toEqual([]);
     const beatmap = card(made, 'beatmap-card');
@@ -239,9 +245,14 @@ describe('the hidden mods of a layout preset’s look', () => {
   });
 
   it('is read without what is not a mod of the twelve, and not at all when none is left', () => {
-    const read = resolveSceneChoice('beatmapCard', choice(['HD', 'XX', 'NM']), BUILTIN_STYLES);
+    const read = resolveSceneChoice(
+      'beatmapCard',
+      choice(['HD', 'XX', 'NM']),
+      BUILTIN_STYLES,
+      'horizontal',
+    );
     expect(read.choice.hiddenMods).toEqual(['NM', 'HD']);
-    const none = resolveSceneChoice('beatmapCard', choice(['XX']), BUILTIN_STYLES);
+    const none = resolveSceneChoice('beatmapCard', choice(['XX']), BUILTIN_STYLES, 'horizontal');
     expect(Object.hasOwn(none.choice, 'hiddenMods')).toBe(false);
   });
 });
@@ -252,9 +263,9 @@ describe('the clip property list', () => {
   it('has hiddenMods for the three kinds of card, whose styles read the mods of the play', () => {
     expect(property.owners).toEqual(['scene:playerCard', 'scene:beatmapCard', 'scene:results']);
     const tl = scenario();
-    expect(property.applies(anyClip(tl, 'b1'), BUILTIN_STYLES)).toBe(true);
-    expect(property.applies(anyClip(tl, 'r1'), BUILTIN_STYLES)).toBe(true);
-    expect(property.applies(anyClip(tl, 'pp'), BUILTIN_STYLES)).toBe(false);
+    expect(property.applies(anyClip(tl, 'b1'), BUILTIN_STYLES, 'horizontal')).toBe(true);
+    expect(property.applies(anyClip(tl, 'r1'), BUILTIN_STYLES, 'horizontal')).toBe(true);
+    expect(property.applies(anyClip(tl, 'pp'), BUILTIN_STYLES, 'horizontal')).toBe(false);
   });
 
   it('offers values the edit takes, each different from the clip’s own', () => {

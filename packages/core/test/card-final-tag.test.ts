@@ -49,7 +49,14 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
         .filter(({ node }) => node.type === 'text' && node.id !== 'final-tag-text')
         .map(({ node, x, y }) => [node.id, x, y]);
     expect(others(tagged)).toEqual(others(without));
-    expect(readsFinalTag(BUILTIN_STYLES, { type: 'results', styleId: id })).toBe(true);
+    expect(
+      readsFinalTag(BUILTIN_STYLES, {
+        options: {},
+        shape: 'horizontal',
+        type: 'results',
+        styleId: id,
+      }),
+    ).toBe(true);
   });
 
   it('counts a score up to the one of the moment, and from then on writes each as it is', () => {
@@ -112,7 +119,14 @@ describe.each([
     expect(text.text).toMatch(/^final result$/i);
     expect(text.size).toBeGreaterThanOrEqual(28);
     if (look === 'visor') expect(text.outline?.width).toBeGreaterThanOrEqual(3);
-    expect(readsFinalTag(BUILTIN_STYLES, { type: 'results', styleId: manifest.id })).toBe(true);
+    expect(
+      readsFinalTag(BUILTIN_STYLES, {
+        options: {},
+        shape: 'horizontal',
+        type: 'results',
+        styleId: manifest.id,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -122,9 +136,21 @@ describe('a results card whose style knows nothing of the tag', () => {
     const styles = registryWithPacks(BUILTIN_STYLES, [
       packStyleDefinition(manifest, [], 'a'.repeat(64)),
     ]);
-    expect(readsFinalTag(styles, { type: 'results', styleId: manifest.id })).toBe(false);
     expect(
-      readsFinalTag(BUILTIN_STYLES, { type: 'playerCard', styleId: 'builtin:playerCard.arc' }),
+      readsFinalTag(styles, {
+        options: {},
+        shape: 'horizontal',
+        type: 'results',
+        styleId: manifest.id,
+      }),
+    ).toBe(false);
+    expect(
+      readsFinalTag(BUILTIN_STYLES, {
+        options: {},
+        shape: 'horizontal',
+        type: 'playerCard',
+        styleId: 'builtin:playerCard.arc',
+      }),
     ).toBe(false);
   });
 });

@@ -9,7 +9,11 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { RELEASED_TUNING } from './released-tuning.ts';
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 const tinted = (accent: string) => ({ ...CLASSIC_THEME, accent });
 const THEME = tinted('#123456');
 const OFF = { enabled: false, duration: 5000 };

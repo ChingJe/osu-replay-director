@@ -1,7 +1,7 @@
 import { LOOK_IDS } from '@ord/core';
 import type { LayoutPreset, LookId } from '@ord/core';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { readStart } from './start-choice.ts';
+import { NEW_VIDEO_SHAPE, readStart } from './start-choice.ts';
 import type { LayoutPresetSource } from './start-choice.ts';
 
 /** The look a new video of two plays is laid out in: that of new projects when it is a built-in look, else Arc. */
@@ -25,7 +25,7 @@ export async function comparisonStart(source: LayoutPresetSource): Promise<Compa
   const selected = selectedLayoutPreset('comparison');
   const usual = { look: lookOfNewComparison(), preset: null, notice: null };
   if (selected === null) return usual;
-  const chosen = await readStart(selected, 'horizontal', source, 2);
+  const chosen = await readStart(selected, NEW_VIDEO_SHAPE, source, 2);
   switch (chosen.kind) {
     case 'builtin': {
       const look = LOOK_IDS.find((one) => chosen.preset.id === `builtin:${one}-of-two`);

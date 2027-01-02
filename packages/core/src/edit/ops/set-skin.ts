@@ -15,6 +15,7 @@ import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
+import { shapeOf } from '../frame-shape.ts';
 
 type SetPlayfieldLook = Extract<TimelineEdit, { op: 'setPlayfieldLook' }>;
 type SetHitsounds = Extract<TimelineEdit, { op: 'setHitsounds' }>;
@@ -94,12 +95,13 @@ export function setClipSkin(draft: Draft, edit: SetClipSkin): Outcome {
   const ids = listed(draft, edit.clips);
   for (const id of ids) {
     const { clip } = placeOf(draft, id);
-    if (!clipHasSkin(clip, draft.ctx.styles)) refuse(`${clipName(clip)} has no skin`);
+    if (!clipHasSkin(clip, shapeOf(draft.tl), draft.ctx.styles))
+      refuse(`${clipName(clip)} has no skin`);
   }
   let switched = 0;
   for (const id of ids) {
     const { clip } = touch(draft, id, 'own');
-    if (!clipHasSkin(clip, draft.ctx.styles)) continue;
+    if (!clipHasSkin(clip, shapeOf(draft.tl), draft.ctx.styles)) continue;
     switch (clip.kind) {
       case 'playfield':
       case 'fail': {

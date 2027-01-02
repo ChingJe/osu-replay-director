@@ -57,7 +57,12 @@ async function sourceAt(state: OsuApiState, project: StudioProject): Promise<str
   return boardsOf(project).map(({ styleId, options }) =>
     scoresFromOf(
       sourcedQuery(
-        boardQueryOf(BUILTIN_STYLES, { type: 'leaderboard', styleId, options }),
+        boardQueryOf(BUILTIN_STYLES, {
+          shape: 'horizontal',
+          type: 'leaderboard',
+          styleId,
+          options,
+        }),
         website.unsetScoresFrom,
       ),
     ),

@@ -1,7 +1,14 @@
 /** What the video of a job is drawn without because the osu! website did not give it, for the user. */
 
 import { rowIdOfScore } from '@ord/core';
-import type { ExportBoard, ExportOnline, OsuUserSummary, StyleRegistry } from '@ord/core';
+import type {
+  ExportBoard,
+  ExportOnline,
+  FrameShape,
+  OsuUserSummary,
+  StyleRegistry,
+} from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { OnlineReads } from '../playback/online-play.ts';
 import { isLost } from '../playback/play-website.ts';
@@ -56,12 +63,13 @@ function lacksAvatar(
 
 function lacksCardPicture(
   styles: StyleRegistry,
+  shape: FrameShape,
   clip: StyledClip,
   { player, topPlays }: Readonly<ExportOnline>,
   lost: ReadonlySet<string>,
 ): boolean {
   if (clip.kind !== 'scene') return false;
-  const fields = profileFields(styles, clip);
+  const fields = profileFields(styles, clip, shape);
   const urls: (string | null | undefined)[] = [];
   if (fields.includes('cover')) urls.push(player?.coverUrl);
   if (fields.includes('badges')) {
@@ -69,7 +77,7 @@ function lacksCardPicture(
     const badges = player?.badgeList.map((badge) => badge.imageUrl) ?? [];
     urls.push(...badges.filter((url) => !removed.includes(url)));
   }
-  if (topPlayNames(styles, clip).includes('item.cover')) {
+  if (topPlayNames(styles, clip, shape).includes('item.cover')) {
     for (const score of topPlays ?? []) {
       const own = clip.topPlays?.edits[rowIdOfScore(score)];
       if (own?.cover === undefined && own?.shown !== false) urls.push(score.beatmap?.coverUrl);
@@ -99,22 +107,26 @@ export function jobLacks(
   styles: StyleRegistry = currentStyles(),
 ): string[] {
   const clips = drawnClips(timeline);
+  const shape = shapeOf(timeline);
   const lost = reads.lostPictures;
   const told: [boolean, string][] = [
     [
-      isLost(reads.player) && clips.some((clip) => profileFields(styles, clip).length > 0),
+      isLost(reads.player) && clips.some((clip) => profileFields(styles, clip, shape).length > 0),
       MISSING_PLAYER,
     ],
     [
-      isLost(reads.topPlays) && clips.some((clip) => drawsTopPlays(styles, clip)),
+      isLost(reads.topPlays) && clips.some((clip) => drawsTopPlays(styles, clip, shape)),
       MISSING_TOP_PLAYS,
     ],
     [
-      isLost(reads.beatmap) && clips.some((clip) => drawsBeatmap(styles, clip, page)),
+      isLost(reads.beatmap) && clips.some((clip) => drawsBeatmap(styles, clip, shape, page)),
       MISSING_BEATMAP,
     ],
     [clips.some((clip) => lacksAvatar(clip, online, lost)), MISSING_AVATARS],
-    [clips.some((clip) => lacksCardPicture(styles, clip, online, lost)), MISSING_CARD_PICTURES],
+    [
+      clips.some((clip) => lacksCardPicture(styles, shape, clip, online, lost)),
+      MISSING_CARD_PICTURES,
+    ],
   ];
   return [
     ...boardLacks(online.boards),

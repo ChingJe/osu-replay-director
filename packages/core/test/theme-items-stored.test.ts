@@ -34,6 +34,7 @@ import {
 import { newThumbnailDesign } from '../src/edit/thumbnail-edit.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 /** `theme` with every item at a value that is not its own, as a person editing item by item leaves it. */
 function everyItemEdited(theme: Readonly<ComponentTheme>): ComponentTheme {
@@ -130,6 +131,7 @@ describe('a theme in a layout preset', () => {
   const contextOf = (timeline: EditTimeline) => ({
     structure: timelineStructure(timeline),
     frameMs: 20,
+    shape: shapeOf(timeline),
   });
 
   it('makes a track Modified for a change of any item, not the accent alone', () => {
@@ -190,7 +192,7 @@ describe('the catalogue of what a person can change', () => {
     for (const property of clipProperties(BUILTIN_STYLES).filter((entry) =>
       entry.id.startsWith('theme:'),
     )) {
-      expect(property.applies(clip, BUILTIN_STYLES), property.id).toBe(true);
+      expect(property.applies(clip, BUILTIN_STYLES, 'horizontal'), property.id).toBe(true);
       const samples = property.samples(clip, BUILTIN_STYLES);
       expect(samples.length, property.id).toBeGreaterThan(0);
       for (const sample of samples) {

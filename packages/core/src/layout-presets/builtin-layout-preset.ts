@@ -9,7 +9,12 @@
  * scenes fall back to their type's default style, and the warnings say so.
  */
 
-import { LAYOUT_PRESET_FORMAT, kindFields, kindOfLayoutPreset } from './layout-preset.ts';
+import {
+  LAYOUT_PRESET_FORMAT,
+  kindFields,
+  kindOfLayoutPreset,
+  shapeOfLayoutPreset,
+} from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../style-packs/scene-styles.ts';
@@ -57,7 +62,11 @@ export function applyBuiltinLayoutPreset(
   thumb: ThumbnailDesign | null;
   warnings: BuiltinLayoutPresetWarnings;
 } {
-  const { scenes, warnings: sceneWarnings } = resolveSceneLooks(preset.parts.scenes, registry);
+  const { scenes, warnings: sceneWarnings } = resolveSceneLooks(
+    preset.parts.scenes,
+    registry,
+    shapeOfLayoutPreset(preset),
+  );
   return {
     tracks: copyData(preset.parts.tracks),
     scenes,

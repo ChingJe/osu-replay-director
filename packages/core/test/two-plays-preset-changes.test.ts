@@ -13,6 +13,7 @@ import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import { samplePairPreset } from '../../../test-support/layout-presets.ts';
 import { facts } from './edit-fixtures.ts';
 import { newVideo } from './two-plays-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 const PLAYERS = ['Made Up', 'Invented'] as const;
 const video = (): EditTimeline => newVideo(facts({}), facts({ start: 2500, end: 47_000 }));
@@ -23,6 +24,7 @@ const contextOf = (timeline: EditTimeline) => ({
   structure: timelineStructure(timeline),
   frameMs: 20,
   timeline,
+  shape: shapeOf(timeline),
 });
 const saved = partsOf(video());
 

@@ -54,6 +54,7 @@ import {
   primaryPlayfieldLook,
   timelineStructure,
   withClipTheme,
+  shapeOf,
 } from '@ord/core/edit';
 import type { ElementClip, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
@@ -93,6 +94,7 @@ function tracksContext(project: StudioProject) {
     structure: timelineStructure(project.timeline),
     frameMs: FRAME_MS,
     timeline: project.timeline,
+    shape: shapeOf(project.timeline),
   };
 }
 
@@ -108,7 +110,7 @@ function withSkinNamed(
         ? {
             ...entry,
             clips: entry.clips.map((clip) =>
-              clipDrawsSkin(BUILTIN_STYLES, clip)
+              clipDrawsSkin(BUILTIN_STYLES, { ...clip, shape: 'horizontal' })
                 ? {
                     ...clip,
                     skinName: skin.name,

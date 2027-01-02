@@ -36,6 +36,7 @@ import type { FrameShape } from '../styles/reference-frame.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
+import { shapeOf } from './frame-shape.ts';
 
 /**
  * How a background clip starts out: how dark (0–1), how blurred (reference pixels), and the colour
@@ -274,6 +275,7 @@ export function buildEditTimeline(
   const tracks = withSkinFallback(
     input.tracks,
     { skinId: seed.look.skinId, ignoreBeatmapSkin: seed.look.ignoreBeatmapSkin },
+    shapeOf(built),
     input.styles,
   );
   const laid = layLayoutPresetTracks(built, tracks, facts.appears);

@@ -31,6 +31,7 @@ import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes
 import { facts } from './edit-fixtures.ts';
 import { projectOf } from './project-fixtures.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 /** The saved element clip of the track `id` of a preset's tracks. */
 function clipOfTrack(tracks: Readonly<LayoutPresetTracks>, id: string) {
@@ -200,7 +201,7 @@ describe('the built-in presets', () => {
         facts: facts({}),
       });
       const now = { scenes: cardLooksOf(made, looks) };
-      const context = { structure: timelineStructure(made), frameMs: 20 };
+      const context = { structure: timelineStructure(made), frameMs: 20, shape: shapeOf(made) };
       expect(layoutPresetChanges({ scenes: looks }, now, context), preset.id).toEqual([]);
       const [card] = cardClipsOf(made).filter((entry) => entry.scene === 'results');
       card!.styleId =

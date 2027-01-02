@@ -8,7 +8,7 @@
 
 import { isBoardDataKey, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { SceneKind } from '@ord/core';
-import { comparesPlays, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { comparesPlays, letterFactsOfClip, shapeOf, themeItemsUsedByAny } from '@ord/core/edit';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -95,6 +95,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   // with that option's stored meaning, not its default); a style that is not installed keeps
   // what the card stores.
   const options = single === null ? look.options : (drawn(looks[0]!) ?? single.options);
+  const shape = shapeOf(state.timeline);
   const rows = styleSection({
     state,
     type: kind,
@@ -109,8 +110,8 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     theme: first.theme,
     themeSection: {
       themes: cards.map((card) => card.theme),
-      used: themeItemsUsedByAny(cards, currentStyles()),
-      letters: cards.map((card) => letterFactsOfClip(card, currentStyles())),
+      used: themeItemsUsedByAny(cards, currentStyles(), shape),
+      letters: cards.map((card) => letterFactsOfClip(card, currentStyles(), shape)),
       edits: themeEdits(state, cards),
     },
     thumb: (style) =>
@@ -136,7 +137,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     hidden: (spec) =>
       // Several cards are not given one file together: a card's file is its own.
       (single === null && spec.kind === 'asset') ||
-      shownUnderCountry(spec, first) ||
+      shownUnderCountry(spec, first, shape) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     named: (spec) => (comparesPlays(first) ? namedSide(ctx, spec) : spec),

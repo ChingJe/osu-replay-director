@@ -43,6 +43,8 @@ const fakes = vi.hoisted(() => ({
   log: [] as string[],
   /** What the pictures of the views asked for from now on wait for. */
   pictures: Promise.resolve(),
+  /** The shapes the boards of the cards were asked in, in order. */
+  shapes: [] as unknown[],
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -118,7 +120,11 @@ vi.mock('../src/render/media/media-memory.ts', () => ({ mediaMemory: { reserve: 
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
-  createSceneView: (look: { styleId: string }, { data }: { data: { rank: number } }) =>
+  createSceneView: (
+    look: { styleId: string },
+    _shape: string,
+    { data }: { data: { rank: number } },
+  ) =>
     new Promise<FakeView>((resolve, reject) => {
       const view: FakeView = {
         style: look.styleId,
@@ -154,7 +160,10 @@ vi.mock('../src/studio/preview/card-looks.ts', () => ({
 }));
 vi.mock('@ord/core', async (original) => ({
   ...(await original<typeof import('@ord/core')>()),
-  boardQueryOf: (_styles: unknown, choice: { styleId: string }) => ({ board: choice.styleId }),
+  boardQueryOf: (_styles: unknown, choice: { styleId: string; shape: unknown }) => {
+    fakes.shapes.push(choice.shape);
+    return { board: choice.styleId };
+  },
   sceneDataForCard: (data: unknown) => data,
 }));
 vi.mock('@ord/core/edit', async (original) => ({
@@ -259,7 +268,24 @@ afterEach(() => {
   fakes.fail = false;
   fakes.pictures = Promise.resolve();
   fakes.log.length = 0;
+  fakes.shapes.length = 0;
   vi.restoreAllMocks();
+});
+
+describe('the boards of the cards of the preview', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'are asked in the shape of a %s video',
+    async (shape) => {
+      const project = withCards({ a: 'global' });
+      const shaped = { ...project, timeline: { ...project.timeline, shape } } as Project;
+      const renderer = await rendererOf(shaped);
+      renderer.sync(shaped, scenesOf({}));
+      await renderer.draw(0, how);
+      await until(() => renderer.scenesPrepared, { what: 'the first view' });
+      expect(fakes.shapes.length).toBeGreaterThan(0);
+      expect(new Set(fakes.shapes)).toEqual(new Set([shape]));
+    },
+  );
 });
 
 describe('what the preview could not draw', () => {

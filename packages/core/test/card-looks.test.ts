@@ -32,6 +32,7 @@ import { registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { CTX, ok, refused } from './edit-ops-fixtures.ts';
 import { element, FACTS, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 const BLOCK: SceneChoice = { styleId: 'builtin:results.block', options: {}, theme: CLASSIC_THEME };
 const HAIRLINE: SceneChoice = {
@@ -451,6 +452,7 @@ describe('what a layout preset says of the cards', () => {
     structure: timelineStructure(value),
     frameMs: 20,
     timeline: value,
+    shape: shapeOf(value),
   });
   const now = (value: EditTimeline) => ({ scenes: cardLooksOf(value, builtinSceneLooks()) });
 

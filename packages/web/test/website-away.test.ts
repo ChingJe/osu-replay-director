@@ -260,7 +260,7 @@ describe('a play whose beatmap could not be looked up', () => {
     failLookup();
     const card = {} as Parameters<CardPlaceJudge>[0];
     const boards: BoardsFor = (draws) =>
-      clipBoards(draws === undefined || draws(card) ? [DEFAULT_BOARD_QUERY] : []);
+      clipBoards(draws === undefined || draws(card, 'horizontal') ? [DEFAULT_BOARD_QUERY] : []);
     const { feed } = await playView({
       boards,
       cardPlaces:
@@ -271,7 +271,7 @@ describe('a play whose beatmap could not be looked up', () => {
     recover();
     await feed.askAgain();
     expect(feed.reads!.boards).toMatchObject([{ state: 'fresh' }]);
-    expect(feed.cardPlaces!(card)).toBe(true);
+    expect(feed.cardPlaces!(card, 'horizontal')).toBe(true);
   });
 
   it('has the boards of the project as it is by then', async () => {

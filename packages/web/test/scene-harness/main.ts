@@ -185,6 +185,7 @@ function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionVal
     kind,
     { styleId, options, theme: CLASSIC_THEME },
     BUILTIN_STYLES,
+    'horizontal',
   ).choice;
   const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId)!;
   const manifest = { ...pack.manifest, scene: pack.manifest.scene! };

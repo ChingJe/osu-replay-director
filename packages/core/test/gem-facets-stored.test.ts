@@ -23,7 +23,11 @@ import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { GEM_KEY } from './gem-facets-cases.ts';
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 
 const facet = (id: string) => BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id)!;
 const PRESETS = ['builtin:facet', 'builtin:facet-vertical'];

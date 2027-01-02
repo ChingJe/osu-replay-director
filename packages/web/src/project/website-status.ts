@@ -29,7 +29,7 @@ import type {
 import { videoNeeds } from './website-needs.ts';
 import type { WebsiteNeeds } from './website-needs.ts';
 
-type Clips = Readonly<Pick<EditTimeline, 'video' | 'audio' | 'others'>>;
+type Clips = Readonly<Pick<EditTimeline, 'video' | 'audio' | 'others' | 'shape'>>;
 
 export interface OtherPlayFeed {
   readonly play: OtherPlay;

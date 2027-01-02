@@ -4,7 +4,7 @@
  */
 
 import type { SceneLooks } from '@ord/core';
-import { lookKey, skinEnvironmentsOf } from '@ord/core/edit';
+import { lookKey, skinEnvironmentsOf, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
@@ -53,8 +53,9 @@ export interface PlayerTiming {
  * the player's HUD makes a part of.
  */
 export function clipLooks(
-  timeline: Readonly<Pick<EditTimeline, 'video' | 'audio'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'audio' | 'shape'>>,
 ): StackedLook[] {
+  const shape = shapeOf(timeline);
   // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
   const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
   const looks = new Map<string, StackedLook>();
@@ -69,6 +70,7 @@ export function clipLooks(
         key,
         look,
         track: index,
+        shape,
         type: clip.type,
         styleId: clip.styleId,
         options: clip.options,

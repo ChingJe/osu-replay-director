@@ -268,8 +268,12 @@ type HudStyleLook = Pick<ElementLook, 'type' | 'styleId' | 'options'>;
  */
 export function resolveHudStyle(
   look: Readonly<HudStyleLook>,
+  shape: FrameShape,
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
-  const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId);
+  const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId, {
+    options: look.options,
+    shape,
+  });
   if (style === null) return { warning: warning! };
   const options = resolveStoredOptions(
     style,
@@ -296,7 +300,7 @@ export function styleDefaultBox(
   look: Readonly<HudStyleLook>,
   shape: FrameShape,
 ): LayoutRect | null {
-  const resolved = resolveHudStyle(look);
+  const resolved = resolveHudStyle(look, shape);
   if (!('style' in resolved) || resolved.style.placement === 'anchored') return null;
   return { ...ownBoxOf(resolved.style, shape) };
 }
