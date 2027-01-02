@@ -44,10 +44,13 @@ export interface Group extends GroupLook {
 
 export type Drawing = Shape | Group;
 
-const TENTH = 10;
+const STEPS_PER_UNIT = 10;
 /** Rounded, so that the last digits of sines and powers on another machine never reach a pixel. */
 const rounded = (ring: readonly Point[]): Point[] =>
-  ring.map(([x, y]) => [Math.round(x * TENTH) / TENTH, Math.round(y * TENTH) / TENTH]);
+  ring.map(([x, y]) => [
+    Math.round(x * STEPS_PER_UNIT) / STEPS_PER_UNIT,
+    Math.round(y * STEPS_PER_UNIT) / STEPS_PER_UNIT,
+  ]);
 
 /** One shape of `rings` together: inside is where they go round more one way than the other. */
 export const fillAll = (rings: readonly (readonly Point[])[], paint: Paint): Shape => ({
