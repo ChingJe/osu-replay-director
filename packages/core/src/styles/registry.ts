@@ -184,7 +184,6 @@ export interface StyleOwner {
   readonly shape: FrameShape;
 }
 
-/** A clip's stored style with what decides its stand-in. */
 export interface StyledOwner extends StyleOwner {
   readonly type: StyledType;
   readonly styleId: string;

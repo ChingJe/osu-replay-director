@@ -469,7 +469,6 @@ export interface RendererConfig {
 /** One look the video's element clips have: what a part is made of. `key` is the part's key. */
 export interface PartLook extends ElementLook {
   readonly key: string;
-  /** The shape of the video the look is drawn in. */
   readonly shape: FrameShape;
   /** The play whose data it shows; absent: the first. */
   readonly play?: OtherPlay;

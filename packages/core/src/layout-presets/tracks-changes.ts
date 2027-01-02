@@ -45,7 +45,6 @@ export interface TracksContext {
   structure: Readonly<TimelineStructure>;
   frameMs: number;
   timeline?: Pick<EditTimeline, 'video'>;
-  /** The shape of the video the tracks are on. */
   shape: FrameShape;
   /**
    * The skin (by name) and the switch the layout preset's clips that draw a skin's images

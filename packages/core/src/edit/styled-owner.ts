@@ -6,7 +6,6 @@ type Styled =
   | Readonly<Pick<ElementClip, 'kind' | 'type' | 'styleId' | 'options'>>
   | Readonly<Pick<SceneClip, 'kind' | 'scene' | 'styleId' | 'options'>>;
 
-/** What the style of `clip`, in a video of `shape`, is resolved by. */
 export function styledOwnerOf(clip: Styled, shape: FrameShape): StyledOwner {
   return {
     type: clip.kind === 'scene' ? clip.scene : clip.type,

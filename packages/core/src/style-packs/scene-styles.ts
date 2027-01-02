@@ -109,7 +109,7 @@ export function resolveSceneChoice(
 export type SceneLooks = Record<SceneKind, SceneChoice[]>;
 
 /**
- * `looks` resolved against `registry` in a video of `shape` (see `resolveSceneChoice`), every look of every kind. The
+ * `looks` resolved against `registry` in a video of `shape` (see `resolveSceneChoice`). The
  * warnings name the kinds whose looks fell back (once for each look that did).
  */
 export function resolveSceneLooks(

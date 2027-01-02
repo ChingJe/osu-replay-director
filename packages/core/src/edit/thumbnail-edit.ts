@@ -34,7 +34,6 @@ import {
 
 const THUMBNAIL_SHAPE = shapeOfSize(THUMBNAIL_FRAME);
 
-/** What the style of the thumbnail `design` is resolved by. */
 export function thumbnailOwnerOf(
   design: Readonly<Pick<ThumbnailDesign, 'styleId' | 'options'>>,
 ): StyledOwner {

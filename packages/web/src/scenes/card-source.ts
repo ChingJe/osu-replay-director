@@ -37,7 +37,6 @@ export interface CardToDraw {
   readonly choice: Readonly<SceneChoice>;
   /** What it changed of what the data says. */
   readonly own: Readonly<CardChanges>;
-  /** The shape of the video it is drawn in. */
   readonly shape: FrameShape;
 }
 
