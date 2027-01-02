@@ -29,7 +29,7 @@ import { readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { readStart } from './start-choice.ts';
+import { NEW_VIDEO_SHAPE, readStart } from './start-choice.ts';
 import type { LayoutPresetSource } from './start-choice.ts';
 import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
@@ -108,7 +108,7 @@ async function startOf(
   inputs: StartInputs,
   source: LayoutPresetSource,
 ): Promise<Resolved> {
-  const chosen = await readStart(selected, 'horizontal', source);
+  const chosen = await readStart(selected, NEW_VIDEO_SHAPE, source);
   switch (chosen.kind) {
     case 'none': {
       const notice = chosen.told('the new project starts from Default');
@@ -232,7 +232,7 @@ export async function startNewProject(
     const named = withSkinIds(
       tracks,
       (name) => skinByName(skinList, name)?.id ?? null,
-      'horizontal',
+      NEW_VIDEO_SHAPE,
     );
     tracks = named.tracks;
     missing.push(...named.missing);

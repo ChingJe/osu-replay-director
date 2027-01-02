@@ -18,6 +18,8 @@ export type ReadStart =
       told(instead: string): string;
     };
 
+export const NEW_VIDEO_SHAPE: FrameShape = 'horizontal';
+
 const VIDEOS: Readonly<Record<FrameShape, string>> = {
   horizontal: 'horizontal (16:9)',
   vertical: 'vertical (9:16)',
