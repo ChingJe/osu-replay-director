@@ -8,29 +8,26 @@ import type { SettingsKind } from '../src/settings/store.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const injected = vi.hoisted(() => ({
-  /** Whether the copy was there when each write of a settings file began. */
+  /** Whether the copy was there when each new settings file replaced the old. */
   copyAtWrite: [] as boolean[],
   failCopies: false,
+  failRenames: false,
 }));
 
-vi.mock('../src/fs/atomic-write.ts', async (original) => {
-  const actual = await original<typeof import('../src/fs/atomic-write.ts')>();
-  return {
-    ...actual,
-    writeFileAtomic: (file: string, ...rest: unknown[]) => {
-      if (/settings\.json$/.test(file)) injected.copyAtWrite.push(existsSync(`${file}.damaged`));
-      return (actual.writeFileAtomic as (...args: unknown[]) => Promise<void>)(file, ...rest);
-    },
-  };
-});
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
+  const failure = (call: string) =>
+    Object.assign(new Error(`EIO: i/o error, ${call}`), { code: 'EIO' });
   return {
     ...actual,
     copyFile: (...args: Parameters<typeof actual.copyFile>) =>
-      injected.failCopies
-        ? Promise.reject(Object.assign(new Error('EIO: i/o error, copyfile'), { code: 'EIO' }))
-        : actual.copyFile(...args),
+      injected.failCopies ? Promise.reject(failure('copyfile')) : actual.copyFile(...args),
+    rename: (from: string, to: string) => {
+      if (!/settings\.json$/.test(to)) return actual.rename(from, to);
+      if (injected.failRenames) return Promise.reject(failure('rename'));
+      injected.copyAtWrite.push(existsSync(`${to}.damaged`));
+      return actual.rename(from, to);
+    },
   };
 });
 
@@ -47,6 +44,7 @@ beforeEach(async () => {
   await mkdir(path.join(root, 'app'));
   injected.copyAtWrite.length = 0;
   injected.failCopies = false;
+  injected.failRenames = false;
   store = new SettingsStore({
     portableFile: () => fileOf('portable'),
     machineFile: fileOf('machine'),
@@ -108,6 +106,50 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
 
   it('are written when the file was missing when read and still is', async () => {
     rmSync(fileOf(kind));
+    await read();
+    await store.write(kind, { theme: 'light' });
+    expect((await read()).settings).toEqual({ theme: 'light' });
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are not written once refused, though the file cannot be read again', async () => {
+    await read();
+    writeFileSync(fileOf(kind), whole);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    writeFileSync(fileOf(kind), half);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+      message: expect.stringMatching(/changed elsewhere.*Restart the app/),
+    });
+    expect(readFileSync(fileOf(kind)).equals(half)).toBe(true);
+    expect(filesBeside(kind)).toEqual([name()]);
+    await read();
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    writeFileSync(fileOf(kind), whole);
+    await read();
+    await store.write(kind, { theme: 'light' });
+    expect((await read()).settings).toEqual({ theme: 'light' });
+  });
+
+  it('are not written over a file that can be read now after a write of them failed', async () => {
+    await read();
+    injected.failRenames = true;
+    await expect(store.write(kind, { theme: 'light' })).rejects.toThrow('not saved');
+    injected.failRenames = false;
+    writeFileSync(fileOf(kind), whole);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
+  });
+
+  it('are written once the file that could not be read is read again as settings', async () => {
+    await read();
+    writeFileSync(fileOf(kind), whole);
     await read();
     await store.write(kind, { theme: 'light' });
     expect((await read()).settings).toEqual({ theme: 'light' });

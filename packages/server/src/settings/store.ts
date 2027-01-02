@@ -29,6 +29,8 @@ const NEWER_SETTINGS = madeByNewer('The settings file');
 
 const READABLE_NOW =
   'The settings file can be read now, perhaps because it has finished syncing. Restart the app to use it; until then it is not written over.';
+const CHANGED_SINCE =
+  'The settings file was changed elsewhere since it was read here. Restart the app to use it; until then it is not written over.';
 
 export type SettingsKind = 'portable' | 'machine';
 
@@ -92,6 +94,8 @@ export class SettingsStore {
   readonly #writes = new WriteTracker();
   /** The files the page was given the defaults for, since they were missing or could not be read. */
   readonly #unread = new Set<string>();
+  /** The files a write was refused for, until a read finds their settings. */
+  readonly #refused = new Set<string>();
   readonly #listeners = new Set<(settings: SettingsObject) => void>();
   readonly #guarded: Guarded;
 
@@ -125,8 +129,12 @@ export class SettingsStore {
       return null;
     }
     if (!peek) {
-      if (read === null || 'problem' in read) this.#unread.add(file);
-      else this.#unread.delete(file);
+      if (read === null || 'problem' in read) {
+        this.#unread.add(file);
+      } else {
+        this.#unread.delete(file);
+        this.#refused.delete(file);
+      }
     }
     if (read === null) return null;
     if ('problem' in read) {
@@ -165,6 +173,7 @@ export class SettingsStore {
         await mkdir(path.dirname(file), { recursive: true });
         await this.#requireWritable(file, kind);
         await writeFileAtomic(file, text);
+        this.#unread.delete(file);
         this.#options.onWritten?.();
       } catch (error) {
         if (error instanceof OrdError) throw error;
@@ -175,16 +184,21 @@ export class SettingsStore {
 
   /**
    * NEWER_VERSION when a newer version made `file`; CHANGED_ELSEWHERE when the page got the
-   * defaults for it and it can be read now. A file that cannot be read is kept as a copy first.
+   * defaults for it and it can be read now, or a write was refused for it since it was read. A
+   * file that cannot be read is kept as a copy first.
    */
   async #requireWritable(file: string, kind: SettingsKind): Promise<void> {
     const read = await readSettingsFile(file, kind);
     if (read !== null && 'newer' in read) throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
-    if (this.#unread.has(file) && read !== null && 'settings' in read) {
+    const readable = read !== null && 'settings' in read;
+    if (this.#refused.has(file)) {
+      throw new OrdError('CHANGED_ELSEWHERE', readable ? READABLE_NOW : CHANGED_SINCE);
+    }
+    if (this.#unread.has(file) && readable) {
+      this.#refused.add(file);
       throw new OrdError('CHANGED_ELSEWHERE', READABLE_NOW);
     }
     if (read !== null && 'problem' in read) await keepCopy(file);
-    this.#unread.delete(file);
   }
 
   /** Resolves once the writes asked for so far have ended. */
