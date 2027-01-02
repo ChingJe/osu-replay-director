@@ -20,6 +20,7 @@ import { withSecondPlay } from '../test-support/two-play-job.ts';
 import { editTimelineOf } from './edit-timeline.ts';
 import { exportedPicture, keepExportFrames, renderWindowOf, runExport } from './export-run.ts';
 import type { ExportedItem } from './export-run.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 export type Side = 'left' | 'right';
 
@@ -168,10 +169,7 @@ export async function exportKept(
   job: ExportJob,
   pictures: readonly number[] = [],
 ): Promise<ExportedItem> {
-  await page.evaluate(() => {
-    localStorage.setItem('ordTestHashHalves', 'all');
-    localStorage.setItem('ordTestKeepAudio', '1');
-  });
+  await setRenderSwitches(page, { ordTestHashHalves: 'all', ordTestKeepAudio: '1' });
   await keepExportFrames(page, pictures);
   const item = await runExport(page, job);
   expect(item.error).toBeNull();

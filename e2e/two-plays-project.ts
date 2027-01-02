@@ -21,6 +21,7 @@ import { invoke } from './launch.ts';
 import { FRAME_MS, onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
 import type { SavedProject } from './saved.ts';
 import type { PairedPlay, Side } from './two-plays-rig.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 export const hashOf = ({ replayId }: Pick<PairedPlay, 'replayId'>): string =>
   parseLibraryId(replayId)!.id;
@@ -125,7 +126,7 @@ async function openExportDialog(page: Page): Promise<void> {
 /** Exports the video of the project the studio has open, as the user does. */
 export async function videoOfOpenProject(page: Page): Promise<MadeVideo> {
   await hashDrawnFrames(page);
-  await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+  await setRenderSwitches(page, { ordTestKeepAudio: '1' });
   await rememberQueuedJobs(page);
   await openExportDialog(page);
   await page.click('[data-segmented="export-range"] [data-value="marks"]');

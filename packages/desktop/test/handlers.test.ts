@@ -164,6 +164,7 @@ function setup(results: ImportResult[] = []) {
     isFullScreen: vi.fn(() => true),
     setFullScreen: vi.fn(),
     answerClose: vi.fn(),
+    runningWork: () => ({ exports: { items: [], paused: false }, imports: 0 }),
     setBackground: vi.fn(async () => {}),
     ffmpeg: {
       status: vi.fn(async () => FFMPEG_INFO),

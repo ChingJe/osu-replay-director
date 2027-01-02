@@ -17,3 +17,5 @@ export const SKINS_DIR = path.join(PACKAGE_DIR, 'skins');
 
 /** Folder with one sub-folder per built-in style that has pictures; made by the build, not kept. */
 export const STYLES_DIR = path.join(PACKAGE_DIR, 'dist', 'styles');
+
+export const SAMPLES_DIR = path.join(PACKAGE_DIR, 'samples');

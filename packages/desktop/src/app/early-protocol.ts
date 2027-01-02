@@ -16,6 +16,8 @@ export interface EarlyProtocolOptions {
   /** The colour of the loading page's text (`#rrggbb`). */
   text(): string;
   services: StartupGate<OrdRequestOptions>;
+  /** What is served instead of the services' files while it gives any. */
+  instead?: () => OrdRequestOptions | undefined;
 }
 
 function textResponse(status: number, statusText: string, body: string, type: string): Response {
@@ -60,7 +62,7 @@ export function createEarlyProtocolHandler(
       const look = `--boot-bg:${options.background()};--boot-fg:${options.text()}`;
       return textResponse(200, 'OK', `:root{${look}}\n`, 'text/css');
     }
-    const services = options.services.current();
+    const services = options.instead?.() ?? options.services.current();
     if (services !== undefined) return handleOrdRequest(request, services);
     if (isPage) return handleOrdRequest(request, pageOnly);
     try {

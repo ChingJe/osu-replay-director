@@ -155,7 +155,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const inStudio: Resume = { time: 0, playing: false, speed: 1, hudHidden: false, studio: true };
   const first: Resume | null =
-    options.openStudio === true ? { ...inStudio, vertical: options.newVertical === true } : null;
+    options.resume ??
+    (options.openStudio === true ? { ...inStudio, vertical: options.newVertical === true } : null);
   project.onStartedOver(() => reload(inStudio));
   let mounted = mountOnce(root, tracked(), first, looks);
   return {
@@ -177,8 +178,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       mounted.setVolume(volume);
     },
     hold: () => mounted.hold(),
+    place: () => ({ projectId: project.id, resume: mounted.here() }),
   };
 }
+
+type MountedOnce = Omit<MountedPlayback, 'place'> & { here(): Resume };
 
 /** The skin environment of a playback that has not loaded (never read: it is set when it has). */
 const DEFAULT_ENVIRONMENT: SkinEnvironment = {
@@ -220,7 +224,7 @@ function mountOnce(
   options: PlaybackOptions,
   resume: Resume | null,
   looks: Looks,
-): MountedPlayback {
+): MountedOnce {
   const { project, reload, applyPrefs } = looks;
   const { output, master } = options;
   const lifetime = new AbortController();
@@ -483,6 +487,7 @@ function mountOnce(
       ctx.wake();
     },
     setVolume,
+    here: () => ctx.here(),
     hold() {
       const wasPlaying = controller.playing;
       controller.pause();

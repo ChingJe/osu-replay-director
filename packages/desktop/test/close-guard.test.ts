@@ -63,18 +63,38 @@ describe('closing the window', () => {
     expect(none.closed).toHaveLength(1);
   });
 
-  it('closes at once, asking nothing, while the page is loading and cannot be asked', async () => {
+  it('closes at once, asking nothing, while the page loads for the first time', async () => {
     const loading = setup(true, false);
     loading.guard.onClose(loading.event, loading.close);
     await flush();
     expect(loading.asked).toEqual([]);
     expect(loading.closed).toHaveLength(1);
-    // A page that loaded again is asked; one that is loading again is not.
-    const reloaded = setup();
-    reloaded.guard.loading();
-    reloaded.guard.onClose(reloaded.event, reloaded.close);
+  });
+
+  it('waits for a page that loads again and asks it then, but not for longer than an answer may take', async () => {
+    const { guard, asked, closed, event, close } = setup();
+    guard.loading();
+    guard.onClose(event, close);
+    await vi.advanceTimersByTimeAsync(900);
+    expect(asked).toEqual([]);
+    expect(closed).toEqual([]);
+    guard.answer('ready');
+    expect(asked).toHaveLength(1);
+    guard.answer('shown');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(closed).toEqual([]);
+    guard.answer('close');
     await flush();
-    expect(reloaded.asked).toEqual([]);
+    expect(closed).toHaveLength(1);
+
+    const never = setup();
+    never.guard.loading();
+    never.guard.onClose(never.event, never.close);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(never.closed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(never.asked).toEqual([]);
+    expect(never.closed).toHaveLength(1);
   });
 
   it('waits for the user as long as it takes once the question is on the screen, but not for the question', async () => {
@@ -118,6 +138,23 @@ describe('closing the window', () => {
     guard.loading();
     await vi.advanceTimersByTimeAsync(1001);
     expect(closed).toHaveLength(1);
+  });
+
+  it('asks the page that loaded anew under its question, and waits for its answer', async () => {
+    const { guard, asked, closed, event, close } = setup();
+    guard.onClose(event, close);
+    guard.answer('shown');
+    guard.loading();
+    await vi.advanceTimersByTimeAsync(900);
+    guard.answer('ready');
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(900);
+    guard.answer('shown');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(closed).toEqual([]);
+    guard.answer('stay');
+    await flush();
+    expect(closed).toEqual([]);
   });
 
   it('stays open when the user says stay', async () => {
@@ -188,14 +225,16 @@ describe('a page that is gone', () => {
     expect(reloaded.asked).toEqual([1]);
   });
 
-  it('is not asked while it loads again', async () => {
-    const { guard, asked, event, close } = setup();
+  it('is not waited for when its renderer ended, also while it loads again', async () => {
+    const { guard, asked, closed, event, close } = setup();
     const listeners = new Map<string, () => void>();
     watchPage({ on: (name, listener) => listeners.set(name, listener) }, guard);
+    listeners.get('render-process-gone')!();
     listeners.get('did-start-loading')!();
     guard.onClose(event, close);
     await flush();
     expect(asked).toEqual([]);
+    expect(closed).toHaveLength(1);
   });
 });
 

@@ -20,6 +20,7 @@ import { difficultyKey, runExport, renderWindowOf, watchRenderWindow } from './e
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -133,9 +134,9 @@ describeWithLocalData('a video with two sound tracks', [LOCAL_FILES.mediaSampleM
         clip('both', 2000, 0, info, [0, 1]),
       ],
     });
-    await page.evaluate(() => localStorage.setItem('ordTestKeepMixPlan', '1'));
+    await setRenderSwitches(page, { ordTestKeepMixPlan: '1' });
     const item = await runExport(page, job);
-    await page.evaluate(() => localStorage.removeItem('ordTestKeepMixPlan'));
+    await setRenderSwitches(page, { ordTestKeepMixPlan: null });
     expect(item.error).toBeNull();
 
     const seen = await renderWindowOf(page).evaluate((id) => {

@@ -71,16 +71,20 @@ function isCaptureRequest(value: unknown): boolean {
 
 type AppChannel = Extract<
   IpcChannel,
-  'app.info' | 'app.log' | 'app.saveCapture' | `window.${string}`
+  'app.info' | 'app.log' | 'app.saveCapture' | `window.${string}` | `practice.${string}`
 >;
 
 export const APP_VALIDATORS: { readonly [C in AppChannel]: (request: unknown) => boolean } = {
   'app.info': isEmptyRequest,
+  'practice.state': isEmptyRequest,
+  'practice.start': isEmptyRequest,
+  'practice.leave': isEmptyRequest,
   'app.log': isLogRequest,
   'app.saveCapture': isCaptureRequest,
   'window.isFullScreen': isEmptyRequest,
   'window.setFullScreen': isFullScreenRequest,
   'window.setBackground': isBackgroundRequest,
+  'window.runningWork': isEmptyRequest,
   'window.closeAnswer': (value) =>
     hasExactKeys(value, ['answer']) &&
     (value.answer === 'ready' ||

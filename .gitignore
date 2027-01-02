@@ -16,6 +16,7 @@ desktop.ini
 *.swp
 
 # Build and test output
+packages/builtin-skin/samples/
 *.tsbuildinfo
 test-results/
 

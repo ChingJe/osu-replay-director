@@ -43,6 +43,10 @@ const WRITES: Record<string, string[]> = {
   'move-record.ts': ['await writeFileAtomic(this.#file, textOf(next));'],
   // The file made to see whether a folder can be written.
   'move-fs.ts': ["await writeFile(probe, '');"],
+  // The sample player's picture, into the practice's own new folder.
+  'practice-library.ts': [
+    'await writeFile(path.join(targets.picturesFolder, pictureFileName(picture)), bytes);',
+  ],
 };
 
 /** What is imported from files outside this folder that remove something. */
@@ -55,6 +59,8 @@ const IMPORTED: Record<string, string[]> = {
   // Read names, and touch no file.
   'move-fs.ts': ['isWorkDir'],
   'own-names.ts': ['atomicTemporaryTarget', 'asideOriginal'],
+  // Packs the samples into the practice's own scratch folder, and names a picture.
+  'practice-library.ts': ['ZipStream', 'createArchiveFile', 'pictureFileName'],
 };
 
 const files = readdirSync(FOLDER);

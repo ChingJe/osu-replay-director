@@ -94,6 +94,11 @@ await require(path.join(
 await require(path.join(layout.desktopDist, 'main.mjs'), 'the built main process');
 await require(path.join(layout.desktopDist, 'preload.cjs'), 'the built preload script');
 await require(path.join(layout.helper, info.helperExecutable), 'the helper build');
+await require(path.join(
+  layout.samples,
+  'player',
+  'player.json',
+), 'the sample data of the practice (npm run build)');
 
 /** The Electron files of the installed `electron` package, so the package holds the tested build. */
 const electronExecutable = createRequire(path.join(desktopDir, 'package.json'))('electron');

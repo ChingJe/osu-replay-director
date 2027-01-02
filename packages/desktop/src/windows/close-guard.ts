@@ -1,5 +1,5 @@
-// Ending the application waits for the page to write what it still holds. A page that is loading,
-// does not answer in time, does not respond or whose renderer is gone does not keep it open.
+// Ending the application waits for the page to write what it still holds. A page that loads for the
+// first time, does not answer in time, does not respond or is gone does not keep it open.
 
 /**
  * `ready`: the page can be asked; `close`: saved; `asking`: about to ask the user; `shown`: the
@@ -29,7 +29,7 @@ export interface CloseGuard {
   abandon(): void;
   /** False when it responds again. */
   stalled(stalled: boolean): void;
-  /** The page is loading again: it cannot be asked until it says it is ready. */
+  /** The page is loading: one that was ready before is asked once it is ready again. */
   loading(): void;
   /** The user's session ends: nothing is waited for any more. */
   sessionEnds(): void;
@@ -38,6 +38,7 @@ export interface CloseGuard {
 export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
   let allowed = false;
   let ready = false;
+  let wasReady = false;
   let stalled = false;
   let waiting: {
     promise: Promise<boolean>;
@@ -60,7 +61,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
   const request = (): Promise<boolean> => {
     if (allowed) return Promise.resolve(true);
     if (waiting !== null) return waiting.promise;
-    if (!ready || stalled) {
+    if (!wasReady || stalled) {
       allowed = true;
       return Promise.resolve(true);
     }
@@ -69,7 +70,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
       resolve = done;
     });
     waiting = { promise, settle: resolve, timer: undefined };
-    if (!options.ask()) {
+    if (ready && !options.ask()) {
       settle(true);
       return promise;
     }
@@ -90,6 +91,8 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     answer(answer) {
       if (answer === 'ready') {
         ready = true;
+        wasReady = true;
+        if (waiting !== null && options.ask()) closeAfter(options.timeoutMs);
         return;
       }
       if (waiting === null) return;
@@ -100,6 +103,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     },
     abandon() {
       ready = false;
+      wasReady = false;
       settle(true);
     },
     stalled(now) {
@@ -109,7 +113,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     loading() {
       ready = false;
       stalled = false;
-      // The question went with the page that showed it.
+      // The question went with the page that showed it; the page that loads is asked anew.
       closeAfter(options.timeoutMs);
     },
     sessionEnds() {

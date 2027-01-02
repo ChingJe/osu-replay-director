@@ -6,6 +6,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
+import type { ExportQueueState } from './api-export.ts';
 
 /** What a window background colour looks like: `#rrggbb`, any case. */
 const WINDOW_BACKGROUND = /^#[0-9a-fA-F]{6}$/;
@@ -19,6 +20,12 @@ export function isWindowBackground(value: unknown): value is string {
 export interface WindowLook {
   color: string;
   text?: string;
+}
+
+export interface RunningWork {
+  exports: ExportQueueState;
+  /** The import jobs waiting or under way. */
+  imports: number;
 }
 
 export interface WindowChannels {
@@ -53,6 +60,8 @@ export interface WindowChannels {
     request: { answer: 'ready' | 'close' | 'asking' | 'shown' | 'stay' };
     response: null;
   };
+  /** What closing the window would end: the user's own work, also while the page practises. */
+  'window.runningWork': { request: EmptyRequest; response: RunningWork };
 }
 
 /** The names of {@link WindowChannels}; `IPC_CHANNELS` includes them. */
@@ -61,6 +70,7 @@ export const WINDOW_IPC_CHANNELS = [
   'window.setFullScreen',
   'window.setBackground',
   'window.closeAnswer',
+  'window.runningWork',
 ] as const satisfies readonly (keyof WindowChannels)[];
 
 /** The `window.*` events; part of `IpcEvents`. */

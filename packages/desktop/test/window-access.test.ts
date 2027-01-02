@@ -212,6 +212,7 @@ describe('channelAllowed', () => {
       'shell.openFolder',
       'window.setFullScreen',
       'window.closeAnswer',
+      'window.runningWork',
       'window.setBackground',
       42,
     ]) {

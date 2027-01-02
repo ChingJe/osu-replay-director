@@ -101,7 +101,6 @@ export const LIBRARY_WRITES = {
   'media.import': ['assets'],
   'media.cancelImport': NOTHING,
   'media.status': IN_PASSING,
-  'media.importCount': NOTHING,
   'media.relinkCandidates': IN_PASSING,
   'dialog.pickRelink': IN_PASSING,
   'media.relink': ['assets'],
@@ -169,10 +168,14 @@ export const LIBRARY_WRITES = {
   'updates.status': NOTHING,
   'updates.check': NOTHING,
   'updates.dismiss': NOTHING,
+  'practice.state': NOTHING,
+  'practice.start': NOTHING,
+  'practice.leave': NOTHING,
   'window.isFullScreen': NOTHING,
   'window.setFullScreen': NOTHING,
   'window.setBackground': NOTHING,
   'window.closeAnswer': NOTHING,
+  'window.runningWork': NOTHING,
 } as const satisfies {
   [C in keyof IpcHandlers]:
     readonly (keyof DataPaths)[] | typeof NOTHING | typeof IN_PASSING | typeof OWN_CHECK;

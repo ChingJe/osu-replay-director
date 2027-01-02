@@ -6,6 +6,7 @@ import { describeError } from '../messages.ts';
 import { exportProject } from '../shell/projects/export-project-dialog.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
+import { lockWhilePractising } from '../ui/practice-lock.ts';
 import { showToast } from '../ui/toast.ts';
 
 /** The settings button; `onClick` opens them. */
@@ -24,7 +25,7 @@ export function settingsButton(onClick: () => void): HTMLButtonElement {
     [icon('settings')],
   );
   button.addEventListener('click', onClick);
-  return button;
+  return lockWhilePractising(button);
 }
 
 /**

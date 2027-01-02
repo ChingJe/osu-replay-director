@@ -7,7 +7,7 @@
     "./location": "./src/location.ts"
   },
   "scripts": {
-    "build": "node src/build-styles.ts",
+    "build": "node src/build-styles.ts && node src/build-samples.ts",
     "generate": "node src/generate.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   }

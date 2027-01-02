@@ -1,0 +1,15 @@
+import type { EmptyRequest } from './api.ts';
+
+export interface PracticeChannels {
+  'practice.state': { request: EmptyRequest; response: { practising: boolean } };
+  /** The page reloads once answered: its next requests reach the practice. */
+  'practice.start': { request: EmptyRequest; response: null };
+  /** The page reloads once answered: its next requests reach the user's services. */
+  'practice.leave': { request: EmptyRequest; response: null };
+}
+
+export const PRACTICE_IPC_CHANNELS = [
+  'practice.state',
+  'practice.start',
+  'practice.leave',
+] as const satisfies readonly (keyof PracticeChannels)[];

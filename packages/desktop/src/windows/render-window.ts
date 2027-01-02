@@ -6,7 +6,7 @@ import type { ExportPageApi } from '@ord/core';
 import { invisibleWindowOptions } from './background-windows.ts';
 import { logRenderWindow } from './render-window-log.ts';
 import type { RenderWindowLog } from './render-window-log.ts';
-import { secureWebPreferences } from './window-access.ts';
+import { RENDER_PARTITION, secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
   preload: string;
@@ -25,7 +25,10 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
     title: 'osu-replay-director',
     ...invisibleWindowOptions(options.background ?? false, 320, 180),
     // A hidden page's timers must not be slowed.
-    webPreferences: secureWebPreferences(options.preload, { backgroundThrottling: false }),
+    webPreferences: secureWebPreferences(options.preload, {
+      backgroundThrottling: false,
+      partition: RENDER_PARTITION,
+    }),
   });
   // It never goes anywhere else and opens nothing.
   window.webContents.on('will-navigate', (event) => event.preventDefault());

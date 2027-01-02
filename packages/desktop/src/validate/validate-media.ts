@@ -8,7 +8,7 @@ import {
 } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn, isPath } from './request-shapes.ts';
+import { hasExactKeys, isAssetKey, isIntegerIn, isPath } from './request-shapes.ts';
 
 const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
 
@@ -119,7 +119,6 @@ export const MEDIA_VALIDATORS: {
     hasExactKeys(value, ['jobId']) &&
     typeof value.jobId === 'string' &&
     /^[0-9a-f]{32}$/.test(value.jobId),
-  'media.importCount': isEmptyRequest,
   'media.status': (value) =>
     hasExactKeys(value, ['keys']) &&
     Array.isArray(value.keys) &&

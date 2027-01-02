@@ -49,6 +49,43 @@ describe('the preload bridge', () => {
     expect(ipc.invoke).toHaveBeenCalledWith(INVOKE_CHANNEL, 'app.info', {});
   });
 
+  it.each(['practice.start', 'practice.leave'] as const)(
+    'holds the page’s other calls from %s on, and sends them in order when it is refused',
+    async (change) => {
+      const { ipc } = fakeIpc();
+      const answers: Array<(result: unknown) => void> = [];
+      ipc.invoke.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+      const dropped = (): DomFile => ({ name: 'a.osz', size: 1, type: '', lastModified: 0 });
+      const bridge = createBridge(ipc, () => '/in/a.osz', fakePorts().ports);
+      const sent = () => ipc.invoke.mock.calls.map(([, channel]) => channel as string);
+
+      void bridge.invoke('app.info', {});
+      const changed = bridge.invoke(change, {});
+      const first = bridge.invoke('projects.list', {});
+      void bridge.dropFiles([dropped()]);
+      void bridge.invoke('window.closeAnswer', { answer: 'close' });
+      expect(sent()).toEqual(['app.info', change, 'window.closeAnswer']);
+
+      answers[1]!({ ok: false, error: { code: 'NO_SPACE', message: 'Full.' } });
+      expect(await changed).toMatchObject({ ok: false });
+      await vi.waitFor(() => expect(answers).toHaveLength(5));
+      expect(sent().slice(3)).toEqual(['projects.list', 'library.dropFiles']);
+      answers[3]!({ ok: true, value: ['listed'] });
+      expect(await first).toEqual({ ok: true, value: ['listed'] });
+    },
+  );
+
+  it('sends nothing more of a page whose services were changed', async () => {
+    const { ipc } = fakeIpc();
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
+    await bridge.invoke('practice.start', {});
+    const answered = vi.fn();
+    void bridge.invoke('projects.list', {}).then(answered);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(ipc.invoke).toHaveBeenCalledTimes(1);
+    expect(answered).not.toHaveBeenCalled();
+  });
+
   it('passes only the payload of the subscribed event to the listener', () => {
     const { ipc, deliver } = fakeIpc();
     const bridge = createBridge(ipc, () => '', fakePorts().ports);

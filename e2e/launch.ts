@@ -7,9 +7,10 @@ import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
-import { closeOrKill } from './close-app.ts';
+import { appProcessId, closeOrKill } from './close-app.ts';
 import { displaySwitches, hostGpuEnvironment } from '../test-support/e2e-display.ts';
 import { desktopDir, electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
+import { allowRenderSwitches, setRenderSwitches } from './render-switches.ts';
 
 export const screenshotDir = path.join(repoRoot, 'test-results', 'e2e');
 
@@ -191,6 +192,8 @@ export async function launchDrawing(
 ): Promise<{ app: ElectronApplication; page: Page }> {
   for (let attempt = 1; ; attempt += 1) {
     const app = await launch();
+    // Asked while the app surely answers, for `closeOrKill`.
+    appProcessId(app).catch(() => {});
     let kept = false;
     try {
       // A window that cannot even be found is not the fault described above: it is not made
@@ -273,6 +276,7 @@ async function start(
       cwd: repoRoot,
     }),
   );
+  allowRenderSwitches(app);
   // The preview draws at the display's rate up to 60; the tests compare its frames with the export's at
   // 60 fps, whatever the machine's display runs at.
   await page.addInitScript(() => {
@@ -283,7 +287,7 @@ async function start(
   });
   if (process.env.ORD_FINGERPRINT_DIR) {
     // A fingerprint holds the hash of every drawn frame, of the exports of every test.
-    await page.evaluate(() => localStorage.setItem('ordTestHashFrames', 'all'));
+    await setRenderSwitches(page, { ordTestHashFrames: 'all' });
   }
   // The window shows its loading page while the services are built; a test starts when the app is
   // ready for it, as it was when the window was shown only after the page had drawn.

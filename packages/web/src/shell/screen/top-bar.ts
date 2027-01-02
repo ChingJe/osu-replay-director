@@ -14,6 +14,7 @@ import { attachDropdown } from '../../ui/dropdown.ts';
 import type { PreviewStatus } from '../detail/preview-audio.ts';
 import { helpButton } from '../../help/help-button.ts';
 import { icon } from '../../ui/icons.ts';
+import { lockWhilePractising } from '../../ui/practice-lock.ts';
 
 export interface TopBarOptions {
   /** Rescan and its "?". */
@@ -180,11 +181,11 @@ export class TopBar {
       search,
       el('span', { class: 'toolbar__spacer' }),
       this.previewSwitch,
-      importButton,
+      lockWhilePractising(importButton),
       options.rescan,
       options.queue,
       manualButton,
-      gearButton,
+      lockWhilePractising(gearButton),
     ]);
   }
 

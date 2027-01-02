@@ -110,6 +110,7 @@ import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
 import { writeResult } from './shots.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 const MODE = process.env.ORD_FRAME_BASELINE;
 const ALLOW_BASELINE_SPANS = process.env.ORD_FRAME_ALLOW === 'baseline';
@@ -233,11 +234,11 @@ async function planOf(
   job: ExportJob,
 ): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
   // The render window keeps the plan only when it is asked to (a plan is large).
-  await page.evaluate(() => localStorage.setItem('ordTestKeepMixPlan', '1'));
+  await setRenderSwitches(page, { ordTestKeepMixPlan: '1' });
   try {
     return await planOfQueued(job);
   } finally {
-    await page.evaluate(() => localStorage.removeItem('ordTestKeepMixPlan'));
+    await setRenderSwitches(page, { ordTestKeepMixPlan: null });
   }
 }
 

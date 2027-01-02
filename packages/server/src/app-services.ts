@@ -31,10 +31,12 @@ import { MediaService } from './media/media-service.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
+import type { DetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
 import { leadsElsewhere } from './installs/library-places.ts';
 import { CLEAR_OF_OSU } from './installs/osu-folders.ts';
+import type { OsuFolders } from './installs/osu-folders.ts';
 import { knownSongsText } from './installs/known-songs.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
@@ -100,6 +102,10 @@ export interface AppServicesOptions {
   webDist?: string | null;
   /** Whether the test overrides of the osu! folders apply (development builds only). */
   pathOverrides: boolean;
+  /** Where the osu! installations are looked for; the computer's own when absent. */
+  detectHost?: DetectHost;
+  /** The osu! folders nothing the user saves may go into; the ones found with `detectHost` when absent. */
+  osuFolders?: OsuFolders;
   /** The application's version, written to the files it exports. */
   appVersion: string;
   encryption: Encryption;
@@ -218,7 +224,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     settingsFile: settingsFile('localSources'),
     cacheDir,
     helper,
-    host: nodeDetectHost({ pathOverrides: options.pathOverrides }),
+    host: options.detectHost ?? nodeDetectHost({ pathOverrides: options.pathOverrides }),
     warn: (message, error) => log.warn(message, error),
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
@@ -226,6 +232,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     openLibrary: () => libraryLocation.path,
     onFoldersChange: () => libraryLocation.osuFoldersChanged(),
   });
+  const savedOutside = options.osuFolders ?? local.osuFolders;
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
   let osuAt = '';
@@ -312,8 +319,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     ...entry,
     library,
     cacheDir,
-    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
-    knownSongsAt: (folder) => local.osuFolders.knownSongsAt(folder),
+    overlapsOsu: (folder) => savedOutside.overlap(folder),
+    knownSongsAt: (folder) => savedOutside.knownSongsAt(folder),
     osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
     mustChooseOsu: () => local.osuFolders.mustChooseAgain(),
     onProblem: (problem) => emit('library.problemChanged', { problem }),
@@ -408,8 +415,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultFolder: options.defaultVideoFolder,
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
-    knownSongsAt: (folder) => local.osuFolders.knownSongsAt(folder),
-    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    knownSongsAt: (folder) => savedOutside.knownSongsAt(folder),
+    overlapsOsu: (folder) => savedOutside.overlap(folder),
     libraryMoving: () => libraryLocation.moving,
     ffmpeg: () => ffmpeg.status(),
     onChange: (state) => {
@@ -563,7 +570,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     applied: appliedLooks,
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
-    refuseWrite: (folder) => local.osuFolders.refuse(folder),
+    refuseWrite: (folder) => savedOutside.refuse(folder),
     suspended: async () =>
       libraryLocation.moving || !(await libraryLocation.writable('styleDrafts')),
     warn: (message, error) => log.warn(message, error),

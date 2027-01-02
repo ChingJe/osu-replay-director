@@ -347,7 +347,7 @@ export function allSounds(): Map<string, Sound> {
 }
 
 /** Encodes mono samples as a 16-bit PCM WAV file. */
-export function encodeWav(samples: Sound): Uint8Array {
+export function encodeWav(samples: Sound, rate = SAMPLE_RATE): Uint8Array {
   const n = samples.length;
   const out = new Uint8Array(44 + n * 2);
   const view = new DataView(out.buffer);
@@ -361,8 +361,8 @@ export function encodeWav(samples: Sound): Uint8Array {
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true); // PCM
   view.setUint16(22, 1, true); // mono
-  view.setUint32(24, SAMPLE_RATE, true);
-  view.setUint32(28, SAMPLE_RATE * 2, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
   view.setUint16(32, 2, true);
   view.setUint16(34, 16, true);
   ascii(36, 'data');

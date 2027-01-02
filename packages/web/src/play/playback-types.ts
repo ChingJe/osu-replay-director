@@ -35,6 +35,8 @@ import type { ProjectSkins } from './project-skins.ts';
 
 export interface PlaybackOptions {
   readonly target: PlayTarget;
+  /** Where it opens, as `MountedPlayback.place` gave it; at the start when absent. */
+  readonly resume?: Resume | undefined;
   /** The replay to play; null plays Auto. */
   readonly replay: ReplayInfo | null;
   /** The project's other plays, which are loaded beside this one for the studio. */
@@ -116,6 +118,8 @@ export interface MountedPlayback {
    * was playing.
    */
   hold(): () => void;
+  /** Where it is, and the project it shows (null before the project is written). */
+  place(): { projectId: string | null; resume: Resume };
 }
 
 /**

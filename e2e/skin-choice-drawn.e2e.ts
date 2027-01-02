@@ -21,6 +21,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
 import { savedWhen } from './timeline-parts.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -295,7 +296,7 @@ function mismatch(a: readonly number[], b: readonly number[]): number {
 
 /** Exports the marked range through the dialog and resolves to the id of the finished job. */
 async function exportMarks(): Promise<string> {
-  await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+  await setRenderSwitches(page, { ordTestKeepAudio: '1' });
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');

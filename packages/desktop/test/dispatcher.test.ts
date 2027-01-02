@@ -107,6 +107,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'window.isFullScreen': async () => false,
     'window.setFullScreen': async () => null,
     'window.closeAnswer': async () => null,
+    'window.runningWork': async () => ({ exports: { items: [], paused: false }, imports: 0 }),
     'window.setBackground': async () => null,
     ...rejectingServiceHandlers(),
     ...overrides,
@@ -230,7 +231,6 @@ function rejectingServiceHandlers() {
     'media.import': reject,
     'media.cancelImport': reject,
     'media.status': reject,
-    'media.importCount': reject,
     'media.relinkCandidates': reject,
     'dialog.pickRelink': reject,
     'media.relink': reject,
@@ -247,6 +247,9 @@ function rejectingServiceHandlers() {
     'updates.status': reject,
     'updates.check': reject,
     'updates.dismiss': reject,
+    'practice.state': reject,
+    'practice.start': reject,
+    'practice.leave': reject,
     'thumbnail.save': reject,
   };
 }

@@ -106,6 +106,25 @@ describe('createEarlyProtocolHandler', () => {
     expect(await response.text()).toBe('song');
   });
 
+  it('serves the files it is given instead of the services’ while it is given any', async () => {
+    let instead: OrdRequestOptions | undefined;
+    const services = createStartupGate<OrdRequestOptions>('The library', 60_000);
+    services.open({ roots });
+    const handle = createEarlyProtocolHandler({
+      webDist: path.join(base, 'web'),
+      background: () => '#000000',
+      text: () => '#ffffff',
+      services,
+      instead: () => instead,
+    });
+    const song = () => handle(new Request('ord://imported/songs/set/Audio.mp3'));
+    expect((await song()).status).toBe(200);
+    instead = { roots: { ...roots, songs: path.join(base, 'elsewhere') } };
+    expect((await song()).status).toBe(404);
+    instead = undefined;
+    expect(await (await song()).text()).toBe('song');
+  });
+
   it('refuses the library’s files when the services do not come in time', async () => {
     const { get } = setup();
     const request = get('ord://imported/songs/set/Audio.mp3');

@@ -78,7 +78,7 @@ import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store
 import { setLibraryPictureLimitMb } from './library/library-pictures.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
 import { builtinSceneLooks } from '@ord/core';
-import type { ExportQueueState, ProjectPlay, ReplayInfo } from '@ord/core';
+import type { ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/screen/library-state.ts';
 import { revealPlay } from './shell/projects/project-groups.ts';
 import { queueFailures } from './export-ui/queue-failures.ts';
@@ -102,8 +102,16 @@ import { mountSaveIndicator } from './shell/projects/save-indicator.ts';
 import { announceUpdate } from './shell/update-notice.ts';
 import { askUnsaved } from './shell/projects/unsaved-dialog.ts';
 import { el } from './dom.ts';
+import { blockInput, installInputBlock } from './ui/block-input.ts';
 import { confirmDialog } from './ui/confirm-dialog.ts';
 import { showToast } from './ui/toast.ts';
+import {
+  mountPracticeBar,
+  readPractising,
+  startPractice,
+  takeReturnPlace,
+} from './shell/practice.ts';
+import type { Resume } from './play/playback-types.ts';
 import { installTooltips } from './ui/tooltip.ts';
 import { mountVolumeOverlay } from './ui/volume-overlay.ts';
 
@@ -111,6 +119,7 @@ const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
 
+installInputBlock(window);
 installMediaHook();
 installPeaksHook();
 // The display's rate is measured from the boot on, and again when the window is found on
@@ -128,6 +137,7 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
+  window.__ordTestPractise = () => practise();
 }
 
 // Ctrl+Alt+Shift+D writes the audio capture to a folder of the application's logs and shows where.
@@ -180,14 +190,11 @@ function dispose(): void {
 /** What the main process runs; the imports this page knows of are the fallback when it cannot be asked. */
 const runningAtClose: RunningAtClose = {
   read: async () => {
-    const [queue, imports] = await Promise.all([
-      call('export.queue', {}).catch((): ExportQueueState => ({ items: [], paused: false })),
-      call('media.importCount', {}).then(
-        ({ count }) => count,
-        () => runningImports().length,
-      ),
-    ]);
-    return { ...exportsOf(queue), imports };
+    const { exports, imports } = await call('window.runningWork', {}).catch(() => ({
+      exports: { items: [], paused: false },
+      imports: runningImports().length,
+    }));
+    return { ...exportsOf(exports), imports };
   },
   confirm: ({ title, paragraphs }) =>
     confirmDialog({
@@ -318,6 +325,18 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
   screen = { kind: 'library', view };
 }
 
+interface PlaybackPlace {
+  readonly setId: string;
+  readonly filename: string;
+  readonly title: string;
+  readonly beatmapMd5: string;
+  readonly projectId: string | undefined;
+  readonly replay: ReplayInfo | null;
+  readonly resume?: Resume;
+}
+
+let shownPlayback: PlaybackPlace | null = null;
+
 function showPlayback(
   setId: string,
   filename: string,
@@ -327,8 +346,10 @@ function showPlayback(
   replay: ReplayInfo | null,
   openStudio: boolean,
   newVertical: boolean,
+  resume?: Resume,
 ): void {
   dispose();
+  shownPlayback = { setId, filename, title, beatmapMd5, projectId, replay };
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
   const view = mountPlayback(app, {
@@ -339,6 +360,7 @@ function showPlayback(
     projectId,
     openStudio,
     newVertical,
+    resume,
     auto: prefs.auto,
     showHit300: prefs.showHit300,
     playback: prefs.playback,
@@ -397,6 +419,54 @@ setSettingsHost({
   },
 });
 
+/** Where the page is, to come back to from a practice, paused; the studio's view is not kept. */
+function placeNow(): PlaybackPlace | null {
+  if (screen?.kind !== 'playback' || shownPlayback === null) return null;
+  const { projectId, resume } = screen.view.place();
+  const { view: _view, video, ...kept } = resume;
+  const paused: Resume = {
+    ...kept,
+    playing: false,
+    ...(video === undefined ? {} : { video: { ...video, playing: false } }),
+  };
+  return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: paused };
+}
+
+/** Starts a practice, with what the page holds written first; resolves with why it did not. */
+async function practise(): Promise<string | null> {
+  const unblock = blockInput('Starting the practice…');
+  // Where an import's file goes in the project is known to this page alone.
+  if ((await runningAtClose.read()).imports > 0) {
+    unblock();
+    return 'Wait until the import is done, then start again.';
+  }
+  if (!(await settleSaves())) {
+    unblock();
+    return 'The open project could not be saved, so the practice did not start.';
+  }
+  const place = placeNow();
+  if (place === null) dispose();
+  await Promise.all([flushProjects(), flushPrefs()]);
+  const refused = await startPractice(place);
+  if (refused !== null) {
+    unblock();
+    if (place === null) showLibrary();
+    showToast(refused, 'error');
+  }
+  return refused;
+}
+
+function showStart(): void {
+  const place = takeReturnPlace() as PlaybackPlace | null;
+  if (place === null) {
+    showLibrary();
+    return;
+  }
+  const { setId, filename, title, beatmapMd5, projectId, replay, resume } = place;
+  const studio = resume?.studio === true;
+  showPlayback(setId, filename, title, beatmapMd5, projectId, replay, studio, false, resume);
+}
+
 /**
  * Reads the settings, then shows the library: the loading page (see `boot-screen.ts`) covers the
  * window until the library has drawn, so that nothing is seen in the defaults first.
@@ -405,6 +475,7 @@ async function start(): Promise<void> {
   // The first thing asked of the main process waits for the library to open there.
   setBootStep(document, libraryStep(null));
   onEvent(window.ord, 'library.linkWait', ({ wait }) => setBootStep(document, libraryStep(wait)));
+  const practising = await readPractising();
   const notices = await initPrefs();
   prefs = loadPrefs();
   applyMemoryLimit(prefs.performance);
@@ -439,7 +510,12 @@ async function start(): Promise<void> {
   onEvent(window.ord, 'export.changed', (state) => queueFailures.changed(state));
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
-  showLibrary();
+  if (practising) {
+    mountPracticeBar(settleSaves);
+    showLibrary();
+  } else {
+    showStart();
+  }
   for (const notice of notices) showToast(notice, 'error');
   // After everything else, so that the notice never delays the library.
   void announceUpdate();

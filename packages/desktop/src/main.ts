@@ -48,6 +48,8 @@ import { startupDispatch } from './ipc/startup-dispatch.ts';
 import { createCloseGuard } from './windows/close-guard.ts';
 import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
 import { buildServices } from './handlers/build-services.ts';
+import type { ServicesEnvironment } from './handlers/build-services.ts';
+import { Practice, practiceEnvironment } from './handlers/practice.ts';
 import { keychainEncryption, lazyEncryption } from './app/keychain.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
 import { StartupClock, createStartupGate, withinLimit } from './app/startup-gate.ts';
@@ -332,18 +334,47 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
     renderWindows?.queueChanged(payload as IpcEvents['export.changed']);
   }
   if (event === 'exportWorker.wake') renderWindows?.wake();
-  for (const window of [mainWindow, renderWindows?.current ?? null]) {
-    if (!window || window.isDestroyed()) continue;
-    const frame = window.webContents.mainFrame;
-    if (!isAppUrl(frame.url, devServer)) continue;
-    try {
-      frame.send(EVENT_CHANNEL, event, payload);
-    } catch (error) {
-      // The frame can go away between the check and the send (a reload, for example).
-      console.warn(`Could not send ${event}:`, error);
-    }
+  // The user's services do not reach a practising page; the window's own events do.
+  const toMain = !practice.practising() || event.startsWith('window.');
+  for (const window of [toMain ? mainWindow : null, renderWindows?.current ?? null]) {
+    sendTo(window, event, payload);
   }
 }
+
+function sendTo<E extends IpcEventName>(
+  window: BrowserWindow | null,
+  event: E,
+  payload: IpcEvents[E],
+): void {
+  if (!window || window.isDestroyed()) return;
+  const frame = window.webContents.mainFrame;
+  if (!isAppUrl(frame.url, devServer)) return;
+  try {
+    frame.send(EVENT_CHANNEL, event, payload);
+  } catch (error) {
+    // The frame can go away between the check and the send (a reload, for example).
+    console.warn(`Could not send ${event}:`, error);
+  }
+}
+
+const practice = new Practice({
+  root: path.join(cacheDir, 'practice'),
+  samples: appPaths.samples,
+  build: (folders, user, emit, onServices) =>
+    buildServices(
+      practiceEnvironment(
+        servicesEnvironment(),
+        folders,
+        user,
+        emit,
+        (color) => mainWindow?.setBackgroundColor(color),
+        onServices,
+      ),
+    ),
+  close: (started) => closeServices(started),
+  send: (event, payload) => sendTo(mainWindow, event, payload),
+  log: appLog,
+});
 
 const CLOSE_TIMEOUT_MS = 8000;
 /** How long the page has to put its question on the screen once it says that it asks, ms. */
@@ -490,7 +521,7 @@ app.on('before-quit', (event) => {
       if (shuttingDown) return;
       shuttingDown = true;
       ending = true;
-      void closeServices(started).finally(() => {
+      void Promise.all([closeServices(started), practice.leave().catch(() => {})]).finally(() => {
         servicesClosed = true;
         app.quit();
       });
@@ -573,8 +604,8 @@ async function showMessageBox(options: Electron.MessageBoxOptions): Promise<numb
   return response;
 }
 
-async function startServices(): Promise<AppServices> {
-  const { started, dispatch, files } = await buildServices({
+function servicesEnvironment(): ServicesEnvironment {
+  return {
     packaged,
     commandLine: command.kind === 'export',
     hold: holdServices,
@@ -652,7 +683,17 @@ async function startServices(): Promise<AppServices> {
     onRenderWindows: (keeper) => {
       renderWindows = keeper;
     },
-  });
+    practice,
+  };
+}
+
+async function startServices(): Promise<AppServices> {
+  const built = await buildServices(servicesEnvironment());
+  const { started, dispatch, files } = built;
+  if (command.kind !== 'export') {
+    practice.setUser(built);
+    void practice.removeLeftovers();
+  }
   await exportSignals.begin(started.settings, started.exports);
   filesGate.open(files);
   startupTimeline.mark('services built');
@@ -703,8 +744,10 @@ app
         background: () => bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
         text: () => bootBackground?.currentText() ?? DEFAULT_BOOT_TEXT,
         services: filesGate,
+        instead: () => practice.files(),
       },
       dispatch: startupDispatch(dispatchGate),
+      route: (from) => practice.dispatchFor(from),
       windows: () => ({ main: mainWindow, render: renderWindows?.current ?? null }),
     });
     if (command.kind === 'export') {

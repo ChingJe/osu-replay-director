@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
@@ -9,6 +9,9 @@ import { createAppServices } from '../src/app-services.ts';
 import type { AppServices, AppServicesOptions } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
+import { OrdError } from '../src/errors.ts';
+import { insideAny, overlapsAny } from '../src/installs/folder-overlap.ts';
+import type { OsuFolders } from '../src/installs/osu-folders.ts';
 import { createStorageService } from '../src/storage-usage.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { EMPTY_ONLINE, SAMPLE_USER } from '../../../test-support/scene-data.ts';
@@ -24,6 +27,7 @@ import {
   removeTempRoot,
   sampleOsuFile,
 } from './helpers.ts';
+import { comboManifest, writeStyleFiles } from './style-folder-helpers.ts';
 
 let root: string;
 let services: AppServices;
@@ -252,6 +256,54 @@ describe('createAppServices', () => {
     await expect(start({ dataDir: linked, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
     expect((await readdir(osu)).sort()).toEqual(['client.realm', 'files']);
     expect(await readdir(path.join(osu, 'files'))).toEqual([]);
+  });
+
+  describe('with the osu! folders of other services, which it does not find itself', () => {
+    let theirs: string;
+
+    beforeEach(async () => {
+      await services.close();
+      theirs = path.join(root, 'theirs');
+      await mkdir(theirs);
+      const osuFolders = {
+        overlap: (folder: string) => overlapsAny([theirs], folder),
+        knownSongsAt: async () => null,
+        refuse: async (target: string) => {
+          if (await insideAny([theirs], target)) throw new OrdError('WRITE_FAILED', 'Refused.');
+        },
+      } as unknown as OsuFolders;
+      services = await start({ osuFolders });
+    });
+
+    afterEach(async () => expect(await services.local.osuFolders.contain(theirs)).toBe(false));
+
+    it('queues no video into them', async () => {
+      const job = await importPlay();
+      job.output.folder = theirs;
+      await expect(services.exports.enqueue(job)).rejects.toThrow(/inside an osu! folder/);
+      job.output.folder = path.join(root, 'elsewhere');
+      await expect(services.exports.enqueue(job)).resolves.toMatchObject({ state: 'queued' });
+    });
+
+    it('writes no version back into a style folder there', async () => {
+      const folder = path.join(theirs, 'mine');
+      await writeStyleFiles(folder, comboManifest(1));
+      const outcome = await services.styleFolders.open(folder, 'combo');
+      if (outcome.status !== 'linked') throw new Error(outcome.status);
+      const own = '{ "edited": true }';
+      await writeFile(path.join(folder, 'style.json'), own);
+      await expect(
+        services.styleFolders.useVersion(outcome.state.link, 1, true),
+      ).rejects.toMatchObject({ code: 'WRITE_FAILED', message: 'Refused.' });
+      expect(await readFile(path.join(folder, 'style.json'), 'utf8')).toBe(own);
+    });
+
+    it('takes no library folder there', async () => {
+      const problem = async (folder: string) =>
+        (await services.libraryLocation.checkMove(path.join(folder, 'library'))).problem;
+      expect(await problem(theirs)).toBe('overlapsOsu');
+      expect(await problem(path.join(root, 'elsewhere'))).toBeNull();
+    });
   });
 
   it('runs a queued export to its file and tells the page and the render window', async () => {
