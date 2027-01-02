@@ -2,6 +2,7 @@ import type { FrameShape } from '@ord/core';
 import { clipEnd, playfieldClipsOf, shapeOf, videoEndsRefusal } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { PlatformAreas } from '../geometry/platform-areas.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { onFrame } from './timeline/axis.ts';
 
 /** What the studio shows, for the steps of a tutorial. */
@@ -15,6 +16,17 @@ export interface StudioFacts {
   readonly canEnd: boolean;
   /** What the video shows of the play; null without gameplay. */
   readonly play: PlayShown | null;
+  readonly elements: readonly ElementLook[];
+  /** The ids of the clips selected. */
+  readonly selected: readonly string[];
+}
+
+/** An element or a card of the timeline, and what of its look a step changes. */
+interface ElementLook {
+  readonly id: string;
+  readonly style: string;
+  readonly position: string;
+  readonly accent: string;
 }
 
 interface PlayShown {
@@ -40,8 +52,26 @@ function playShown(timeline: EditTimeline): PlayShown | null {
   };
 }
 
+const looks = new WeakMap<EditTimeline, readonly ElementLook[]>();
+
+function elementsOf(timeline: EditTimeline): readonly ElementLook[] {
+  const known = looks.get(timeline);
+  if (known !== undefined) return known;
+  const found = timeline.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'element' || clip.kind === 'scene')
+    .map(({ id, styleId, transform, theme }) => ({
+      id,
+      style: styleId,
+      position: JSON.stringify(transform.position),
+      accent: theme.accent,
+    }));
+  looks.set(timeline, found);
+  return found;
+}
+
 export function studioFacts(
-  timeline: EditTimeline,
+  { timeline, selected }: Pick<StudioState, 'timeline' | 'selected'>,
   platforms: PlatformAreas,
   playhead: number,
   frameMs: number,
@@ -54,5 +84,7 @@ export function studioFacts(
     canStart: videoEndsRefusal(timeline, at, 'start', frameMs) === null,
     canEnd: videoEndsRefusal(timeline, at, 'end', frameMs) === null,
     play: playShown(timeline),
+    elements: elementsOf(timeline),
+    selected: selected.clips,
   };
 }

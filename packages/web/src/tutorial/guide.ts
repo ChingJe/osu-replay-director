@@ -4,7 +4,7 @@ import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { LibraryFacts } from '../shell/screen/library-types.ts';
 import { onPracticeExport } from '../ui/practice-lock.ts';
 import type { Coach, CoachView } from './coach.ts';
-import { boxOf } from './targets.ts';
+import { boxOf, elementsOf } from './targets.ts';
 import type { Facts, Screen, Step, Tour } from './tour.ts';
 import { keepTour, openable } from './tour-state.ts';
 import type { Place, StepStart, TourState } from './tour-state.ts';
@@ -136,7 +136,7 @@ export class Guide {
     this.#focusNext = false;
     if (!this.#byKeys) return;
     if (this.#finished) this.#coach.focusButton();
-    else focusWithin(this.#step.card(now, (name) => boxOf(name) !== null).target);
+    else focusWithin(this.#step.card(now, (name) => elementsOf(name).length > 0).target);
   }
 
   #advance(now: Facts): void {
@@ -208,7 +208,10 @@ export class Guide {
       };
     }
     if (now.screen !== step.screen) return away(AWAY[step.screen]);
-    const { text, icon, target, also, side } = step.card(now, (name) => boxOf(name) !== null);
+    const { text, icon, target, also, side } = step.card(
+      now,
+      (name) => elementsOf(name).length > 0,
+    );
     if (performance.now() - this.#seenAt > LOST_AFTER_MS && boxOf(target) === null) {
       return away('What this step needs is out of sight.');
     }

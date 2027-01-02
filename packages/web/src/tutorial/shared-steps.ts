@@ -1,5 +1,16 @@
 import type { Step } from './tour.ts';
 
+export const LAYOUT_STEP: Step = {
+  id: 'layout',
+  screen: 'studio',
+  line: 'Choose a layout',
+  done: (now) => now.screen === 'studio' && now.layout !== null,
+  card: (_now, shown) =>
+    shown('layouts')
+      ? { text: 'Pick a layout.', target: 'layouts' }
+      : { text: 'Press `Layouts`.', target: 'layouts-tab', side: 'below' },
+};
+
 /** The last steps of the tutorials that end with a video. */
 export const EXPORT_STEPS: readonly Step[] = [
   {

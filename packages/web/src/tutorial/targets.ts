@@ -24,6 +24,14 @@ export const TARGETS = {
   'end-here': '[data-studio="end-here"]',
   'end-here-item': '[role="menu"] [data-item="end-here"]',
   'more-tools': '[data-studio="more"]',
+  monitor: '[data-studio="monitor"]',
+  timeline: '[data-studio="timeline-scroll"]',
+  'style-fold': '[data-studio="fold-style"][aria-expanded="false"]',
+  styles: '[data-studio="style-picker"] [data-style]',
+  'theme-accent': '[data-studio="theme-swatch"]',
+  'save-preset': '[data-studio="save-layout-preset"]',
+  'preset-name': 'dialog[open] [data-field="layout-preset-name"]',
+  'preset-confirm': 'dialog[open] [data-action="confirm"]:enabled',
   'export-open': '#export-video-button',
   'export-start': 'dialog[open] #export-start',
   'close-window': 'dialog[open] [aria-label="Close"]',
@@ -123,10 +131,10 @@ export function wordBoxes(root: Node): Box[] {
   return found;
 }
 
-/** Scrolls what `name` stands for into view, when it is one thing that is cut off. */
+/** Scrolls what `name` stands for into view, when it is one thing that is cut off or nothing of it is seen. */
 export function reveal(name: TargetName): void {
   const [element, ...more] = elementsOf(name);
-  if (element === undefined || more.length > 0) return;
+  if (element === undefined || (more.length > 0 && boxOf(name) !== null)) return;
   const seen = visibleBox(element);
   const { width, height } = element.getBoundingClientRect();
   if (seen === null || seen.w < width - 1 || seen.h < height - 1) {

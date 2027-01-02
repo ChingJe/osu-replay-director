@@ -4,6 +4,7 @@ import { VERTICAL_SHORT } from '../src/tutorial/vertical-short.ts';
 import type { StudioFacts } from '../src/studio/studio-facts.ts';
 import type { Facts } from '../src/tutorial/tour.ts';
 import { TOURS } from '../src/tutorial/tours.ts';
+import { CHANGE_THE_LOOK } from '../src/tutorial/change-the-look.ts';
 import { FIRST_VIDEO } from '../src/tutorial/first-video.ts';
 
 const library = (more: object = {}): Facts =>
@@ -36,6 +37,8 @@ const SHOWN: StudioFacts = {
   canStart: false,
   canEnd: false,
   play: { start: 0, end: 30_000, from: 0, length: 30_000 },
+  elements: [],
+  selected: [],
 };
 const studio = (more: Partial<StudioFacts> = {}, outside: object = {}): Facts =>
   play({ studio: { ...SHOWN, ...more }, ...outside });
@@ -52,7 +55,7 @@ describe('the targets', () => {
   it('are found by ids, roles, data attributes and names, not by classes or words', () => {
     for (const selector of Object.values(TARGETS)) {
       expect(selector).toMatch(
-        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label|aria-pressed)(?:="[\w-]+")?\])+\s?)+$/i,
+        /^(?:(?:dialog\[open\]|#[\w-]+|\[(?:data-[\w-]+|role|aria-label|aria-pressed|aria-expanded)(?:="[\w-]+")?\])+(?::enabled)?\s?)+$/i,
       );
     }
   });
@@ -159,5 +162,61 @@ describe('what counts as done in the vertical short', () => {
     expect(at('more-tools')).toBe('more-tools');
     expect(at('more-tools', 'start-here-item')).toBe('start-here-item');
     expect(step.card(studio(), () => true).target).toBe('ruler');
+  });
+});
+
+describe('what counts as done in the change of the look', () => {
+  const looks = (...changes: object[]): StudioFacts['elements'] =>
+    ['combo', 'pp'].map((id, i) => ({
+      id,
+      style: 'arc',
+      position: '[0,0]',
+      accent: '#4aa3df',
+      ...changes[i],
+    }));
+  const then = studio({ elements: looks() });
+  const done = (id: string, now: Partial<StudioFacts>, outside: object = {}): number =>
+    doneFrom(id, studio({ elements: looks(), ...now }, outside), then, CHANGE_THE_LOOK);
+
+  it('one element selected, not another clip nor several', () => {
+    expect(done('element', { selected: ['pp'] })).toBe(1);
+    expect(done('element', { selected: ['playfield'] })).toBe(0);
+    expect(done('element', { selected: ['pp', 'combo'] })).toBe(0);
+  });
+
+  it('each change of an element, and only that one', () => {
+    for (const [step, change] of [
+      ['style', { style: 'block' }],
+      ['move', { position: '[9,0]' }],
+      ['accent', { accent: '#ff66aa' }],
+    ] as const) {
+      expect(done(step, { elements: looks({}, change) }), step).toBe(1);
+      expect(done(step, {}), step).toBe(0);
+      for (const other of ['style', 'move', 'accent'].filter((one) => one !== step)) {
+        expect(done(other, { elements: looks({}, change) }), `${other} by ${step}`).toBe(0);
+      }
+    }
+  });
+
+  it('every element selected, with whatever else is', () => {
+    expect(done('all', { selected: ['pp'] })).toBe(0);
+    expect(done('all', { selected: ['playfield', 'pp', 'combo'] })).toBe(1);
+  });
+
+  it('the preset saved, not its window closed', () => {
+    expect(done('save', {}, { dialog: 'layout-preset-save' })).toBe(1);
+    expect(done('name', {}, { dialog: null })).toBe(0);
+    expect(done('name', {}, { layout: 'layoutPreset:1' })).toBe(1);
+  });
+
+  it('a step whose selection is gone asks for it again', () => {
+    const card = (id: string, now: Partial<StudioFacts>): string =>
+      CHANGE_THE_LOOK.steps
+        .find((step) => step.id === id)!
+        .card(studio({ elements: looks(), ...now }), () => true).target;
+    expect(card('style', { selected: [] })).toBe('monitor');
+    expect(card('style', { selected: ['pp'] })).toBe('style-fold');
+    expect(card('accent', { selected: ['pp'] })).toBe('timeline');
+    expect(card('accent', { selected: ['pp', 'combo'] })).toBe('theme-accent');
   });
 });

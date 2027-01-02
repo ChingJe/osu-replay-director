@@ -1,4 +1,4 @@
-import { EXPORTED, EXPORT_STEPS } from './export-steps.ts';
+import { EXPORTED, EXPORT_STEPS, LAYOUT_STEP } from './shared-steps.ts';
 import type { Card, Facts, Tour } from './tour.ts';
 
 const choices = (facts: Facts): number => (facts.screen === 'library' ? facts.choices : 0);
@@ -66,16 +66,7 @@ export const FIRST_VIDEO: Tour = {
         target: 'edit-video',
       }),
     },
-    {
-      id: 'layout',
-      screen: 'studio',
-      line: 'Choose a layout',
-      done: (now) => now.screen === 'studio' && now.layout !== null,
-      card: (_now, shown) =>
-        shown('layouts')
-          ? { text: 'Pick a layout.', target: 'layouts' }
-          : { text: 'Press `Layouts`.', target: 'layouts-tab', side: 'below' },
-    },
+    LAYOUT_STEP,
     {
       id: 'watch',
       screen: 'studio',

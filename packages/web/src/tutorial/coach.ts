@@ -99,6 +99,9 @@ function put(element: HTMLElement, box: Box, room: number): void {
 /** As long as the two flashes of the stylesheet. */
 const FLASH_MS = 640;
 
+/** How long a new target is kept in view: its panel may still be drawn again for the step before. */
+const REVEALS_FOR_MS = 500;
+
 export class Coach {
   readonly #bar: HTMLElement;
   readonly #ring = el('div', { class: 'tour-ring', attrs: { hidden: '' } });
@@ -119,6 +122,7 @@ export class Coach {
   #view: CoachView | null = null;
   #shown = '';
   #revealed: TargetName | null = null;
+  #revealedAt = 0;
   #placed = '';
   #flashing = 0;
 
@@ -144,7 +148,10 @@ export class Coach {
     }
     if (view.target !== this.#revealed) {
       this.#revealed = view.target;
-      if (view.target !== null) reveal(view.target);
+      this.#revealedAt = performance.now();
+    }
+    if (view.target !== null && performance.now() - this.#revealedAt < REVEALS_FOR_MS) {
+      reveal(view.target);
     }
     const box = view.target === null ? null : boxOf(view.target);
     const other = view.also === undefined ? null : boxOf(view.also.target);

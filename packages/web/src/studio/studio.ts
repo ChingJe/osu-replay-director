@@ -345,7 +345,7 @@ export class Studio {
 
   facts(): StudioFacts {
     const { state, frameMs } = this.config;
-    return studioFacts(state.timeline, this.layout.platformAreas, this.playhead.time, frameMs());
+    return studioFacts(state, this.layout.platformAreas, this.playhead.time, frameMs());
   }
 
   /** What the studio shows that is not in the project, to be put back by {@link restoreView}. */

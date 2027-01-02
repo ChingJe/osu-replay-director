@@ -43,7 +43,7 @@ export interface Step {
   readonly needsHistory?: true;
   /** `then`: the facts when the step began. */
   done(now: Facts, then: Facts): boolean;
-  /** `shown` tells whether a target can be seen now: what is in a closed menu or tab cannot. */
+  /** `shown` tells whether a target is on the page: what is in a closed menu or tab is not. */
   card(now: Facts, shown: (target: TargetName) => boolean): Card;
 }
 

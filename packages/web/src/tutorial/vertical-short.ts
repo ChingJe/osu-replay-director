@@ -1,5 +1,5 @@
 import type { StudioFacts } from '../studio/studio-facts.ts';
-import { EXPORTED, EXPORT_STEPS } from './export-steps.ts';
+import { EXPORTED, EXPORT_STEPS } from './shared-steps.ts';
 import { studioOf } from './tour.ts';
 import type { Card, Facts, Tour } from './tour.ts';
 import type { TargetName } from './targets.ts';
