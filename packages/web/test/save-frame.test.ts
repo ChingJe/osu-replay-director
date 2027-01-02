@@ -194,12 +194,30 @@ describe('saving a frame', () => {
     expect(used).toEqual([]);
   });
 
-  it('tells what the frame is drawn without', async () => {
-    const { told, saving } = saver(async () => ({ png: PNG, warnings: ['a.png is missing.'] }));
+  it('tells what the frame is drawn without in the notice that offers it to the thumbnail', async () => {
+    const warnings = ['a.png is missing.', 'Combo (style Heavy) is not drawn in this frame: x.'];
+    const { told, saving, used, state } = saver(async () => ({ png: PNG, warnings }));
     await saving.save();
-    expect(told).toMatchObject([
-      { message: 'Frame saved to Media' },
-      { message: 'a.png is missing.', kind: 'warning' },
+    expect(told).toEqual([
+      {
+        message:
+          'Frame saved to Media. a.png is missing. Combo (style Heavy) is not drawn in this frame: x.',
+        kind: 'warning',
+        options: expect.objectContaining({ inPage: true }),
+      },
+    ]);
+    const { action } = told[0]!.options!;
+    expect(action!.label).toBe('Use in thumbnail');
+    action!.run();
+    expect(used).toEqual(state.project.media);
+  });
+
+  it('counts what the notice leaves out of a long list', async () => {
+    const warnings = ['One.', 'Two.', 'Three.', 'Four.', 'Five.'];
+    const { told, saving } = saver(async () => ({ png: PNG, warnings }));
+    await saving.save();
+    expect(told.map(({ message }) => message)).toEqual([
+      'Frame saved to Media. One. Two. Three. And 2 more.',
     ]);
   });
 

@@ -13,6 +13,8 @@ import type { ToastOptions } from '../../ui/toast.ts';
 
 /** Bytes of UTF-8 of the longest title in a name: with the time, a number and `.png`, a file name may have 255. */
 const MAX_TITLE_BYTES = 220;
+const LONG_NOTICE_MS = 8000;
+const NOTED_WARNINGS = 3;
 
 function shortTitle(title: string): string {
   const clean = removeForbiddenCharacters(title).replace(/\s+/g, ' ').trim();
@@ -102,15 +104,28 @@ export class FrameSaver {
     const picture = state.committed.media.find((asset) => asset.sha256 === added.sha256);
     // The list was full, which was told.
     if (picture === undefined) return;
-    host.toast('Frame saved to Media', 'success', {
-      durationMs: UNDO_OFFER_MS,
-      action: {
-        label: 'Use in thumbnail',
-        run: () => {
-          if (work.status === 'here' && !state.dragging) host.use(picture);
-        },
+    const { warnings } = drawn;
+    const action = {
+      label: 'Use in thumbnail',
+      run: () => {
+        if (work.status === 'here' && !state.dragging) host.use(picture);
       },
+    };
+    if (warnings.length === 0) {
+      host.toast('Frame saved to Media', 'success', { durationMs: UNDO_OFFER_MS, action });
+      return;
+    }
+    host.toast(savedWithout(warnings), 'warning', {
+      durationMs: LONG_NOTICE_MS,
+      inPage: true,
+      action,
     });
-    for (const warning of drawn.warnings) host.toast(warning, 'warning');
   }
+}
+
+/** One notice, not one for each warning: the monitor's slot shows the last toast alone. */
+function savedWithout(warnings: readonly string[]): string {
+  const listed = warnings.slice(0, NOTED_WARNINGS).join(' ');
+  const more = warnings.length - NOTED_WARNINGS;
+  return `Frame saved to Media. ${listed}${more > 0 ? ` And ${more} more.` : ''}`;
 }
