@@ -156,9 +156,7 @@ export class ThumbnailStyleUndrawn extends Error {
  * style could not be drawn. The pack's own failure is warned about once and not tried again at
  * that size (each canvas draw and each tile would run the failing pack again) until it is another
  * pack (another hash) or {@link forgetFailedStyles} is called; the thumbnail is then its layers
- * on black. A failure of the fonts is not the pack's: it is warned about and tried again. `use`
- * says what the picture is for: the editor's canvas and the picker's tile each keep why their
- * last picture of the pack shows nothing of it, whatever its size.
+ * on black. A failure of the fonts is not the pack's: it is warned about and tried again.
  *
  * An export (`use` 'export') does not use the memory of failures and throws a failure, so that a
  * file is never made without the style the user chose.
