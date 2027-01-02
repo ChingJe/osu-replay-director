@@ -1,14 +1,5 @@
-/**
- * Where a style pack's files are kept, by content: a folder of packs holds, for each pack,
- *
- *     <sha256>.ordstyle  the file as it was taken in (layout presets pack it as it is)
- *     <sha256>/          the files unpacked, served to the page as `ord://style/<sha256>/…`
- *
- * A store puts a pack in its place, reads it back and checks it again as it reads, and keeps
- * nothing in memory: the folder is the only state, so two stores on two folders share nothing.
- * Content addressing means that taking in a new version never changes what an older layout
- * preset or a queued export names: the older files stay where they are.
- */
+// Style packs kept by content: `<sha256>.ordstyle` as taken in and `<sha256>/` unpacked. The folder
+// is the only state, so an older layout preset or queued export keeps naming the files it named.
 
 import { randomBytes } from 'node:crypto';
 import { copyFile, mkdir, readFile, rm, stat } from 'node:fs/promises';
@@ -22,7 +13,6 @@ import { readStylePackArchive } from './archive.ts';
 import { packJsonValue } from './pack-files.ts';
 import { packFileNames, readPackFiles } from './pack-walk.ts';
 
-/** What a pack's hash looks like: the name of its folder. */
 export const PACK_HASH = /^[0-9a-f]{64}$/;
 /** The start of the name of a file or folder that is only being made (a crash may leave it). */
 export const SCRATCH_PREFIX = '.tmp-';
@@ -35,10 +25,7 @@ export interface PackStoreOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/**
- * How the kept folder `kept` compares with the staged one: `unreadable` when the files are the
- * same by name but some could not be read now.
- */
+/** `unreadable` when the names match but some files could not be read now. */
 async function compareFiles(
   staged: string,
   kept: string,
@@ -74,7 +61,6 @@ export class PackStore {
     this.#options = options;
   }
 
-  /** The folder the packs are kept in. */
   get folder(): string {
     return this.#options.folder();
   }
@@ -86,7 +72,6 @@ export class PackStore {
     return path.join(this.folder, sha256);
   }
 
-  /** The `.ordstyle` file the pack `sha256` was taken in from (layout presets pack it). */
   archiveFile(sha256: string): string {
     if (!PACK_HASH.test(sha256))
       throw new OrdError('BAD_REQUEST', 'That is not a style pack hash.');

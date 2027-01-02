@@ -1,23 +1,5 @@
-/**
- * The style packs the user has installed (`stylePacks.*`): reading `.ordstyle` files, installing
- * them, listing and removing them.
- *
- * Packs are kept in one folder of the user's data (not the library's: a pack belongs to the
- * user's program, like its settings), by content:
- *
- *     styles/index.json         { version, installed: { <id>: <sha256> } }
- *     styles/<sha256>.ordstyle  the file as it was installed (layout presets pack it as it is)
- *     styles/<sha256>/          the files unpacked, served to the page as `ord://style/<sha256>/…`
- *
- * Content addressing means installing a new version never changes what an older layout preset or
- * a queued export names: the older files stay where they are. Installing is two steps like
- * importing a layout preset: a preview reads and checks the whole file and writes nothing; the
- * install reads and checks it again and only then takes the files into place. A pack that
- * fails any check is not installed at all.
- *
- * The files themselves (placing a pack under its hash, reading it back) are the part of the
- * store (`store.ts`); this service keeps the index, installs, removes and compares versions.
- */
+// The style packs the user installed (`stylePacks.*`), kept by content in the user's data folder
+// with `styles/index.json` naming each id's hash. A preview reads and checks, and writes nothing.
 
 import { randomBytes } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -44,7 +26,6 @@ const BAD_NAME = `${INDEX_NAME}.bad`;
  * on next open.
  */
 const REPAIR_NAME = `${INDEX_NAME}.repairing`;
-/** The file a pack was installed from, by its hash. */
 const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
 /** A list in the place of which there is a folder, or a path through a file: not a list. */
 const NOT_A_LIST: ReadonlySet<string> = new Set(['EISDIR', 'ENOTDIR']);
@@ -86,7 +67,6 @@ function compareVersions(incoming: string, installed: string): number {
 
 export class StylePackService {
   readonly #options: StylePackServiceOptions;
-  /** Where the packs' files are kept. */
   readonly #store: PackStore;
   /** Installs and removals run one at a time. */
   #queue: Promise<unknown> = Promise.resolve();
@@ -107,7 +87,6 @@ export class StylePackService {
     return this.#store.directory(sha256);
   }
 
-  /** The `.ordstyle` file the pack `sha256` was installed from (layout presets pack it). */
   archiveFile(sha256: string): string {
     return this.#store.archiveFile(sha256);
   }
