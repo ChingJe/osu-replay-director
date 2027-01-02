@@ -99,8 +99,8 @@ function put(element: HTMLElement, box: Box, room: number): void {
 /** As long as the two flashes of the stylesheet. */
 const FLASH_MS = 640;
 
-/** How long a new target is kept in view: its panel may still be drawn again for the step before. */
-const REVEALS_FOR_MS = 500;
+/** What the user scrolls or begins to do something with: the target is not scrolled back to after it. */
+const USERS_OWN = ['wheel', 'pointerdown', 'keydown'] as const;
 
 export class Coach {
   readonly #bar: HTMLElement;
@@ -121,14 +121,25 @@ export class Coach {
   ]);
   #view: CoachView | null = null;
   #shown = '';
-  #revealed: TargetName | null = null;
-  #revealedAt = 0;
+  readonly #lifetime = new AbortController();
+  #revealed = '';
+  /** The user has done something since this target was first shown. */
+  #usersTurn = false;
   #placed = '';
   #flashing = 0;
 
   /** `bar`: the practice's bar, which the card follows in the order of the keyboard. */
   constructor(bar: HTMLElement) {
     this.#bar = bar;
+    for (const name of USERS_OWN) {
+      window.addEventListener(
+        name,
+        () => {
+          this.#usersTurn = true;
+        },
+        { capture: true, passive: true, signal: this.#lifetime.signal },
+      );
+    }
   }
 
   /** Whether the target of `view` can be seen, now that it is shown. */
@@ -146,13 +157,7 @@ export class Coach {
       this.#shown = words;
       this.#write(view);
     }
-    if (view.target !== this.#revealed) {
-      this.#revealed = view.target;
-      this.#revealedAt = performance.now();
-    }
-    if (view.target !== null && performance.now() - this.#revealedAt < REVEALS_FOR_MS) {
-      reveal(view.target);
-    }
+    if (view.target !== null) this.#keepInView(view.target, `${view.heading} ${view.target}`);
     const box = view.target === null ? null : boxOf(view.target);
     const other = view.also === undefined ? null : boxOf(view.also.target);
     this.#place(view, box, other);
@@ -194,7 +199,16 @@ export class Coach {
   }
 
   dispose(): void {
+    this.#lifetime.abort();
     this.#layer.remove();
+  }
+
+  #keepInView(target: TargetName, step: string): void {
+    if (step !== this.#revealed) {
+      this.#revealed = step;
+      this.#usersTurn = false;
+    }
+    if (!this.#usersTurn) reveal(target);
   }
 
   #follow(): void {

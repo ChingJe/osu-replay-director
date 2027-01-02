@@ -6,8 +6,9 @@ import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { stillBox } from './layout.ts';
+import { nextFrames, stillBox } from './layout.ts';
 import { practise } from './practising.ts';
+import { saveShot } from './shots.ts';
 import { onStepOf, pressAnew } from './tutorial-card.ts';
 import { leaveTutorial, studioProject } from './tutorial-studio.ts';
 
@@ -28,8 +29,8 @@ afterAll(async () => {
 
 afterEach(() => leaveTutorial(page));
 
-const onStep = (step: number, text: string): Promise<void> =>
-  onStepOf('Player info', 9, page, step, text);
+const onStep = (step: number, text: string, rings = 1): Promise<void> =>
+  onStepOf('Player info', 9, page, step, text, rings);
 
 /** Holds the system's window open until the function it gives answers it; that one gives the folder it began in. */
 async function holdFileWindow(): Promise<(files: string[]) => Promise<string | undefined>> {
@@ -114,6 +115,37 @@ describe.each([
     await page.waitForSelector('.tour-card [data-action="tour-done"]');
   }, 180_000);
 });
+
+/** How much of the height of the row of the name is seen in its panel, 0–1. */
+const nameSeen = (): Promise<number> =>
+  page.evaluate(() => {
+    const row = document.querySelector('[data-prop="player:name"]')!.getBoundingClientRect();
+    const panel = document.querySelector('[data-studio="inspector"]')!.getBoundingClientRect();
+    const seen = Math.min(row.bottom, panel.bottom) - Math.max(row.top, panel.top);
+    return Math.max(0, seen) / row.height;
+  });
+
+it('brings what a step points at back into view until the user scrolls', async () => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await fillIn();
+  // Over a second into the step, as the panel does when it is drawn again on a slow computer.
+  await nextFrames(page, 90);
+  await page.evaluate(() => {
+    const body = document.querySelector('[data-studio="inspector"]')!;
+    body.scrollTop = 0;
+  });
+  await nextFrames(page, 90);
+  expect(await nameSeen()).toBeGreaterThan(0.95);
+  await onStep(5, 'Type another name');
+  await saveShot(page, 'tutorial-player-name-1280x720');
+
+  const panel = await stillBox(page.locator('[data-studio="inspector"]'));
+  await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2);
+  await page.mouse.wheel(0, -3000);
+  await onStep(5, 'What this step needs is out of sight.', 0);
+  await nextFrames(page, 90);
+  expect(await nameSeen()).toBe(0);
+}, 120_000);
 
 it('goes back to each step with its project', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
