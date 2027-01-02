@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { readOffsetManifest } from '../../../test-support/offset-manifest.ts';
 import { trapWrites, type WriteTrap } from '../../../test-support/write-trap.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import type { LazerBeatmap, LazerIndexLine } from '../src/helper/protocol.ts';
@@ -21,7 +22,7 @@ function sameMagnitude(actual: number, expected: number): boolean {
 
 describeWithLocalData(
   "the user's osu!lazer database",
-  [LOCAL_FILES.lazerInstall, LOCAL_FILES.osuInstallManifest],
+  [LOCAL_FILES.lazerInstall, LOCAL_FILES.osuInstallManifest, LOCAL_FILES.onlineOffsetManifest],
   () => {
     describeRealDataWithHelper('read by the helper', () => {
       let root: string;
@@ -98,6 +99,17 @@ describeWithLocalData(
             .digest('hex');
           expect(md5).toBe(beatmap.md5);
         }
+
+        const offsets = new Map(
+          lines.flatMap((line) =>
+            line.type === 'set'
+              ? line.beatmaps.map(({ md5 }) => [md5, line.onlineOffsetMs] as const)
+              : [],
+          ),
+        );
+        const { lazer: known } = await readOffsetManifest();
+        const found = known.map(({ md5 }) => ({ md5, offsetMs: offsets.get(md5) }));
+        expect(found).toEqual(known);
 
         expect(trap.writes).toEqual([]);
       });

@@ -484,6 +484,17 @@ export const LOCAL_FILES = {
     'pp',
   ),
   /**
+   * Beatmaps with an online offset, as the osu! databases of this computer say
+   * (`online-offset/online-offset.manifest.json`; see `offset-manifest.ts`).
+   */
+  onlineOffsetManifest: localFile(
+    '.json',
+    'online-offset.manifest',
+    'The beatmaps with an online offset (online-offset/online-offset.manifest.json)',
+    false,
+    'online-offset',
+  ),
+  /**
    * Real songs for the loudness test (`audio/loudness.manifest.json`): `songs[]`, each with
    * `audioPath` relative to the stable Songs folder.
    */
