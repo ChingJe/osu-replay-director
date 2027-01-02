@@ -188,6 +188,9 @@
   cursor: progress;
 }
 
+.playback:not([data-studio]) .studio-compare {
+  display: none;
+}
 /* Compare with… gives way first when the bar is full (the title's factor is 1e8), and as a whole:
    cut, it wraps onto a line the bar does not show. Its negative margin takes back the gap before
    it, so that once it is gone it costs the other controls no room. */

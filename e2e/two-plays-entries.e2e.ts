@@ -61,11 +61,17 @@ async function takeFromDialog(player: string): Promise<void> {
   await inStudio();
 }
 
-async function openOwn(play: PairedPlay): Promise<void> {
+async function inPlayer(play: PairedPlay): Promise<void> {
   await inLibrary();
   await localRow(play).locator('[data-action="play-replay"]').click();
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  if (!(await page.isVisible('.playback[data-studio]'))) await page.click('.studio-toggle');
+  await page.waitForSelector('.playback:not([data-studio])[data-state="ready"]', {
+    timeout: 60_000,
+  });
+}
+
+async function openOwn(play: PairedPlay): Promise<void> {
+  await inPlayer(play);
+  await page.click('.studio-toggle');
   await inStudio();
 }
 
@@ -153,9 +159,15 @@ describe('the entries', () => {
   );
 
   it(
-    'make a comparison from the studio’s header, which a project of two and a narrow window have not',
+    'make a comparison from the studio’s header, which the player, a project of two and a narrow window have not',
     async () => {
-      await openOwn(plays.stable);
+      await inPlayer(plays.stable);
+      await page.locator(HEADER_BUTTON).waitFor({ state: 'attached' });
+      await saveShot(page, 'entry-player-1920');
+      expect(await page.isVisible(HEADER_BUTTON)).toBe(false);
+      await page.click('.studio-toggle');
+      await inStudio();
+      await saveShot(page, 'entry-studio-1920');
       const own = await savedProject(page);
       expect(own.project.timeline.others).toBeUndefined();
       expect(await page.isVisible(HEADER_BUTTON)).toBe(true);
