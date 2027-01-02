@@ -121,7 +121,7 @@ function mediaSoundRecorder(id: string): NonNullable<ExportAudioOptions['onMedia
   return (hash, sound) => recordAudioHash(id, `media:${hash}`, sound);
 }
 
-/** The ffmpeg settings (frames in flight, threads) as they are now. */
+/** The ffmpeg settings (threads) as they are now. */
 async function ffmpegPerformance(): Promise<PerformancePrefs> {
   await initPrefs({ peek: true });
   return loadPrefs().performance;
@@ -163,7 +163,7 @@ async function runJob(work: ExportWork): Promise<void> {
     );
     meter = new ProgressMeter(ready.frameCount);
     // Read again: the main window may have changed it since the last job.
-    const { ffmpegFramesInFlight: framesInFlight, ffmpegThreads } = await ffmpegPerformance();
+    const { ffmpegThreads } = await ffmpegPerformance();
     // Frames for ffmpeg go over a channel of their own, from a worker (see `openFrameSender`).
     if (job.video.encoder.kind === 'ffmpeg') frameSender = await openFrameSender(bridge());
     const sink = workerSink(id, profiler.enabled, frameSender);
@@ -183,7 +183,7 @@ async function runJob(work: ExportWork): Promise<void> {
           if (!renderer) throw new Error('No frame renderer.');
           return renderer.frameSource(layout);
         },
-        { profiler, framesInFlight, threads: ffmpegThreads },
+        { profiler, threads: ffmpegThreads },
         { note, acceleration, onWait: () => void report().catch(() => {}) },
       );
       encoder = current;

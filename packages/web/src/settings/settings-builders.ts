@@ -53,7 +53,6 @@ import {
 import { isApiUsable } from '../playback/api-usable.ts';
 import { updateCheckControl } from './update-rows.ts';
 import {
-  ffmpegFramesControl,
   ffmpegThreadsControl,
   libraryPicturesControl,
   previewRateControl,
@@ -216,7 +215,6 @@ export const BUILDERS: Readonly<
   'studio-memory': { build: studioMemoryControl },
   'library-pictures': { build: libraryPicturesControl },
   'preview-rate': { build: previewRateControl, describe: previewRateNote },
-  'ffmpeg-frames': { build: ffmpegFramesControl },
   'ffmpeg-threads': { build: ffmpegThreadsControl },
   shortcuts: { build: shortcutsControl },
   privacy: { build: privacyControl },

@@ -482,15 +482,6 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ],
   ),
   topic(
-    'settings-ffmpeg-frames',
-    'Frames in flight to ffmpeg',
-    [
-      'With the ffmpeg encoder, each frame is drawn, read back from the graphics card and handed to ffmpeg. This is how many frames may be on that way at once. Each takes a buffer of its own, about 3 MB at 1080p and 12 MB at 4K.',
-      'The encoder is usually the slowest part, so more frames in flight rarely make an export faster: fewer save a little memory, and more may help a fast hardware encoder that seems to wait for frames. ffmpeg gets the same frames in the same order at any number; only the time and the memory differ.',
-    ],
-    ['ffmpeg', 'export', 'speed', 'frames', 'buffer', 'queue', 'pipeline', 'memory'],
-  ),
-  topic(
     'settings-ffmpeg-threads',
     'ffmpeg threads',
     [
