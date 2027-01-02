@@ -5,9 +5,9 @@ using osu.Game.Rulesets.Mods;
 namespace OrdHelper.Performance;
 
 /// <summary>
-/// The last difficulty computed with its cut beatmaps, kept for the next request about the same
-/// file and mods. The player asks for <c>pp.difficulty</c> and then <c>pp.play</c> of the same
-/// beatmap, and the difficulty after every object grows with the square of the number of
+/// The last difficulty computed, timed difficulty included, kept for the next request about the
+/// same file and mods. The player asks for <c>pp.difficulty</c> and then <c>pp.play</c> of the
+/// same beatmap, and the difficulty after every object grows with the square of the number of
 /// objects (tens of seconds for the longest beatmaps), so it is computed once for both.
 /// </summary>
 internal static class TimedAnalyses
@@ -15,7 +15,7 @@ internal static class TimedAnalyses
     private static readonly Lock Gate = new();
     private static (string Key, FlatWorkingBeatmap Beatmap, Mod[] Mods, DifficultyAnalysis Analysis)? last;
 
-    /// <summary>The beatmap, its mods and their difficulty with every cut, computed or kept.</summary>
+    /// <summary>The beatmap, its mods and their timed difficulty, computed or kept.</summary>
     public static (FlatWorkingBeatmap Beatmap, Mod[] Mods, DifficultyAnalysis Analysis) Get(
         string path, JsonElement modsJson, string method, CancellationToken cancellation)
     {
