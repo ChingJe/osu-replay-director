@@ -63,6 +63,8 @@ import type { ProjectChannels, ProjectEvents } from './api-projects.ts';
 import { SETTINGS_IPC_CHANNELS } from './api-settings.ts';
 import type { SettingsChannels } from './api-settings.ts';
 import { THUMBNAIL_IPC_CHANNELS } from './api-thumbnail.ts';
+import { PRACTICE_IPC_CHANNELS } from './api-practice.ts';
+import type { PracticeChannels } from './api-practice.ts';
 import { UPDATE_IPC_CHANNELS } from './api-updates.ts';
 import type { UpdateChannels } from './api-updates.ts';
 import type { ThumbnailChannels } from './api-thumbnail.ts';
@@ -209,7 +211,8 @@ export interface IpcContract
     MediaChannels,
     SettingsChannels,
     ThumbnailChannels,
-    UpdateChannels {
+    UpdateChannels,
+    PracticeChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
   /**
    * Writes an entry to the application's log file (on this computer only): an error or warning the
@@ -483,6 +486,7 @@ export const IPC_CHANNELS = [
   ...SETTINGS_IPC_CHANNELS,
   ...THUMBNAIL_IPC_CHANNELS,
   ...UPDATE_IPC_CHANNELS,
+  ...PRACTICE_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.

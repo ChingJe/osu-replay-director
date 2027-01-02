@@ -1,0 +1,203 @@
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createAppServices } from '@ord/server';
+import type { AppServices } from '@ord/server';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
+import { useGeneratedSamples } from '../../../test-support/practice-samples.ts';
+import type { BuiltServices, ServicesEnvironment } from '../src/handlers/build-services.ts';
+import { Practice, practiceEnvironment } from '../src/handlers/practice.ts';
+import type { PracticeFolders, PracticeOptions } from '../src/handlers/practice.ts';
+
+const samples = useGeneratedSamples();
+let root: string;
+let opened: AppServices[];
+const close = vi.fn((started: AppServices) => started.close());
+
+const quiet = { info: () => {}, note: () => {}, warn: () => {}, error: () => {} };
+const offline = async (): Promise<Response> => {
+  throw new Error('No network in tests.');
+};
+const noKeychain = {
+  keychain: async () => ({ available: false, name: 'none' }),
+  encrypt: () => Promise.reject(new Error('none')),
+  decrypt: () => Promise.reject(new Error('none')),
+};
+
+async function services(folders: PracticeFolders): Promise<BuiltServices> {
+  const builtinSkins = path.join(root, 'builtin');
+  await mkdir(path.join(builtinSkins, 'clean'), { recursive: true });
+  await writeFile(path.join(builtinSkins, 'clean', 'skin.ini'), '[General]\nName: Clean\n');
+  const started = await createAppServices({
+    ...folders,
+    dataDirFixed: true,
+    cacheDirFixed: true,
+    helperExecutable: null,
+    builtinSkins,
+    pathOverrides: false,
+    appVersion: '0.0.0-test',
+    ...mediaWorkers(),
+    encryption: noKeychain,
+    defaultVideoFolder: path.join(root, 'Videos'),
+    fetch: offline,
+    updateFetch: null,
+    emit: () => {},
+    log: quiet,
+  });
+  opened.push(started);
+  return {
+    started,
+    dispatch: async () => ({ ok: true, value: folders.dataDir }),
+    files: { roots: started.roots },
+  };
+}
+
+function userServices(): Promise<BuiltServices> {
+  return services({
+    dataDir: path.join(root, 'user', 'library'),
+    cacheDir: path.join(root, 'user', 'cache'),
+    settingsDir: path.join(root, 'user', 'settings'),
+  });
+}
+
+function practice(more: { samples?: string; build?: PracticeOptions['build'] } = {}): Practice {
+  return new Practice({
+    root: path.join(root, 'practices'),
+    samples: more.samples ?? samples(),
+    build: more.build ?? ((folders) => services(folders)),
+    close,
+    send: () => {},
+    log: { note: () => {}, warn: () => {} },
+  });
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(tmpdir(), 'ord-practice-'));
+  opened = [];
+  close.mockClear();
+});
+
+afterEach(async () => {
+  await Promise.all(opened.map((started) => started.close()));
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('Practice', () => {
+  test('serves the main window from its own folder until it leaves', async () => {
+    const user = await userServices();
+    await user.started.settings.write('portable', {
+      appearance: { theme: 'sample' },
+      shortcuts: { library: {} },
+      skinId: 'builtin:clean',
+    });
+    const switched = practice();
+    switched.setUser(user);
+    expect(switched.dispatchFor('main')).toBeNull();
+
+    await switched.start();
+    expect(switched.practising()).toBe(true);
+    expect(switched.dispatchFor('render')).toBeNull();
+    const answer = await switched.dispatchFor('main')!('app.info', {});
+    const dataDir = (answer as { value: string }).value;
+    expect(dataDir.startsWith(path.join(root, 'practices'))).toBe(true);
+    const running = opened.at(-1)!;
+    expect((await running.library.listBeatmapSets()).length).toBe(2);
+    expect((await running.settings.read()).portable).toEqual({
+      appearance: { theme: 'sample' },
+      shortcuts: { library: {} },
+    });
+
+    expect(close).not.toHaveBeenCalled();
+    await switched.leave();
+    expect(close).toHaveBeenCalledExactlyOnceWith(running);
+    expect(switched.practising()).toBe(false);
+    expect(switched.dispatchFor('main')).toBeNull();
+    expect(switched.files()).toBeUndefined();
+    expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+
+  test('a practice that cannot be made leaves nothing behind and says why', async () => {
+    const switched = practice({ samples: path.join(root, 'no-samples') });
+    switched.setUser(await userServices());
+    await expect(switched.start()).rejects.toMatchObject({ code: expect.any(String) });
+    expect(close).toHaveBeenCalledExactlyOnceWith(opened.at(-1));
+    expect(switched.practising()).toBe(false);
+    expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+
+  test('services that started before the build failed are closed', async () => {
+    const switched = practice({
+      build: async (folders, _emit, onServices) => {
+        onServices((await services(folders)).started);
+        throw new Error('The render window could not be made.');
+      },
+    });
+    switched.setUser(await userServices());
+    await expect(switched.start()).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(close).toHaveBeenCalledExactlyOnceWith(opened.at(-1));
+    expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+
+  test('the folders a killed practice left are removed', async () => {
+    const left = path.join(root, 'practices', 'run-left', 'library', 'songs');
+    await mkdir(left, { recursive: true });
+    await writeFile(path.join(left, 'a.osu'), 'x');
+    await practice().removeLeftovers();
+    expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+});
+
+test('the services of a practice connect nowhere and read no osu! folder', async () => {
+  const user = {
+    fetch: vi.fn(offline),
+    updateFetch: vi.fn(offline),
+    askLinks: vi.fn(),
+    trashItem: vi.fn(),
+    helperExecutable: '/helper',
+    setBackground: vi.fn(async () => {}),
+    renderWindow: { preload: 'p', pageUrl: 'u', background: false },
+    dataDir: '/user/library',
+  } as unknown as ServicesEnvironment;
+  const folders = {
+    dataDir: path.join(root, 'p', 'library'),
+    cacheDir: path.join(root, 'p', 'cache'),
+    settingsDir: path.join(root, 'p', 'settings'),
+  };
+  const shown: string[] = [];
+  const onServices = vi.fn();
+  const env = practiceEnvironment(
+    user,
+    folders,
+    () => {},
+    (color) => shown.push(color),
+    onServices,
+  );
+  expect(env.onServices).toBe(onServices);
+  expect(env).toMatchObject({ ...folders, fixedFolders: true, renderWindow: null });
+  expect(env.updateFetch).toBeNull();
+  expect('askLinks' in env).toBe(false);
+  expect(env.helperExecutable).toBeNull();
+  await expect(
+    env.fetch('https://osu.ppy.sh/', {
+      method: 'GET',
+      headers: {},
+      signal: new AbortController().signal,
+    }),
+  ).rejects.toMatchObject({
+    code: 'API_UNREACHABLE',
+  });
+  expect(user.fetch).not.toHaveBeenCalled();
+  expect(await env.detectHost!.kind(path.join(root))).toBeNull();
+  expect(await env.detectHost!.readText('/etc/hostname')).toBeNull();
+  expect(env.detectHost!.env).toEqual({});
+  expect((await env.encryption.keychain()).available).toBe(false);
+  await env.setBackground('#123456');
+  expect(shown).toEqual(['#123456']);
+  expect(user.setBackground).not.toHaveBeenCalled();
+  const deleted = path.join(root, 'deleted');
+  await mkdir(deleted);
+  await env.trashItem(deleted);
+  expect(user.trashItem).not.toHaveBeenCalled();
+  await expect(readdir(deleted)).rejects.toMatchObject({ code: 'ENOENT' });
+});

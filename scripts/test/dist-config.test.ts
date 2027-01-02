@@ -153,6 +153,10 @@ describe('the package contents', () => {
       expect(places.has(target(paths.webDist)), `${key} web`).toBe(true);
       expect(places.has(target(paths.builtinSkins)), `${key} builtin skins`).toBe(true);
       expect(places.has(target(paths.builtinStyles)), `${key} builtin styles`).toBe(true);
+      expect(places.get(target(paths.samples))?.filter, `${key} samples`).toEqual([
+        '**/*',
+        '!.build-stamp',
+      ]);
       expect(places.has(path.posix.dirname(target(paths.helper ?? ''))), `${key} helper`).toBe(
         true,
       );

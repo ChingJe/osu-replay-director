@@ -150,6 +150,7 @@ export function repoLayout(root, helperRid) {
     webDist: path.join(packages, 'web', 'dist'),
     builtinSkins: builtinSkinsFolder(root),
     builtinStyles: builtinStylesFolder(root),
+    samples: path.join(packages, 'builtin-skin', 'samples'),
     desktopDist: path.join(packages, 'desktop', 'dist'),
     assets: path.join(packages, 'desktop', 'assets'),
     helper: path.join(root, 'helpers', 'ord-helper', 'dist', helperRid),
@@ -225,6 +226,7 @@ export function distConfig({
       { from: layout.webDist, to: 'web' },
       { from: layout.builtinSkins, to: 'builtin-skins' },
       { from: layout.builtinStyles, to: 'builtin-styles' },
+      { from: layout.samples, to: 'samples', filter: ['**/*', '!.build-stamp'] },
       // The helper is a self-contained .NET build; its debug symbols and build stamp stay out.
       { from: layout.helper, to: 'helper', filter: ['**/*', '!**/*.pdb', '!.build-stamp'] },
       { from: layout.assets, to: 'icons', filter: ['icon.ico', 'png/**/*'] },

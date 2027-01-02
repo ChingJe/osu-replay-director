@@ -79,6 +79,7 @@ const expected = [
   ],
   [path.join(resources, 'builtin-skins'), 'the built-in skins'],
   [path.join(resources, 'builtin-styles'), 'the pictures of the built-in styles'],
+  [path.join(resources, 'samples', 'player', 'player.json'), 'the sample data of the practice'],
   [helperExe, 'the helper'],
   [
     path.join(resources, 'icons', windows ? 'icon.ico' : path.join('png', 'icon-256.png')),

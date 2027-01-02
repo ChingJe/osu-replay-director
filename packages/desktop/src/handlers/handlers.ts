@@ -61,6 +61,7 @@ import { createSettingsHandlers } from './settings-handlers.ts';
 import type { SettingsHandlerContext } from './settings-handlers.ts';
 import { createThumbnailHandlers } from './thumbnail-handlers.ts';
 import { createUpdateHandlers } from './update-handlers.ts';
+import type { PracticeControls } from './practice.ts';
 import type { UpdateHandlerContext } from './update-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
@@ -141,6 +142,8 @@ export interface HandlerContext
    * looks of the System mode.
    */
   setBackground(color: string, text?: string, system?: SystemLooks): Promise<void>;
+  /** Absent where no practice can be made: `practice.start` is refused. */
+  practice?: PracticeControls;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -539,6 +542,18 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createSettingsHandlers(context),
     ...createThumbnailHandlers(context),
     ...createUpdateHandlers(context),
+    'practice.state': async () => ({ practising: context.practice?.practising() ?? false }),
+    'practice.start': async () => {
+      if (context.practice === undefined) {
+        throw new OrdError('BAD_REQUEST', 'There is no practice here.');
+      }
+      await context.practice.start();
+      return null;
+    },
+    'practice.leave': async () => {
+      await context.practice?.leave();
+      return null;
+    },
   };
   return refuseWhileMoving(
     guardLibraryWrites(handlers, (places) => libraryLocation.refuseWrites(places)),

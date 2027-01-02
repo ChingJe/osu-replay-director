@@ -247,6 +247,9 @@ function rejectingServiceHandlers() {
     'updates.status': reject,
     'updates.check': reject,
     'updates.dismiss': reject,
+    'practice.state': reject,
+    'practice.start': reject,
+    'practice.leave': reject,
     'thumbnail.save': reject,
   };
 }

@@ -164,6 +164,9 @@ export function permissionAllowed(
   );
 }
 
+// The render window's own session, whose `ord://` files stay the user's while the main window practises.
+export const RENDER_PARTITION = 'render';
+
 /**
  * The web preferences of every window of the app (see
  * https://www.electronjs.org/docs/latest/tutorial/security): sandboxed, isolated from the
@@ -172,7 +175,7 @@ export function permissionAllowed(
  */
 export function secureWebPreferences(
   preload: string,
-  extra: Pick<WebPreferences, 'backgroundThrottling' | 'devTools'> = {},
+  extra: Pick<WebPreferences, 'backgroundThrottling' | 'devTools' | 'partition'> = {},
 ): WebPreferences {
   return {
     ...extra,

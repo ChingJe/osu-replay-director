@@ -23,6 +23,7 @@ describe('resolveAppPaths', () => {
       webDist: path.join(resourcesPath, 'web'),
       builtinSkins: path.join(resourcesPath, 'builtin-skins'),
       builtinStyles: path.join(resourcesPath, 'builtin-styles'),
+      samples: path.join(resourcesPath, 'samples'),
       helper: path.join(resourcesPath, 'helper', 'ord-helper'),
       icon: path.join(resourcesPath, 'icons', 'png', 'icon-256.png'),
     });
@@ -33,6 +34,7 @@ describe('resolveAppPaths', () => {
       webDist: path.join(repoRoot, 'packages', 'web', 'dist'),
       builtinSkins: path.join(repoRoot, 'packages', 'builtin-skin', 'skins'),
       builtinStyles: path.join(repoRoot, 'packages', 'builtin-skin', 'dist', 'styles'),
+      samples: path.join(repoRoot, 'packages', 'builtin-skin', 'samples'),
       helper: path.join(repoRoot, 'helpers', 'ord-helper', 'dist', 'linux-x64', 'ord-helper'),
       icon: path.join(repoRoot, 'packages', 'desktop', 'assets', 'png', 'icon-256.png'),
     });

@@ -7,12 +7,13 @@ import type { EarlyProtocolOptions } from '../app/early-protocol.ts';
 import { isAppUrl } from '../app/app-url.ts';
 import { DROP_CHANNEL, INVOKE_CHANNEL } from '../shared.ts';
 import {
+  RENDER_PARTITION,
   channelAllowed,
   dropAllowed,
   permissionAllowed,
   senderWindow,
 } from '../windows/window-access.ts';
-import type { AppWindowsLike } from '../windows/window-access.ts';
+import type { AppWindowsLike, CallerWindow } from '../windows/window-access.ts';
 import type { Dispatch } from './dispatcher.ts';
 
 export interface EarlyHandlers {
@@ -20,6 +21,8 @@ export interface EarlyHandlers {
   devServer: URL | null;
   files: EarlyProtocolOptions;
   dispatch: Dispatch;
+  /** Who answers a window's calls instead of `dispatch`, while anyone does. */
+  route?: (from: CallerWindow | null) => Dispatch | null;
   /** The app's windows now (they come and go while the application runs). */
   windows(): AppWindowsLike;
 }
@@ -27,22 +30,25 @@ export interface EarlyHandlers {
 export function installEarlyHandlers(options: EarlyHandlers): void {
   const { devServer, windows } = options;
   protocol.handle('ord', createEarlyProtocolHandler(options.files));
+  const { instead: _instead, ...userFiles } = options.files;
+  const render = session.fromPartition(RENDER_PARTITION);
+  render.protocol.handle('ord', createEarlyProtocolHandler(userFiles));
 
   // Only the main window's own page may write text to the clipboard (its Copy buttons); every
   // other permission is refused (see `permissionAllowed`).
   const appUrl = (url: string): boolean => isAppUrl(url, devServer);
   const mainContents = (): unknown => windows().main?.webContents;
-  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
-    callback(
-      permissionAllowed(
-        { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
-        mainContents(),
-        appUrl,
+  for (const each of [session.defaultSession, render]) {
+    each.setPermissionRequestHandler((contents, permission, callback, details) =>
+      callback(
+        permissionAllowed(
+          { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
+          mainContents(),
+          appUrl,
+        ),
       ),
-    ),
-  );
-  session.defaultSession.setPermissionCheckHandler(
-    (contents, permission, requestingOrigin, details) =>
+    );
+    each.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
       permissionAllowed(
         {
           contents,
@@ -53,7 +59,8 @@ export function installEarlyHandlers(options: EarlyHandlers): void {
         mainContents(),
         appUrl,
       ),
-  );
+    );
+  }
 
   const handleFrom =
     (allowed: typeof channelAllowed) =>
@@ -62,7 +69,7 @@ export function installEarlyHandlers(options: EarlyHandlers): void {
       if (!allowed(from, channel, request)) {
         return { ok: false, error: { code: 'INVALID_CALL', message: 'Untrusted sender.' } };
       }
-      return options.dispatch(channel, request);
+      return (options.route?.(from) ?? options.dispatch)(channel, request);
     };
   ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
   // Only the preload calls this one, with the paths of dropped files it read itself.
