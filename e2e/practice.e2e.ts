@@ -23,13 +23,22 @@ let page: Page;
 const measured: string[] = [];
 
 const BAR = '.practice-bar';
-const SETTINGS = ['settings.json', 'machine-settings.json', 'app-settings.json'];
+const SETTINGS = [
+  'settings.json',
+  'machine-settings.json',
+  'app-settings.json',
+  'export-queue.json',
+  'dialog-folders.json',
+];
 
 async function usersFiles(): Promise<Record<string, string>> {
   const files = await snapshotTree(launched.dataDir);
   const players = path.join(launched.tempDir, 'cache', 'osu-api');
   for (const [name, entry] of Object.entries(await snapshotTree(players).catch(() => ({}))))
     files[`players/${name}`] = entry;
+  const videos = path.join(launched.tempDir, 'videos');
+  for (const [name, entry] of Object.entries(await snapshotTree(videos).catch(() => ({}))))
+    files[`videos/${name}`] = entry;
   for (const name of SETTINGS) {
     const text = await readFile(path.join(launched.tempDir, 'user-data', name), 'utf8').catch(
       () => 'absent',
@@ -37,6 +46,12 @@ async function usersFiles(): Promise<Record<string, string>> {
     files[`settings/${name}`] = text;
   }
   return files;
+}
+
+/** What the user's own export changed: its queue, its video, and the partial file it replaced. */
+async function theirExport(): Promise<string[]> {
+  const [video] = await readdir(path.join(launched.tempDir, 'videos'));
+  return ['settings/export-queue.json', `videos/${video}`, `videos/${video}.part`];
 }
 
 /** The user's files that are not as they were in `before`, added and removed ones too. */
@@ -190,7 +205,7 @@ describe('practising', () => {
       warnings: [],
       peakLimited: null,
     });
-    expect(await changedSince(before)).toEqual([saved]);
+    expect(await changedSince(before)).toEqual([saved, ...(await theirExport())].sort());
     expect(
       await page.evaluate(
         () =>
@@ -224,7 +239,7 @@ describe('practising', () => {
     const { items } = await invoke(page, 'export.queue', {});
     expect(items.map((item) => item.state)).toEqual(['done']);
     expect(await readdir(path.join(launched.tempDir, 'videos'))).toHaveLength(1);
-    expect(await changedSince(before)).toEqual([saved]);
+    expect(await changedSince(before)).toEqual([saved, ...(await theirExport())].sort());
     const times = await logLines(/Practice (started|left) in/);
     await mkdir(screenshotDir, { recursive: true });
     await writeFile(
