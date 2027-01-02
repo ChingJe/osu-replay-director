@@ -54,6 +54,17 @@ options of the combo or the pp to write `BEST` and `IF FC` there.
 
 :::
 
+## Comparisons
+
+A layout saved from a [comparison](/guide/compare-replays) is for two replays. The **Layouts** tab of a
+comparison only lists those, and that of a project with one replay lists none of them. **Arc**,
+**Block**, **Hairline**, **Arcade**, **Riso**, **Visor** and **Facet** have a version for two replays with
+the same name.
+
+A layout for two replays keeps the place, skin and sound of each player, but not the players or their
+replays. When you apply it, the groups and tracks named after the players get the names of the players in
+your comparison. Names you gave them yourself stay. **Style folders** is not in the tab of a comparison.
+
 ## Save your own
 
 <Shot name="layout-presets-save" caption="The dialog for saving a layout, with Choose parts… open" />
@@ -136,6 +147,17 @@ layout under **Settings → Playback → New vertical versions start from**. The
 it is chosen there in the same way as above.
 
 The skin, the sound and the player still come from the horizontal version.
+
+### New comparisons
+
+A new [comparison of two replays](/guide/compare-replays) starts with the layout under **Settings →
+Playback → New comparisons start from**. The default is **The look of new projects**. If new projects
+start with **Arc**, **Block**, **Hairline**, **Arcade**, **Riso**, **Visor** or **Facet**, the comparison
+gets the version of that layout for two replays, and otherwise it gets **Arc**. The list also has the
+horizontal layouts for two replays, the built-in ones and yours.
+
+Applying a layout in the studio never changes this setting. **Background dim** in the same settings sets
+how dark the background is.
 
 ### The rules a new project starts with
 

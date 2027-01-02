@@ -23,6 +23,7 @@ Select a beatmap and one of its difficulties.
 | Watch Auto play it            | Press **Play with Auto**                                            |
 | See the scores on the website | Open the [**Online leaderboard**](#online-leaderboard) tab          |
 | Stop the preview of the song  | Turn off **Music preview** in the top bar                           |
+| Compare two replays           | Press **Compare two…** in the **Local replays** tab                 |
 
 ### Auto
 
@@ -53,7 +54,9 @@ Each replay is judged by the rules of the game it was recorded in, which is osu!
 
 **Open in studio** opens the replay for editing. If you want a video for a phone, choose **Make vertical
 version** in the **…** menu of the replay. If the replay already has one, it
-says **Open vertical version**. Right-clicking the replay opens the same menu.
+says **Open vertical version**. Right-clicking the replay opens the same menu. **Compare with…** in the
+menu puts another replay of the difficulty next to this one, as in
+[Compare two replays](/guide/compare-replays).
 
 If you have the link of a score on the osu! website, choose **Import → Paste score link…** to download
 its replay.
@@ -71,7 +74,8 @@ import the file. Without the API, you can copy the MD5 hash of the beatmap and l
 <Shot name="library-projects" caption="The Projects tab" />
 
 The **Projects** tab has one entry for each replay you edited, and the arrow next to it shows its
-[versions](/guide/projects#versions). A vertical version is marked **9:16**.
+[versions](/guide/projects#versions). A vertical version is marked **9:16**. A
+[comparison](/guide/compare-replays) names both players, and a search finds it by either name.
 
 In the menu of a version you can rename it, copy it, delete it, or
 [export it](/guide/projects#move-a-project-to-another-computer) for another computer. **Import project…**
