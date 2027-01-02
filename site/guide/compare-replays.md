@@ -121,7 +121,7 @@ A comparison has two replays. Auto cannot be one of them, and the studio of an A
 
 - The playback screen, and the **Style folders** of the **Layouts** tab.
 - The player card.
-- Making a comparison from the [command line](/guide/command-line).
+- Exporting from the [command line](/guide/command-line), which makes the video of a replay on its own.
 - Versions before 0.5.0 of the app cannot open a comparison, and they do not change its file.
 
 :::
