@@ -176,6 +176,14 @@ describe('the Style section of the thumbnail editor', () => {
     expect(lineOf(design())).toBeNull();
   });
 
+  it('says why a tile of the style is not drawn while the canvas draws it', async () => {
+    still.error = new FrameLimitError('too many nodes');
+    await styleBitmap(own(320), () => true, 'tile');
+    still.fail = false;
+    expect(await styleBitmap(own(), () => true)).toBe('picture');
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+  });
+
   it('says why a picture of the style shows nothing of it, and forgets it when one does', async () => {
     still.fail = false;
     still.undrawn = { styleId: STYLE, reason: 'this style could not be drawn' };
