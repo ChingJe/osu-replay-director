@@ -10,8 +10,8 @@ import {
   EVENTS,
   OWN_VALUES,
   THEME_INFO,
-  VALUES,
 } from '../../packages/core/src/style-packs/catalogue.ts';
+import { VALUES } from '../../packages/core/src/style-packs/catalogue-values.ts';
 import {
   LIST_FIELD_INFO,
   LIST_FIELDS,

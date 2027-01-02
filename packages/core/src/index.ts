@@ -41,7 +41,6 @@ export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
 export { isWindowBackground } from './api-window.ts';
-export type { WindowLook } from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
@@ -284,7 +283,7 @@ export { hitBinsAt } from './hud/hit-bins.ts';
 export type { HitBin } from './hud/hit-bins.ts';
 export { recordValues } from './hud/value-record.ts';
 export { lazyStandardisedScores } from './hud/standardised-score.ts';
-export { valueAt } from './widgets/leaderboard-places.ts';
+export { playEndPlace, valueAt } from './widgets/leaderboard-places.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { comboBreaksOf, failTime, sliderBreaksUntilFail } from './game/combo-breaks.ts';
@@ -303,7 +302,6 @@ export { rankText } from './widgets/leaderboard-rank.ts';
 export { boardRows } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';
-export { playEndPlace } from './widgets/leaderboard-places.ts';
 export {
   boardRowFieldsOf,
   rowFieldEditableInAny,
@@ -340,8 +338,8 @@ export {
   jobBoardQueries,
   withScoresFrom,
   websiteQueries,
+  NO_CARD_PLACES,
 } from './export/job-boards.ts';
-export { NO_CARD_PLACES } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
 export { projectWithAddedOptions } from './stored-looks/added-options.ts';
@@ -526,8 +524,6 @@ export {
   FONT_ROLES,
   PLATES,
   classicThemeWithAccent,
-} from './theme/theme.ts';
-export {
   /** @internal Not used by another package yet. */
   BUILTIN_THEMES,
   BUILTIN_THEME_IDS,
@@ -539,7 +535,7 @@ export {
   /** @internal Read by the tests of the stored samples. */
   themeShadow,
 } from './theme/theme.ts';
-export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
+export type { BuiltinThemeId, ComponentTheme, FontId, OutlineGroup } from './theme/theme.ts';
 export { LEFT_PLAY_KEY } from './styles/comparison-option.ts';
 export { LOOK_IDS } from './theme/looks.ts';
 export type { LookId } from './theme/looks.ts';
@@ -725,7 +721,6 @@ export { longSoundOf, readAudio } from './sound/probe.ts';
 export { declareReorderFor } from './media/h264-reorder.ts';
 export type { DeclaredReorder } from './media/h264-reorder.ts';
 export type { PngPixels } from './images/png.ts';
-export type { ComponentTheme, FontId } from './theme/theme.ts';
 export type * from './thumbnail/design.ts';
 export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-design.ts';
 export { fitElement } from './thumbnail/ranges.ts';
