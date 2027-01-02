@@ -1,5 +1,11 @@
 import type { EmptyRequest } from './api.ts';
 
+/**
+ * The key of the settings of this computer that holds which tutorials were done, or stopped and
+ * where, and whether they are still to be offered: `{ offer: true }` is written at a first start.
+ */
+export const TUTORIALS_SETTING = 'tutorials';
+
 export interface PracticeChannels {
   'practice.state': { request: EmptyRequest; response: { practising: boolean } };
   /**

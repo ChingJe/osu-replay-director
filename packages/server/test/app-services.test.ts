@@ -103,6 +103,23 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
+it('has the tutorials offered once, and only when that is asked for', async () => {
+  const offered = async (on: AppServices) => (await on.settings.read()).machine;
+  expect(await offered(services)).toBeNull();
+  const dirs = {
+    dataDir: path.join(root, 'new', 'library'),
+    settingsDir: path.join(root, 'new', 'settings'),
+    offerTutorials: true,
+  };
+  const first = await start(dirs);
+  expect(await offered(first)).toEqual({ tutorials: { offer: true } });
+  await first.settings.write('machine', {});
+  await first.close();
+  const second = await start(dirs);
+  expect(await offered(second)).toEqual({});
+  await second.close();
+});
+
 describe('describeExportJob', () => {
   it('names a replay job from its header and the beatmap', async () => {
     const job = await importPlay();

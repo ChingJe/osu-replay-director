@@ -70,6 +70,7 @@ export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export type * from './api-updates.ts';
 export type * from './api-practice.ts';
+export { TUTORIALS_SETTING } from './api-practice.ts';
 export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export {
   API_REFRESH_CHOICES_MS,

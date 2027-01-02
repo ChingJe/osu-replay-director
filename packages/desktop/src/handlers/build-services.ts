@@ -106,6 +106,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     cacheDirFixed: env.fixedFolders ?? isCacheDirFixed(),
     settingsDir: env.settingsDir,
     shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
+    offerTutorials: env.user === undefined && !env.commandLine,
     helperExecutable: env.helperExecutable,
     builtinSkins: env.builtinSkins,
     builtinStyles: env.builtinStyles,

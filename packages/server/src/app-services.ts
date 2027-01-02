@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   CHOOSE_OSU_AGAIN,
   API_REFRESH_SETTING,
+  TUTORIALS_SETTING,
   OSU_API_REQUESTS_PER_MINUTE,
   isLinkKey,
   isUnfinishedItem,
@@ -71,6 +72,7 @@ import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { WebsitePictures } from './projects/website-pictures.ts';
 import { tidySettingsFolder } from './settings/folder-tidy.ts';
+import { isFirstStart } from './settings/first-start.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { createUpdateService, updateCheckEnabled } from './settings/update-check.ts';
 import type { UpdateService } from './settings/update-check.ts';
@@ -93,6 +95,8 @@ export interface AppServicesOptions {
    * writes are tidied too.
    */
   shellSettingsFiles?: readonly string[];
+  /** Notes in the settings of this computer, at the first start ever, that the tutorials are to be offered. */
+  offerTutorials?: boolean;
   /** The .NET helper's executable; null when there is no build for this platform. */
   helperExecutable: string | null;
   builtinSkins: string;
@@ -198,6 +202,15 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const { cacheDir, settingsDir, log } = options;
   const settingsFile = (name: keyof typeof SETTINGS_FILES) =>
     path.join(settingsDir, SETTINGS_FILES[name]);
+  const ownFiles = [
+    ...Object.values(SETTINGS_FILES),
+    APP_SETTINGS_FILE,
+    MOVE_RECORD_FILE,
+    ...(options.shellSettingsFiles ?? []),
+  ];
+  const offersTutorials =
+    options.offerTutorials === true &&
+    (await isFirstStart({ settingsDir, files: ownFiles, libraryDir: options.dataDir }));
   const listings = new DirectoryListings();
 
   let libraryPerformance = true;
@@ -454,6 +467,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onWritten: () => usesChanged++,
     warn: (message, error) => log.warn(message, error),
   });
+  if (offersTutorials) {
+    await settings
+      .write('machine', { [TUTORIALS_SETTING]: { offer: true } })
+      .catch((error: unknown) => log.warn('The tutorials will not be offered.', error));
+  }
   const updates = createUpdateService({
     file: settingsFile('updateCheck'),
     currentVersion: options.appVersion,
@@ -667,12 +685,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       void libraryLocation.removeLeftover();
       void tidySettingsFolder({
         folder: settingsDir,
-        files: [
-          ...Object.values(SETTINGS_FILES),
-          APP_SETTINGS_FILE,
-          MOVE_RECORD_FILE,
-          ...(options.shellSettingsFiles ?? []),
-        ],
+        files: ownFiles,
         keepEveryCopyOf: [SETTINGS_FILES.exportQueue],
         now: Date.now(),
         warn: (message, error) => log.warn(message, error),
