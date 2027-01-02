@@ -491,6 +491,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['ffmpeg', 'export', 'speed', 'threads', 'cpu', 'cores', 'memory', 'encoder'],
   ),
   topic(
+    'settings-tutorials',
+    'Tutorials',
+    [
+      'A tutorial shows you what to press on the real screens, one step at a time. It uses sample beatmaps and replays, so your library, projects and settings stay as they are, and no video is made.',
+      '“Leave” at the top, or Esc, stops it at any step; “Continue” goes on from there. Click a tutorial’s name to read its steps.',
+    ],
+    ['tutorial', 'learn', 'first video', 'steps', 'practice', 'sample'],
+  ),
+  topic(
     'settings-shortcuts',
     'Changing shortcut keys',
     [

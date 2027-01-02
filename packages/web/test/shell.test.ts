@@ -242,6 +242,7 @@ describe('remembered choices', () => {
       apiRefreshMs: 3600_000,
       exportNotices: { taskbarProgress: true, flashWhenFinished: true, keepAwake: true },
       hideWebsiteDataBadge: false,
+      tutorials: { offer: false, tours: {} },
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -423,6 +424,7 @@ describe('remembered choices', () => {
       },
       updateCheck: false,
       hideWebsiteDataBadge: true,
+      tutorials: { offer: false, tours: { first: 'done' } },
       apiRefreshMs: 15 * 60_000,
       exportNotices: { taskbarProgress: false, flashWhenFinished: true, keepAwake: false },
     };

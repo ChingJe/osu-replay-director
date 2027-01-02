@@ -1,8 +1,11 @@
-// What a tutorial keeps while the page loads again for a new practice: in the page's storage,
-// which goes with the window.
+// What a tutorial keeps of itself: in the page's storage, which goes with the window, while the
+// page loads again for a new practice; and in the user's settings once it was left.
+import { isPlainObject } from '@ord/core';
+import type { TutorialProgress } from '../prefs/tutorial-prefs.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { PlaybackPlace } from '../play/playback-types.ts';
 import type { LibraryPlace } from '../shell/screen/library-types.ts';
+import type { Tour } from './tour.ts';
 
 export type Place =
   | { readonly screen: 'library'; readonly library: LibraryPlace }
@@ -21,6 +24,9 @@ export interface TourState {
   readonly tour: string;
   /** The steps begun, in order; the last is the one shown. */
   readonly starts: readonly StepStart[];
+  readonly finished?: true;
+  /** The list of the tutorials opens once it is left. */
+  readonly showList?: true;
 }
 
 const KEY = 'ord.tutorial';
@@ -41,4 +47,36 @@ export function keptTour(): TourState | null {
 
 export function forgetTour(): void {
   sessionStorage.removeItem(KEY);
+}
+
+function isPlace(value: unknown): value is Place | null {
+  if (value === null) return true;
+  if (!isPlainObject(value)) return false;
+  if (value.screen === 'library') return isPlainObject(value.library);
+  const { playback } = value;
+  return (
+    value.screen === 'playback' &&
+    isPlainObject(playback) &&
+    [playback.setId, playback.filename, playback.title, playback.beatmapMd5].every(
+      (text) => typeof text === 'string',
+    )
+  );
+}
+
+function isStart(value: unknown): value is StepStart {
+  if (!isPlainObject(value) || !isPlace(value.place)) return false;
+  return value.layout === null || isPlainObject(value.layout);
+}
+
+/** The steps of `tour` begun when it was stopped; none when it was not, or `progress` is not of this `tour`. */
+export function stoppedAt(
+  tour: Tour,
+  progress: TutorialProgress | undefined,
+): readonly StepStart[] {
+  if (progress === undefined || progress === 'done') return [];
+  const starts = progress.starts.filter(isStart);
+  const steps = new Set(tour.steps.map(({ id }) => id));
+  const whole =
+    starts.length === progress.starts.length && starts.every((one) => steps.has(one.step));
+  return whole ? starts : [];
 }

@@ -19,6 +19,7 @@ import {
   DEFAULT_API_REFRESH_MS,
   DEFAULT_EXPORT_NOTICES,
   EXPORT_NOTICES_SETTING,
+  TUTORIALS_SETTING,
   UPDATE_CHECK_SETTING,
   parseApiRefreshMs,
   parseExportNotices,
@@ -56,6 +57,8 @@ import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
 import type { AppearanceSettings } from './appearance-prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './studio-layout-prefs.ts';
 import type { StudioLayoutPrefs } from './studio-layout-prefs.ts';
+import { DEFAULT_TUTORIAL_PREFS, parseTutorialPrefs } from './tutorial-prefs.ts';
+import type { TutorialPrefs } from './tutorial-prefs.ts';
 
 /**
  * How Auto plays, as the user set it up: its cursor, the preset of the natural cursor and its mods
@@ -107,6 +110,7 @@ export interface Prefs {
   /** The main process follows them from the settings of this computer (`EXPORT_NOTICES_SETTING`). */
   exportNotices: ExportNotices;
   hideWebsiteDataBadge: boolean;
+  tutorials: TutorialPrefs;
 }
 
 /**
@@ -143,6 +147,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   apiRefreshMs: DEFAULT_API_REFRESH_MS,
   exportNotices: DEFAULT_EXPORT_NOTICES,
   hideWebsiteDataBadge: false,
+  tutorials: DEFAULT_TUTORIAL_PREFS,
 });
 
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
@@ -214,5 +219,6 @@ export function parsePrefs(raw: unknown): Prefs {
     apiRefreshMs: parseApiRefreshMs(source[API_REFRESH_SETTING]),
     exportNotices: parseExportNotices(source[EXPORT_NOTICES_SETTING]),
     hideWebsiteDataBadge: source.hideWebsiteDataBadge === true,
+    tutorials: parseTutorialPrefs(source[TUTORIALS_SETTING]),
   };
 }

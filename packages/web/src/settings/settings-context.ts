@@ -23,6 +23,15 @@ import type { KeyChord } from '../keys/shortcuts.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { KeyStepsState } from './api-key-player.ts';
 
+export interface TutorialEntry {
+  readonly id: string;
+  readonly name: string;
+  /** One line for each step. */
+  readonly steps: readonly string[];
+  /** The step it was stopped at (the first is 1); null when it was neither done nor stopped. */
+  readonly progress: 'done' | number | null;
+}
+
 /** What the page gives the settings (`setSettingsHost`). */
 export interface SettingsHost {
   /** The prefs as they are now. */
@@ -39,6 +48,8 @@ export interface SettingsHost {
     start: { target: PickedFolder } | { reset: true },
     onFinished: (location: LibraryLocation | null, error?: unknown) => void,
   ): void;
+  tutorials(): readonly TutorialEntry[];
+  startTutorial(id: string, from: 'the beginning' | 'where it stopped'): void;
   /** The settings opened over the screen; the function returned is called when they close. */
   opened(): () => void;
 }

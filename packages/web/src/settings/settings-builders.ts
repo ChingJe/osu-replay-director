@@ -35,6 +35,7 @@ import type { SettingsContext } from './settings-context.ts';
 import { SETTING_ROWS } from './setting-rows.ts';
 import type { SettingRow, SettingsCategory } from './setting-rows.ts';
 import { shortcutSearchText, shortcutsControl } from './shortcut-rows.ts';
+import { tutorialsControl, tutorialsSearchText } from './tutorial-rows.ts';
 import {
   cacheFolderControl,
   logsFolderControl,
@@ -104,6 +105,7 @@ export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
   playback: 'play',
   video: 'film',
   performance: 'gauge',
+  tutorials: 'book-open',
   shortcuts: 'keyboard',
   privacy: 'lock',
 };
@@ -216,6 +218,7 @@ export const BUILDERS: Readonly<
   'library-pictures': { build: libraryPicturesControl },
   'preview-rate': { build: previewRateControl, describe: previewRateNote },
   'ffmpeg-threads': { build: ffmpegThreadsControl },
+  tutorials: { build: tutorialsControl },
   shortcuts: { build: shortcutsControl },
   privacy: { build: privacyControl },
 };
@@ -228,7 +231,8 @@ export const CATEGORY_INTROS: Partial<
 };
 
 /** Text a row shows beyond its label and description, that the search also finds. */
-export function searchExtra(row: SettingRow): string {
+export function searchExtra(row: SettingRow, ctx: SettingsContext): string {
+  if (row.id === 'tutorials') return tutorialsSearchText(ctx);
   return row.id === 'shortcuts' ? shortcutSearchText() : '';
 }
 

@@ -60,6 +60,8 @@ export interface MountedLibrary {
   prepareMove(): void;
   /** The move ended (`location` is the new one, null when it failed): the lists are read again. */
   moved(location: LibraryLocation | null): void;
+  /** Shows `card` in the corner at the bottom right, where the lists leave room for it; null takes it away. */
+  setCard(card: HTMLElement | null): void;
   facts(): LibraryFacts;
   place(): LibraryPlace;
 }

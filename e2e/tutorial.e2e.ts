@@ -31,10 +31,23 @@ async function leaveBy(button: string): Promise<void> {
   await reloaded(page);
 }
 
+/** How many of the tabs beside `Layouts` the card covers. */
+function overTabs(): Promise<number> {
+  return page.evaluate(() => {
+    const card = document.querySelector('.tour-card')!.getBoundingClientRect();
+    const tabs = document.querySelector('[role="tab"][data-tab="layouts"]')!.parentElement!;
+    return [...tabs.children].filter((tab) => {
+      const { left, top, right, bottom } = tab.getBoundingClientRect();
+      return left < card.right && right > card.left && top < card.bottom && bottom > card.top;
+    }).length;
+  });
+}
+
 async function fromTheStudioToTheEnd(): Promise<void> {
   await onStep(page, 4, 'Press Layouts.');
+  expect(await overTabs()).toBe(0);
   await page.click('[role="tab"][data-tab="layouts"]');
-  await onStep(page, 4, 'Click one of the layouts');
+  await onStep(page, 4, 'Pick a layout.');
   await page.locator('[data-layout-preset]').nth(2).click();
   await onStep(page, 5, 'Press Play (or Space) to watch.');
   await page.click('[data-player="play"]');
@@ -131,6 +144,38 @@ it('goes back to each step as it began', async () => {
   await onStep(page, 1, 'Pick a beatmap.', 2);
   expect(await page.locator('.tour-card [data-action="tour-back"]').count()).toBe(0);
 }, 240_000);
+
+it('can be done with the keyboard alone', async () => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const focused = (selector: string): Promise<boolean> =>
+    page.evaluate((wanted) => document.activeElement!.matches(wanted), selector);
+  const tabTo = async (selector: string): Promise<void> => {
+    for (let i = 0; i < 60 && !(await focused(selector)); i++) await page.keyboard.press('Tab');
+    expect(await focused(selector), selector).toBe(true);
+  };
+  const press = async (selector: string): Promise<void> => {
+    await page.waitForFunction((wanted) => document.activeElement!.matches(wanted), selector);
+    await page.keyboard.press('Enter');
+  };
+  await practise(page, 'first');
+  await onStep(page, 1, 'Pick a beatmap.', 2);
+  await tabTo('#beatmap-sets');
+  await page.keyboard.press('ArrowDown');
+  await onStep(page, 2, 'Press Play', 2);
+  await press('#detail [data-action="play-replay"]');
+  await press('[data-player="studio"]');
+  await press('[role="tab"][data-tab="layouts"]');
+  await onStep(page, 4, 'Pick a layout.');
+  await tabTo('[data-layout-preset]');
+  await page.keyboard.press('Enter');
+  await press('[data-player="play"]');
+  await press('#export-video-button');
+  await press('#export-start');
+  const navigated = page.waitForEvent('framenavigated');
+  await press('.tour-card [data-action="tour-done"]');
+  await navigated;
+  await reloaded(page);
+}, 180_000);
 
 it('says where the step is when the user went elsewhere, and takes them back', async () => {
   await page.setViewportSize({ width: 1000, height: 800 });

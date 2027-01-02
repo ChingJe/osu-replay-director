@@ -1,9 +1,10 @@
 // Starts the built desktop app for an end-to-end test, with its own
 // temporary data folders, and collects the page's console errors.
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
+import { SETTINGS_FORMAT } from '../packages/core/src/index.ts';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
@@ -110,21 +111,34 @@ export interface LaunchedApp {
   restart(between?: () => Promise<void>): Promise<LaunchedApp>;
 }
 
+async function writeEmptySettings(folder: string): Promise<void> {
+  const empty = { format: SETTINGS_FORMAT, version: 1, kind: 'machine', settings: {} };
+  await mkdir(folder, { recursive: true });
+  await writeFile(path.join(folder, 'machine-settings.json'), JSON.stringify(empty), {
+    flag: 'wx',
+  }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error;
+  });
+}
+
 /**
  * Launches the app. `prepare` runs before the launch with the temporary
  * folder, e.g. to put files into the library; `env` gives more environment
  * variables for the app (for example `ORD_STABLE_PATH`). The app never sees
  * the machine's own osu! folders: unless `env` names others, the osu!
  * folders point at a folder that does not exist, and the cache is temporary. `args` are more
- * command-line switches for the app (for example `--devtools`).
+ * command-line switches for the app (for example `--devtools`). The app has settings already, so
+ * that the library does not offer the tutorials; with `firstStart` it finds nothing of its own.
  */
 export async function launchApp(
   prepare?: (paths: { tempDir: string; dataDir: string }) => Promise<void>,
   env: (paths: { tempDir: string; dataDir: string }) => Record<string, string> = () => ({}),
   args: string[] = [],
+  { firstStart = false }: { firstStart?: boolean } = {},
 ): Promise<LaunchedApp> {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
   await prepare?.({ tempDir, dataDir: path.join(tempDir, 'library') });
+  if (!firstStart) await writeEmptySettings(path.join(tempDir, 'user-data'));
   return start(tempDir, env, args);
 }
 

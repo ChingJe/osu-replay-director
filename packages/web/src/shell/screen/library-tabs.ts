@@ -26,6 +26,7 @@ import { ReplaysTab } from '../lists/replays-tab.ts';
 import { SetList } from '../lists/set-list.ts';
 import { SourcesBar } from './sources-bar.ts';
 import { TopBar } from './top-bar.ts';
+import './corner-card.css';
 
 export class LibraryTabs {
   readonly listElement: HTMLElement;
@@ -43,6 +44,7 @@ export class LibraryTabs {
   readonly beatmapsView: HTMLElement;
   readonly body: HTMLElement;
   readonly #lib: LibraryScreen;
+  #card: HTMLElement | null = null;
 
   constructor(lib: LibraryScreen) {
     this.#lib = lib;
@@ -189,6 +191,15 @@ export class LibraryTabs {
       this.projects.tab.element,
       this.filterPanel.element,
     ]);
+  }
+
+  setCard(card: HTMLElement | null): void {
+    this.#card?.remove();
+    this.#card = card;
+    this.body.classList.toggle('has-card', card !== null);
+    if (card === null) return;
+    this.body.append(card);
+    this.body.style.setProperty('--card-height', `${card.offsetHeight}px`);
   }
 
   /** Shows the lists, the headers and the filter as the state has them. */

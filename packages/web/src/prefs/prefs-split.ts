@@ -12,7 +12,7 @@
  *   studio's panel sizes and which sections of its library panel are folded, the memory the
  *   studio and the ffmpeg export may spend for speed, whether the app
  *   looks for a newer version, what it shows of the export queue outside its window, the preview's
- *   audio offset, the encoder (what the computer can encode) and the output folder.
+ *   audio offset, the encoder (what the computer can encode), the output folder and the tutorials.
  *
  * The two halves have the shape of the prefs, each with only its fields; reading puts them
  * together again.
@@ -25,6 +25,7 @@
 import {
   API_REFRESH_SETTING,
   EXPORT_NOTICES_SETTING,
+  TUTORIALS_SETTING,
   UPDATE_CHECK_SETTING,
   isPlainObject,
   sameData,
@@ -75,6 +76,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     [API_REFRESH_SETTING]: prefs.apiRefreshMs,
     [EXPORT_NOTICES_SETTING]: prefs.exportNotices,
     hideWebsiteDataBadge: prefs.hideWebsiteDataBadge,
+    [TUTORIALS_SETTING]: prefs.tutorials,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
       video: { encoder: exported.video.encoder },

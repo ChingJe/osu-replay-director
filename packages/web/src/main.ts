@@ -126,6 +126,8 @@ import { Guide } from './tutorial/guide.ts';
 import { forgetTour, keepTour, keptTour } from './tutorial/tour-state.ts';
 import type { Place, TourState } from './tutorial/tour-state.ts';
 import { TOURS } from './tutorial/tours.ts';
+import { Tutorials } from './tutorial/tutorials.ts';
+import { isPractising } from './ui/practice-lock.ts';
 import { installTooltips } from './ui/tooltip.ts';
 import { mountVolumeOverlay } from './ui/volume-overlay.ts';
 
@@ -151,7 +153,8 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
-  window.__ordTestPractise = (tour) => practise(tour);
+  window.__ordTestPractise = (tour) =>
+    practise(tour === undefined ? undefined : { tour, starts: [] });
 }
 
 // Ctrl+Alt+Shift+D writes the audio capture to a folder of the application's logs and shows where.
@@ -337,6 +340,7 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
     },
   });
   screen = { kind: 'library', view };
+  if (!isPractising()) tutorials.offerIn(view);
 }
 
 let shownPlayback: PlaybackPlace | null = null;
@@ -394,16 +398,27 @@ function showPlayback(
   screen = { kind: 'playback', view };
 }
 
-// The settings open over either screen and hand their changes to it at once.
+/** Remembers prefs changed outside the screen, which gets the changes at once. */
+function changePrefs(next: Prefs): void {
+  const volumeBefore = prefs.volume;
+  rememberPrefs(next);
+  if (screen?.kind === 'library') screen.view.setPrefs(prefs);
+  else screen?.view.setPrefs(prefs.playback, prefs.volume);
+  if (prefs.volume !== volumeBefore) noteVolume(volumeBefore, prefs.volume);
+}
+
+const tutorials = new Tutorials({
+  prefs: () => prefs,
+  setPrefs: changePrefs,
+  practise: (state) => practise(state),
+  library: () => (screen?.kind === 'library' ? screen.view : null),
+});
+
 setSettingsHost({
   prefs: () => prefs,
-  setPrefs(next) {
-    const volumeBefore = prefs.volume;
-    rememberPrefs(next);
-    if (screen?.kind === 'library') screen.view.setPrefs(prefs);
-    else screen?.view.setPrefs(prefs.playback, prefs.volume);
-    if (prefs.volume !== volumeBefore) noteVolume(volumeBefore, prefs.volume);
-  },
+  setPrefs: changePrefs,
+  tutorials: () => tutorials.entries(),
+  startTutorial: (id, from) => tutorials.start(id, from),
   moveLibrary(start, onFinished) {
     openMoveDialog({
       ...start,
@@ -436,8 +451,8 @@ function placeNow(): PlaybackPlace | null {
   return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: paused };
 }
 
-/** Starts a practice, of `tour` when it is given, with what the page holds written first; resolves with why it did not. */
-async function practise(tour?: string): Promise<string | null> {
+/** Starts a practice, of a tutorial from where `tour` is, with what the page holds written first; resolves with why it did not. */
+async function practise(tour?: TourState): Promise<string | null> {
   const unblock = blockInput('Starting the practice…');
   // Where an import's file goes in the project is known to this page alone.
   if ((await runningAtClose.read()).imports > 0) {
@@ -451,13 +466,12 @@ async function practise(tour?: string): Promise<string | null> {
   const place = placeNow();
   if (place === null) dispose();
   await Promise.all([flushProjects(), flushPrefs()]);
-  if (tour !== undefined) keepTour({ tour, starts: [] });
+  if (tour !== undefined) keepTour(tour);
   const refused = await startPractice(place);
   if (refused !== null) {
     forgetTour();
     unblock();
     if (place === null) showLibrary();
-    showToast(refused, 'error');
   }
   return refused;
 }
@@ -469,10 +483,11 @@ function openPlayback(place: PlaybackPlace): void {
 }
 
 function showStart(): void {
-  forgetTour();
+  const tellBack = tutorials.cameBack();
   const place = takeReturnPlace() as PlaybackPlace | null;
   if (place === null) showLibrary();
   else openPlayback(place);
+  tellBack();
 }
 
 /** Where a step of a tutorial begins; the project is left out, as a new practice makes its own. */
@@ -511,7 +526,10 @@ function showPractice(): void {
     layout: () => selectedLayoutPreset(),
     again: (from) => void tourAgain(from),
     leave: () => void bar.leave(),
-    showTutorials: () => void bar.leave(),
+    showTutorials() {
+      keepTour({ ...keptTour()!, showList: true });
+      void bar.leave();
+    },
   }).start();
 }
 

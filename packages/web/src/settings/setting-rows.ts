@@ -20,6 +20,7 @@ export const SETTINGS_CATEGORIES = [
   'playback',
   'video',
   'performance',
+  'tutorials',
   'shortcuts',
   'privacy',
 ] as const;
@@ -61,6 +62,10 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   performance: {
     title: 'Performance',
     lead: 'What this computer spends memory and work on. These are not part of exported settings.',
+  },
+  tutorials: {
+    title: 'Tutorials',
+    lead: 'Step by step on the real screens, with sample data. Take them in any order.',
   },
   shortcuts: {
     title: 'Keyboard shortcuts',
@@ -425,6 +430,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
       'With the ffmpeg encoder: how many threads ffmpeg encodes with. Fewer threads use less memory and encode slower.',
     keywords: 'ffmpeg export speed threads cpu cores memory encoder x264 x265',
     help: 'settings-ffmpeg-threads',
+  },
+  // ---- Tutorials
+  {
+    id: 'tutorials',
+    category: 'tutorials',
+    label: 'All tutorials',
+    keywords: 'learn guide how to first video steps practice sample start over continue',
+    help: 'settings-tutorials',
+    wide: true,
   },
   // ---- Keyboard shortcuts
   {

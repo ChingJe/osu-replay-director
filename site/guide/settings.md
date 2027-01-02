@@ -156,6 +156,15 @@ These are for this computer only, so they are not in the settings file.
 If the studio says that it is skipping frames while you watch, the computer cannot draw them fast enough. Set
 **Preview frame rate** to 30 fps. Exported videos are not affected.
 
+## Tutorials
+
+A tutorial shows you what to press on the real screens, one step at a time. It uses sample beatmaps and replays, so your
+library, projects and settings stay as they are, and no video is made.
+
+Press **Start** to begin, and **Leave** at the top of the window to stop at any step. The app keeps your place:
+**Continue** goes on from there and **Start over** goes back to the first step. Click a tutorial's name to read its
+steps.
+
 ## Keyboard shortcuts
 
 Click a key and press the new one, or <kbd>Esc</kbd> to cancel. If the key is already used on the same screen, you can

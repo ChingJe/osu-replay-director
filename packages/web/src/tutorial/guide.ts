@@ -35,12 +35,15 @@ const AWAY: Readonly<Record<Screen, string>> = {
 
 const FINISHED = [
   'This was practice: no video was made.',
-  'With your replay it goes to the export folder; the queue shows progress.',
+  'With your own replay, the video goes to the export folder. The queue shows how far it is.',
   'More tutorials are in `Settings › Tutorials`.',
 ];
 
-function dialogOnTop(): string | null {
-  return [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)?.dataset.dialog ?? null;
+function dialogOnTop(): { readonly name: string; readonly moving: boolean } | null {
+  const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1);
+  if (dialog === undefined) return null;
+  const moving = dialog.getAnimations().some(({ playState }) => playState === 'running');
+  return { name: dialog.dataset.dialog ?? '', moving };
 }
 
 export class Guide {
@@ -101,21 +104,22 @@ export class Guide {
 
   #look(): void {
     const screen = this.#host.facts();
-    const dialog = dialogOnTop();
-    if (screen === null || !screen.ready || dialog === 'busy') {
+    const top = dialogOnTop();
+    if (screen === null || !screen.ready || top?.moving || top?.name === 'busy') {
       this.#seenAt = performance.now();
       this.#coach.wait();
       return;
     }
-    const now: Facts = { ...screen, dialog, exports: this.#exports };
+    const now: Facts = { ...screen, dialog: top?.name ?? null, exports: this.#exports };
     this.#now = now;
     if (!this.#finished) this.#advance(now);
     const found = this.#coach.show(this.#finished ? this.#finish() : this.#view(now));
     if (found) this.#seenAt = performance.now();
-    if (found && this.#focusNext) {
-      this.#focusNext = false;
-      if (this.#byKeys) focusWithin(this.#step.card(now, (name) => boxOf(name) !== null).target);
-    }
+    if (!this.#focusNext || !(this.#finished ? now.dialog === null : found)) return;
+    this.#focusNext = false;
+    if (!this.#byKeys) return;
+    if (this.#finished) this.#coach.focusButton();
+    else focusWithin(this.#step.card(now, (name) => boxOf(name) !== null).target);
   }
 
   #advance(now: Facts): void {
@@ -129,6 +133,8 @@ export class Guide {
     }
     if (index === steps.length) {
       this.#finished = true;
+      this.#focusNext = true;
+      keepTour({ ...this.#state(this.#starts), finished: true });
       return;
     }
     if (index === this.#index && !(first && this.#starts.length === 0)) return;
@@ -184,11 +190,11 @@ export class Guide {
       };
     }
     if (now.screen !== step.screen) return away(AWAY[step.screen]);
-    const { text, icon, target, also } = step.card(now, (name) => boxOf(name) !== null);
+    const { text, icon, target, also, side } = step.card(now, (name) => boxOf(name) !== null);
     if (performance.now() - this.#seenAt > LOST_AFTER_MS && boxOf(target) === null) {
       return away('What this step needs is out of sight.');
     }
-    return { ...view, paragraphs: [text], icon, target, also, place: 'target' };
+    return { ...view, paragraphs: [text], icon, target, also, side, place: 'target' };
   }
 
   #finish(): CoachView {

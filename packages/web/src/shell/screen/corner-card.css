@@ -1,0 +1,25 @@
+/* A card in the corner: the columns it is over end above it. */
+.library-body.has-card {
+  --card-room: calc(var(--card-height) + 2 * var(--space-4));
+}
+
+:root[data-detail-side='right'] .has-card .detail,
+:root[data-detail-side='left'] .has-card .list-col,
+.has-card .is-welcome > .list-col,
+.has-card .replays-view,
+.has-card .projects-col {
+  margin-bottom: var(--card-room);
+}
+
+/* Here the column at the right is narrower than the card. */
+@media (max-width: 1380px) {
+  :root[data-list-style='grid'] .has-card .list-col {
+    margin-bottom: var(--card-room);
+  }
+}
+
+@media (max-width: 1220px) {
+  :root[data-detail-side='left']:not([data-list-style='grid']) .has-card .detail {
+    margin-bottom: var(--card-room);
+  }
+}
