@@ -102,6 +102,7 @@ import { mountSaveIndicator } from './shell/projects/save-indicator.ts';
 import { announceUpdate } from './shell/update-notice.ts';
 import { askUnsaved } from './shell/projects/unsaved-dialog.ts';
 import { el } from './dom.ts';
+import { blockInput, installInputBlock } from './ui/block-input.ts';
 import { confirmDialog } from './ui/confirm-dialog.ts';
 import { showToast } from './ui/toast.ts';
 import {
@@ -118,6 +119,7 @@ const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
 
+installInputBlock(window);
 installMediaHook();
 installPeaksHook();
 // The display's rate is measured from the boot on, and again when the window is found on
@@ -432,13 +434,17 @@ function placeNow(): PlaybackPlace | null {
 
 /** Starts a practice, with what the page holds written first; resolves with why it did not. */
 async function practise(): Promise<string | null> {
-  if (!(await settleSaves()))
+  const unblock = blockInput('Starting the practice…');
+  if (!(await settleSaves())) {
+    unblock();
     return 'The open project could not be saved, so the practice did not start.';
+  }
   const place = placeNow();
   if (place === null) dispose();
   await Promise.all([flushProjects(), flushPrefs()]);
   const refused = await startPractice(place);
   if (refused !== null) {
+    unblock();
     if (place === null) showLibrary();
     showToast(refused, 'error');
   }

@@ -7,6 +7,15 @@ vi.mock('../src/ipc.ts', () => ({
   IpcCallError: class extends Error {},
 }));
 vi.mock('../src/ui/toast.ts', () => ({ showToast: vi.fn() }));
+const blocked = vi.hoisted(() => ({ now: false }));
+vi.mock('../src/ui/block-input.ts', () => ({
+  blockInput: () => {
+    blocked.now = true;
+    return () => {
+      blocked.now = false;
+    };
+  },
+}));
 
 type Practice = typeof import('../src/shell/practice.ts');
 
@@ -21,6 +30,7 @@ beforeEach(async () => {
   ({ savesHeld } = await import('../src/save-problems.ts'));
   heldDuringCall = null;
   reloads = 0;
+  blocked.now = false;
   vi.stubGlobal('location', { reload: () => reloads++ });
   vi.stubGlobal('sessionStorage', { setItem: () => {}, getItem: () => null, removeItem: () => {} });
 });
@@ -56,11 +66,15 @@ describe('practice saves', () => {
 
   it('writes nothing of the practice once it leaves, even when the writes did not settle', async () => {
     answering(async () => ({}));
-    const settle = vi.fn(async () => false);
+    const settle = vi.fn(async () => {
+      expect(blocked.now).toBe(true);
+      return false;
+    });
     await practice.leavePractice(settle);
     expect(settle).toHaveBeenCalledOnce();
     expect(heldDuringCall).toBe(true);
     expect(savesHeld()).toBe(true);
+    expect(blocked.now).toBe(true);
     expect(reloads).toBe(1);
   });
 
@@ -69,6 +83,7 @@ describe('practice saves', () => {
     await expect(practice.leavePractice(async () => true)).rejects.toThrow('The disk is full.');
     expect(heldDuringCall).toBe(true);
     expect(savesHeld()).toBe(false);
+    expect(blocked.now).toBe(false);
     expect(reloads).toBe(0);
   });
 });

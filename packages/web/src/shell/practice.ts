@@ -4,6 +4,7 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { holdSaves } from '../save-problems.ts';
+import { blockInput } from '../ui/block-input.ts';
 import { NOT_WHILE_PRACTISING, setPractising } from '../ui/practice-lock.ts';
 import { showToast } from '../ui/toast.ts';
 import './practice.css';
@@ -45,6 +46,7 @@ export async function startPractice(place: unknown): Promise<string | null> {
 
 /** Leaves the practice, with what the page holds written first; the page loads again. */
 export async function leavePractice(settle: () => Promise<unknown>): Promise<void> {
+  const unblock = blockInput('Leaving the practice…');
   await settle();
   // Kept for good once it has left: the main process answers with the user's services again.
   const release = holdSaves();
@@ -52,6 +54,7 @@ export async function leavePractice(settle: () => Promise<unknown>): Promise<voi
     await call('practice.leave', {});
   } catch (error) {
     release();
+    unblock();
     throw error;
   }
   location.reload();
