@@ -6,6 +6,7 @@ import type { ExportWork } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { snapshotTree } from '../test-support/stable-install.ts';
+import { centreOf, letGo, pickUpFiles } from './drop-files.ts';
 import { exportWorker } from './export-worker.ts';
 import { invoke, launchApp, loadingPageHasLeft, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -35,6 +36,17 @@ async function usersFiles(): Promise<Record<string, string>> {
     files[`settings/${name}`] = text;
   }
   return files;
+}
+
+/** The user's files that are not as they were in `before`, added and removed ones too. */
+async function changedSince(before: Record<string, string>): Promise<string[]> {
+  const after = await usersFiles();
+  // A folder's time changes with what is written in it; the files in it tell what changed.
+  for (const files of [before, after])
+    for (const [name, entry] of Object.entries(files))
+      if (entry.endsWith(' dir')) files[name] = 'dir';
+  const names = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...names].filter((name) => before[name] !== after[name]).sort();
 }
 
 async function practiceRuns(): Promise<string[]> {
@@ -99,6 +111,8 @@ afterAll(async () => {
 
 describe('practising', () => {
   let before: Record<string, string>;
+  /** The one file of the user's the practice may change: the project it wrote before starting. */
+  let saved: string;
   let where: { project: string | null; time: number | null };
   let work: ExportWork;
 
@@ -122,6 +136,9 @@ describe('practising', () => {
     await deleteScene();
     where = await place();
     expect(where.project).toBe(project);
+    saved = `projects/${project}.json`;
+    before = await usersFiles();
+    expect(before[saved]).toBeDefined();
 
     const heapBefore = await heap();
     const took = await practise();
@@ -129,13 +146,13 @@ describe('practising', () => {
     measured.push(
       `Page heap: ${heapBefore.toFixed(1)} MB before, ${(await heap()).toFixed(1)} MB practising.`,
     );
-    before = await usersFiles();
+    expect(await changedSince(before)).toEqual([saved]);
     expect(scenesIn(await readFile(projectFile(project), 'utf8'))).toBe(scenes - 1);
 
     expect(await page.textContent(BAR)).toContain(
       'Practice: sample beatmaps and replays. Nothing here is saved.',
     );
-    for (const control of ['#settings-button', '#import-button']) {
+    for (const control of ['#settings-button', '#import-button', '#rescan-button']) {
       expect(await page.getAttribute(control, 'aria-disabled')).toBe('true');
       expect(await page.getAttribute(control, 'data-tip')).toBe('Not available while practising');
     }
@@ -146,6 +163,19 @@ describe('practising', () => {
   });
 
   it('plays a sample replay, keeps the user’s export going, and touches none of their files', async () => {
+    await page.evaluate(() => {
+      const told = { count: 0 };
+      (window as unknown as { __ordTestUserQueue?: typeof told }).__ordTestUserQueue = told;
+      window.ord!.on('export.changed', () => told.count++);
+    });
+    const dropped = path.join(launched.tempDir, 'dropped', 'Dropped Artist - Dropped Song.osz');
+    await mkdir(path.dirname(dropped), { recursive: true });
+    await writeFile(dropped, 'not a beatmap');
+    await pickUpFiles(page, [dropped]);
+    await letGo(page, await centreOf(page, '#beatmap-sets'));
+    await page
+      .locator('.toast .msg', { hasText: 'Not available while practising' })
+      .waitFor({ timeout: 10_000 });
     await page.waitForSelector('#detail [data-replay]');
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
@@ -176,17 +206,23 @@ describe('practising', () => {
       warnings: [],
       peakLimited: null,
     });
-    const after = await usersFiles();
-    const changed = Object.keys(after).filter((name) => after[name] !== before[name]);
-    const added = Object.keys(after).filter((name) => !(name in before));
-    expect({ changed, added }).toEqual({ changed: [], added: [] });
+    expect(await changedSince(before)).toEqual([saved]);
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __ordTestUserQueue: { count: number } }).__ordTestUserQueue.count,
+      ),
+    ).toBe(0);
   });
 
   it('leaves with Esc to where the studio was, and removes the practice’s folder', async () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-count="2"]');
+    const other = page.locator('#beatmap-sets [data-set-id][aria-selected="false"]').first();
     const startedAt = performance.now();
     const navigated = page.waitForEvent('framenavigated');
+    // A setting changes (the set chosen), and the practice is left before it is written.
+    await other.click();
     await page.keyboard.press('Escape');
     await navigated;
     await reloaded();
@@ -204,6 +240,7 @@ describe('practising', () => {
     const { items } = await invoke(page, 'export.queue', {});
     expect(items.map((item) => item.state)).toEqual(['done']);
     expect(await readdir(path.join(launched.tempDir, 'videos'))).toHaveLength(1);
+    expect(await changedSince(before)).toEqual([saved]);
     const times = await logLines(/Practice (started|left) in/);
     await mkdir(screenshotDir, { recursive: true });
     await writeFile(
@@ -214,6 +251,7 @@ describe('practising', () => {
   });
 
   it('removes what a practice left when the app was ended during it', async () => {
+    before = await usersFiles();
     await practise();
     expect(await practiceRuns()).toHaveLength(1);
     process.kill(launched.app.process().pid!, 'SIGKILL');
@@ -222,5 +260,6 @@ describe('practising', () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]', { timeout: 60_000 });
     expect(await untilValue(practiceRuns, (runs) => runs.length === 0)).toEqual([]);
     expect(await page.$(BAR)).toBeNull();
+    expect(await changedSince(before)).toEqual([]);
   });
 });

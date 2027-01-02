@@ -3,6 +3,7 @@
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
+import { holdSaves } from '../save-problems.ts';
 import { NOT_WHILE_PRACTISING, setPractising } from '../ui/practice-lock.ts';
 import { showToast } from '../ui/toast.ts';
 import './practice.css';
@@ -29,9 +30,12 @@ export function takeReturnPlace(): unknown {
 
 /** Starts a practice; the page loads again when it has. Resolves with why it could not. */
 export async function startPractice(place: unknown): Promise<string | null> {
+  // Once the main process answers with the practice's services, nothing of the user's is to reach them.
+  const release = holdSaves();
   try {
     await call('practice.start', {});
   } catch (error) {
+    release();
     return describeError(error);
   }
   sessionStorage.setItem(RETURN_KEY, JSON.stringify(place));
@@ -39,7 +43,11 @@ export async function startPractice(place: unknown): Promise<string | null> {
   return null;
 }
 
-async function leavePractice(): Promise<void> {
+/** Leaves the practice, with what the page holds written first; the page loads again. */
+export async function leavePractice(settle: () => Promise<unknown>): Promise<void> {
+  await settle();
+  // Kept for good: the main process answers with the user's services again from the call on.
+  holdSaves();
   await call('practice.leave', {});
   location.reload();
 }
@@ -56,8 +64,9 @@ const somethingOpen = (): boolean =>
 export function mountPracticeBar(settle: () => Promise<unknown>): void {
   document.documentElement.toggleAttribute('data-practising', true);
   const leave = async (): Promise<void> => {
-    await settle();
-    await leavePractice().catch((error: unknown) => showToast(describeError(error), 'error'));
+    await leavePractice(settle).catch((error: unknown) => {
+      showToast(describeError(error), 'error');
+    });
   };
   const button = el('button', {
     class: 'btn btn--sm',
