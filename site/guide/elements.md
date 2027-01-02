@@ -182,7 +182,7 @@ Horns is drawn from pictures that you can replace with your own.
 
 :::
 
-The studio shows a picture about a second after you save it. Only the pictures of the style can be in the
+The studio shows a picture a few seconds after you save it. Only the pictures of the style can be in the
 folder, so keep the file of your drawing program somewhere else.
 
 #### Which pictures to draw
