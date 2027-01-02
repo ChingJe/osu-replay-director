@@ -76,7 +76,7 @@ describe('a project with a second play', () => {
     expect(await written()).toMatchObject({ meta: { plays: [FIRST, SECOND] } });
     await store.rename(ID, 'Renamed');
     expect(await written()).toMatchObject({ version: 3, meta: { name: 'Renamed' } });
-    const copy = await store.duplicate(ID, 'Copy');
+    const copy = await store.duplicate(ID, 'Copy', 'cccccccccccc');
     expect(await written(copy.id)).toMatchObject({
       version: 3,
       meta: { name: 'Copy', plays: [FIRST, SECOND] },
@@ -120,14 +120,14 @@ describe('a project with a second play', () => {
         text.replace(/("others":.*?)b{32}/, (_all, before: string) => before + 'c'.repeat(32)),
     ],
     ['no second play in the time line', (text: string) => text.replace(/,"others":\[.*?\]/, '')],
-  ])('is set aside with its reason when the file has %s', async (_, change) => {
+  ])('is told with its reason and left as it is when the file has %s', async (_, change) => {
     await store.save(ID, meta(FIRST, SECOND), BOTH, true);
     const text = await readFile(fileOf(), 'utf-8');
     const changed = change(text);
     expect(changed).not.toBe(text);
     await writeFile(fileOf(), changed);
     expect(await newStore().get(ID)).toEqual({ status: 'damaged' });
-    expect(await readFile(`${fileOf()}.damaged`, 'utf-8')).toBe(changed);
+    expect(await readFile(fileOf(), 'utf-8')).toBe(changed);
     expect(warnings).toHaveLength(1);
   });
 });

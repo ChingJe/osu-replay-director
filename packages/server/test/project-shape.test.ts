@@ -61,7 +61,7 @@ describe('the shape in the first line of a project file', () => {
   it('stays through a rename, a copy and a save', async () => {
     await store.save(ID, META, TALL, true);
     expect((await store.rename(ID, 'Other')).shape).toBe('vertical');
-    expect((await store.duplicate(ID, 'Copy')).shape).toBe('vertical');
+    expect((await store.duplicate(ID, 'Copy', 'cccccccccccc')).shape).toBe('vertical');
     await store.save(ID, META, TALL, false);
     expect(await shapeListed(ID)).toBe('vertical');
   });
@@ -75,7 +75,7 @@ describe('the shape in the first line of a project file', () => {
     expect((await stat(fileOf(ID))).mtimeMs).toBe(mtimeMs);
     expect((await store.rename(ID, 'Renamed')).shape).toBe('vertical');
     await writeWith({ shape: 'vertical' }, WIDE);
-    expect((await store.duplicate(ID, 'Copy')).shape).toBeUndefined();
+    expect((await store.duplicate(ID, 'Copy', 'cccccccccccc')).shape).toBeUndefined();
     expect((await store.rename(ID, 'Renamed')).shape).toBeUndefined();
   });
 

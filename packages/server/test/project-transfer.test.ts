@@ -159,7 +159,7 @@ describe('a project taken to another computer', () => {
     const { id } = await b.projects.import(file, sha256);
     const project = { ...PROJECT, songOffsetMs: 60 };
     expect(await b.projects.get(id)).toMatchObject({ status: 'ok', project });
-    const copy = await b.projects.duplicate(id, 'Copy');
+    const copy = await b.projects.duplicate(id, 'Copy', 'cccccccccccc');
     expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', project });
     const [set] = await b.library.listBeatmapSets();
     expect(await b.library.beatmapSetManifest(set!.id)).not.toHaveProperty('songOffsetMs');
@@ -1079,7 +1079,7 @@ describe('a project that an earlier version saved, taken to another computer', (
     const { b, id } = await importOld();
     await b.projects.rename(id, 'Renamed');
     expect(await b.projects.get(id)).toMatchObject({ status: 'ok', version: 1 });
-    const copy = await b.projects.duplicate(id, 'Copy');
+    const copy = await b.projects.duplicate(id, 'Copy', 'dddddddddddd');
     expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', version: 1 });
     const out = path.join(root, 'files', 'again.ordproject');
     await b.projects.exportFile(

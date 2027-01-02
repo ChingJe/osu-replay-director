@@ -118,7 +118,7 @@ export function versionTag(
 export function whyUnreadable(project: Pick<ProjectSummary, 'newer'>): string {
   return project.newer
     ? madeByNewer('This project')
-    : 'This project file cannot be read. It may be damaged or made by a newer version of the app. Deleting it starts the play afresh.';
+    : 'This project file cannot be read. It may not have finished syncing yet (wait for the sync to finish), or it may be damaged or made by a newer version of the app. Deleting it starts the play afresh.';
 }
 
 function indexedReplay(

@@ -3,7 +3,7 @@
  * keys, and what they do with the project's file (`VersionFile`, which the project host gives).
  */
 
-import { namesOf } from '@ord/core';
+import { namesOf, newProjectId } from '@ord/core';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { Exclusive } from '../../ui/exclusive.ts';
@@ -33,6 +33,8 @@ async function saveAs(file: VersionFile, toast: Toast): Promise<void> {
     toast(describeError(error), 'error');
     return;
   }
+  // One id for the dialog: a write told as failed may have been made, and is then made again.
+  const id = newProjectId();
   const saved = await askCopyVersion({
     title: 'Save as…',
     name: 'save-as',
@@ -40,7 +42,7 @@ async function saveAs(file: VersionFile, toast: Toast): Promise<void> {
     draft: file.id() === null,
     taken,
     goesOn: true,
-    submit: (name) => file.saveAs(name),
+    submit: (name) => file.saveAs(name, id),
   });
   if (saved !== null) toast(`Saved as ‘${saved}’`, 'success');
 }

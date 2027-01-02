@@ -253,7 +253,7 @@ describe('the projects grouped by play', () => {
 describe('a project whose file cannot be read', () => {
   it('is never told to be deleted without a word of a newer version, which is named when it is known', () => {
     expect(whyUnreadable({})).toBe(
-      'This project file cannot be read. It may be damaged or made by a newer version of the app. Deleting it starts the play afresh.',
+      'This project file cannot be read. It may not have finished syncing yet (wait for the sync to finish), or it may be damaged or made by a newer version of the app. Deleting it starts the play afresh.',
     );
     expect(whyUnreadable({ newer: { plays: [] } })).toBe(
       'This project was made by a newer version of osu-replay-director. Update the app to open it.',

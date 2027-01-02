@@ -889,7 +889,7 @@ describe('library files', () => {
         create: true,
       },
       'projects.rename': { id: 'a'.repeat(12), name: 'New' },
-      'projects.duplicate': { id: 'a'.repeat(12), name: 'Copy' },
+      'projects.duplicate': { id: 'a'.repeat(12), name: 'Copy', copyId: 'b'.repeat(12) },
       'projects.delete': { id: 'a'.repeat(12) },
       'projects.keepPictures': { urls: [] },
       'projects.exportPlan': { id: 'a'.repeat(12) },

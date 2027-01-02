@@ -491,6 +491,14 @@ it('refuses a new file when another is put in its place while it is written', as
   expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
 });
 
+it('refuses a copy when another file is put under its id while it is written', async () => {
+  const store = await opened();
+  const copy = path.join(projects, 'bbbbbbbbbbbb.json');
+  injected.afterTemporary = () => writeFileSync(copy, `{"written":"elsewhere"}\n{}`);
+  await expect(store.duplicate(ID, 'Final cut 2', 'bbbbbbbbbbbb')).rejects.toMatchObject(CHANGED);
+  expect(await readFile(copy, 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
+});
+
 it('catches a change made right after a save, at the next save', async () => {
   const store = await opened();
   injected.afterRename = writeElsewhere;

@@ -88,7 +88,7 @@ export type PageEditContext = Omit<
 
 const NOT_OPENED = {
   damaged:
-    'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
+    'The saved project of this play could not be read, so it starts afresh. Its file is left as it is; if it is still syncing, open that version again once it has synced',
   newer:
     'This project was made by a newer version of osu-replay-director; update the app to open it. Its file stays as it is, and a new project was started',
 } as const;
@@ -187,7 +187,7 @@ export class ProjectHost {
     onChange: (listener) => this.onChange(listener),
     save: () => this.keep(),
     versions: () => this.ops.versions(),
-    saveAs: (name) => this.ops.saveAs(name),
+    saveAs: (name, id) => this.ops.saveAs(name, id),
     rename: (name) => this.ops.rename(name),
     ask: () => this.ops.ask(),
     switchTo: (id, asked) => this.ops.switchTo(id, asked),
@@ -373,7 +373,7 @@ export class ProjectHost {
     const missing = { status: newer ? 'newer' : 'missing' } as const;
     const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;
-    // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
+    // A version that is not there (any more), or cannot be read, leaves a draft: it gets an id of
     // its own when it is first written.
     this.ident.id = stored.status === 'ok' ? id : null;
     this.ident.hasFile = stored.status === 'ok';

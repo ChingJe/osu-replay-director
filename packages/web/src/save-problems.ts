@@ -56,6 +56,12 @@ export function problemOfFailedWrite(what: string, error: unknown): SaveProblem 
       detail: `${describeError(error)} The file is not written over, so the changes are lost when you close the app.`,
     };
   }
+  if (error instanceof IpcCallError && error.code === 'CHANGED_ELSEWHERE') {
+    return {
+      short: 'Not saved — the file was changed elsewhere.',
+      detail: `${describeError(error)} The changes made here are not written, so they are lost when you close the app.`,
+    };
+  }
   const why = describeError(error).replace(/\.$/, '');
   return {
     short: `Not saved — ${reasonOf(error)}.`,

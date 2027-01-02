@@ -27,14 +27,15 @@ export type SettingsObject = Record<string, unknown>;
 export interface StoredSettings {
   portable: SettingsObject | null;
   machine: SettingsObject | null;
-  /** What the page tells the user: the files that were damaged and are replaced by defaults. */
+  /** What the page tells the user: the files that cannot be read, so their settings are defaults. */
   notices: string[];
 }
 
 export interface SettingsChannels {
   /**
-   * Both settings files, read. A file that cannot be read is set aside, unless `peek` (the render
-   * window, which changes nothing) is true.
+   * Both settings files, read; one that cannot be read is left as it is. `peek`: the render window
+   * reads them, the writes after go by the last read without it, and a newer version's file is
+   * a notice, not INVALID_ARCHIVE.
    */
   'settings.read': { request: { peek?: boolean }; response: StoredSettings };
   /**
