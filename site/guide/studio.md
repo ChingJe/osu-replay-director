@@ -18,9 +18,11 @@ what you get when you export.
 
 **Video** and **Thumbnail** at the top switch between the video and its
 [thumbnail](/guide/thumbnail). The film icon at the top right opens the [export dialog](/guide/export).
+**Compare with…** to the left of them puts [another replay next to this one](/guide/compare-replays).
 
 When nothing is selected, the inspector shows the **Project** panel. It has **Skip intro**, which
-starts the gameplay where the skip button would go, and [Website data](#website-data).
+starts the gameplay where the skip button would go, and [Website data](#website-data). In a comparison
+of two replays it also has **Replays**.
 
 ## The monitor
 
@@ -225,6 +227,10 @@ Your work [is saved as a project](/guide/projects#saving), which can have severa
 ### Horizontal and vertical versions
 
 The steps for making a vertical video are on [Make a vertical video](/guide/vertical-video).
+
+### Two replays in one video
+
+To put two players side by side, see [Compare two replays](/guide/compare-replays).
 
 ## Shortcuts
 

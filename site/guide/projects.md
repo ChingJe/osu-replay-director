@@ -22,7 +22,9 @@ another version or to rename the one you are in.
 Before you try something new, choose **Save as…** in the same menu. Your work continues in the new version, and the old
 one stays as it was.
 
-When you open the replay again, you get the 16:9 version you edited last.
+When you open the replay again, you get the 16:9 version you edited last. A
+[comparison of two replays](/guide/compare-replays) is a version of the first of them too, but it
+opens only when you choose it.
 
 ## Horizontal and vertical versions
 
@@ -62,9 +64,9 @@ Open the project menu in the top bar and choose **Export project…**. This writ
 On the other computer, choose **Import project…** in the **Projects** tab, or drop the file on the window
 of the app.
 
-In the dialog you choose what goes into the file: the pictures and videos you use, the replay, the
-beatmap set, and the [website data](/guide/studio#website-data) if the project keeps it. If you leave
-something out, the other computer needs to have it already.
+In the dialog you choose what goes into the file: the pictures and videos you use, the replay (both
+replays of a comparison), the beatmap set, and the [website data](/guide/studio#website-data) if the
+project keeps it. If you leave something out, the other computer needs to have it already.
 
 ## One library on two computers
 
