@@ -1,8 +1,5 @@
-/**
- * The library's own items in one library folder: the imported beatmap sets, skins and replays,
- * loaded into memory, and the importer that adds to them. The library opens one for its
- * folder, and another when the folder moves.
- */
+// The library's own items in one library folder (the imported beatmap sets, skins and replays)
+// loaded into memory, and the importer that adds to them.
 
 import { mkdir, stat } from 'node:fs/promises';
 import type { LibraryKind } from '@ord/core';
@@ -28,10 +25,9 @@ export interface ImportedItems {
 export type LibraryWarn = (message: string, error?: unknown) => void;
 
 /**
- * Opens the items of the library folder `paths`: creates missing folders, recovers from
- * imports interrupted by a crash (leaving alone the work of imports still running in another
- * process) and loads everything. A single unreadable beatmap set, skin or replay is left out
- * (and logged) instead of failing the whole.
+ * Opens the items of the library folder `paths`: makes missing folders, recovers from imports a
+ * crash interrupted (not those still running in another process) and loads everything. A single
+ * unreadable set, skin or replay is left out and logged instead of failing the whole.
  */
 export async function openImportedItems(
   paths: DataPaths,
@@ -100,12 +96,9 @@ function listings(items: ImportedItems): Record<LibraryKind, string> {
 }
 
 /**
- * Reads the library folder of `items` again, as at the start: folders and replay files put back
- * from outside (from the system's trash, say) are listed again, with their own `meta.json` when
- * it is valid, and those removed from outside are no longer listed. Returns the kinds whose
- * lists changed; none when the library folder itself is missing, which is logged and not made
- * again. Must not run while an import or a delete changes the folder (run it in the
- * importer's queue).
+ * Reads the library folder of `items` again, for items put back or removed from outside; returns
+ * the kinds whose lists changed (none, logged, when the library folder itself is missing). Runs in
+ * the importer's queue only: never while an import or a delete changes the folder.
  */
 export async function rereadImportedItems(
   items: ImportedItems,

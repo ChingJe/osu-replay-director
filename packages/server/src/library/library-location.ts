@@ -1,27 +1,5 @@
-/**
- * Where the library folder is (the imported beatmap sets, skins and replays), and moving it.
- *
- * The folder the user chose is kept in the settings (see `library-setting.ts`). `ORD_DATA_DIR`
- * fixes the folder instead (tests, portable setups): it cannot be moved then.
- *
- * A move copies every file of the application's own (`own-names.ts`) to the new folder and checks
- * each copy (SHA-256). Until then, nothing else has changed: a failure removes the copy. Then it
- * switches: the setting is written to name the copy (and the name the old folder is about to
- * get), the old folder is renamed aside (which on Windows fails while a file in it stays open)
- * and the library opens the copy. Only then are the old files removed (`old-library.ts`). An old
- * folder that holds other things keeps its name throughout: osu! may be one of them.
- *
- * What is guaranteed:
- * - The folder the setting names always holds a complete library, so if the application ends
- *   at any point it opens a complete one. The next start renames an old folder that is still
- *   aside back when the setting names it (a failure was being undone), or goes on removing the
- *   old files when the setting names the copy.
- * - A failed switch is undone (the old folder renamed back, the setting restored) and only then
- *   is the copy removed. When it cannot be undone, the move is completed on the copy instead
- *   and a warning is logged; when even that fails, nothing is removed.
- * - An incomplete copy left when the application ends while copying is not removed: the setting
- *   still names the old folder, and the user can delete the copy.
- */
+// Where the library folder is, and moving it: every file of the application's own is copied and
+// checked, the setting and the library switch to the copy, and only then the old files go.
 
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rename, stat } from 'node:fs/promises';
@@ -124,7 +102,6 @@ export type MoveStep =
   | 'forward';
 
 export interface LibraryLocationOptions extends EntryOptions {
-  /** The library, whose folder this moves. */
   library: LibraryService;
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
@@ -149,7 +126,6 @@ export interface LibraryLocationOptions extends EntryOptions {
   exportsUnfinished?: () => boolean;
   exportsBusy?: () => boolean;
   onSettled?(): void;
-  /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: runs before each step (with the file for `copy`, `verify` and `remove`). */
   beforeStep?: (step: MoveStep, file?: string) => void | Promise<void>;
@@ -187,7 +163,6 @@ export class LibraryLocationService {
     });
   }
 
-  /** The library folder in use. */
   get path(): string {
     return this.#options.library.dataDir();
   }
@@ -306,7 +281,6 @@ export class LibraryLocationService {
     return this.#moveTo(normaliseTarget(target), 'checked');
   }
 
-  /** See `library.resetLocation`. */
   async resetLocation(): Promise<LibraryLocation> {
     const { defaultDir, fixed, settingsFile } = this.#options;
     if (fixed || !(await sameFolder(this.path, defaultDir))) {
@@ -383,7 +357,6 @@ export class LibraryLocationService {
     return { problem: null };
   }
 
-  /** See `library.checkUse`. */
   async checkUse(target: string): Promise<UseCheck> {
     return this.#checkUse(normaliseTarget(target));
   }
@@ -545,7 +518,10 @@ export class LibraryLocationService {
     }
   }
 
-  /** Copies, checks and switches to `to`, then removes the old files (see the module comment). */
+  /**
+   * Copies, checks and switches to `to`, then removes the old files. The folder the setting names
+   * holds a whole library at every step, so that a start after a crash opens a whole one.
+   */
   async #transfer(from: string, to: string): Promise<void> {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
@@ -655,9 +631,8 @@ export class LibraryLocationService {
 
   /**
    * Undoes a switch that failed: renames the old folder back and restores the setting. True only
-   * when the old folder is confirmed at `from` and the setting is as it was; a step that fails
-   * is logged (the move's own error is the one reported). When the folder cannot be renamed
-   * back, the setting is left naming the copy.
+   * when the old folder is back at `from` and the setting is as it was; a failing step is logged.
+   * When the folder cannot be renamed back, the setting is left naming the copy.
    */
   async #rollBack(
     from: string,
@@ -722,10 +697,9 @@ export class LibraryLocationService {
   }
 
   /**
-   * Renames the old folder to `aside`, so that nothing uses it any more: on Windows this fails
-   * while any file in it stays open, which ends the move before anything changed (IN_USE). False
-   * when the folder cannot be renamed for another reason (its parent is read-only, say): its
-   * files are then removed where they are.
+   * Renames the old folder to `aside`, so that nothing uses it: on Windows this fails while any
+   * file in it is open, which ends the move before anything changed (IN_USE). False when it cannot
+   * be renamed for another reason (a read-only parent, say): its files are then removed in place.
    */
   async #setAside(from: string, aside: string): Promise<boolean> {
     try {
@@ -747,7 +721,6 @@ export class LibraryLocationService {
     return this.#cleaning;
   }
 
-  /** See `library.leftBehind`. */
   async leftBehind(told: boolean): Promise<LeftBehind[]> {
     await this.#cleaning;
     if (!told) return this.#old.leftBehind();
