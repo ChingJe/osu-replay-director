@@ -715,10 +715,15 @@ describe('project files', () => {
     expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
   });
 
-  it('are not renamed or duplicated when the file cannot be read', async () => {
+  it.each([
+    ['not a project', () => 'broken'],
+    ['cut short after its first line', (whole: string) => whole.slice(0, whole.indexOf('\n') + 2)],
+  ])('are not renamed or duplicated when the file cannot be read: %s', async (_, cut) => {
     const { handlers } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });
-    await writeFile(path.join(root, 'projects', `${ID}.json`), 'broken');
+    const file = path.join(root, 'projects', `${ID}.json`);
+    const left = cut(await readFile(file, 'utf-8'));
+    await writeFile(file, left);
     await expect(handlers['projects.rename']({ id: ID, name: 'X' })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
@@ -727,7 +732,8 @@ describe('project files', () => {
     ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
-    expect(await readFile(path.join(root, 'projects', `${ID}.json`), 'utf-8')).toBe('broken');
+    expect(await readFile(file, 'utf-8')).toBe(left);
+    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
   });
 
   it('leave a file named otherwise than by an id alone: it is not listed, read or removed', async () => {

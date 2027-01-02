@@ -67,6 +67,25 @@ async function refuseNewer(file: string): Promise<void> {
   }
 }
 
+function projectOfText(text: string, id: string): { header: Header; project: unknown } | string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return 'it is not JSON';
+  }
+  const header = headerOf(parsed);
+  if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
+    return 'it is not the project it is named for';
+  }
+  const plays = playsOfProject(header.meta.plays[0]!, parsed.project);
+  if ('problem' in plays) return `its plays are wrong (${plays.problem})`;
+  if (!samePlays(plays, header.meta.plays)) {
+    return 'its time line is made for other plays than its first line says';
+  }
+  return { header, project: parsed.project };
+}
+
 /** The write that gives the new file the time `ms` (whole milliseconds, as listed). */
 function atTime(ms: number): { modifiedAt: number } {
   // Half a millisecond over: as seconds the number may fall 0.1 µs short, and a drive that keeps
@@ -212,30 +231,16 @@ export class ProjectStore {
       await this.#requireLibrary(NOT_READ);
       return { status: 'missing' };
     }
-    const modifiedAt = Math.floor(info.mtimeMs);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(bytes.toString('utf-8'));
-    } catch {
-      return 'it is not JSON';
-    }
-    const header = headerOf(parsed);
-    if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
-      return 'it is not the project it is named for';
-    }
-    const plays = playsOfProject(header.meta.plays[0]!, parsed.project);
-    if ('problem' in plays) return `its plays are wrong (${plays.problem})`;
-    if (!samePlays(plays, header.meta.plays)) {
-      return 'its time line is made for other plays than its first line says';
-    }
+    const read = projectOfText(bytes.toString('utf-8'), id);
+    if (typeof read === 'string') return read;
     // Only what the studio opens to edit is what its later saves must find there.
     if (toEdit) keep({ size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) });
     return {
       status: 'ok',
-      project: parsed.project,
-      meta: header.meta,
-      modifiedAt,
-      version: header.version,
+      project: read.project,
+      meta: read.header.meta,
+      modifiedAt: Math.floor(info.mtimeMs),
+      version: read.header.version,
     };
   }
 
@@ -475,7 +480,7 @@ export class ProjectStore {
     }
     const end = text.indexOf('\n');
     const header = end < 0 ? null : parseHeaderLine(text.slice(0, end));
-    if (header === null || header.id !== id) {
+    if (header === null || header.id !== id || typeof projectOfText(text, id) === 'string') {
       await refuseNewer(file);
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
     }
