@@ -1,9 +1,10 @@
 // End-to-end check of the player's top bar and window: Auto's mods and speed
 // (chosen in the library's Auto tab) play every object a 300 and show in the
 // top bar; the skin menu writes the project's clips and reloads the playback with
-// another skin where it was, while a default of the settings leaves the open playback
-// alone; the fullscreen button and F11 share the window's
-// fullscreen, and Esc never leaves it (it goes back to the library, fullscreen stays).
+// another skin where it was, and an export asked for meanwhile opens once it has
+// loaded, while a default of the settings leaves the open playback alone; the
+// fullscreen button and F11 share the window's fullscreen, and Esc never leaves it
+// (it goes back to the library, fullscreen stays).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -115,6 +116,25 @@ describe("the player's top bar and window", () => {
       (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
       chosen,
     );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
+  it('opens the export dialog asked for while the playback loads again', async () => {
+    await playAuto();
+    const current = await page.textContent('[data-select="player-skin"] .val');
+    await page.click('[data-select="player-skin"] .select__btn');
+    const other = page
+      .locator('[data-select="player-skin"] [role="option"][data-value^="builtin:"]')
+      .filter({ hasNotText: current ?? '' })
+      .first();
+    await other.click();
+    await page.waitForSelector('.playback[data-state="loading"]');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]', { timeout: 60_000 });
+    expect(await page.getAttribute('.playback', 'data-state')).toBe('ready');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });
