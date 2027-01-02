@@ -17,6 +17,8 @@ import type {
 import { elementClipsOf } from './element-look.ts';
 import { shapeOf } from './frame-shape.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
+import { savedElementClips } from './preset-tracks.ts';
+import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { canNameAPlay, comparesPlays, playOf, sidesOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 import { arrangeTwoPlays } from './two-plays-arrangement.ts';
@@ -39,7 +41,16 @@ export function isOfOnePlay(clip: Readonly<VideoClip | AudioClip>): boolean {
 
 /** The look of the elements of a video of two plays: its comparison's, else that of the topmost that has one. */
 export function lookOfTwoPlays(timeline: Pick<EditTimeline, 'video'>): LookId {
-  const clips = elementClipsOf(timeline).reverse();
+  return lookOfElements(elementClipsOf(timeline));
+}
+
+/** The look of the saved element clips of a layout preset of two plays, as {@link lookOfTwoPlays} has it. */
+export function lookOfTwoPlaysTracks(tracks: Readonly<LayoutPresetTracks>): LookId {
+  return lookOfElements(savedElementClips(tracks));
+}
+
+function lookOfElements(elements: readonly Pick<ElementClip, 'kind' | 'type' | 'styleId'>[]) {
+  const clips = [...elements].reverse();
   const looks = [...clips.filter(comparesPlays), ...clips].map(({ styleId }) =>
     lookOfStyle(styleId),
   );

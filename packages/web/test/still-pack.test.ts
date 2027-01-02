@@ -33,7 +33,6 @@ vi.mock('pixi.js', () => {
   class WebGLRenderer {
     readonly state = { destroyed: false, lost: false };
     readonly gl = { isContextLost: () => this.state.lost };
-    readonly extract = { canvas: () => ({}) };
     constructor() {
       fakes.renderers.push(this.state);
     }
@@ -65,6 +64,7 @@ vi.mock('pixi.js', () => {
 });
 
 vi.mock('../src/render/text-canvas.ts', () => ({ useSoftwareTextCanvases: () => {} }));
+vi.mock('../src/render/straight-canvas.ts', () => ({ straightCanvas: () => ({}) }));
 
 vi.mock('../src/render/pack/pack-renderer.ts', () => ({
   PackRenderer: class {

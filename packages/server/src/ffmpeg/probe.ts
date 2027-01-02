@@ -299,11 +299,10 @@ export async function probeWithFfmpeg(
 }
 
 /**
- * The earliest time of the input that ffmpeg's `-i` prints (`Duration: ..., start: -0.021000`),
- * seconds: the earliest time of any of its streams, before 0 when a codec's delay is. Null when it
- * prints none.
+ * The lines of ffmpeg's `-i` output before the chapters and streams, and the index of the input's
+ * length line among them (-1 when there is none).
  */
-export function parseStart(output: string): number | null {
+function headOf(output: string): { head: string[]; length: number } {
   // A file name or a metadata key may hold a line break and a line made up like the length. ffmpeg
   // prints both before its own length line, which the chapters and streams follow
   // (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/dump.c).
@@ -311,30 +310,66 @@ export function parseStart(output: string): number | null {
   const lines = output.split(/\r?\n/);
   const after = lines.findIndex((text) => /^\s*(?:Chapters:|Stream #)/.test(text));
   const head = after === -1 ? lines : lines.slice(0, after);
-  const line = head.findLast((text) => length.test(text)) ?? '';
-  const start = /,\s*start:\s*(-?\d+(?:\.\d+)?)/.exec(line);
+  return { head, length: head.findLastIndex((text) => length.test(text)) };
+}
+
+/**
+ * The earliest time of the input that ffmpeg's `-i` prints (`Duration: ..., start: -0.021000`),
+ * seconds: the earliest time of any of its streams, before 0 when a codec's delay is. Null when it
+ * prints none.
+ */
+export function parseStart(output: string): number | null {
+  const { head, length } = headOf(output);
+  const start = /,\s*start:\s*(-?\d+(?:\.\d+)?)/.exec(head[length] ?? '');
   return start === null ? null : Number(start[1]);
 }
 
 /**
- * The earliest time of `file` as ffmpeg reads it (see `parseStart`); null when it cannot tell, also
+ * Whether the length ffmpeg's `-i` prints of a Matroska or WebM file is counted from its earliest
+ * time, by the program that wrote it: its `MuxingApp`, which ffmpeg prints as `encoder`
+ * (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/matroskadec.c). mkvmerge (libebml and
+ * libmatroska) counts from the first picture or sound; ffmpeg, another program or none named from
+ * 0. A file mkvmerge wrote that keeps the `ENCODER` tag of an earlier ffmpeg has `-i` print only
+ * that tag, so it reads as ffmpeg's and its length is counted from 0.
+ */
+export function parseLengthFromStart(output: string): boolean {
+  const { head, length } = headOf(output);
+  const encoder = head
+    .slice(0, Math.max(0, length))
+    .findLast((text) => /^ {4}encoder\s*: /i.test(text))
+    ?.replace(/^ {4}encoder\s*: /i, '');
+  return encoder !== undefined && /^libebml\b|mkvmerge/i.test(encoder);
+}
+
+/** What ffmpeg reads of a file's times (see `parseStart` and `parseLengthFromStart`). */
+export interface FileClock {
+  readonly start: number | null;
+  readonly lengthFromStart: boolean;
+}
+
+const UNKNOWN_CLOCK: FileClock = { start: null, lengthFromStart: false };
+
+/**
+ * The times of `file` as ffmpeg reads them (see `FileClock`); unknown when it cannot tell, also
  * when `signal` is aborted, which stops ffmpeg.
  */
-export async function startWithFfmpeg(
+export async function clockWithFfmpeg(
   ffmpeg: FfmpegInfo,
   file: string,
   run: RunProgram = runProgram,
   signal?: AbortSignal,
-): Promise<number | null> {
-  if (!ffmpeg.found || ffmpeg.path === null) return null;
+): Promise<FileClock> {
+  if (!ffmpeg.found || ffmpeg.path === null) return UNKNOWN_CLOCK;
   try {
     const { code, stderr } = await run(ffmpeg.path, probeArguments(file), {
       timeoutMs: PROBE_TIMEOUT_MS,
       ...(signal === undefined ? {} : { signal }),
     });
-    return code === null ? null : parseStart(stderr);
+    return code === null
+      ? UNKNOWN_CLOCK
+      : { start: parseStart(stderr), lengthFromStart: parseLengthFromStart(stderr) };
   } catch {
-    return null;
+    return UNKNOWN_CLOCK;
   }
 }
 

@@ -5,7 +5,6 @@
 
 import {
   DEFAULT_PERFORMANCE_PREFS,
-  FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
   LIBRARY_PICTURE_STEPS_MB,
   PREVIEW_RATE_CHOICES,
@@ -75,18 +74,6 @@ export function libraryPicturesControl(ctx: SettingsContext): HTMLElement {
     current: ctx.prefs().performance.libraryPictureCacheMb,
     labelOf: memoryLabel,
     key: 'libraryPictureCacheMb',
-  });
-}
-
-export function ffmpegFramesControl(ctx: SettingsContext): HTMLElement {
-  return stepRow(ctx, {
-    label: 'Frames in flight to ffmpeg',
-    name: 'ffmpeg-frames',
-    steps: FFMPEG_FRAMES_IN_FLIGHT_STEPS,
-    defaultStep: DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
-    current: ctx.prefs().performance.ffmpegFramesInFlight,
-    labelOf: String,
-    key: 'ffmpegFramesInFlight',
   });
 }
 

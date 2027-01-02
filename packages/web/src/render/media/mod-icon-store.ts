@@ -15,9 +15,9 @@
 import { ImageSource, Texture } from 'pixi.js';
 import { iconAspect, modIconFiles, modIconRef, parseModIconId, trimBounds } from '@ord/core';
 import type { ImageRef, ModIcon, ModIconLookup, PixelBounds, SkinManifest } from '@ord/core';
-import { fetchCheckedImage } from '../../fetch-image.ts';
 import { call } from '../../ipc.ts';
 import { skinFileUrl } from '../../library/files.ts';
+import { loadFittedBitmap } from '../skin-textures.ts';
 import type { DrawablePicture } from '../pack/pack-node-view.ts';
 
 /** How many skins' icons are held at once. */
@@ -38,9 +38,8 @@ export interface DecodedIcon {
 export interface ModIconIo {
   /** The skin's manifest. */
   manifest(skinId: string): Promise<SkinManifest>;
-  /** The picture at `url`, its size checked; rejects when it is missing or refused. */
-  fetch(url: string): Promise<Blob>;
-  decode(picture: Blob): Promise<DecodedIcon>;
+  /** The picture at `url`; rejects when it is missing or cannot be read. */
+  read(url: string): Promise<DecodedIcon>;
 }
 
 /** An icon as drawn: its trimmed texture and its width over its height. */
@@ -57,13 +56,13 @@ export interface LoadedModIcon {
  */
 export async function loadModIcons(
   manifest: Readonly<SkinManifest>,
-  io: Pick<ModIconIo, 'fetch' | 'decode'>,
+  io: Pick<ModIconIo, 'read'>,
 ): Promise<Map<string, LoadedModIcon>> {
   const icons = new Map<string, LoadedModIcon>();
   await Promise.all(
     modIconFiles(manifest.files).map(async ({ acronym, file }) => {
       try {
-        const picture = await io.decode(await io.fetch(skinFileUrl(manifest.id, file.path)));
+        const picture = await io.read(skinFileUrl(manifest.id, file.path));
         const bounds = trimBounds(picture.rgba, picture.width, picture.height);
         if (bounds === null) {
           picture.discard();
@@ -85,9 +84,8 @@ export async function loadModIcons(
 /** The browser's way of reading the icons. */
 const BROWSER_MOD_ICON_IO: ModIconIo = {
   manifest: (id) => call('library.skinManifest', { id }),
-  fetch: (url) => fetchCheckedImage(url),
-  async decode(blob) {
-    const bitmap = await createImageBitmap(blob);
+  async read(url) {
+    const { bitmap } = await loadFittedBitmap(url);
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (context === null) throw new Error('A canvas could not be made to trim a mod icon.');

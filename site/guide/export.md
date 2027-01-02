@@ -108,13 +108,9 @@ place, choose **Browse…**. **Test encoders** checks which hardware encoders wo
 
 ::: details Memory and speed with ffmpeg
 
-Both of these are in **Settings → Performance**.
-
-- **ffmpeg threads** is how many threads ffmpeg uses. With fewer threads it needs less memory and takes
-  longer. In a test with x264 at 1080p60 on a computer with 20 threads, 8 threads used about half the
-  memory and took a little longer.
-- **Frames in flight to ffmpeg** is how many frames can wait for ffmpeg at a time. Each needs about 3 MB
-  at 1080p and 12 MB at 4K. A higher number rarely makes the export faster.
+**ffmpeg threads** in **Settings → Performance** is how many threads ffmpeg uses. With fewer threads it
+needs less memory and takes longer. In a test with x264 at 1080p60 on a computer with 20 threads, 8
+threads used about half the memory and took a little longer.
 
 :::
 

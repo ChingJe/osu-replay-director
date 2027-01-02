@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PERFORMANCE_PREFS,
-  FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
   LIBRARY_PICTURE_STEPS_MB,
   PREVIEW_RATE_CHOICES,
@@ -15,7 +14,6 @@ import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.t
 describe('the performance settings', () => {
   it('start at a default that is one of the steps offered', () => {
     expect(STUDIO_MEMORY_STEPS_MB).toContain(DEFAULT_PERFORMANCE_PREFS.studioMemoryMb);
-    expect(FFMPEG_FRAMES_IN_FLIGHT_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight);
     expect(FFMPEG_THREADS_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegThreads);
     expect(LIBRARY_PICTURE_STEPS_MB).toEqual([32, 64, 128, 256, 512]);
     expect(DEFAULT_PERFORMANCE_PREFS.libraryPictureCacheMb).toBe(DEFAULT_LIBRARY_PICTURE_MB);
@@ -26,7 +24,7 @@ describe('the performance settings', () => {
 
   it('read a file saved before the library picture cache existed, giving it the default', () => {
     // What an older version stored: no libraryPictureCacheMb at all.
-    const old = { studioMemoryMb: 768, ffmpegFramesInFlight: 8, ffmpegThreads: 4, previewRate: 30 };
+    const old = { studioMemoryMb: 768, ffmpegThreads: 4, previewRate: 30 };
     expect(parsePerformancePrefs(old)).toEqual({ ...old, libraryPictureCacheMb: 128 });
     expect(parsePrefs({ performance: old }).performance.libraryPictureCacheMb).toBe(128);
     expect(parsePerformancePrefs({ libraryPictureCacheMb: 512 }).libraryPictureCacheMb).toBe(512);
@@ -35,19 +33,35 @@ describe('the performance settings', () => {
     }
   });
 
+  it('read a file of a released version that holds frames in flight to ffmpeg, and drop it', () => {
+    // Released versions offered the number in Settings → Performance; it is now always 3.
+    const released = { studioMemoryMb: 768, ffmpegFramesInFlight: 8, ffmpegThreads: 4 };
+    const read = parsePrefs(joinPrefs(null, { performance: released }));
+    expect(read.performance).toEqual({
+      ...DEFAULT_PERFORMANCE_PREFS,
+      studioMemoryMb: 768,
+      ffmpegThreads: 4,
+    });
+    expect(read.performance).not.toHaveProperty('ffmpegFramesInFlight');
+    // What is written back has it no more.
+    expect(changedHalves(read).machine.performance).toEqual({
+      studioMemoryMb: 768,
+      ffmpegThreads: 4,
+    });
+    expect(parsePerformancePrefs({ ffmpegFramesInFlight: 16 })).toEqual(DEFAULT_PERFORMANCE_PREFS);
+  });
+
   it('are read back step by step, anything else taking its own default', () => {
     expect(
       parsePerformancePrefs({
         studioMemoryMb: 512,
         libraryPictureCacheMb: 64,
-        ffmpegFramesInFlight: 8,
         ffmpegThreads: 4,
         previewRate: 'display',
       }),
     ).toEqual({
       studioMemoryMb: 512,
       libraryPictureCacheMb: 64,
-      ffmpegFramesInFlight: 8,
       ffmpegThreads: 4,
       previewRate: 'display',
     });
@@ -55,17 +69,10 @@ describe('the performance settings', () => {
       expect(parsePerformancePrefs({ ffmpegThreads: bad }).ffmpegThreads).toBe(0);
     }
     expect(parsePerformancePrefs({ ffmpegThreads: 0 }).ffmpegThreads).toBe(0);
-    expect(parsePerformancePrefs({ studioMemoryMb: 512 }).ffmpegFramesInFlight).toBe(
-      DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
+    expect(parsePerformancePrefs({ studioMemoryMb: 512 }).ffmpegThreads).toBe(
+      DEFAULT_PERFORMANCE_PREFS.ffmpegThreads,
     );
-    for (const bad of [
-      undefined,
-      null,
-      'big',
-      3,
-      [],
-      { studioMemoryMb: 100, ffmpegFramesInFlight: 0 },
-    ]) {
+    for (const bad of [undefined, null, 'big', 3, [], { studioMemoryMb: 100, ffmpegThreads: 3 }]) {
       expect(parsePerformancePrefs(bad)).toEqual(DEFAULT_PERFORMANCE_PREFS);
     }
     // A number that is not one of the steps (0, a negative, a fraction, a huge one) is not taken.
@@ -81,10 +88,7 @@ describe('the performance settings', () => {
       expect(parsePerformancePrefs({ previewRate: choice }).previewRate).toBe(choice);
     }
     // Settings written before the choice existed (v0.1.0 to v0.2.x) have no such field.
-    expect(
-      parsePerformancePrefs({ studioMemoryMb: 2048, ffmpegFramesInFlight: 3, ffmpegThreads: 0 })
-        .previewRate,
-    ).toBe(60);
+    expect(parsePerformancePrefs({ studioMemoryMb: 2048, ffmpegThreads: 0 }).previewRate).toBe(60);
     expect(parsePrefs({}).performance.previewRate).toBe(60);
     expect(parsePrefs({ performance: { studioMemoryMb: 512 } }).performance.previewRate).toBe(60);
     for (const bad of [0, 24, 120, '60', '30', 'Display', 'match', null, true, [], Number.NaN]) {
@@ -100,7 +104,6 @@ describe('the performance settings', () => {
       performance: {
         studioMemoryMb: 1024,
         libraryPictureCacheMb: 256,
-        ffmpegFramesInFlight: 6,
         ffmpegThreads: 2,
         previewRate: 'display' as const,
       },
@@ -110,7 +113,6 @@ describe('the performance settings', () => {
     expect(machine.performance).toEqual({
       studioMemoryMb: 1024,
       libraryPictureCacheMb: 256,
-      ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
       previewRate: 'display',
     });
@@ -119,7 +121,6 @@ describe('the performance settings', () => {
     expect(stored.machine.performance).toEqual({
       studioMemoryMb: 1024,
       libraryPictureCacheMb: 256,
-      ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
       previewRate: 'display',
     });

@@ -95,7 +95,7 @@ declare global {
   }
 }
 
-/** The RGBA pixels of a PNG data URL, and its width. */
+/** The RGBA pixels of a PNG data URL over black, as a video shows a pack on it, and its width. */
 async function pixels(url: string): Promise<{ data: Uint8ClampedArray; width: number }> {
   const image = new Image();
   image.src = url;
@@ -104,6 +104,8 @@ async function pixels(url: string): Promise<{ data: Uint8ClampedArray; width: nu
   canvas.width = image.width;
   canvas.height = image.height;
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.fillStyle = '#000000';
+  context.fillRect(0, 0, image.width, image.height);
   context.drawImage(image, 0, 0);
   return { data: context.getImageData(0, 0, image.width, image.height).data, width: image.width };
 }

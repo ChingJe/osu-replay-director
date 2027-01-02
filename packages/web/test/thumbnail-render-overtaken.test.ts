@@ -14,9 +14,9 @@ const pictures = vi.hoisted(() => ({
 
 vi.mock('../src/thumbnail/style-layer.ts', () => ({
   styleRequest: () => ({}),
-  styleBitmap: (_request: unknown, _wanted: unknown, strict?: boolean) => {
+  styleBitmap: (_request: unknown, _wanted: unknown, use?: string) => {
     if (flags.fail) {
-      flags.strict.push(strict === true);
+      flags.strict.push(use === 'export');
       return Promise.reject(new Error('cannot be drawn'));
     }
     // The first draw is slow (it is being drawn); the second is a cache hit.

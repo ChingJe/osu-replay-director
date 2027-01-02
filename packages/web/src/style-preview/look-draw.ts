@@ -14,6 +14,7 @@ import { sceneFill } from '../scenes/scene-pack-view.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import { HeldFlags, withoutUnreadableFlags } from '../render/media/held-flags.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
+import { straightCanvas } from '../render/straight-canvas.ts';
 import { shapeTextures } from '../render/pack/shape-textures.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
@@ -125,7 +126,7 @@ export async function picture(
   const texture = RenderTexture.create({ width: box.width, height: box.height });
   try {
     gl.render({ container: display, target: texture, clear: true });
-    return gl.extract.canvas({ target: texture }) as HTMLCanvasElement;
+    return straightCanvas(gl, texture);
   } finally {
     texture.destroy(true);
   }
