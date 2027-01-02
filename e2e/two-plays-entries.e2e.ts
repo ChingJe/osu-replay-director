@@ -55,14 +55,12 @@ async function inStudio(): Promise<void> {
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }
 
-/** Picks `player` in the dialog and makes the project. */
 async function takeFromDialog(player: string): Promise<void> {
   await dialogRow(player).click();
   await page.click(`${DIALOG} [data-action="compare-take"]`);
   await inStudio();
 }
 
-/** The studio of the replay's own project, of one play. */
 async function openOwn(play: PairedPlay): Promise<void> {
   await inLibrary();
   await localRow(play).locator('[data-action="play-replay"]').click();
@@ -71,7 +69,6 @@ async function openOwn(play: PairedPlay): Promise<void> {
   await inStudio();
 }
 
-/** Pictures of `what` at both sizes, and in each theme at the wide one. */
 async function shots(name: string, what: () => Locator | Page): Promise<void> {
   if (!SAVES_SHOTS) return;
   const before = await page.evaluate(() => document.documentElement.dataset.theme ?? null);

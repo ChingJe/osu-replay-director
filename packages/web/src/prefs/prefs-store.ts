@@ -23,7 +23,6 @@ export interface SelectedLayoutPreset {
   readonly name: string;
 }
 
-/** What a layout preset is chosen to start: new projects of a shape, or new comparisons of two plays. */
 export type StartKind = FrameShape | 'comparison';
 
 const SELECTED_KEYS: Readonly<Record<StartKind, string>> = {

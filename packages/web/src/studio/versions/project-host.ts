@@ -703,7 +703,6 @@ export class ProjectHost {
     return [this.describe().replay, ...second].filter((replay) => replay !== undefined);
   }
 
-  /** The second play of the loaded ones, as a time line made again has it. */
   private besideOf([other]: readonly AttachedPlay[]): Beside | undefined {
     const first = this.describe().replay;
     if (other === undefined || first === undefined) return undefined;

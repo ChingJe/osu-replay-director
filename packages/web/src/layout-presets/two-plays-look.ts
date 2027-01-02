@@ -10,7 +10,6 @@ export function lookOfNewComparison(): LookId {
   return LOOK_IDS.find((look) => chosen === `builtin:${look}`) ?? 'arc';
 }
 
-/** What a new comparison starts from: a built-in look, or the user's own layout preset of two plays. */
 export interface ComparisonStart {
   readonly look: LookId;
   /** The user's layout preset; null: the built-in one of `look`. */

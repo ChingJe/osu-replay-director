@@ -49,7 +49,6 @@ const START_LISTS: Readonly<Record<StartKind, StartList>> = {
   },
 };
 
-/** The kind of layout preset each list has. */
 const KINDS = {
   horizontal: { shape: 'horizontal', plays: 1 },
   vertical: { shape: 'vertical', plays: 1 },
