@@ -91,6 +91,7 @@ describe('Practice', () => {
       shortcuts: { library: {} },
       skinId: 'builtin:clean',
     });
+    await user.started.settings.write('machine', { volume: { master: 0.25 }, studio: {} });
     const switched = practice();
     switched.setUser(user);
     expect(switched.dispatchFor('main')).toBeNull();
@@ -103,10 +104,12 @@ describe('Practice', () => {
     expect(dataDir.startsWith(path.join(root, 'practices'))).toBe(true);
     const running = opened.at(-1)!;
     expect((await running.library.listBeatmapSets()).length).toBe(2);
-    expect((await running.settings.read()).portable).toEqual({
+    const practising = await running.settings.read();
+    expect(practising.portable).toEqual({
       appearance: { theme: 'sample' },
       shortcuts: { library: {} },
     });
+    expect(practising.machine).toEqual({ volume: { master: 0.25 } });
 
     expect(close).not.toHaveBeenCalled();
     await switched.leave();

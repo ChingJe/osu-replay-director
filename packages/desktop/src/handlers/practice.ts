@@ -10,8 +10,11 @@ import type { CallerWindow } from '../windows/window-access.ts';
 import type { Dispatch } from '../ipc/dispatcher.ts';
 import type { BuiltServices, ServicesEnvironment } from './build-services.ts';
 
-// The portable settings that make the practice look and answer the keys as the user's screens do.
-const CARRIED = ['appearance', 'shortcuts', 'keymap'];
+// The settings that make the practice look, sound and answer the keys as the user's screens do.
+const CARRIED = {
+  portable: ['appearance', 'shortcuts', 'keymap'],
+  machine: ['volume'],
+} as const;
 
 type Emit = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
 
@@ -49,9 +52,9 @@ export interface PracticeControls {
   leave(): Promise<void>;
 }
 
-function carried(portable: SettingsObject | null): SettingsObject {
+function carried(stored: SettingsObject | null, keys: readonly string[]): SettingsObject {
   const kept: SettingsObject = {};
-  for (const key of CARRIED) if (portable?.[key] !== undefined) kept[key] = portable[key];
+  for (const key of keys) if (stored?.[key] !== undefined) kept[key] = stored[key];
   return kept;
 }
 
@@ -201,8 +204,10 @@ export class Practice implements PracticeControls {
         },
       );
       made.started = built.started;
-      const look = carried(stored.portable);
-      if (Object.keys(look).length > 0) await built.started.settings.write('portable', look);
+      for (const kind of ['portable', 'machine'] as const) {
+        const kept = carried(stored[kind], CARRIED[kind]);
+        if (Object.keys(kept).length > 0) await built.started.settings.write(kind, kept);
+      }
       const scratch = path.join(folder, 'scratch');
       await mkdir(scratch);
       await fillPracticeLibrary(this.#options.samples, {
