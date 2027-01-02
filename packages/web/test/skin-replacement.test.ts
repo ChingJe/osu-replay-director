@@ -29,7 +29,7 @@ function projectIn(skinId: string): SkinnedProject {
 }
 
 const ownSkins = (timeline: EditTimeline) => [
-  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip)?.skinId)),
+  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip, 'horizontal')?.skinId)),
 ];
 
 describe('the skins a project names', () => {

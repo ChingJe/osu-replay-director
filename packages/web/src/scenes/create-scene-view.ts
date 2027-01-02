@@ -4,7 +4,7 @@
  */
 
 import { boardQueryOf } from '@ord/core';
-import type { SceneChoice, SceneData } from '@ord/core';
+import type { FrameShape, SceneChoice, SceneData } from '@ord/core';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import { createScenePackView } from './scene-pack-view.ts';
@@ -40,6 +40,7 @@ interface DrawnPlay {
  */
 export async function createSceneView(
   choice: Readonly<SceneChoice>,
+  shape: FrameShape,
   { data, avatar, second }: DrawnPlay & { readonly second?: DrawnPlay | undefined },
   siteKey?: string,
 ): Promise<SceneView> {
@@ -59,6 +60,7 @@ export async function createSceneView(
           type: pack.manifest.type,
           styleId: choice.styleId,
           options: choice.options,
+          shape,
         }),
       },
       { avatar, secondAvatar: second?.avatar, background: data.beatmap.backgroundUrl },

@@ -35,6 +35,7 @@ import { sameAsPreset } from '../theme/style-themes.ts';
 import { comparedSinceMade, digestOf, madeMemory, orderChanged } from './made-changes.ts';
 import type { MadeMemory } from './made-changes.ts';
 import { ownOptions, ownTheme } from './made-content.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 
 /**
  * What a layout preset's parts are compared in: the structure of the project's play and its frame
@@ -44,6 +45,8 @@ export interface TracksContext {
   structure: Readonly<TimelineStructure>;
   frameMs: number;
   timeline?: Pick<EditTimeline, 'video'>;
+  /** The shape of the video the tracks are on. */
+  shape: FrameShape;
   /**
    * The skin (by name) and the switch the layout preset's clips that draw a skin's images
    * without a skin of their own are compared as having: what applying the layout preset would
@@ -219,7 +222,13 @@ export function tracksChange(
   const saved =
     fallback === null
       ? given
-      : withSkinFallback(given, fallback, context.styles, context.secondSkinFallback);
+      : withSkinFallback(
+          given,
+          fallback,
+          context.shape,
+          context.styles,
+          context.secondSkinFallback,
+        );
   const after = savedTracks(now);
   // A track of what is seen only at times (the skip button, the countdown) is not made on a play
   // that never shows it: its absence is the play's, not a change.

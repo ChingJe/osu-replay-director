@@ -75,7 +75,7 @@ export function resolveSceneChoice(
   kind: SceneKind,
   choice: Readonly<SceneChoice>,
   registry: StyleRegistry,
-  shape: FrameShape = 'horizontal',
+  shape: FrameShape,
 ): { choice: SceneChoice; warning: StyleWarning | null; issues: OptionIssue[] } {
   const { style, warning } = resolveStyle(registry, kind, choice.styleId, {
     options: choice.options,
@@ -109,12 +109,13 @@ export function resolveSceneChoice(
 export type SceneLooks = Record<SceneKind, SceneChoice[]>;
 
 /**
- * `looks` resolved against `registry` (see `resolveSceneChoice`), every look of every kind. The
+ * `looks` resolved against `registry` in a video of `shape` (see `resolveSceneChoice`), every look of every kind. The
  * warnings name the kinds whose looks fell back (once for each look that did).
  */
 export function resolveSceneLooks(
   looks: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
   registry: StyleRegistry,
+  shape: FrameShape,
 ): {
   scenes: SceneLooks;
   warnings: { scene: SceneKind; style: StyleWarning }[];
@@ -123,7 +124,7 @@ export function resolveSceneLooks(
   const scenes = {} as SceneLooks;
   for (const kind of SCENE_KINDS) {
     scenes[kind] = looks[kind].map((given) => {
-      const resolved = resolveSceneChoice(kind, given, registry);
+      const resolved = resolveSceneChoice(kind, given, registry, shape);
       if (resolved.warning !== null) warnings.push({ scene: kind, style: resolved.warning });
       return resolved.choice;
     });

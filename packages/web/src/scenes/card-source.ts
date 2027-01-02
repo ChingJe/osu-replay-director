@@ -2,6 +2,7 @@ import { boardQueryOf, sceneDataForCard, sceneDataForSecond } from '@ord/core';
 import type {
   BoardQuery,
   CardChanges,
+  FrameShape,
   PictureRef,
   SceneChoice,
   SceneData,
@@ -36,12 +37,14 @@ export interface CardToDraw {
   readonly choice: Readonly<SceneChoice>;
   /** What it changed of what the data says. */
   readonly own: Readonly<CardChanges>;
+  /** The shape of the video it is drawn in. */
+  readonly shape: FrameShape;
 }
 
 /** The view of a card, showing its place on its own board and what it changed of the data. */
 export async function viewOfCard(
   source: CardSource,
-  { kind, choice, own }: CardToDraw,
+  { kind, choice, own, shape }: CardToDraw,
   {
     covers,
     siteKey,
@@ -51,11 +54,12 @@ export async function viewOfCard(
     readonly siteKey?: string;
   } = {},
 ): Promise<SceneView> {
-  const query = boardQueryOf(currentStyles(), { type: kind, ...choice });
+  const query = boardQueryOf(currentStyles(), { type: kind, ...choice, shape });
   const data = sceneDataForCard(source.dataFor(query), own);
   const { second } = source;
   return createSceneView(
     choice,
+    shape,
     {
       data: covers === undefined ? data : await withOwnCovers(data, covers),
       avatar: source.avatarUrl,

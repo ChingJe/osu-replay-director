@@ -67,7 +67,8 @@ async function undo(): Promise<void> {
 }
 
 /** The skin id of a skin clip, as stored. */
-const skinIdOf = (clip: AnyClip): string | undefined => clipSkinOf(clip as never)?.skinId;
+const skinIdOf = (clip: AnyClip): string | undefined =>
+  clipSkinOf(clip as never, 'horizontal')?.skinId;
 
 describe('the Inspector of a skin element', () => {
   it('has Skin and Ignore beatmap skin, which change that clip alone', async () => {

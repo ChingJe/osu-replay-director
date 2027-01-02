@@ -85,7 +85,10 @@ describe('a leaderboard element as the renderer draws it', () => {
     const styleId = `builtin:leaderboard.${name}`;
     const defaults = defaultOptions(BUILTIN_STYLES.get(styleId)!.options);
     const order = (options: Record<string, unknown>) => {
-      const resolved = resolveHudStyle({ type: 'leaderboard', styleId, options } as never);
+      const resolved = resolveHudStyle(
+        { type: 'leaderboard', styleId, options } as never,
+        'horizontal',
+      );
       return 'options' in resolved ? resolved.options.order : undefined;
     };
     expect(order(defaults)).toBe('pp');

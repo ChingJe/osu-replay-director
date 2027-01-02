@@ -229,7 +229,11 @@ export async function startNewProject(
   const skinList = listed === null ? null : await listed;
   const missing: string[] = [];
   if (tracks !== null && skinList !== null) {
-    const named = withSkinIds(tracks, (name) => skinByName(skinList, name)?.id ?? null);
+    const named = withSkinIds(
+      tracks,
+      (name) => skinByName(skinList, name)?.id ?? null,
+      'horizontal',
+    );
     tracks = named.tracks;
     missing.push(...named.missing);
     // A skin element whose skin the library lacks starts with the skin the clips start with.

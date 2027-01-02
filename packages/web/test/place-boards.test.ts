@@ -134,7 +134,7 @@ describe('the boards of a project with a card that draws no place', () => {
     };
     const judge = cardPlaceJudge(failed);
     expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge)).toEqual([]);
-    expect(boardBadgeText(cardOf(timeline, a), [], judge)).toBeNull();
+    expect(boardBadgeText(cardOf(timeline, a), 'horizontal', [], judge)).toBeNull();
   });
 
   it('asks as it always did while the play’s data is not there to tell', () => {
@@ -150,7 +150,8 @@ describe('the boards of a project with a card that draws no place', () => {
   it('judges each card alone: editing one leaves the other’s board and mark as they were', () => {
     const { timeline, a, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
-    const mark = (tl: EditTimeline, id: string) => boardBadgeText(cardOf(tl, id), [], judge);
+    const mark = (tl: EditTimeline, id: string) =>
+      boardBadgeText(cardOf(tl, id), 'horizontal', [], judge);
     const aBefore = mark(timeline, a);
     const aQuery = projectBoardQueries(
       withBestScores(timeline, b, false),
@@ -190,33 +191,37 @@ describe('the board mark of a card', () => {
   it('is drawn for a card that draws its place and not for one that does not', () => {
     const { timeline, a, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
-    expect(boardBadgeText(cardOf(timeline, a), [], judge)).toBe('Global · PP');
-    expect(boardBadgeText(cardOf(timeline, b), [], judge)).toBe('Global · Score');
+    expect(boardBadgeText(cardOf(timeline, a), 'horizontal', [], judge)).toBe('Global · PP');
+    expect(boardBadgeText(cardOf(timeline, b), 'horizontal', [], judge)).toBe('Global · Score');
     const off = withBestScores(timeline, b, false);
-    expect(boardBadgeText(cardOf(off, b), [], judge)).toBeNull();
-    expect(boardBadgeText(cardOf(off, a), [], judge)).toBe('Global · PP');
+    expect(boardBadgeText(cardOf(off, b), 'horizontal', [], judge)).toBeNull();
+    expect(boardBadgeText(cardOf(off, a), 'horizontal', [], judge)).toBe('Global · PP');
     // The mark comes back with the place.
     const on = withBestScores(off, b, true);
-    expect(boardBadgeText(cardOf(on, b), [], judge)).toBe('Global · Score');
+    expect(boardBadgeText(cardOf(on, b), 'horizontal', [], judge)).toBe('Global · Score');
   });
 
   it('is drawn as before while the play’s data is not there to tell', () => {
     const { timeline, b } = twoCards();
     const off = withBestScores(timeline, b, false);
-    expect(boardBadgeText(cardOf(off, b), [], cardPlaceJudge(null))).toBe('Global · Score');
-    expect(boardBadgeText(cardOf(off, b))).toBe('Global · Score');
+    expect(boardBadgeText(cardOf(off, b), 'horizontal', [], cardPlaceJudge(null))).toBe(
+      'Global · Score',
+    );
+    expect(boardBadgeText(cardOf(off, b), 'horizontal')).toBe('Global · Score');
   });
 
   it('is not drawn for the cards of an Auto play', () => {
     const { timeline, a } = twoCards();
-    expect(boardBadgeText(cardOf(timeline, a), [], cardPlaceJudge(AUTO))).toBeNull();
+    expect(boardBadgeText(cardOf(timeline, a), 'horizontal', [], cardPlaceJudge(AUTO))).toBeNull();
   });
 
   it('is drawn for an element whatever the judgement says', () => {
     const board = clipsOf(newTimeline()).find(
       (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
     )!;
-    expect(boardBadgeText(board as never, [], cardPlaceJudge(AUTO))).toBe('Global · PP');
+    expect(boardBadgeText(board as never, 'horizontal', [], cardPlaceJudge(AUTO))).toBe(
+      'Global · PP',
+    );
   });
 });
 
@@ -299,13 +304,13 @@ describe('the judgement of a card', () => {
     const { timeline, a } = twoCards();
     const card = cardOf(timeline, a);
     const judge = cardPlaceJudge(ONLINE);
-    expect(judge(card)).toBe(true);
+    expect(judge(card, 'horizontal')).toBe(true);
     // A theme the look cannot be drawn with makes the parameters throw: the card is not left out.
     const broken = { ...card, theme: undefined } as unknown as SceneClip;
-    expect(judge(broken)).toBe(true);
+    expect(judge(broken, 'horizontal')).toBe(true);
     // A card the data does not judge (a failed play) is still left out by the data alone.
     const off = withBestScores(timeline, a, false);
-    expect(judge(cardOf(off, a))).toBe(false);
+    expect(judge(cardOf(off, a), 'horizontal')).toBe(false);
   });
 
   it('judges a play of an unknown player alike before the boards are loaded and after', () => {
@@ -321,8 +326,8 @@ describe('the judgement of a card', () => {
       player: { ...ONLINE.player, online: null },
       online: null,
     };
-    expect(cardPlaceJudge(unknown)(card as SceneClip)).toBe(false);
+    expect(cardPlaceJudge(unknown)(card as SceneClip, 'horizontal')).toBe(false);
     // A known player is judged by what the data says.
-    expect(cardPlaceJudge(ONLINE)(card as SceneClip)).toBe(true);
+    expect(cardPlaceJudge(ONLINE)(card as SceneClip, 'horizontal')).toBe(true);
   });
 });

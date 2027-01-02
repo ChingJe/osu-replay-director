@@ -12,8 +12,9 @@ import {
   hiddenModsOf,
   resolveOptions,
 } from '@ord/core';
-import type { HideableMod } from '@ord/core';
+import type { HideableMod, FrameShape } from '@ord/core';
 import type { SceneClip } from '@ord/core/edit';
+import { shapeOf, styledOwnerOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { formRow } from '../../ui/options-form.ts';
@@ -28,15 +29,14 @@ const HIDDEN_MODS_TIP =
 const SHOW_MODS_OFF_TIP = ' Show mods is off for this card, so none is drawn.';
 
 /** The card clips among `clips` whose style reads the mods of the play. */
-export function clipsWithHideableMods(clips: readonly { readonly kind: string }[]): SceneClip[] {
+export function clipsWithHideableMods(
+  clips: readonly { readonly kind: string }[],
+  shape: FrameShape,
+): SceneClip[] {
   const styles = currentStyles();
   return clips.filter(
     (clip): clip is SceneClip =>
-      clip.kind === 'scene' &&
-      clipReadsModIcons(styles, {
-        type: (clip as SceneClip).scene,
-        styleId: (clip as SceneClip).styleId,
-      }),
+      clip.kind === 'scene' && clipReadsModIcons(styles, styledOwnerOf(clip as SceneClip, shape)),
   );
 }
 
@@ -52,7 +52,7 @@ export function hiddenModsRows(
   state: StudioState,
   clips: readonly { readonly kind: string }[],
 ): HTMLElement[] {
-  const cards = clipsWithHideableMods(clips);
+  const cards = clipsWithHideableMods(clips, shapeOf(state.timeline));
   if (cards.length === 0) return [];
   const ids = cards.map((card) => card.id);
   const lists = cards.map((card) => hiddenModsOf(card.hiddenMods));

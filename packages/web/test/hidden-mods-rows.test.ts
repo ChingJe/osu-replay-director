@@ -38,11 +38,16 @@ describe('the clips with a Hide mods row', () => {
   it('are the cards whose style reads the mods of the play, whatever the look', () => {
     const [beatmap] = cardsOf('beatmapCard', 1);
     const [results] = cardsOf('results', 1);
-    expect(clipsWithHideableMods([beatmap!, results!, plain])).toEqual([beatmap, results]);
+    expect(clipsWithHideableMods([beatmap!, results!, plain], 'horizontal')).toEqual([
+      beatmap,
+      results,
+    ]);
   });
 
   it('leave out the clips that are not cards', () => {
-    expect(clipsWithHideableMods([plain, { kind: 'playfield' }, { kind: 'media' }])).toEqual([]);
+    expect(
+      clipsWithHideableMods([plain, { kind: 'playfield' }, { kind: 'media' }], 'horizontal'),
+    ).toEqual([]);
     expect(
       hiddenModsRows(newState(loadProject('k', builtinSceneLooks(), null, FACTS)), [plain]),
     ).toEqual([]);

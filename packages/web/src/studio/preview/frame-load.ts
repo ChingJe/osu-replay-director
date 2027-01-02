@@ -11,6 +11,7 @@ import {
   factsOfPlays,
   playsOf,
   timelineEnd,
+  shapeOf,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -76,9 +77,10 @@ function shownIn({ project, plays, video }: FrameParts, index: number): EditTime
 
 function showsFeed(shown: EditTimeline): boolean {
   if (needsSceneData(shown)) return true;
+  const shape = shapeOf(shown);
   return styledClipsOf(shown).some((clip) => {
     if (clip.kind === 'scene') return true;
-    const drawn = resolveHudStyle(clip);
+    const drawn = resolveHudStyle(clip, shape);
     if (!('id' in drawn)) return false;
     const pack = packSourceOf(drawn.id);
     return pack !== undefined && readsFeed(pack, drawn.options, clip.replay !== null);

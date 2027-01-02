@@ -10,6 +10,7 @@ import {
 } from '@ord/core';
 import type { BeatmapField, BeatmapOverrides } from '@ord/core';
 import type { SceneClip } from '@ord/core/edit';
+import { shapeOf, styledOwnerOf } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { wholeNumber } from '../../ui/player-numbers.ts';
 import { Select } from '../../ui/select.ts';
@@ -52,13 +53,10 @@ function untypedText(ctx: PanelContext, clip: SceneClip, field: BeatmapField): s
 /** Nothing when no card's style shows a beatmap value. */
 export function clipBeatmapRows(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement[] {
   const styles = currentStyles();
+  const shape = shapeOf(ctx.state.timeline);
   const shown = cards.map((clip) => ({
     clip,
-    fields: beatmapFieldsOf(styles, {
-      type: clip.scene,
-      styleId: clip.styleId,
-      options: clip.options,
-    }),
+    fields: beatmapFieldsOf(styles, styledOwnerOf(clip, shape)),
   }));
   const data = beatmapValues(undefined, ctx.sceneData?.beatmap.online ?? null);
   const rows = BEATMAP_FIELDS.flatMap((field) => {

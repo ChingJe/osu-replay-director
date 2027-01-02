@@ -72,7 +72,7 @@ async function made(
   theme: ComponentTheme = CLASSIC_THEME,
   state: HudState = STATE,
 ) {
-  const resolved = resolveHudStyle(element({ ...DEFAULTS, ...options }));
+  const resolved = resolveHudStyle(element({ ...DEFAULTS, ...options }), 'horizontal');
   if (!('style' in resolved) || resolved.style.placement !== 'fill') throw new Error('not filled');
   const part = resolved.style.create(
     {

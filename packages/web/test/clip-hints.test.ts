@@ -43,7 +43,7 @@ function sections(
   unsetScoresFrom: UnsetScoresFrom = 'osuWebsite',
   sceneData: SceneData | null = DATA,
 ) {
-  return drawn(clipWebsiteNeeds(clips, { sceneData, unsetScoresFrom }));
+  return drawn(clipWebsiteNeeds(clips, 'horizontal', { sceneData, unsetScoresFrom }));
 }
 
 describe('what a clip draws of the website', () => {

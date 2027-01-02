@@ -13,6 +13,8 @@ import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
+import { shapeOf } from '../frame-shape.ts';
+import { styledOwnerOf } from '../styled-owner.ts';
 
 type SetModIcons = Extract<TimelineEdit, { op: 'setModIcons' }>;
 
@@ -29,10 +31,7 @@ function iconClipOf(draft: Draft, id: string): IconClip {
 
 /** Whether the style `clip` is drawn in draws mod icons. */
 function readsIcons(draft: Draft, clip: Readonly<IconClip>): boolean {
-  return clipReadsModIcons(draft.ctx.styles, {
-    type: clip.kind === 'scene' ? clip.scene : clip.type,
-    styleId: clip.styleId,
-  });
+  return clipReadsModIcons(draft.ctx.styles, styledOwnerOf(clip, shapeOf(draft.tl)));
 }
 
 /**

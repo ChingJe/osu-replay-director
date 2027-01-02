@@ -143,7 +143,7 @@ describe('the built-in styles', () => {
     const card = letterFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, ARC);
     expect([...card.groups].sort()).toEqual(['accent', 'muted', 'others', 'text']);
     const skip = element('k', 'skip', 0, 1000);
-    expect(letterFactsOfClip(skip, BUILTIN_STYLES).groups.size).toBe(0);
+    expect(letterFactsOfClip(skip, BUILTIN_STYLES, 'horizontal').groups.size).toBe(0);
     const set = withThemeItem(ARC, 'textOutline.muted', 0.02);
     expect(letterFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, set).groups.size).toBe(4);
   });

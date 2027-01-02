@@ -291,10 +291,10 @@ describe('the catalogue of properties', () => {
     for (const prop of props) {
       expect(prop.owners).toEqual(['scene:results']);
       // A card that added no score has none to type a value for.
-      expect(prop.applies(results, BUILTIN_STYLES), prop.id).toBe(
+      expect(prop.applies(results, BUILTIN_STYLES, 'horizontal'), prop.id).toBe(
         prop.id !== 'topPlays:addedValues',
       );
-      expect(prop.applies(player, BUILTIN_STYLES), prop.id).toBe(false);
+      expect(prop.applies(player, BUILTIN_STYLES, 'horizontal'), prop.id).toBe(false);
       for (const value of prop.samples(results, BUILTIN_STYLES)) {
         // Every sample is accepted by the edit, as the inspector makes it.
         const edit = prop.edit({ clip: results, track: tl.video[0]! }, value);

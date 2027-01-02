@@ -182,7 +182,8 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
   const { play, runs } = clipRuns(draft, edit);
   // An element drawn in a style of the skin's images takes the skin and the switch of the playfield
   // clip it covers (the same clip its replay is aligned with), once.
-  const drawsSkin = clipDrawsSkin(draft.ctx.styles, { type, styleId: look.styleId });
+  const owner = { type, styleId: look.styleId, options: look.options, shape: shapeOf(draft.tl) };
+  const drawsSkin = clipDrawsSkin(draft.ctx.styles, owner);
   const taken = allIds(draft);
   const clips: ElementClip[] = [];
   const trackId = trackIdOf(draft, type);
@@ -216,7 +217,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
       refuse(`A time line holds at most ${EDIT_LIMITS.videoTracks} video tracks`);
     }
     target = videoTrack(trackId, ELEMENT_TYPE_INFO[type].name, []);
-    placeTrack(draft, target, elementCategory({ type, styleId: look.styleId }));
+    placeTrack(draft, target, elementCategory(owner));
   }
   const total = [...draft.tl.video, ...draft.tl.audio].reduce((sum, t) => sum + t.clips.length, 0);
   if (total + clips.length > EDIT_LIMITS.clips) {

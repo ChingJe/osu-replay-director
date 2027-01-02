@@ -7,6 +7,8 @@ import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { comparesPlays } from '../plays.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { shapeOf } from '../frame-shape.ts';
+import { styledOwnerOf } from '../styled-owner.ts';
 
 export type OwnValuesClip = ElementClip | SceneClip;
 
@@ -56,11 +58,7 @@ function fieldsOf<F extends string>(
   clip: OwnValuesClip,
 ): readonly F[] {
   if (kind.key === 'secondPlayer' && !comparesPlays(clip)) return [];
-  return kind.shownBy(draft.ctx.styles, {
-    type: clip.kind === 'scene' ? clip.scene : clip.type,
-    styleId: clip.styleId,
-    options: clip.options,
-  });
+  return kind.shownBy(draft.ctx.styles, styledOwnerOf(clip, shapeOf(draft.tl)));
 }
 
 /** What is stored for `field`: its value, and its mark when it has one. */

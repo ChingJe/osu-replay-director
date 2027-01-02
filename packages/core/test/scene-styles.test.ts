@@ -117,6 +117,7 @@ function resolveFirst(
   const made = resolveSceneLooks(
     Object.fromEntries(SCENE_KINDS.map((kind) => [kind, [choices[kind]]])) as never,
     registry,
+    'horizontal',
   );
   return {
     scenes: Object.fromEntries(SCENE_KINDS.map((kind) => [kind, made.scenes[kind][0]])) as never,
@@ -141,6 +142,7 @@ describe('resolveSceneLooks', () => {
         ],
       },
       BUILTIN_STYLES,
+      'horizontal',
     );
     expect(scenes.results.map((look) => look.styleId)).toEqual([
       'builtin:results.block',

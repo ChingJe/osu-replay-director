@@ -3,7 +3,7 @@
 // edits (the project files an earlier version stored name one skin for the whole video).
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { clipEnd, playfieldClipsOf } from '@ord/core/edit';
+import { clipEnd, playfieldClipsOf, shapeOf } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, TimelineEdit } from '@ord/core/edit';
 import { clipHasSkin } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -58,7 +58,7 @@ async function edit(page: Page, change: TimelineEdit): Promise<void> {
 function skinClipsFrom(timeline: EditTimeline, from: number): AnyClip[] {
   return [...timeline.video, ...timeline.audio]
     .flatMap((track) => track.clips as AnyClip[])
-    .filter((clip) => clipHasSkin(clip) && clip.start >= from - 1e-6);
+    .filter((clip) => clipHasSkin(clip, shapeOf(timeline)) && clip.start >= from - 1e-6);
 }
 
 /**
@@ -90,7 +90,7 @@ export async function giveSkinFrom(
     .filter(
       (clip) =>
         clip.kind === 'element' &&
-        clipHasSkin(clip) &&
+        clipHasSkin(clip, shapeOf(before)) &&
         clip.start < from &&
         clipEnd(clip, before.clockRate) > from,
     );

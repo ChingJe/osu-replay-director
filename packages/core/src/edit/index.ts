@@ -95,6 +95,7 @@ export { COVERED_BY_ANY, COVERED_BY_PLATFORM } from './platform-areas.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf, videoKindOf } from './frame-shape.ts';
+export { styledOwnerOf } from './styled-owner.ts';
 export { kindOf, sameKind } from './video-kind.ts';
 export type { VideoKind } from './video-kind.ts';
 export { SKIN_LIMIT, TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';

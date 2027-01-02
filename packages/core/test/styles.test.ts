@@ -246,11 +246,21 @@ describe('the style registry', () => {
   });
 
   it('falls back to the type default for unknown and mistyped ids', () => {
-    expect(resolveStyle(BUILTIN_STYLES, 'pp', 'builtin:pp.classic')).toEqual({
+    expect(
+      resolveStyle(BUILTIN_STYLES, 'pp', 'builtin:pp.classic', {
+        options: {},
+        shape: 'horizontal',
+      }),
+    ).toEqual({
       style: BUILTIN_STYLES.get('builtin:pp.classic'),
       warning: null,
     });
-    expect(resolveStyle(BUILTIN_STYLES, 'keys', 'builtin:keys.neon')).toEqual({
+    expect(
+      resolveStyle(BUILTIN_STYLES, 'keys', 'builtin:keys.neon', {
+        options: {},
+        shape: 'horizontal',
+      }),
+    ).toEqual({
       style: BUILTIN_STYLES.get('builtin:keys.classic'),
       warning: {
         problem: 'unknown',
@@ -259,14 +269,19 @@ describe('the style registry', () => {
         fallback: 'builtin:keys.classic',
       },
     });
-    expect(resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic').warning?.problem).toBe(
-      'wrongType',
-    );
+    expect(
+      resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic', {
+        options: {},
+        shape: 'horizontal',
+      }).warning?.problem,
+    ).toBe('wrongType');
     // A type none of whose styles a registry has.
     const noVideo = createStyleRegistry(
       BUILTIN_STYLES.styles.filter((style) => style.type !== 'video'),
     );
-    expect(resolveStyle(noVideo, 'video', 'builtin:video.plain')).toEqual({
+    expect(
+      resolveStyle(noVideo, 'video', 'builtin:video.plain', { options: {}, shape: 'horizontal' }),
+    ).toEqual({
       style: null,
       warning: {
         problem: 'unknown',
@@ -275,9 +290,10 @@ describe('the style registry', () => {
         fallback: null,
       },
     });
-    expect(resolveStyle(BUILTIN_STYLES, 'pp', 'pack:pp.neon').warning?.fallback).toBe(
-      'builtin:pp.classic',
-    );
+    expect(
+      resolveStyle(BUILTIN_STYLES, 'pp', 'pack:pp.neon', { options: {}, shape: 'horizontal' })
+        .warning?.fallback,
+    ).toBe('builtin:pp.classic');
   });
 
   it('refuses malformed definitions', () => {

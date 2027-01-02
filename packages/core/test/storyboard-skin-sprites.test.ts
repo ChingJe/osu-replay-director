@@ -139,11 +139,14 @@ describe('the skin of a storyboard clip', () => {
 
   it('is a skin of its own only when the clip keeps one', () => {
     const plain = { id: 'p', ...storyboardClip(0, 5000, 0, 0.5) } as StoryboardClip;
-    expect(clipHasSkin(plain)).toBe(false);
-    expect(clipSkinOf(plain)).toBeNull();
+    expect(clipHasSkin(plain, 'horizontal')).toBe(false);
+    expect(clipSkinOf(plain, 'horizontal')).toBeNull();
     const clip = skinned('a', 0, 'builtin:neon', true);
-    expect(clipHasSkin(clip)).toBe(true);
-    expect(clipSkinOf(clip)).toEqual({ skinId: 'builtin:neon', ignoreBeatmapSkin: true });
+    expect(clipHasSkin(clip, 'horizontal')).toBe(true);
+    expect(clipSkinOf(clip, 'horizontal')).toEqual({
+      skinId: 'builtin:neon',
+      ignoreBeatmapSkin: true,
+    });
     const value = timeline({ video: [videoTrack('s', [plain, clip])] });
     expect(skinClipsOf(value).map((each) => each.id)).toEqual(['a']);
   });
@@ -217,8 +220,8 @@ describe('the skin of a storyboard clip', () => {
       const property = properties.find((each) => each.id === id)!;
       expect(property.owners).toContain('storyboard');
       expect(property.owners).toContain('storyboardFront');
-      expect(property.applies(clip, BUILTIN_STYLES), id).toBe(true);
-      expect(property.applies(plain, BUILTIN_STYLES), id).toBe(false);
+      expect(property.applies(clip, BUILTIN_STYLES, 'horizontal'), id).toBe(true);
+      expect(property.applies(plain, BUILTIN_STYLES, 'horizontal'), id).toBe(false);
     }
   });
 });

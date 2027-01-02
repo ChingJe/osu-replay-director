@@ -109,7 +109,9 @@ describe('the scenes of a project', () => {
     expect(read.scenes.results).toEqual([
       { styleId: 'builtin:results.poster', options: { big: true }, theme: CLASSIC_THEME },
     ]);
-    expect(resolveSceneChoice('results', read.scenes.results[0]!, currentStyles()).choice).toEqual({
+    expect(
+      resolveSceneChoice('results', read.scenes.results[0]!, currentStyles(), 'horizontal').choice,
+    ).toEqual({
       styleId: 'builtin:results.arc',
       options: {
         accent: 'accent',

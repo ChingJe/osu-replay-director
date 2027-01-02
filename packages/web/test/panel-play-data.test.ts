@@ -22,6 +22,7 @@ vi.mock('@ord/core', async (original) => ({
 }));
 
 const QUERY = boardQueryOf(currentStyles(), {
+  shape: 'horizontal',
   type: 'leaderboard',
   styleId: 'builtin:leaderboard.arc',
   options: {},

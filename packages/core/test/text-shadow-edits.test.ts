@@ -171,7 +171,7 @@ describe('what is stored of a shadow', () => {
 
   it('can be changed on a style of a pack, and on nothing else', () => {
     const items = (of: Parameters<typeof themeItemsUsedBy>[0]) => {
-      const used = themeItemsUsedBy(of, BUILTIN_STYLES);
+      const used = themeItemsUsedBy(of, BUILTIN_STYLES, 'horizontal');
       return IDS.filter((id) => used.has(id));
     };
     expect(items(clip('a', 'builtin:score.arc', BUILTIN_THEMES.arc))).toEqual(IDS);

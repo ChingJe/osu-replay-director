@@ -18,6 +18,7 @@ import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { AUTO_ITEM, withThemeItem } from '../theme/theme-items.ts';
 import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
 import type { ElementClip, SceneClip } from './edit-timeline.ts';
@@ -28,9 +29,13 @@ type ThemedClip = Readonly<ElementClip | SceneClip>;
 export function drawnStyle(
   clip: Readonly<ElementClip | SceneClip>,
   styles: StyleRegistry,
+  shape: FrameShape,
 ): { style: StyleDefinition; options: OptionValues } | null {
   const type = clip.kind === 'scene' ? clip.scene : clip.type;
-  const { style, warning } = resolveStyle(styles, type, clip.styleId, clip);
+  const { style, warning } = resolveStyle(styles, type, clip.styleId, {
+    options: clip.options,
+    shape,
+  });
   if (style === null) return null;
   // A style that is not installed is drawn in the default one, with that one's own options.
   const { values } = resolveStoredOptions(style, warning === null ? clip.options : {});
@@ -38,8 +43,12 @@ export function drawnStyle(
 }
 
 /** What the outline and shadow rows of the Inspector know of the letters `clip` draws. */
-export function letterFactsOfClip(clip: ThemedClip, styles: StyleRegistry): LetterFacts {
-  const drawn = drawnStyle(clip, styles);
+export function letterFactsOfClip(
+  clip: ThemedClip,
+  styles: StyleRegistry,
+  shape: FrameShape,
+): LetterFacts {
+  const drawn = drawnStyle(clip, styles, shape);
   return drawn === null ? NO_LETTER_FACTS : letterFactsOf(drawn.style, drawn.options, clip.theme);
 }
 
@@ -54,9 +63,12 @@ export function isRedundantLetterItem(
   styles: StyleRegistry,
   item: Readonly<ThemeItem>,
   value: ThemeItemValue,
+  shape: FrameShape,
 ): boolean {
-  if (value !== letterItemDefault(clip.theme, letterFactsOfClip(clip, styles), item)) return false;
-  const drawn = drawnStyle(clip, styles);
+  if (value !== letterItemDefault(clip.theme, letterFactsOfClip(clip, styles, shape), item)) {
+    return false;
+  }
+  const drawn = drawnStyle(clip, styles, shape);
   if (value === 0 && drawn !== null) {
     const followsNone = item.group === undefined || clip.theme.text.outline === undefined;
     const takesOff = item.id === 'textShadow' ? canShadow : canOutline;

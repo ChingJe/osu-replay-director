@@ -424,6 +424,7 @@ export {
   createStyleRegistry,
   defaultStyleId,
   registryWithPacks,
+  registeredStyle,
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
@@ -741,6 +742,7 @@ export {
   resolveThumbnailStyle,
   switchThumbnailStyle,
   themeItemsUsedByThumbnail,
+  thumbnailOwnerOf,
   withThumbnailSkin,
   withThumbnailSkinId,
   withThumbnailSkinName,

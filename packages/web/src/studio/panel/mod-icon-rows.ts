@@ -6,8 +6,9 @@
  */
 
 import { clipReadsModIcons } from '@ord/core';
-import type { SkinInfo } from '@ord/core';
+import type { SkinInfo, FrameShape } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
+import { shapeOf, styledOwnerOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { sharedValue, MIXED_TIP } from '../../project/skin-gameplay.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -36,17 +37,14 @@ const TEXT_BADGES = '';
  */
 export function clipsWithModIcons(
   clips: readonly { readonly kind: string }[],
+  shape: FrameShape,
 ): (ElementClip | SceneClip)[] {
   const styles = currentStyles();
-  return clips.filter((clip): clip is ElementClip | SceneClip => {
-    if (clip.kind === 'element') {
-      const { type, styleId } = clip as ElementClip;
-      return clipReadsModIcons(styles, { type, styleId });
-    }
-    if (clip.kind !== 'scene') return false;
-    const { scene, styleId } = clip as SceneClip;
-    return clipReadsModIcons(styles, { type: scene, styleId });
-  });
+  return clips.filter(
+    (clip): clip is ElementClip | SceneClip =>
+      (clip.kind === 'element' || clip.kind === 'scene') &&
+      clipReadsModIcons(styles, styledOwnerOf(clip as ElementClip | SceneClip, shape)),
+  );
 }
 
 /**
@@ -57,7 +55,7 @@ export function modIconRows(
   state: StudioState,
   clips: readonly { readonly kind: string }[],
 ): HTMLElement[] {
-  const drawing = clipsWithModIcons(clips);
+  const drawing = clipsWithModIcons(clips, shapeOf(state.timeline));
   if (drawing.length === 0) return [];
   const ids = drawing.map((clip) => clip.id);
   const shared = sharedValue(drawing.map((clip) => clip.skinId ?? TEXT_BADGES));

@@ -1,6 +1,12 @@
 /** The data and the pictures a thumbnail is drawn from; an export waits for all of it (`ready`). */
 
-import { boardQueryKey, boardQueryOf, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
+import {
+  boardQueryKey,
+  boardQueryOf,
+  jobAssetHashes,
+  thumbnailAssetHashes,
+  thumbnailOwnerOf,
+} from '@ord/core';
 import type { BoardQuery, ThumbnailDesign } from '@ord/core';
 import type { ThumbnailLack } from '../export-ui/youtube-row.ts';
 import { describeError } from '../messages.ts';
@@ -41,11 +47,7 @@ function dataKeyOf(query: Readonly<BoardQuery>): string {
 
 /** The board the thumbnail ranks the play among: its own Data. */
 function boardOf(design: Readonly<ThumbnailDesign>): BoardQuery {
-  return boardQueryOf(currentStyles(), {
-    type: 'thumbnail',
-    styleId: design.styleId,
-    options: design.options,
-  });
+  return boardQueryOf(currentStyles(), thumbnailOwnerOf(design));
 }
 
 export class ThumbnailSources {

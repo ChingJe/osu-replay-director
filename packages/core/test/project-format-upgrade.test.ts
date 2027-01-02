@@ -112,6 +112,7 @@ describe('upgrading a project written by 0.2.2', () => {
         expect(styled.length).toBeGreaterThan(0);
         for (const { clip, type } of styled) {
           const query = boardQueryOf(BUILTIN_STYLES, {
+            shape: 'horizontal',
             type: type as never,
             styleId: clip.styleId,
             options: clip.options,
@@ -121,6 +122,7 @@ describe('upgrading a project written by 0.2.2', () => {
           expect(query, `${type} ${clip.id}`).toEqual({ ...asked, ...source });
         }
         const thumbnail = boardQueryOf(BUILTIN_STYLES, {
+          shape: 'horizontal',
           type: 'thumbnail',
           styleId: upgraded.thumbnail.styleId,
           options: upgraded.thumbnail.options,
@@ -129,6 +131,7 @@ describe('upgrading a project written by 0.2.2', () => {
         for (const choice of upgraded.scenes.results as Json[]) {
           expect(
             boardQueryOf(BUILTIN_STYLES, {
+              shape: 'horizontal',
               type: 'results',
               styleId: choice.styleId,
               options: choice.options,

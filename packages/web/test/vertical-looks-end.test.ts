@@ -54,7 +54,7 @@ async function inLook(
 
 const resultsOf = (timeline: EditTimeline) => cardsOf(timeline, 'results')[0]!;
 const darkening = (timeline: EditTimeline) => {
-  const { dim, blur } = cardBackgroundOf('results', resultsOf(timeline));
+  const { dim, blur } = cardBackgroundOf('results', resultsOf(timeline), 'horizontal');
   return { dim, blur };
 };
 

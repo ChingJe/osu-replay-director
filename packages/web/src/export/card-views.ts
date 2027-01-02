@@ -4,7 +4,7 @@
  */
 
 import { cardChangesOf } from '@ord/core';
-import { cardClipsOf, cardLookKey } from '@ord/core/edit';
+import { cardClipsOf, cardLookKey, shapeOf } from '@ord/core/edit';
 import { viewOfCard } from '../scenes/card-source.ts';
 import type { CardToDraw } from '../scenes/card-source.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
@@ -20,6 +20,7 @@ export async function createCardViews(loaded: LoadedExport): Promise<Map<string,
   if (scenes === null) return views;
   const { job } = loaded;
   const looks = new Map<string, CardToDraw>();
+  const shape = shapeOf(job.timeline);
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,
@@ -31,6 +32,7 @@ export async function createCardViews(loaded: LoadedExport): Promise<Map<string,
         ...(card.hiddenMods === undefined ? {} : { hiddenMods: card.hiddenMods }),
       },
       own: cardChangesOf(card),
+      shape,
     });
   }
   try {

@@ -9,7 +9,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
-import { resolveStyle } from '../styles/registry.ts';
+import { registeredStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import {
@@ -41,11 +41,11 @@ export interface StoredBoardClip {
  * style gained.
  */
 function legacyBoardQuery(styles: StyleRegistry, clip: StoredBoardClip): BoardQuery {
-  const { style, warning } = resolveStyle(styles, 'leaderboard', clip.styleId);
+  const style = registeredStyle(styles, 'leaderboard', clip.styleId);
   const stored = clip.options;
   // A style 0.2.2 did not have, or of another type, was drawn in the default one from nothing stored:
   // by score, listing the most.
-  if (style === null || warning !== null) {
+  if (style === null) {
     return {
       ...DEFAULT_BOARD_QUERY,
       order: MISSING_LEADERBOARD_ORDER,

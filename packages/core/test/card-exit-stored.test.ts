@@ -22,7 +22,11 @@ import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { scene, timeline, videoTrack } from './edit-fixtures.ts';
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 const KEY = 'exit';
 
 type Look = { styleId: string; options: Record<string, unknown> };

@@ -211,7 +211,9 @@ describe('what the Skin menu writes beyond the gameplay clips', () => {
     expect(iconClips.length).toBeGreaterThan(1);
     expect(choose(state, { skinId: 'imported:neon' }).ok).toBe(true);
     for (const clip of skinClipsOf(state.timeline)) {
-      expect(clipSkinOf(clip)?.skinId, `${clip.kind} ${clip.id}`).toBe('imported:neon');
+      expect(clipSkinOf(clip, 'horizontal')?.skinId, `${clip.kind} ${clip.id}`).toBe(
+        'imported:neon',
+      );
     }
     for (const clip of iconClips) {
       const now = state.timeline.video
@@ -262,7 +264,7 @@ describe('what the Skin menu writes beyond the gameplay clips', () => {
     const state = newState(project);
     expect(choose(state, { ignoreBeatmapSkin: true }).ok).toBe(true);
     for (const clip of skinClipsOf(state.timeline)) {
-      const skin = clipSkinOf(clip)!;
+      const skin = clipSkinOf(clip, 'horizontal')!;
       if (clip.kind === 'gameplayAudio') expect(skin.ignoreBeatmapSkin).toBeNull();
       else expect(skin.ignoreBeatmapSkin, `${clip.kind}`).toBe(true);
     }

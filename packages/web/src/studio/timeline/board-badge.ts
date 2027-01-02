@@ -13,7 +13,8 @@ import {
   scoresFromOf,
   sourcedQuery,
 } from '@ord/core';
-import type { BoardOwner, CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
+import type { CardPlaceJudge, FrameShape, UnsetScoresFrom } from '@ord/core';
+import { styledOwnerOf } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -24,17 +25,14 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
  */
 export function boardBadgeText(
   clip: Readonly<VideoClip | AudioClip>,
+  shape: FrameShape,
   replayMods: readonly string[] = [],
   drawsPlace?: CardPlaceJudge,
   unset: UnsetScoresFrom = WEBSITE_SCORES,
 ): string | null {
   if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
-  if (clip.kind === 'scene' && drawsPlace?.(clip) === false) return null;
-  const owner: BoardOwner = {
-    type: clip.kind === 'scene' ? clip.scene : clip.type,
-    styleId: clip.styleId,
-    options: clip.options,
-  };
+  if (clip.kind === 'scene' && drawsPlace?.(clip, shape) === false) return null;
+  const owner = styledOwnerOf(clip, shape);
   const styles = currentStyles();
   if (!readsBoard(styles, owner)) return null;
   const query = sourcedQuery(boardQueryOf(styles, owner), unset);
@@ -62,9 +60,10 @@ export function boardBadgeText(
 /** The mark itself, or null. */
 export function boardBadge(
   clip: Readonly<VideoClip | AudioClip>,
+  shape: FrameShape,
   drawsPlace?: CardPlaceJudge,
   unset?: UnsetScoresFrom,
 ): HTMLElement | null {
-  const text = boardBadgeText(clip, [], drawsPlace, unset);
+  const text = boardBadgeText(clip, shape, [], drawsPlace, unset);
   return text === null ? null : el('span', { class: 'tl-clip__board', text });
 }

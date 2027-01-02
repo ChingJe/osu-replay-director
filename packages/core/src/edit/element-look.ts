@@ -15,7 +15,7 @@ import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { FrameShape } from '../styles/reference-frame.ts';
-import { resolveStyle } from '../styles/registry.ts';
+import { registeredStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { defaultStyleInShape } from '../styles/style-shape.ts';
 import type { EditTimeline, ElementClip, MediaAudioClip } from './edit-timeline.ts';
@@ -110,7 +110,8 @@ export function elementCategory(
   look: Readonly<Pick<ElementLook, 'type' | 'styleId'>>,
 ): ElementCategory {
   if (ELEMENT_TYPE_INFO[look.type].group === 'custom') return 'overlays';
-  const { style } = resolveStyle(BUILTIN_STYLES, look.type, look.styleId);
+  const style =
+    registeredStyle(BUILTIN_STYLES, look.type, look.styleId) ?? BUILTIN_STYLES.defaultOf(look.type);
   return style?.needs.includes('skin') === true ? 'skinHud' : 'widgets';
 }
 

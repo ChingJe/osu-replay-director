@@ -24,6 +24,7 @@ import {
   shownTopPlays,
 } from '@ord/core';
 import type {
+  FrameShape,
   FramedPicture,
   OptionSpec,
   OptionValues,
@@ -36,8 +37,10 @@ import {
   comparesPlays,
   playField,
   playOf,
+  shapeOf,
   sidesOf,
   styledLookKey,
+  styledOwnerOf,
 } from '@ord/core/edit';
 import type { ElementClip, OtherPlay, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -52,7 +55,6 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { fillPlayerIn } from '../../project/player-fill.ts';
-import { ownerOf } from '../../project/website-needs.ts';
 import { keptPlayerOf } from '../../playback/kept-website.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
@@ -218,12 +220,9 @@ function sectionRows(ctx: PanelContext, section: PlayerSection): HTMLElement[] {
   const { state } = ctx;
   const { clips } = section;
   const styles = currentStyles();
+  const shape = shapeOf(state.timeline);
   const shown = clips.flatMap((clip) => {
-    const fields = playerFieldsOf(styles, {
-      type: clip.kind === 'scene' ? clip.scene : clip.type,
-      styleId: clip.styleId,
-      options: clip.options,
-    });
+    const fields = playerFieldsOf(styles, styledOwnerOf(clip, shape));
     if (fields.length === 0) return [];
     const own = section.play === undefined ? clip : (clipOfPlay(clip, section.play) as StyledClip);
     return [{ clip: own, drawn: clip, fields }];
@@ -243,6 +242,7 @@ function sectionRows(ctx: PanelContext, section: PlayerSection): HTMLElement[] {
   const resets = fieldsToReset(
     shown.filter((entry) => entry.fields.includes('place')).map((entry) => entry.clip),
     ctx.sceneData,
+    shape,
   );
   const anyTyped = shown.some((entry) =>
     overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
@@ -260,6 +260,7 @@ function sectionRows(ctx: PanelContext, section: PlayerSection): HTMLElement[] {
         ? placeOffTip(
             those.map((entry) => entry.clip),
             ctx.sceneData,
+            shapeOf(state.timeline),
           )
         : null;
     rows.push(fieldRow(ctx, section, field, those, data, off));
@@ -272,9 +273,10 @@ function sectionRows(ctx: PanelContext, section: PlayerSection): HTMLElement[] {
 }
 
 /** Whether the Player section draws the option `spec` of the clip's style, under `Country`. */
-export function shownUnderCountry(spec: OptionSpec, clip: StyledClip): boolean {
+export function shownUnderCountry(spec: OptionSpec, clip: StyledClip, shape: FrameShape): boolean {
   return (
-    spec.under === 'country' && playerFieldsOf(currentStyles(), ownerOf(clip)).includes('country')
+    spec.under === 'country' &&
+    playerFieldsOf(currentStyles(), styledOwnerOf(clip, shape)).includes('country')
   );
 }
 
@@ -406,9 +408,9 @@ export type PlaceSources = Pick<PanelContext, 'sceneDataFor' | 'playEndPlace'>;
  * known. An element also draws one for a failed play or a player the website does not know; a card
  * does not.
  */
-function placeOf(sources: PlaceSources, clip: StyledClip): number | null {
+function placeOf(sources: PlaceSources, clip: StyledClip, shape: FrameShape): number | null {
   const query = boardQueryOf(currentStyles(), {
-    ...ownerOf(clip),
+    ...styledOwnerOf(clip, shape),
     rows: clip.kind === 'element' ? clip.rows : undefined,
   });
   return clip.kind === 'element'
@@ -416,13 +418,19 @@ function placeOf(sources: PlaceSources, clip: StyledClip): number | null {
     : (sources.sceneDataFor(query)?.online?.leaderboardRank ?? null);
 }
 
-export function clipsShowingPlace(clips: readonly StyledClip[]): StyledClip[] {
+export function clipsShowingPlace(clips: readonly StyledClip[], shape: FrameShape): StyledClip[] {
   const styles = currentStyles();
-  return clips.filter((clip) => playerFieldsOf(styles, ownerOf(clip)).includes('place'));
+  return clips.filter((clip) =>
+    playerFieldsOf(styles, styledOwnerOf(clip, shape)).includes('place'),
+  );
 }
 
-export function placeHints(clips: readonly StyledClip[], sources: PlaceSources): (number | null)[] {
-  return clips.map((clip) => placeOf(sources, clip));
+export function placeHints(
+  clips: readonly StyledClip[],
+  shape: FrameShape,
+  sources: PlaceSources,
+): (number | null)[] {
+  return clips.map((clip) => placeOf(sources, clip, shape));
 }
 
 /** What `hintOf` gives for every clip of `those`; null when they differ. */
@@ -472,7 +480,9 @@ function fieldRow(
   const dataValue = dataText(
     field,
     data,
-    field === 'place' ? sharedHint(those, (clip) => placeOf(ctx, clip)) : null,
+    field === 'place'
+      ? sharedHint(those, (clip) => placeOf(ctx, clip, shapeOf(ctx.state.timeline)))
+      : null,
     field === 'ppGain' ? sharedHint(those, (clip) => gainOf(ctx, clip)) : null,
   );
   const from = SOURCES[field] ?? 'website';

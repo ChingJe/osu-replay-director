@@ -70,7 +70,10 @@ export function resolveClipLooks(
       }
       if (clip.kind !== 'element') continue;
       const key = styleKey(clip);
-      const { style, warning } = resolveStyle(registry, clip.type, clip.styleId);
+      const { style, warning } = resolveStyle(registry, clip.type, clip.styleId, {
+        options: clip.options,
+        shape,
+      });
       if (style === null) {
         gone.add(clip.id);
         if (!warnings.has(key)) {

@@ -14,6 +14,7 @@ import {
   elementClipsOf,
   primaryPlayfieldLook,
   timelineStructure,
+  shapeOf,
 } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -111,6 +112,7 @@ async function whyModified(project: { timeline: EditTimeline }, id: string): Pro
     layoutPresetChanges(preset.parts, now, {
       structure: timelineStructure(project.timeline),
       frameMs,
+      shape: shapeOf(project.timeline),
     }),
   );
 }

@@ -10,6 +10,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { clipDrawsSkin } from '../styles/skin-reads.ts';
 import type { PlayNumber } from './plays.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from './preset-tracks.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 
 /**
  * `tracks` with each saved element clip's `skinName` turned into the `skinId` of that skin, and the
@@ -20,6 +21,7 @@ import type { LayoutPresetElementClip, LayoutPresetTracks } from './preset-track
 export function withSkinIds(
   tracks: Readonly<LayoutPresetTracks>,
   skinIdOf: (name: string) => string | null,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): {
   tracks: LayoutPresetTracks;
@@ -35,7 +37,7 @@ export function withSkinIds(
       if (skinName === undefined) return rest;
       const skinId = skinIdOf(skinName);
       if (skinId !== null) return { ...rest, skinId };
-      if (!clipDrawsSkin(styles, clip)) {
+      if (!clipDrawsSkin(styles, { ...clip, shape })) {
         if (!missing.includes(skinName)) missing.push(skinName);
       } else {
         const play = clip.play ?? 1;
@@ -53,13 +55,16 @@ export function withSkinIds(
 export function withoutSkin(
   tracks: Readonly<LayoutPresetTracks>,
   name: string,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): LayoutPresetTracks {
   const wanted = name.toLowerCase();
   const video = tracks.video.map((entry) => {
     if (!('clips' in entry)) return entry;
     const clips = entry.clips.map((clip): LayoutPresetElementClip => {
-      if (clip.skinName?.toLowerCase() !== wanted || !clipDrawsSkin(styles, clip)) return clip;
+      if (clip.skinName?.toLowerCase() !== wanted || !clipDrawsSkin(styles, { ...clip, shape })) {
+        return clip;
+      }
       const { skinName: _name, ignoreBeatmapSkin: _ignore, ...rest } = clip;
       return rest;
     });
@@ -86,13 +91,14 @@ export interface SkinFallback {
 export function withSkinFallback(
   tracks: Readonly<LayoutPresetTracks>,
   first: Readonly<SkinFallback>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
   second: Readonly<SkinFallback> = first,
 ): LayoutPresetTracks {
   const video = tracks.video.map((entry) => {
     if (!('clips' in entry)) return entry;
     const clips = entry.clips.map((clip): LayoutPresetElementClip => {
-      if (!clipDrawsSkin(styles, clip)) return clip;
+      if (!clipDrawsSkin(styles, { ...clip, shape })) return clip;
       const fallback = clip.play === undefined ? first : second;
       const legacy = clip.ignoreBeatmapSkin === undefined;
       const named = !legacy && (clip.skinId !== undefined || clip.skinName !== undefined);

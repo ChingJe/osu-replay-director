@@ -98,6 +98,7 @@ describe('a layout preset saved before skin elements named a skin, applied', () 
       frameMs: FRAME_MS,
     });
     return layoutPresetChanges(partsAsApplied(preset.parts, prefs), now, {
+      shape: 'horizontal',
       structure: timelineStructure(next.timeline),
       frameMs: FRAME_MS,
       timeline: next.timeline,

@@ -9,6 +9,7 @@ import {
   clipProperties,
   ownerOf,
   onePlay,
+  shapeOf,
 } from '@ord/core/edit';
 import type {
   AnyClip,
@@ -290,7 +291,7 @@ export function pairOf(
   );
   for (const add of lists) {
     const clip = clipsOf(timeline).find((entry) => entry.id === found.id)!;
-    if (!add.owners.includes(owner) || !add.applies(clip, ctx.styles)) continue;
+    if (!add.owners.includes(owner) || !add.applies(clip, ctx.styles, shapeOf(timeline))) continue;
     const track = [...timeline.video, ...timeline.audio].find((entry) =>
       entry.clips.some((candidate) => candidate.id === clip.id),
     )!;

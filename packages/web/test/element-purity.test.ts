@@ -175,7 +175,7 @@ function variantsOf(styleId: string): Variant[] {
   const variants: Variant[] = [];
   const add = (name: string, options: OptionValues): void => {
     const element = { type: definition.type as ElementClipType, styleId, options };
-    const resolved = resolveHudStyle(element);
+    const resolved = resolveHudStyle(element, 'horizontal');
     if (!('style' in resolved)) throw new Error(`${styleId} is not drawn`);
     expect(resolved.warning, styleId).toBeNull();
     variants.push({ name, make: () => made(resolved.options, resolved.style) });

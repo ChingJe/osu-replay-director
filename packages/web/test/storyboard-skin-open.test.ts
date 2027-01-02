@@ -5,7 +5,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, clipProperties, primaryPlayfieldLook } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  clipProperties,
+  primaryPlayfieldLook,
+  shapeOf,
+} from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { openProject } from '../src/project/project.ts';
 import { projectOf } from '../src/project/project-of.ts';
@@ -62,7 +67,7 @@ describe('opening a project whose storyboard clips have no skin', () => {
     const clip = storyboardOf(timeline);
     expect(clip).toMatchObject({ skinId, ignoreBeatmapSkin });
     const skinRow = clipProperties(BUILTIN_STYLES).find((each) => each.id === 'skin')!;
-    expect(skinRow.applies(clip, BUILTIN_STYLES)).toBe(true);
+    expect(skinRow.applies(clip, BUILTIN_STYLES, shapeOf(timeline))).toBe(true);
   });
 
   it('leaves them without one on any other storyboard', () => {

@@ -118,7 +118,11 @@ vi.mock('../src/render/media/media-memory.ts', () => ({ mediaMemory: { reserve: 
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
-  createSceneView: (look: { styleId: string }, { data }: { data: { rank: number } }) =>
+  createSceneView: (
+    look: { styleId: string },
+    _shape: string,
+    { data }: { data: { rank: number } },
+  ) =>
     new Promise<FakeView>((resolve, reject) => {
       const view: FakeView = {
         style: look.styleId,
