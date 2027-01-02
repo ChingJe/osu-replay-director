@@ -1,9 +1,10 @@
 // End-to-end check of the player's top bar and window: Auto's mods and speed
 // (chosen in the library's Auto tab) play every object a 300 and show in the
 // top bar; the skin menu writes the project's clips and reloads the playback with
-// another skin where it was, while a default of the settings leaves the open playback
-// alone; the fullscreen button and F11 share the window's
-// fullscreen, and Esc never leaves it (it goes back to the library, fullscreen stays).
+// another skin where it was, and an export asked for meanwhile opens once it has
+// loaded, while a default of the settings leaves the open playback alone; the
+// fullscreen button and F11 share the window's fullscreen, and Esc never leaves it
+// (it goes back to the library, fullscreen stays).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -115,6 +116,38 @@ describe("the player's top bar and window", () => {
       (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
       chosen,
     );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
+  it('opens the export dialog asked for while the playback loads again', async () => {
+    await playAuto();
+    const current = await page.textContent('[data-select="player-skin"] .val');
+    await page.click('[data-select="player-skin"] .select__btn');
+    const other = page
+      .locator('[data-select="player-skin"] [role="option"][data-value^="builtin:"]')
+      .filter({ hasNotText: current ?? '' })
+      .first();
+    // Pressed from the page as the load starts: a key sent from outside may come once it is done.
+    const pressed = await page.evaluateHandle(() => ({
+      state: new Promise<string | undefined>((resolve) => {
+        const watch = new MutationObserver(() => {
+          const playback = document.querySelector<HTMLElement>('.playback');
+          if (playback?.dataset.state !== 'loading') return;
+          watch.disconnect();
+          const press = { code: 'KeyE', key: 'e', ctrlKey: true, bubbles: true };
+          document.body.dispatchEvent(new KeyboardEvent('keydown', press));
+          resolve(playback.dataset.state);
+        });
+        watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+      }),
+    }));
+    await other.click();
+    expect(await pressed.evaluate((handle) => handle.state)).toBe('loading');
+    await page.waitForSelector('dialog[data-dialog="export"][open]', { timeout: 60_000 });
+    expect(await page.getAttribute('.playback', 'data-state')).toBe('ready');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });

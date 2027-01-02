@@ -1,6 +1,6 @@
-with the best scores, 0 | #a47dff {} | e74490bc4162a973
-with the best scores, 400 | #a47dff {} | 032abbb1d1f45abe
-with the best scores, 800 | #a47dff {} | e3988269e20ad72c
+with the best scores, 0 | #a47dff {} | 80f83028f6e32204
+with the best scores, 400 | #a47dff {} | 55e7efbb595f52b0
+with the best scores, 800 | #a47dff {} | 05f3b533a247cbdc
 with the best scores, 1500 | #a47dff {} | 28582474beeac2f9
 with the best scores, 1800 | #a47dff {} | d03ab28b7b68a629
 with the best scores, 1925 | #a47dff {} | 7abcd9eb57bdd16e
@@ -41,9 +41,9 @@ extreme, board-outside, settled | #a47dff {} | 9a9f044b2eba2035
 extreme, perfect, settled | #a47dff {} | a6b4e33386e13bc4
 extreme, perfect-silver, settled | #a47dff {} | bb5988c1ddcb0dec
 extreme, failed, settled | #a47dff {} | 20d85c148686e7a1
-with the best scores, 0 | #a47dff {"showMods":false} | 212a89973023e2b6
-with the best scores, 400 | #a47dff {"showMods":false} | 65e8d69d97560b2d
-with the best scores, 800 | #a47dff {"showMods":false} | 1574ce5c3bbb9b52
+with the best scores, 0 | #a47dff {"showMods":false} | ccea2f2480539b30
+with the best scores, 400 | #a47dff {"showMods":false} | 17b7c37a6f1237d3
+with the best scores, 800 | #a47dff {"showMods":false} | bcc6b2996dbf9db7
 with the best scores, 1500 | #a47dff {"showMods":false} | c6f0faab51e501ea
 with the best scores, 1800 | #a47dff {"showMods":false} | db212264395d8f30
 with the best scores, 1925 | #a47dff {"showMods":false} | 595d72dab801526c
@@ -127,9 +127,9 @@ extreme, board-outside, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
 extreme, perfect, settled | #a47dff {"topPlays":false} | 3aecdc8f274b7f29
 extreme, perfect-silver, settled | #a47dff {"topPlays":false} | d0cd51d660d552c8
 extreme, failed, settled | #a47dff {"topPlays":false} | 170fde95991af1d0
-with the best scores, 0 | #a47dff {"ppSource":false} | f03e61c8d1b9fe98
-with the best scores, 400 | #a47dff {"ppSource":false} | 3a78f9d95917370c
-with the best scores, 800 | #a47dff {"ppSource":false} | bde18d16af82ecdd
+with the best scores, 0 | #a47dff {"ppSource":false} | c176a7e4c8a8c5a1
+with the best scores, 400 | #a47dff {"ppSource":false} | 7e740a4e535c4c25
+with the best scores, 800 | #a47dff {"ppSource":false} | 101d9b11766f7ede
 with the best scores, 1500 | #a47dff {"ppSource":false} | a8e3c6de15572e56
 with the best scores, 1800 | #a47dff {"ppSource":false} | aa7672cc7c5a73b7
 with the best scores, 1925 | #a47dff {"ppSource":false} | a78b6d04b850a9eb
@@ -170,9 +170,9 @@ extreme, board-outside, settled | #a47dff {"ppSource":false} | 7b2c50fa61c09284
 extreme, perfect, settled | #a47dff {"ppSource":false} | f7ec20f0c294ed89
 extreme, perfect-silver, settled | #a47dff {"ppSource":false} | c6d6dc852a6c2337
 extreme, failed, settled | #a47dff {"ppSource":false} | 20d85c148686e7a1
-with the best scores, 0 | #a47dff {"credit":false} | 57ccea9c1aed9557
-with the best scores, 400 | #a47dff {"credit":false} | a871596638f1a843
-with the best scores, 800 | #a47dff {"credit":false} | 7bd8b5814f8a760f
+with the best scores, 0 | #a47dff {"credit":false} | 09d21d0e3db80a78
+with the best scores, 400 | #a47dff {"credit":false} | cb3144f8ed61566d
+with the best scores, 800 | #a47dff {"credit":false} | 3dd21e51e8359352
 with the best scores, 1500 | #a47dff {"credit":false} | 47fe811b30c0479b
 with the best scores, 1800 | #a47dff {"credit":false} | 84706b80ac6691cb
 with the best scores, 1925 | #a47dff {"credit":false} | fbb9551caeca2575
@@ -213,9 +213,9 @@ extreme, board-outside, settled | #a47dff {"credit":false} | f7d1161bca98faed
 extreme, perfect, settled | #a47dff {"credit":false} | e817e2a9cd22d7b1
 extreme, perfect-silver, settled | #a47dff {"credit":false} | a67193a0b6e211a8
 extreme, failed, settled | #a47dff {"credit":false} | 8dd90d21e7c4bae6
-with the best scores, 0 | #ffd200 {} | d46ee612aeeeae02
-with the best scores, 400 | #ffd200 {} | 3b0c7be3bce5ece5
-with the best scores, 800 | #ffd200 {} | 0e715f7b21345a04
+with the best scores, 0 | #ffd200 {} | 5b821e220ea05854
+with the best scores, 400 | #ffd200 {} | 572007ae235176bd
+with the best scores, 800 | #ffd200 {} | 4bb2837ad77c0280
 with the best scores, 1500 | #ffd200 {} | 328bb333748c1d1b
 with the best scores, 1800 | #ffd200 {} | e3ec2c5e3acd3b60
 with the best scores, 1925 | #ffd200 {} | 7695d06b76cadfe7

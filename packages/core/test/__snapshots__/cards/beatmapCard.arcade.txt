@@ -8,7 +8,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152 translate -24,0 opacity 0
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -484,7 +484,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -960,7 +960,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -1436,7 +1436,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -1912,7 +1912,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -2389,7 +2389,7 @@ group#card 0,0 1920x1080
           image#banner-image 0,0 1320x226 beatmap:background cover
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -2866,7 +2866,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x206 fill #111111
           rect#banner-tint 0,0 1320x206 fill #000000@0.5
           rect#banner-rule 0,206 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -3325,7 +3325,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x206 fill #111111
           rect#banner-tint 0,0 1320x206 fill #000000@0.5
           rect#banner-rule 0,206 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -3784,7 +3784,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -4053,7 +4053,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -4316,7 +4316,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x260 fill #111111
           rect#banner-tint 0,0 1320x260 fill #000000@0.5
           rect#banner-rule 0,260 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x260
         group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -4792,7 +4792,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x260 fill #111111
           rect#banner-tint 0,0 1320x260 fill #000000@0.5
           rect#banner-rule 0,260 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x260
         group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -5268,7 +5268,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -5739,7 +5739,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -6210,7 +6210,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -6683,7 +6683,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45
@@ -6924,7 +6924,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x226 fill #111111
           rect#banner-tint 0,0 1320x226 fill #000000@0.5
           rect#banner-rule 0,226 1320x8 fill #c6f432 translate 0,-8
-        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+          polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
       group#thumb-slot 0,0 1320x226
         group#thumb 28,37 250x152
           rect#thumb-base 0,0 250x152 fill #111111 shadow 0,3 blur 0 #000000@0.45

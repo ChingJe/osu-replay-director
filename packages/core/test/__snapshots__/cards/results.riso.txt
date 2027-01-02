@@ -318,8 +318,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 0
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1 opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0 opacity 0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
@@ -802,8 +803,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 0
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1 opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0 opacity 0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
@@ -1286,8 +1288,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 1
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1 opacity 1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0 opacity 1
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58 translate -0.16,0 opacity 1
         group#row 0,0 368x58
@@ -1770,8 +1773,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -2254,8 +2258,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -2752,8 +2757,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -3250,8 +3256,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -3748,8 +3755,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -4246,8 +4254,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -4744,8 +4753,9 @@ group#card 0,0 1920x1080
   group#best-scores 446,330 0x0
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -5224,8 +5234,9 @@ group#card 0,0 1920x1080
   group#best-scores 446,330 0x0
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -6326,8 +6337,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -6815,8 +6827,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #1" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
@@ -7313,8 +7326,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #100" body 20 w700 right/top #ff3d8b opacity 0
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -7800,8 +7814,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #100" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -8287,8 +8302,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -8777,8 +8793,9 @@ group#card 0,0 1920x1080
   group#best-scores 446,330 0x0
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -9546,8 +9563,9 @@ group#card 0,0 1920x1080
   group#best-scores 446,330 0x0
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -10026,8 +10044,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -10524,8 +10543,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -11014,8 +11034,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -11512,8 +11533,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -12952,8 +12974,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
@@ -13450,8 +13473,9 @@ group#card 0,0 1920x1080
     text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #15181d cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
-    rect#best-ink -12,40 400x472 fill #2a55e6
-    rect#best-paper -16,36 400x472 fill #e0e4e8
+    group#best-plate 0,0 0x0
+      rect#best-ink -12,40 400x472 fill #2a55e6
+      rect#best-paper -16,36 400x472 fill #e0e4e8
     group#best-rows 0,0 0x0
       group#best-rows-row 0,42 368x58
         group#row 0,0 368x58

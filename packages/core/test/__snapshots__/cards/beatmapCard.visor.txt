@@ -7,10 +7,10 @@ group#card 0,0 1920x1080
         group#banner 0,0 0x206 clip
           rect#banner-base 0,0 1320x206 fill #03120f
           rect#banner-tint 0,0 1320x206 fill #000000@0.3
-        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
-        polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+        polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 opacity 0
+        polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 opacity 0 origin 0,0
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 opacity 0 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 opacity 0 origin 0,0
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152 translate -24,0 opacity 0
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
