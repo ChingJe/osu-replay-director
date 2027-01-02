@@ -20,7 +20,6 @@ import {
 import { invoke } from './launch.ts';
 import { FRAME_MS, onFrameGrid, previewPixels, waitForPreview } from './preview-rig.ts';
 import type { SavedProject } from './saved.ts';
-import { untilValue } from './timing.ts';
 import type { PairedPlay, Side } from './two-plays-rig.ts';
 
 export const hashOf = ({ replayId }: Pick<PairedPlay, 'replayId'>): string =>
@@ -110,23 +109,11 @@ export interface MadeVideo {
   readonly sound: string;
 }
 
-/**
- * Opens the export dialog with Ctrl+E. An applied preset that brings other skins mounts the
- * playback again once they are looked up, and a press meant for the playback that is gone opens
- * nothing: as a user would, press again while no dialog is open.
- */
+/** Opens the export dialog with one press of Ctrl+E, as the user does. */
 async function openExportDialog(page: Page): Promise<void> {
-  const dialog = page.locator('dialog[data-dialog="export"][open]');
+  await page.keyboard.press('Control+KeyE');
   try {
-    await untilValue(
-      async () => {
-        if ((await dialog.count()) > 0) return true;
-        await page.keyboard.press('Control+KeyE');
-        return false;
-      },
-      (open) => open,
-      { timeoutMs: 30_000, intervalMs: 500 },
-    );
+    await page.waitForSelector('dialog[data-dialog="export"][open]', { timeout: 30_000 });
   } catch (error) {
     const toasts = await page.locator('.toast .msg').allTextContents();
     throw new Error(`The export dialog did not open; toasts: ${JSON.stringify(toasts)}`, {

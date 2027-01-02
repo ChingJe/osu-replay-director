@@ -104,6 +104,12 @@ export function transitionLag(
 /** Gives the track of a number; null while what it is made from (the pp) is not known yet. */
 export type TrackSource = () => ValueTrack | null;
 
+/**
+ * What `since` adds for a result, whose glides are all over (`until` infinite): longer than any
+ * animation, and finite, so that which of two events came last still shows.
+ */
+const ENDED = 1e9;
+
 export class PackPlayData {
   /** Beatmap ms per real ms. */
   readonly clockRate: number;
@@ -229,10 +235,14 @@ export class PackPlayData {
     return (time - event.time) / (event.rate ?? this.clockRate);
   }
 
-  /** Real ms since event `name` last happened; null when it has not. */
-  since(name: string, time: number): number | null {
+  /**
+   * Real ms since event `name` last happened at or before `time`, counted to `until` (past the
+   * end of the play, the time its glides are at); null when it has not.
+   */
+  since(name: string, time: number, until = time): number | null {
     const event = this.lastEvent(name, time);
-    return event === null ? null : this.elapsed(event, time);
+    if (event === null) return null;
+    return Number.isFinite(until) ? this.elapsed(event, until) : this.elapsed(event, time) + ENDED;
   }
 
   /** The number `name` has at `time`; null for a number without a history. */

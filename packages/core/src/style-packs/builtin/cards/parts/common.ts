@@ -222,28 +222,27 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
       const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
       const height = Math.round(size * CAPTION_PLATE_HEIGHT);
       const { x, y, visible, ...text } = spec;
-      return [
-        onChip(
-          cutChip(`${spec.id}-plate`, {
-            height,
-            cut: captionPlate.cut,
-            pad: captionPlate.side,
-            fill: captionPlate.fill,
-            ...(visible === undefined ? {} : { visible }),
-            ...(x === undefined ? {} : { x }),
-            ...(y === undefined ? {} : { y }),
-            children: [
-              cardText(context, {
-                ...text,
-                y: height / 2,
-                valign: 'middle',
-                colour: captionPlate.ink,
-                extra: { ...text.extra, textEdge: 'cap' },
-              }),
-            ],
+      // The chip comes in with its text: the text's opacity is the chip's.
+      const { opacity, ...textExtra } = text.extra ?? {};
+      const chip = cutChip(`${spec.id}-plate`, {
+        height,
+        cut: captionPlate.cut,
+        pad: captionPlate.side,
+        fill: captionPlate.fill,
+        ...(visible === undefined ? {} : { visible }),
+        ...(x === undefined ? {} : { x }),
+        ...(y === undefined ? {} : { y }),
+        children: [
+          cardText(context, {
+            ...text,
+            y: height / 2,
+            valign: 'middle',
+            colour: captionPlate.ink,
+            extra: { ...textExtra, textEdge: 'cap' },
           }),
-        ),
-      ];
+        ],
+      });
+      return [onChip(opacity === undefined ? chip : ({ ...chip, opacity } as StyleNode))];
     }
     case 'paper': {
       const { side, height, off, secondInk } = captionPlate;

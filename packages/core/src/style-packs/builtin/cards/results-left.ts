@@ -37,6 +37,8 @@ const LIST = { x: 446, y: 330, width: 368, rowHeight: 58, top: 42, rows: 8 } as 
 const TOP_PLAYS_LIMIT = 100;
 /** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
 const INSERT = { delay: 1700, duration: 450 } as const;
+/** When the title of the best scores, and the plate under them, fade in, ms. */
+const TITLE_FADE = { delay: 420, duration: 400 } as const;
 /** The names of the facts the left column's row of figures can hold. */
 const CLIENT = "match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)";
 
@@ -222,7 +224,7 @@ export function bestScores(context: PartContext): StyleNode {
         flat: true,
         caption: true,
         fitsSpacing: true,
-        extra: { opacity: motions.progress({ delay: 420, duration: 400 }) },
+        extra: { opacity: motions.progress(TITLE_FADE) },
       }),
       cardText(context, {
         id: 'best-this',
@@ -238,19 +240,27 @@ export function bestScores(context: PartContext): StyleNode {
         visible: 'not play.auto',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
-      // On paper the list stands on a plate of paper with the second ink beside it.
+      // On paper the list stands on a plate of paper with the second ink beside it, which comes
+      // in with the list's title.
       ...(paper.kind === 'none'
         ? []
         : [
-            inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
             {
-              type: 'rect',
-              id: 'best-paper',
-              x: paper.results.list.x,
-              y: paper.results.list.y,
-              width: paper.results.list.width,
-              height: paper.results.list.height,
-              fill: 'theme.surfaceSolid',
+              type: 'group',
+              id: 'best-plate',
+              opacity: motions.progress(TITLE_FADE),
+              children: [
+                inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
+                {
+                  type: 'rect',
+                  id: 'best-paper',
+                  x: paper.results.list.x,
+                  y: paper.results.list.y,
+                  width: paper.results.list.width,
+                  height: paper.results.list.height,
+                  fill: 'theme.surfaceSolid',
+                },
+              ],
             } satisfies StyleNode,
           ]),
       // The scores in view (the window is nine places: the eighth and the one pushed out of

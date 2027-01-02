@@ -22,10 +22,11 @@ vi.mock('../src/thumbnail/youtube-files.ts', () => ({ youtubeFilesOf: vi.fn() })
 vi.mock('../src/ui/toast.ts', () => ({ showToast: calls.toast }));
 vi.mock('../src/prefs/prefs-store.ts', () => ({ loadPrefs: () => ({}) }));
 
-const { exportVideoOf } = await import('../src/play/export-video.ts');
+const { ExportOnLoad, exportVideoOf } = await import('../src/play/export-video.ts');
 type Ctx = Parameters<typeof exportVideoOf>[0];
 
 const FEED = {};
+const LATER = { ask: vi.fn() };
 const TOLD = { online: { boards: [] }, local: null, drawsPlace: () => false, lacks: [] };
 
 function contextOf(timeline = newTimeline(), others: readonly object[] = []) {
@@ -50,6 +51,7 @@ beforeEach(() => {
   calls.previewJobOnline.mockReset().mockResolvedValue(TOLD);
   calls.openProjectExport.mockReset().mockResolvedValue(undefined);
   calls.toast.mockReset();
+  LATER.ask.mockReset();
 });
 
 describe('the export of the playback on screen', () => {
@@ -61,7 +63,7 @@ describe('the export of the playback on screen', () => {
       Object.assign(ctx.project.state!, { committed: { timeline: newTimeline(), auto: {} } });
       return TOLD;
     });
-    await exportVideoOf(ctx)();
+    await exportVideoOf(ctx, LATER)();
     const [feed, wait] = calls.previewJobOnline.mock.calls[0]!;
     expect(feed).toBe(FEED);
     expect((wait as { timeline: EditTimeline }).timeline).toBe(timeline);
@@ -85,7 +87,7 @@ describe('the export of the playback on screen', () => {
       state.committed = project('Edited');
       return TOLD;
     });
-    await exportVideoOf(ctx)();
+    await exportVideoOf(ctx, LATER)();
     const source = vi.mocked(youtubeFilesOf).mock.calls.at(-1)![0];
     expect([source.design(), source.templates()]).toEqual([{ name: 'Asked' }, { name: 'Asked' }]);
     const draw = vi.fn();
@@ -101,7 +103,7 @@ describe('the export of the playback on screen', () => {
       return new Set<string>();
     };
     Object.assign(ctx.skins, { beforeExport });
-    await exportVideoOf(ctx)();
+    await exportVideoOf(ctx, LATER)();
     expect(calls.previewJobOnline.mock.calls[0]![1].timeline).toBe(replaced.timeline);
     expect(calls.openProjectExport.mock.calls[0]![0].project).toBe(replaced);
   });
@@ -114,7 +116,7 @@ describe('the export of the playback on screen', () => {
     calls.openProjectExport.mockImplementation(async () => {
       expect(calls.toast).toHaveBeenCalledOnce();
     });
-    await exportVideoOf(contextOf())();
+    await exportVideoOf(contextOf(), LATER)();
     expect(calls.openProjectExport).toHaveBeenCalledOnce();
     expect(calls.toast).toHaveBeenCalledWith(
       'One is missing. So is another.',
@@ -143,7 +145,7 @@ describe('the export of the playback on screen', () => {
           ? { ...TOLD, online: { of: 'Bo' }, unsetScoresFrom: 'local', lacks }
           : { ...TOLD, lacks };
       });
-      await exportVideoOf(context)();
+      await exportVideoOf(context, LATER)();
       const asked = calls.previewJobOnline.mock.calls.map(([feed, { timeline }]) => [
         feed === theirFeed,
         elementClipsOf(timeline as EditTimeline).some(({ id }) => id === clip),
@@ -173,7 +175,7 @@ describe('the export of the playback on screen', () => {
       calls.previewJobOnline.mockImplementation(async (feed: object) =>
         feed === theirFeed ? state : TOLD,
       );
-      await exportVideoOf(both().context)();
+      await exportVideoOf(both().context, LATER)();
       expect(calls.openProjectExport).not.toHaveBeenCalled();
       const said = 'The values of this play are still being worked out: export again in a moment.';
       expect(calls.toast.mock.calls.map(([text]) => text)).toEqual(
@@ -185,7 +187,7 @@ describe('the export of the playback on screen', () => {
   it('says that the values of the play are not ready when the wait gives up, and leaves the button usable', async () => {
     calls.previewJobOnline.mockResolvedValueOnce('loading');
     const ctx = contextOf();
-    const exportVideo = exportVideoOf(ctx);
+    const exportVideo = exportVideoOf(ctx, LATER);
     await exportVideo();
     expect(calls.openProjectExport).not.toHaveBeenCalled();
     expect(calls.toast).toHaveBeenCalledWith(
@@ -201,7 +203,7 @@ describe('the export of the playback on screen', () => {
     const ctx = contextOf();
     const state = ctx.project.state as unknown as { lineage: object };
     state.lineage = {};
-    await exportVideoOf(ctx)();
+    await exportVideoOf(ctx, LATER)();
     const { stillOpen } = calls.openProjectExport.mock.calls[0]![0] as { stillOpen(): boolean };
     expect(stillOpen()).toBe(true);
     state.lineage = {};
@@ -213,7 +215,7 @@ describe('the export of the playback on screen', () => {
     const release = vi.fn();
     const beforeExport = vi.fn<Ctx['skins']['beforeExport']>().mockResolvedValueOnce(null);
     Object.assign(ctx.skins, { hold: () => release, beforeExport });
-    const exportVideo = exportVideoOf(ctx);
+    const exportVideo = exportVideoOf(ctx, LATER);
     await exportVideo();
     expect(calls.openProjectExport).not.toHaveBeenCalled();
     expect(calls.toast).not.toHaveBeenCalled();
@@ -224,5 +226,114 @@ describe('the export of the playback on screen', () => {
     await exportVideo();
     expect(calls.openProjectExport.mock.calls[0]![0].without).toBe(without);
     expect(release).toHaveBeenCalledTimes(2);
+  });
+
+  describe('asked while the playback is mounted again', () => {
+    it('is asked of the playback that loads next when none has loaded yet', async () => {
+      const ctx = contextOf();
+      const lineage = {};
+      Object.assign(ctx, { loaded: null });
+      Object.assign(ctx.project.state!, { lineage });
+      await exportVideoOf(ctx, LATER)();
+      expect(LATER.ask.mock.calls).toEqual([[lineage]]);
+      expect(calls.previewJobOnline).not.toHaveBeenCalled();
+      expect(calls.openProjectExport).not.toHaveBeenCalled();
+      expect(calls.toast).not.toHaveBeenCalled();
+    });
+
+    it('is asked again when the playback is mounted again while the website is waited for', async () => {
+      const ctx = contextOf();
+      const lineage = {};
+      Object.assign(ctx.project.state!, { lineage });
+      calls.previewJobOnline.mockImplementation(async (_feed, { open }) => {
+        Object.assign(ctx, { disposed: true });
+        return (open as () => boolean)() ? TOLD : 'closed';
+      });
+      await exportVideoOf(ctx, LATER)();
+      expect(LATER.ask.mock.calls).toEqual([[lineage]]);
+      expect(calls.openProjectExport).not.toHaveBeenCalled();
+    });
+
+    it('is asked again when the playback is mounted again before the dialog opens', async () => {
+      const ctx = contextOf();
+      calls.openProjectExport.mockImplementation(async ({ stillOpen }) => {
+        Object.assign(ctx, { loaded: { ...ctx.loaded } });
+        expect(stillOpen()).toBe(false);
+      });
+      await exportVideoOf(ctx, LATER)();
+      expect(LATER.ask).toHaveBeenCalledOnce();
+    });
+
+    it('is not asked again for another version opened meanwhile, or while the dialog is open', async () => {
+      const ctx = contextOf();
+      const state = ctx.project.state as unknown as { lineage: object };
+      state.lineage = {};
+      calls.openProjectExport.mockImplementation(async ({ stillOpen }) => {
+        expect(stillOpen()).toBe(true);
+        state.lineage = {};
+        Object.assign(ctx, { disposed: true });
+        expect(stillOpen()).toBe(false);
+      });
+      await exportVideoOf(ctx, LATER)();
+      expect(LATER.ask).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('the export asked of the next playback that loads', () => {
+  const setUp = () => {
+    let lineage: object | undefined = {};
+    const pending = new ExportOnLoad(() => lineage);
+    return { pending, lineage: () => lineage, other: () => (lineage = {}) };
+  };
+
+  it('opens once, when a playback of the same version has loaded', () => {
+    const { pending, lineage } = setUp();
+    const run = vi.fn();
+    pending.ask(lineage());
+    expect(run).not.toHaveBeenCalled();
+    pending.loaded(run);
+    pending.loaded(run);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('opens at once when the playback of the same version has loaded already', () => {
+    const { pending, lineage } = setUp();
+    const run = vi.fn();
+    pending.loaded(run);
+    pending.ask(lineage());
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('does not open after a load that failed, for another version, or once the user has left', () => {
+    const failed = setUp();
+    const run = vi.fn();
+    failed.pending.ask(failed.lineage());
+    failed.pending.failed();
+    failed.pending.loaded(run);
+    const other = setUp();
+    other.pending.ask(other.lineage());
+    other.other();
+    other.pending.loaded(run);
+    const left = setUp();
+    left.pending.ask(left.lineage());
+    left.pending.dispose();
+    left.pending.loaded(run);
+    left.pending.ask(left.lineage());
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('is not opened by a playback that was let go of', () => {
+    const { pending, lineage } = setUp();
+    const gone = vi.fn();
+    const next = vi.fn();
+    pending.loaded(gone);
+    pending.unloaded(gone);
+    pending.ask(lineage());
+    pending.loaded(next);
+    pending.unloaded(gone);
+    pending.ask(lineage());
+    expect(gone).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(2);
   });
 });

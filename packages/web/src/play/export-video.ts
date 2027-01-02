@@ -62,15 +62,68 @@ function lacksOf(
   });
 }
 
+/** Where an export asked of a playback that is being mounted again goes, with the version it was asked of. */
+export interface LaterExport {
+  ask(lineage: object | undefined): void;
+}
+
+/**
+ * The export asked while the playback was being mounted again (another skin, a layout preset): the
+ * dialog opens once a playback of the same version has loaded, and not after a load that failed.
+ */
+export class ExportOnLoad implements LaterExport {
+  private asked: { readonly lineage: object | undefined } | null = null;
+  private run: (() => void) | null = null;
+  private disposed = false;
+  private readonly lineage: () => object | undefined;
+
+  constructor(lineage: () => object | undefined) {
+    this.lineage = lineage;
+  }
+
+  ask(lineage: object | undefined): void {
+    if (this.disposed) return;
+    this.asked = { lineage };
+    if (this.run !== null) this.loaded(this.run);
+  }
+
+  /** A playback has loaded, whose export `run` opens. */
+  loaded(run: () => void): void {
+    this.run = run;
+    const { asked } = this;
+    this.asked = null;
+    if (asked !== null && asked.lineage === this.lineage()) run();
+  }
+
+  /** The playback whose export `run` opens was let go of. */
+  unloaded(run: () => void): void {
+    if (this.run === run) this.run = null;
+  }
+
+  failed(): void {
+    this.asked = null;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.asked = null;
+    this.run = null;
+  }
+}
+
 /** The function that opens the export dialog on the playback of `ctx`. */
-export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
+export function exportVideoOf(ctx: PlayContext, later: LaterExport): () => Promise<void> {
   const { options, project, controller } = ctx;
   let exporting = false;
   /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
   return async function exportVideo(): Promise<void> {
     if (exporting) return;
+    if (ctx.loaded === null) {
+      later.ask(project.state?.lineage);
+      return;
+    }
     // A time line that keeps nothing of this play makes no video.
-    const problem = ctx.loaded?.studio.exportProblem() ?? null;
+    const problem = ctx.loaded.studio.exportProblem();
     if (problem !== null) {
       showToast(problem, 'error');
       return;
@@ -78,7 +131,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
     exporting = true;
     const release = ctx.skins.hold();
     controller.pause();
-    // The playback the export was asked of: one left or replaced while waiting makes no job.
+    // The playback the export was asked of: one left while waiting makes no job, and one mounted
+    // again asks it of the next (`ExportOnLoad`).
     const asked = {
       loaded: ctx.loaded,
       session: controller.current?.session,
@@ -89,23 +143,26 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       ctx.loaded === asked.loaded &&
       controller.current?.session === asked.session &&
       project.state?.lineage === asked.whose;
+    const askLaterIfMountedAgain = (): void => {
+      const mountedAgain = ctx.disposed || ctx.loaded !== asked.loaded;
+      if (mountedAgain && project.state?.lineage === asked.whose) later.ask(asked.whose);
+    };
     try {
       // First: a skin that is gone is replaced in the project.
       const without = await ctx.skins.beforeExport();
       if (without === null) return;
       // The studio stays open to edits while the website is waited for: none of them is in the job.
       const pressed = project.state!.committed;
-      const told = await toldOfPlays(
-        asked.loaded?.others ?? [],
-        asked.session?.widgetFeed ?? null,
-        {
-          waiting: () => showToast('Preparing online data…'),
-          open,
-          timeline: pressed.timeline,
-          cardPlaces: () => ctx.loaded?.studio.cardPlaces(),
-        },
-      );
-      if (told === 'closed') return;
+      const told = await toldOfPlays(asked.loaded.others ?? [], asked.session?.widgetFeed ?? null, {
+        waiting: () => showToast('Preparing online data…'),
+        open,
+        timeline: pressed.timeline,
+        cardPlaces: () => ctx.loaded?.studio.cardPlaces(),
+      });
+      if (told === 'closed') {
+        askLaterIfMountedAgain();
+        return;
+      }
       if (told === 'loading') {
         showToast(
           'The values of this play are still being worked out: export again in a moment.',
@@ -114,7 +171,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         return;
       }
       const { first } = told;
-      const lacks = lacksOf(told, options.replay?.playerName, asked.loaded?.others ?? []);
+      const lacks = lacksOf(told, options.replay?.playerName, asked.loaded.others ?? []);
       if (lacks.length > 0) {
         showToast(lacks.join(' '), 'warning', { durationMs: LACKS_TOAST_MS, inPage: true });
       }
@@ -124,7 +181,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         local: first.local,
         unsetScoresFrom: first.unsetScoresFrom,
         drawsPlace: first.drawsPlace,
-        others: (asked.loaded?.others ?? []).map(({ play, source }) => {
+        others: (asked.loaded.others ?? []).map(({ play, source }) => {
           const { online, local, unsetScoresFrom } = told.of(play);
           return { play, source, online, local, unsetScoresFrom };
         }),
@@ -137,11 +194,15 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
           design: () => pressed.thumbnail,
           save: (draw) => ctx.skins.saveThumbnail(draw, pressed.thumbnail),
           templates: () => pressed.youtube,
-          projectData: (query) => asked.loaded!.studio.thumbnailHost.projectData(query),
-          retry: () => asked.loaded!.studio.thumbnailHost.retry(),
+          projectData: (query) => asked.loaded.studio.thumbnailHost.projectData(query),
+          retry: () => asked.loaded.studio.thumbnailHost.retry(),
         }),
         openMixer: () => ctx.loaded?.studio.showMixer(),
-        stillOpen: () => open() && asked.loaded !== null,
+        stillOpen: () => {
+          if (open()) return true;
+          askLaterIfMountedAgain();
+          return false;
+        },
       });
     } catch (error) {
       console.error(error);
