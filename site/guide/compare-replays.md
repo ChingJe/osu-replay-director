@@ -8,18 +8,18 @@ already have of that replay does not change.
 
 ::: steps
 
-1. In the library, open the **…** menu of a replay and choose **Compare with…**. Right-clicking the
-   replay opens the same menu.
-2. The dialog lists the other replays of this difficulty in your library. Click the one to put next to
-   it. If it is not in your library yet, add it with **Choose files…** or **Paste score link…**.
-3. Press **Create**. The comparison opens in the studio, and its name ends with "(vs" and the name of the
-   other player.
+1. In the library, open the **…** menu of a replay, or right-click the replay, and choose **Compare
+   with…**.
+2. The dialog lists your other replays of this difficulty. Click the one to put next to it. If it is not
+   in your library yet, add it with **Choose files…** or **Paste score link…**.
+3. Press **Create**. The comparison opens in the studio, and its name ends with the other player's name,
+   such as "(vs Mia K.)".
 
 :::
 
-**Compare two…** in the **Local replays** tab starts from the replay at the top of the
-list. It is there when the difficulty has two or more of your replays. In the studio, **Compare with…**
-is in the menu of the project's name, and in the top bar of a project with one replay.
+**Compare two…** in the **Local replays** tab starts from the replay at the top of the list. It is there
+when the difficulty has two or more of your replays. In the studio, **Compare with…** is in the menu of
+the project's name. A project with one replay has it in the top bar too, if the window is wide.
 
 A new comparison has the layout chosen under
 [New comparisons start from](/guide/layout-presets#new-comparisons).
@@ -44,11 +44,11 @@ In the **Replays** section, press **Change** with the name of the second player,
 K.…**. The same dialog opens, and **Change** puts the replay you choose in place of the second one.
 
 The places, styles, skins and sounds stay as they were. The clips of that player move to fit the length of
-the new replay, and the cards at the end move with them. The name of the project does not change.
-<kbd>Ctrl+Z</kbd> takes back the whole change.
+the new replay, and the cards at the end move with them. Groups and tracks named after the old player get
+the new name, unless you renamed them. The name of the project does not change. <kbd>Ctrl+Z</kbd> takes
+back the whole change.
 
-The first player cannot be changed. To compare a replay of another player with them, start a new
-comparison from that player's replay.
+The first player cannot be changed. To put another replay first, start a new comparison from that replay.
 
 ## Swap sides
 
@@ -58,8 +58,8 @@ sounds stay with their player, and swapping again brings back what you had.
 
 If one of the clips that would move is on a locked track, nothing is swapped.
 
-The comparison and the cards of two players also have a **Left** option (**Top** in a vertical video),
-which says whose play is on that side. **Swap sides** changes it with the rest.
+The **Comparison** element and the cards of two players also have a **Left** option (**Top** in a
+vertical video), which says whose play is on that side. **Swap sides** changes it with the rest.
 
 ## Skin and sound of each player
 
@@ -74,14 +74,14 @@ three rows in the inspector. Each player also has a track in the [Mixer](/guide/
 
 ## Compare pp or score
 
-The comparison between the two playfields shows the pp of both players. The one who leads is brighter, and
-the gap is written next to it. When the two numbers are the same, nobody leads.
+The **Comparison** element between the two playfields shows the pp of both players. The one who leads is
+brighter, and the gap is written too. When the two numbers are the same, nobody leads.
 
-To compare the score instead, select the comparison and set **Compare** to **Score**. The results card
-has the same option. Each clip keeps its own choice, also when you change its style.
+To compare the score instead, select the **Comparison** clip and set **Compare** to **Score**. The results
+card has the same option. Each clip keeps its own choice, also when you change its style.
 
-If you deleted the comparison, add **Comparison** from the **Elements** tab. It is only listed in a
-comparison.
+If you deleted the element, add **Comparison** again from the **Elements** tab. The tab lists it only in a
+video of two replays.
 
 ::: details How the score is counted
 
@@ -96,23 +96,23 @@ comparison.
 
 When one player fails, their half of the picture flashes red and stays dark. The song does not slow
 down, and the other player goes on. The numbers of the player who failed stop where they were, and
-`Failed` is written next to them with the time in the beatmap, such as `Failed 1:24`.
+`Failed` is written next to them with the time in the beatmap, such as `Failed 1:24`. If both fail, their
+names and numbers stay on screen until the last failure effect ends.
 
 On the results card, the player who failed has the pp of the moment they failed, and the one who finished
-wins. If both fail, there is no winner, and their names and numbers stay on screen until the last failure
-effect ends.
+wins. If both fail, there is no winner.
 
 ## What cannot be compared
 
 The dialog greys out a replay that cannot be compared, and its row says why:
 
-| On the row                       | Why                                                            |
-| -------------------------------- | -------------------------------------------------------------- |
-| `This replay`                    | It is the replay you compare with                              |
-| `1.5× · this play is 1.0×`       | It has another speed. Both replays need the same one.          |
-| `Another version of the beatmap` | It was played on another version of the file of the difficulty |
+| On the row                       | Why                                                          |
+| -------------------------------- | ------------------------------------------------------------ |
+| `This replay`                    | It is the replay you compare with.                           |
+| `1.5× · this play is 1.0×`       | It has another speed. Both replays need the same one.        |
+| `Another version of the beatmap` | The two were played on different versions of the difficulty. |
 
-If no replay can be used, the dialog says **No replay to compare with** and which speed you need.
+If no replay can be used, the dialog says `No replay to compare with` and which speed you need.
 
 A comparison has two replays. Auto cannot be one of them, and the studio of an Auto video has no
 **Compare with…**.

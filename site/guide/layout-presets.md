@@ -153,8 +153,8 @@ The skin, the sound and the player still come from the horizontal version.
 A new [comparison of two replays](/guide/compare-replays) starts with the layout under **Settings →
 Playback → New comparisons start from**. The default is **The look of new projects**. If new projects
 start with **Arc**, **Block**, **Hairline**, **Arcade**, **Riso**, **Visor** or **Facet**, the comparison
-gets the version of that layout for two replays, and otherwise it gets **Arc**. You can also choose a
-layout for two replays that you saved.
+gets the version of that layout for two replays, and otherwise it gets **Arc**. The list also has the
+horizontal layouts for two replays, the built-in ones and yours.
 
 Applying a layout in the studio never changes this setting. How dark the background is comes from
 **Background dim** in the same settings.
