@@ -15,7 +15,6 @@ import { requireReachable } from '../fs/reachable.ts';
 import { keysByName, scanUses } from '../fs/used-keys.ts';
 import type { NamedKeys } from '../fs/used-keys.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
-import { within } from '../installs/questions.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
 
@@ -33,9 +32,6 @@ const READABLE_NOW =
   'The settings file can be read now, perhaps because it has finished syncing. Restart the app to use it; until then it is not written over.';
 const CHANGED_SINCE =
   'The settings file was changed elsewhere since it was read here. Restart the app to use it; until then it is not written over.';
-
-/** How long a read waits for the writes under way: one to a folder that does not answer never ends. */
-const WRITES_LIMIT_MS = 3000;
 
 export type SettingsKind = 'portable' | 'machine';
 
@@ -168,7 +164,7 @@ export class SettingsStore {
    */
   async read(peek = false): Promise<StoredSettings> {
     // A write still under way would land after this read forgot what this run wrote.
-    if (!peek) await within(this.#writes.idle(), WRITES_LIMIT_MS, undefined);
+    if (!peek) await this.#writes.idle();
     const notices: string[] = [];
     const portable = await this.#read('portable', notices, peek);
     const machine = await this.#read('machine', notices, peek);
