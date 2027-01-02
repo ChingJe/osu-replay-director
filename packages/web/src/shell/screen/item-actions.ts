@@ -38,6 +38,8 @@ export interface ItemActionsOptions {
   verticalVersion(replay: IndexedReplay): string | null;
   /** Opens the vertical version `id` in the studio; null: makes it there. */
   openVertical(replay: IndexedReplay, id: string | null): void;
+  /** Asks for a replay to compare the replay with, and opens the project made of the two. */
+  compare(replay: IndexedReplay): void;
   onError(error: unknown): void;
 }
 
@@ -64,9 +66,18 @@ export class ItemActions {
       disabled: replay.difficulty === null,
       run: () => this.options.openVertical(replay, id),
     };
+    const compare: DropdownItem = {
+      label: 'Compare with…',
+      icon: 'user',
+      name: 'compare',
+      disabled: replay.difficulty === null,
+      separated: true,
+      run: () => this.options.compare(replay),
+    };
     return [
       open,
       vertical,
+      compare,
       ...this.menu({ kind: 'replays', id: replay.id }, 'Delete', () => this.deleteReplay(replay)),
     ];
   }

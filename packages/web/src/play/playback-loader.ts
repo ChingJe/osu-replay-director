@@ -320,6 +320,7 @@ export async function loadPlayback(
       startSeed: ctx.startSeed,
       file: project.file,
       showInProjects: () => ctx.exit(project.play),
+      ...(options.replay === null ? {} : { compare: () => comparePlay(ctx) }),
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),
       wake: () => ctx.wake(),

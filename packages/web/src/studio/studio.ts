@@ -77,6 +77,8 @@ export class Studio {
   readonly status: HTMLElement;
   /** The header's project name and save state. */
   readonly saveStatus: HTMLElement;
+  /** `Compare with…` of the header; null where the play cannot be compared (Auto's). */
+  readonly compareButton: HTMLElement | null;
   /** The In and Out controls for the transport row under the monitor. */
   readonly inOutControls: HTMLElement;
   /** The listening volume for the transport row, right of the In and Out controls. */
@@ -201,6 +203,7 @@ export class Studio {
     this.inOutControls = parts.io.element;
     this.listenControl = parts.listen.element;
     this.saveStatus = parts.saved.element;
+    this.compareButton = parts.compare?.element ?? null;
     this.frames = new FrameSaver({
       state: config.state,
       shown: () => this.open && !this.workspaces.thumbnail,

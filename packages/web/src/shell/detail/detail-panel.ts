@@ -58,6 +58,8 @@ export interface DetailPanelOptions extends ReplayActions {
   onAutoChange(auto: AutoSettings): void;
   /** The set's menu. */
   setMenu(match: SetMatch): DropdownItem[];
+  /** Asks for a replay to compare `replay` with, and opens the project made of the two. */
+  compare(replay: IndexedReplay): void;
 }
 
 export class DetailPanel {
@@ -293,6 +295,16 @@ export class DetailPanel {
       this.tabButton('online', 'Online leaderboard', null),
       this.tabButton('auto', 'Auto', null),
     ]);
+    const [first] = difficulty.replays;
+    const compare =
+      this.tab !== 'local' || first === undefined || difficulty.replays.length < 2
+        ? null
+        : el('button', {
+            class: 'btn btn--sm',
+            text: 'Compare two…',
+            attrs: { type: 'button', 'data-action': 'compare' },
+          });
+    compare?.addEventListener('click', () => this.options.compare(first!));
     return el('div', { class: 'detail__body' }, [
       el('div', { class: 'sublabel', text: label }),
       el(
@@ -301,7 +313,10 @@ export class DetailPanel {
         rows,
       ),
       actions,
-      tabs,
+      el('div', { class: 'detail__tabrow' }, [
+        tabs,
+        compare && el('div', { class: 'detail__compare' }, [compare]),
+      ]),
       el(
         'div',
         { class: 'detail__tab', attrs: { 'data-tab': this.tab } },

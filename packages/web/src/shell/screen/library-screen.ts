@@ -129,6 +129,7 @@ export class LibraryScreen {
       openInStudio: (replay) => this.selection.openReplayInStudio(replay),
       verticalVersion: (replay) => this.tabs.projects.verticalVersion(replay),
       openVertical: (replay, id) => this.selection.openVerticalVersion(replay, id),
+      compare: (replay) => this.selection.compare(replay),
       onError: (error) => this.reportError(error),
     });
     this.detail = new LibraryDetail(this);

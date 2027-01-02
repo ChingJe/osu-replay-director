@@ -61,6 +61,7 @@ export class LibraryDetail {
         this.panel.refreshAuto();
       },
       setMenu: (match) => lib.actions.setMenu(match.set.id),
+      compare: (replay) => lib.selection.compare(replay),
     });
   }
 
