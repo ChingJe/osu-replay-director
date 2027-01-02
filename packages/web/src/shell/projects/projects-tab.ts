@@ -665,7 +665,7 @@ export class ProjectsTab {
             el('b', { text: 'Unreadable' }),
             el('span', {
               class: 'faint',
-              text: 'These files cannot be read. They may be damaged or made by a newer version; keep them if you are not sure.',
+              text: 'These files cannot be read. They may not have finished syncing yet (wait for the sync to finish), or they may be damaged or made by a newer version; keep them if you are not sure.',
             }),
           ]),
         ]),
