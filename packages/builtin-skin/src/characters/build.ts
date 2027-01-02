@@ -11,7 +11,7 @@ const WIDTH = 1600;
 const STYLES = { 'character.horns': hornsPictures } as const;
 
 /** The code the pictures come from. */
-const SOURCES = [import.meta.dirname, path.join(import.meta.dirname, '..', 'png.ts')];
+export const SOURCES = [import.meta.dirname, path.join(import.meta.dirname, '..', 'png.ts')];
 
 function filesIn(place: string): string[] {
   if (path.extname(place) !== '') return [place];

@@ -7,12 +7,11 @@ import { toPreviewJson } from '@ord/core/style-commands';
 import { checkStyleTarget, folderProblemText } from '@ord/server';
 import type { StyleCheck } from '@ord/server';
 import { appPages } from '../app/app-url.ts';
-import { pageOnlyOptions } from '../app/early-protocol.ts';
-import { handleOrdRequest } from '../app/protocol.ts';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
 import { OutputRefused, writePictures } from './preview-output.ts';
 import type { Picture } from './preview-output.ts';
+import { previewFiles } from './style-preview-files.ts';
 import { previewPlan } from './style-preview-job.ts';
 import type { PreviewPlan } from './style-preview-job.ts';
 import type { StyleHost } from './style-run.ts';
@@ -46,27 +45,6 @@ function folderOf(key: string): string {
 
 function pngBytes(url: string): Buffer {
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-}
-
-function styleResponse(plan: PreviewPlan, url: URL): Response {
-  const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
-  const [, hash, ...rest] = url.pathname.split('/');
-  const file = plan.served.get(hash ?? '')?.files.get(decodeURIComponent(rest.join('/')));
-  if (file === undefined) return new Response(null, { status: 404, headers });
-  return new Response(new Uint8Array(file), { status: 200, headers });
-}
-
-function installProtocol(plan: PreviewPlan, host: StyleHost): void {
-  const { roots } = pageOnlyOptions(host.webDist);
-  const files = { roots: { ...roots, builtinStyles: host.builtinStyles } };
-  protocol.handle('ord', (request) => {
-    const url = new URL(request.url);
-    if (url.hostname === 'style') return styleResponse(plan, url);
-    if (url.hostname === 'app' || url.hostname === 'builtin') {
-      return handleOrdRequest(request, files);
-    }
-    return new Response(null, { status: 404 });
-  });
 }
 
 async function pageReady(window: BrowserWindow): Promise<void> {
@@ -162,7 +140,7 @@ export async function runStylePreview(
     );
     return CLI_EXIT_CODES.usage;
   }
-  installProtocol(plan, host);
+  protocol.handle('ord', previewFiles(plan.served, host));
   const answer = await draw(plan, host);
   const pictures: Picture[] = answer.pictures.map((picture) => {
     const name =

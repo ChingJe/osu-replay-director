@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildStylePictures } from '../src/characters/build.ts';
+import { SOURCES, buildStylePictures } from '../src/characters/build.ts';
 import { paint } from '../src/characters/drawing/canvas.ts';
 import { scaled } from '../src/characters/drawing/matrix.ts';
 import type { Point } from '../src/characters/drawing/points.ts';
@@ -134,5 +134,20 @@ describe('building the pictures', () => {
     rmSync(face);
     expect(build()).toBe(29);
     expect(existsSync(face)).toBe(true);
+  });
+
+  it('counts every file they are drawn by as a source', () => {
+    const drawnBy = new Set<string>();
+    const follow = (file: string): void => {
+      if (drawnBy.has(file)) return;
+      drawnBy.add(file);
+      for (const [, next] of readFileSync(file, 'utf8').matchAll(/ from '(\.[^']+)'/g))
+        follow(path.join(path.dirname(file), next!));
+    };
+    follow(path.join(import.meta.dirname, '..', 'src', 'characters', 'build.ts'));
+    expect([...drawnBy].map((file) => path.basename(file))).toContain('canvas.ts');
+    const counted = (file: string) =>
+      SOURCES.some((place) => file === place || file.startsWith(`${place}${path.sep}`));
+    expect([...drawnBy].filter((file) => !counted(file))).toEqual([]);
   });
 });

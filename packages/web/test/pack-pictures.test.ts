@@ -8,56 +8,13 @@ import {
 } from '../src/render/pack/pack-resources.ts';
 import type { PackResources, PackSource } from '../src/render/pack/pack-resources.ts';
 import { keptPart } from '../src/render/pack/pack-images.ts';
-
-const SIZE = { width: 400, height: 300 };
-/** The only opaque pixels of every picture here. */
-const PAINTED = { x: 100, y: 120, width: 40, height: 30 };
-
-class FakeBitmap {
-  closed = false;
-  readonly from: readonly number[];
-  readonly width: number;
-  readonly height: number;
-  constructor(from: readonly number[]) {
-    this.from = from;
-    this.width = from[2]!;
-    this.height = from[3]!;
-  }
-  close(): void {
-    this.closed = true;
-  }
-}
-
-class FakeCanvas {
-  getContext(): unknown {
-    return {
-      drawImage: () => {},
-      getImageData: (_x: number, _y: number, width: number, height: number) => {
-        const data = new Uint8ClampedArray(width * height * 4);
-        for (let y = PAINTED.y; y < PAINTED.y + PAINTED.height; y++) {
-          for (let x = PAINTED.x; x < PAINTED.x + PAINTED.width; x++) {
-            data[(y * width + x) * 4 + 3] = 255;
-          }
-        }
-        return { data };
-      },
-    };
-  }
-}
+import { LONG, servePictures } from './character-pictures.ts';
+import type { FakeBitmap } from './character-pictures.ts';
 
 let bitmaps: FakeBitmap[] = [];
 
 beforeEach(() => {
-  bitmaps = [];
-  vi.stubGlobal('OffscreenCanvas', FakeCanvas);
-  vi.stubGlobal('fetch', () =>
-    Promise.resolve({ ok: true, status: 200, blob: () => Promise.resolve(new Blob()) }),
-  );
-  vi.stubGlobal('createImageBitmap', (_from: unknown, ...part: number[]) => {
-    const made = new FakeBitmap(part.length > 0 ? part : [0, 0, SIZE.width, SIZE.height]);
-    bitmaps.push(made);
-    return Promise.resolve(made);
-  });
+  ({ bitmaps } = servePictures());
   retainPackResources(new Set());
 });
 
@@ -139,7 +96,6 @@ describe('the part of a picture that is kept', () => {
 
 describe('the pictures of a style that is not installed', () => {
   const freed = (resources: PackResources): boolean => resources.images.size === 0;
-  const LONG = 60_000;
 
   it('stay when the style is changed and changed back soon, and load again when it is later', async () => {
     vi.useFakeTimers();
