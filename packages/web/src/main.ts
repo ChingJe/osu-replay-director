@@ -420,12 +420,17 @@ setSettingsHost({
   },
 });
 
-/** Where the page is, to come back to from a practice; the studio's view is not kept. */
+/** Where the page is, to come back to from a practice, paused; the studio's view is not kept. */
 function placeNow(): PlaybackPlace | null {
   if (screen?.kind !== 'playback' || shownPlayback === null) return null;
   const { projectId, resume } = screen.view.place();
-  const { view: _view, ...kept } = resume;
-  return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: kept };
+  const { view: _view, video, ...kept } = resume;
+  const paused: Resume = {
+    ...kept,
+    playing: false,
+    ...(video === undefined ? {} : { video: { ...video, playing: false } }),
+  };
+  return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: paused };
 }
 
 /** Starts a practice, with what the page holds written first; resolves with why it did not. */
