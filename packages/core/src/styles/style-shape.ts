@@ -60,14 +60,17 @@ export interface VideoKind {
   readonly twoPlays: boolean;
 }
 
-const OF_TWO_PLAYS: readonly RegExp[] = [
-  /^builtin:comparison\./u,
-  /^builtin:[A-Za-z]+\.[a-z]+-pair(?:-vertical)?$/u,
-];
+const PLAY_OF_PAIR = /^builtin:[A-Za-z]+\.[a-z]+-pair(?:-vertical)?$/u;
 
-/** A card's style says itself that it is for a video of two plays; an element's is known by its id. */
-export function isForTwoPlays({ id, plays }: Pick<StyleDefinition, 'id' | 'plays'>): boolean {
-  return plays === 2 || OF_TWO_PLAYS.some((pattern) => pattern.test(id));
+type PlaysOf = Pick<StyleDefinition, 'id' | 'type' | 'plays'>;
+
+/** A comparison and a card of two plays say it themselves; an element drawing one of two plays does not. */
+export function saysItIsForTwoPlays({ type, plays }: Omit<PlaysOf, 'id'>): boolean {
+  return plays === 2 || type === 'comparison';
+}
+
+export function isForTwoPlays(style: PlaysOf): boolean {
+  return saysItIsForTwoPlays(style) || PLAY_OF_PAIR.test(style.id);
 }
 
 /** A card has styles for one play and styles for two; an element's suit both. */

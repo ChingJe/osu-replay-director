@@ -14,6 +14,7 @@ import { copyData } from '../field-checks.ts';
 import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultStyleId } from '../styles/registry.ts';
+import { isForTwoPlays, saysItIsForTwoPlays } from '../styles/style-shape.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -106,6 +107,12 @@ export function newFolder(from: string): NewFolder | { error: string } {
   const preset = BUILTIN_LAYOUT_PRESETS.find((candidate) => candidate.id === named);
   if (preset !== undefined) return newLook(from, preset);
   const manifest = builtinPack(from);
+  if (manifest !== undefined && isForTwoPlays(manifest) && !saysItIsForTwoPlays(manifest)) {
+    // A copy under the `mine` namespace would lose the built-in id that marks it as one of two plays.
+    return {
+      error: `"${from}" draws one of two plays beside the other and cannot start a folder; start from a style of one play, such as ${defaultStyleId(manifest.type)}.`,
+    };
+  }
   if (manifest !== undefined) {
     const files = guideFiles('style');
     // The style is the person's own from now on: under the built-in's name the style list would
