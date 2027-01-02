@@ -1,5 +1,5 @@
 /** A settings file that cannot be read, as one still being synced is, is left as it is until a write. */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,6 +92,25 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
       message: expect.stringMatching(/can be read now.*Restart the app/),
     });
     expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are not written over a file that was missing when read and is there now', async () => {
+    rmSync(fileOf(kind));
+    expect((await read()).settings).toBeNull();
+    writeFileSync(fileOf(kind), whole);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are written when the file was missing when read and still is', async () => {
+    rmSync(fileOf(kind));
+    await read();
+    await store.write(kind, { theme: 'light' });
+    expect((await read()).settings).toEqual({ theme: 'light' });
     expect(filesBeside(kind)).toEqual([name()]);
   });
 

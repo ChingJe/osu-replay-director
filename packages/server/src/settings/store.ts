@@ -90,7 +90,7 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
   readonly #writes = new WriteTracker();
-  /** The files the page was given the defaults for, since they could not be read. */
+  /** The files the page was given the defaults for, since they were missing or could not be read. */
   readonly #unread = new Set<string>();
   readonly #listeners = new Set<(settings: SettingsObject) => void>();
   readonly #guarded: Guarded;
@@ -125,7 +125,7 @@ export class SettingsStore {
       return null;
     }
     if (!peek) {
-      if (read !== null && 'problem' in read) this.#unread.add(file);
+      if (read === null || 'problem' in read) this.#unread.add(file);
       else this.#unread.delete(file);
     }
     if (read === null) return null;
