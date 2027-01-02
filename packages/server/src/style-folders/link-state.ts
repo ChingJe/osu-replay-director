@@ -10,7 +10,10 @@ export const LINK_TIMING = Object.freeze({
   pollMs: 500,
   /** Between two looks at a folder that is not there. */
   missingPollMs: 2000,
-  /** After a read, until the folder is read once more. */
+  /**
+   * After a read, until the folder is read once more: some disks keep file times only to 2 s, so a
+   * save soon after a read can list just as before.
+   */
   rereadMs: 3000,
   /** How long a folder that cannot be read is waited for before it is listed as an error. */
   unreadableMs: 5000,
