@@ -1,4 +1,4 @@
-import { latestOfShape, namesOf, versionsOf } from '@ord/core';
+import { latestOfShape, namesOf, newProjectId, versionsOf } from '@ord/core';
 import type { LibraryProblem, ProjectSummary } from '@ord/core';
 import { IpcCallError, call, onEvent } from '../../ipc.ts';
 import type {
@@ -247,6 +247,8 @@ export class LibraryProjects {
 
   private copy(project: ProjectSummary): void {
     const meta = project.meta!;
+    // One id for the dialog: a copy told as failed may have been made, and is then made again.
+    const copyId = newProjectId();
     void askCopyVersion({
       title: 'Save a copy as…',
       name: 'copy',
@@ -255,7 +257,7 @@ export class LibraryProjects {
       taken: [...this.otherNames(project), meta.name],
       goesOn: false,
       submit: async (name) => {
-        await call('projects.duplicate', { id: project.id, name });
+        await call('projects.duplicate', { id: project.id, name, copyId });
       },
     })
       .then((saved) => {

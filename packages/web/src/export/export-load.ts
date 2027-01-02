@@ -23,6 +23,7 @@ import {
   clipsOfPlay,
   elementClipsOf,
   primaryPlayfieldLook,
+  shapeOf,
   styledClipsOf,
   timelineEnd,
 } from '@ord/core/edit';
@@ -312,12 +313,14 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
     const parts = await loadExportParts(job, kept, offline, pictures.absent);
     const missing = offlineWarning(offline);
     const styles = currentStyles();
+    const shape = shapeOf(job.timeline);
     const unranked =
       parts.scenes === null
         ? []
-        : missingCardBoards(job.timeline, job.online, parts.scenes.data, styles);
+        : missingCardBoards(job.timeline, shape, job.online, parts.scenes.data, styles);
     const unlisted =
-      parts.scenes !== null && lacksCardRows(job.timeline, job.local, parts.scenes.data, styles);
+      parts.scenes !== null &&
+      lacksCardRows(job.timeline, shape, job.local, parts.scenes.data, styles);
     const cards = [
       ...(unranked.length === 0 ? [] : [MISSING_CARD_BOARD_MESSAGE]),
       ...(unlisted ? [MISSING_CARD_ROWS_MESSAGE] : []),

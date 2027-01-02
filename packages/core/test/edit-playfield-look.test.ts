@@ -28,7 +28,9 @@ import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { audioTrack, fail, gameplay, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
 
 /** The skin environments the playfield clips of `value` draw. */
-const drawnEnvironments = (value: EditTimeline) => [...skinEnvironmentsOf(value).drawn];
+const drawnEnvironments = (value: EditTimeline) => [
+  ...skinEnvironmentsOf(value, 'horizontal').drawn,
+];
 
 /** A look different from the default one in the way `change` says. */
 const look = (change: Partial<PlayfieldLook>): PlayfieldLook => ({

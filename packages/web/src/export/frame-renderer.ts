@@ -5,7 +5,13 @@
  */
 
 import type { YuvLayout } from '@ord/core';
-import { clipsOfPlay, playOf, primaryPlayfieldLook, skinEnvironmentsOf } from '@ord/core/edit';
+import {
+  clipsOfPlay,
+  playOf,
+  primaryPlayfieldLook,
+  shapeOf,
+  skinEnvironmentsOf,
+} from '@ord/core/edit';
 import type { PerPlay, PlayNumber } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -178,7 +184,11 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
     made = await createGamesOfPlays(input, new SkinLoans());
     for (const [number, games] of made.entries()) {
       const timeline = clipsOfPlay(job.timeline, number);
-      const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
+      const { drawn, elementsOnly } = skinEnvironmentsOf(
+        timeline,
+        shapeOf(job.timeline),
+        currentStyles(),
+      );
       await games.ensure(drawn, elementsOnly);
       if (failed[0] !== undefined) throw failed[0];
     }

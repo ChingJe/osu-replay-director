@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import { anotherComputer, projectFolder } from '../../../test-support/project-folder.ts';
@@ -197,7 +197,7 @@ describe('a version written on another computer while an edit waits', () => {
   it('keeps the edits only in the version a Save as makes when that finds it', async () => {
     edit('mine');
     const theirs = await writtenElsewhere();
-    await host.file.saveAs('Mine');
+    await host.file.saveAs('Mine', newProjectId());
     await leave();
     expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
     expect(await versions()).toEqual([

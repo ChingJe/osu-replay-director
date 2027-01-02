@@ -13,7 +13,7 @@ import { stableCachePath } from '../src/installs/stable/stable-cache.ts';
 import { resolveStableFile } from '../src/installs/stable/stable-files.ts';
 import type { StableIndex } from '../src/installs/stable/stable-index.ts';
 import { DirectoryListings } from '../src/directory-listings.ts';
-import { scanStable } from '../src/installs/stable/stable-index.ts';
+import { cachedStableIndex, scanStable } from '../src/installs/stable/stable-index.ts';
 import type { StableScanOptions } from '../src/installs/stable/stable-index.ts';
 import { isCaseSensitiveDir, makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -349,12 +349,70 @@ describe('scanStable', () => {
 
   it('rebuilds a damaged cache and ignores the cache of another installation', async () => {
     await scan();
-    await writeFile(stableCachePath(cacheDir), '{"format":2,"root":');
+    await writeFile(stableCachePath(cacheDir), '{"format":');
     expect((await scan()).report.osuDb.status).toBe('read');
     const other = await makeFakeStableInstall(path.join(root, 'other'));
     const { report } = await scan({ root: other.root });
     expect(report.osuDb.status).toBe('read');
     expect(report.replays.readNow).toBe(5);
+  });
+
+  describe('online offsets', () => {
+    const OTHER_MD5 = 'd'.repeat(32);
+
+    async function withOffsets(alpha: number, other: number): Promise<void> {
+      const { folders, md5 } = install;
+      await writeFile(
+        path.join(install.root, 'osu!.db'),
+        osuDbFile({
+          entries: [
+            { folder: folders.alpha, osuFile: 'alpha.osu', md5: md5.alpha, onlineOffsetMs: alpha },
+            {
+              folder: folders.alpha,
+              osuFile: 'other.osu',
+              md5: OTHER_MD5,
+              localOffsetMs: 90,
+              onlineOffsetMs: other,
+            },
+            { folder: folders.beta, osuFile: 'easy.osu', md5: md5.betaEasy, localOffsetMs: 90 },
+          ],
+        }),
+      );
+    }
+
+    it('gives the offset of one difficulty to its whole set, and none to another set', async () => {
+      await withOffsets(0, -24);
+      const expected = new Map([
+        [install.md5.alpha, -24],
+        [OTHER_MD5, -24],
+      ]);
+      expect((await scan()).index.onlineOffsets).toEqual(expected);
+      const second = await scan();
+      expect(second.report.osuDb.status).toBe('cached');
+      expect(second.index.onlineOffsets).toEqual(expected);
+      const options = { root: install.root, songsPath: null, cacheDir };
+      expect((await cachedStableIndex(options))!.index.onlineOffsets).toEqual(expected);
+    });
+
+    it('takes an offset out of range for none', async () => {
+      await withOffsets(1001, -32_768);
+      expect((await scan()).index.onlineOffsets.size).toBe(0);
+      await withOffsets(1001, 1000);
+      expect((await scan({ force: true })).index.onlineOffsets.get(OTHER_MD5)).toBe(1000);
+    });
+
+    it('reads osu!.db again when the cache has an offset that cannot be one', async () => {
+      await withOffsets(60, 0);
+      await scan();
+      const file = stableCachePath(cacheDir);
+      const json = JSON.parse(await readFile(file, 'utf-8'));
+      expect(json.onlineOffsets[install.md5.alpha]).toBe(60);
+      json.onlineOffsets[install.md5.alpha] = 2000;
+      await writeFile(file, JSON.stringify(json));
+      const { index, report } = await scan();
+      expect(report.osuDb.status).toBe('read');
+      expect(index.onlineOffsets.get(install.md5.alpha)).toBe(60);
+    });
   });
 
   it('throws away a cache whose replay paths leave Data/r and Replays', async () => {

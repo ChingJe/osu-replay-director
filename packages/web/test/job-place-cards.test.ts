@@ -103,7 +103,7 @@ describe('the boards a command-line export asks for', () => {
     const { timeline } = twoCards(false);
     const recorded = jobOf(timeline, true).placeCards ?? [];
     const asked = (judge: CardPlaceJudge | undefined) =>
-      orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge));
+      orders(projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, judge));
     expect(asked((card) => recorded.includes(card.id))).toEqual(['pp']);
     expect(asked(undefined)).toEqual(['pp', 'score']);
   });

@@ -11,7 +11,6 @@ import type {
   StoredProject,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
-import type { DataPaths } from '../data-dir.ts';
 import type { NamedKeys } from '../fs/used-keys.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
@@ -23,7 +22,6 @@ import type { ProjectTransferOptions } from './transfer.ts';
 export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
   /** The library folder (it can move): projects go in `projects`. */
   libraryDir(): string;
-  refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
 }
 
 export class ProjectService {
@@ -36,7 +34,6 @@ export class ProjectService {
     this.#store = new ProjectStore(
       () => dataPaths(options.libraryDir()).projects,
       (message, error) => options.warn(message, error),
-      () => options.refuseWrites?.(['projects']) ?? Promise.resolve(),
     );
     this.#transfer = new ProjectTransfer({ ...options, store: this.#store });
   }
@@ -45,7 +42,7 @@ export class ProjectService {
     return this.#store.list();
   }
 
-  /** The project `id`; `peek` leaves a file that cannot be read where it is. */
+  /** The project `id`; `peek`: a window that changes nothing reads it, and saves do not go by it. */
   get(id: string, peek = false): Promise<StoredProject> {
     return this.#store.get(checkedId(id), peek);
   }
@@ -69,9 +66,9 @@ export class ProjectService {
     return renamed;
   }
 
-  /** Copies the project `id` under `name` (see `projects.duplicate`); the project list is told. */
-  async duplicate(id: string, name: string): Promise<ProjectSummary> {
-    const copy = await this.#store.duplicate(checkedId(id), name);
+  /** Copies the project `id` as `copyId` under `name` (see `projects.duplicate`); the project list is told. */
+  async duplicate(id: string, name: string, copyId: string): Promise<ProjectSummary> {
+    const copy = await this.#store.duplicate(checkedId(id), name, checkedId(copyId));
     this.#options.onChange();
     return copy;
   }

@@ -57,7 +57,7 @@ export function clipLooks(
 ): StackedLook[] {
   const shape = shapeOf(timeline);
   // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
-  const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
+  const { of: environmentOf } = skinEnvironmentsOf(timeline, shape, currentStyles());
   const looks = new Map<string, StackedLook>();
   timeline.video.forEach((track, index) => {
     for (const clip of track.clips) {

@@ -3,6 +3,7 @@
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isMd5Hex, songOffsetOf } from '@ord/core';
 import type { DifficultyInfo } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../../fs/json-guards.ts';
@@ -14,7 +15,7 @@ import type { RecordedSkin } from '../../model/skin-record.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
-const CACHE_FORMAT = 1;
+const CACHE_FORMAT = 2;
 
 export interface StableSet {
   /** The folder name as `osu!.db` gives it (relative to Songs; its case may differ on disk). */
@@ -57,6 +58,8 @@ export interface StableCache {
   /** The `osu!.db` the sets come from; null when they come from scanning every folder. */
   osuDb: { size: number; mtimeMs: number; version: number } | null;
   sets: StableSet[];
+  /** See `onlineOffsetsFromOsuDb`. */
+  onlineOffsets: Map<string, number>;
   skins: StableSkin[];
   /** By folder name under Songs. */
   songsScan: Map<string, ScannedFolder>;
@@ -89,6 +92,10 @@ function setFromJson(value: unknown): StableSet | null {
   if (!isRecord(value) || typeof value.folder !== 'string') return null;
   const meta = metaFromJson(value.meta);
   return meta === null ? null : { folder: value.folder, meta };
+}
+
+function onlineOffsetFromJson(value: unknown): number | null {
+  return songOffsetOf(value) || null;
 }
 
 function skinFromJson(value: unknown): StableSkin | null {
@@ -167,11 +174,13 @@ function stableCacheFromJson(value: unknown): StableCache | null {
   if (typeof root !== 'string' || typeof songsPath !== 'string') return null;
   const osuDb = osuDbFromJson(value.osuDb);
   const sets = allOf(value.sets, setFromJson);
+  const onlineOffsets = mapOf(value.onlineOffsets, onlineOffsetFromJson, isMd5Hex);
   const skins = allOf(value.skins, skinFromJson);
   const songsScan = mapOf(value.songsScan, scannedFromJson);
   const replays = mapOf(value.replays, replayFromJson, isReplayRelPath);
   if (osuDb === undefined || !sets || !skins || !songsScan || !replays) return null;
-  return { root, songsPath, osuDb, sets, skins, songsScan, replays };
+  if (!onlineOffsets) return null;
+  return { root, songsPath, osuDb, sets, onlineOffsets, skins, songsScan, replays };
 }
 
 async function readCacheFile(cacheDir: string): Promise<StableCache | null> {
@@ -215,6 +224,7 @@ export async function writeStableCache(cacheDir: string, cache: StableCache): Pr
     songsPath: cache.songsPath,
     osuDb: cache.osuDb,
     sets: cache.sets,
+    onlineOffsets: Object.fromEntries(cache.onlineOffsets),
     skins: cache.skins,
     songsScan: Object.fromEntries(cache.songsScan),
     replays: Object.fromEntries(cache.replays),

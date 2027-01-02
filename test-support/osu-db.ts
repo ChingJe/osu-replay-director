@@ -51,6 +51,10 @@ export interface OsuDbEntry {
   readonly previewTime?: number;
   /** Default: 1. */
   readonly beatmapSetId?: number;
+  /** What the player set for the beatmap, in milliseconds. Default: 0. */
+  readonly localOffsetMs?: number;
+  /** What the osu! website set, in milliseconds. Default: 0. */
+  readonly onlineOffsetMs?: number;
   /** Star ratings written per mode (osu!, taiko, catch, mania). Default: 2 each. */
   readonly starRatings?: number;
   /** The star rating count written before them, when it should lie. Default: `starRatings`. */
@@ -219,12 +223,12 @@ function writeEntry(
   writer.int32(entry.beatmapSetId ?? 1);
   writer.int32(0); // thread id
   writer.bytes([9, 9, 9, 9]); // grades
-  writer.int16(0); // local offset
+  writer.int16(entry.localOffsetMs ?? 0);
   writer.float32(0.7); // stack leniency
   writer.byte(entry.mode ?? 0);
   writer.string('Source');
   writer.string(entry.tags === undefined ? 'tag1 tag2' : entry.tags);
-  writer.int16(0); // online offset
+  writer.int16(entry.onlineOffsetMs ?? 0);
   writer.string(null); // title font
   writer.byte(1); // unplayed
   writer.int64(0n); // last played

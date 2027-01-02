@@ -19,6 +19,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { lookKey } from '../packages/core/src/edit/clip-look.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
 import type { ThemeItemId } from '../packages/core/src/index.ts';
+import { hideCharacterSheet, SHEET, showCharacterSheet } from './character-sheet.ts';
 import { answerImportDialog, importFiles, invoke } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
@@ -41,6 +42,7 @@ import {
   openSecondReplay,
   originalsDir,
   page,
+  root,
   selectInLibrary,
   settle,
   siteDir,
@@ -1074,6 +1076,13 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await themeItem([combo!], 'shadowDistance', 0.08);
     await themeItem([combo!], 'shadowBlur', 0);
     await comboFrame('elements-text-shadow');
+  };
+
+  steps['elements-character-pictures'] = async () => {
+    const style = path.join(root, 'packages/builtin-skin/dist/styles/character.horns');
+    await showCharacterSheet(page, path.join(style, 'images'));
+    await save('elements-character-pictures', { target: page.locator(SHEET), margin: 0 });
+    await hideCharacterSheet(page);
   };
 
   steps['leaderboards-data'] = async () => {

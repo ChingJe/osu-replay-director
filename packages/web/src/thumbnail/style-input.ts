@@ -39,7 +39,7 @@ import { NO_LETTER_FACTS, swapThumbnailStyle } from '@ord/core/edit';
 import type { LetterFacts } from '@ord/core/edit';
 import type { ThemeEdits } from '../ui/theme-edits.ts';
 import type { ThumbnailScene } from './render.ts';
-import { resolvedStyle } from './style-layer.ts';
+import { resolvedStyle, undrawnStyleLine } from './style-layer.ts';
 import { thumbnailStyleTile } from './style-thumb.ts';
 
 /**
@@ -58,6 +58,8 @@ export interface ThumbnailStyleInput {
   readonly onInstalled: (pack: InstalledStylePack) => void;
   readonly onOption: (key: string, value: OptionValue) => void;
   readonly onReset: () => void;
+  /** The line about the style when the editor could not draw it (`undrawnStyleLine`); null: it drew. */
+  readonly undrawn: string | null;
   /** The thumbnail's own theme: what the Theme section shows and how a change is made. */
   readonly themeSection: {
     readonly themes: readonly [Readonly<ComponentTheme>];
@@ -180,6 +182,7 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     options: scene.design.options,
     folder: thumbnailFolderTarget(host),
     styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
+    undrawn: undrawnStyleLine(scene),
     themeSection: {
       themes: [scene.design.theme],
       used: themeItemsUsedByThumbnail(scene.design, currentStyles()),

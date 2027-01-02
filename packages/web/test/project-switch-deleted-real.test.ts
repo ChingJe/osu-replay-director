@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
@@ -113,7 +113,7 @@ async function heldSaveAs(heldWrite: number) {
     return null;
   };
   edit('edited');
-  const saved = host.file.saveAs('Mine');
+  const saved = host.file.saveAs('Mine', newProjectId());
   await vi.waitFor(() => expect(saves).toBe(heldWrite));
   return { saved, open };
 }
@@ -308,13 +308,17 @@ describe('opening another version while this one is edited', () => {
     expect(await host.file.switchTo(ID_B)).toBe(false);
   });
 
-  it('says that a damaged version was set aside, though the switch to it was given up', async () => {
+  it('gives up a switch to a damaged version like any other, and leaves its file as it is', async () => {
     await writeFile(fileOf(ID_B), 'cut off');
     const { switched, open } = await heldSwitch();
     host.file.stay();
     open();
-    await expect(switched).rejects.toThrow(/could not be read, so it was set aside/);
+    expect(await switched).toBe(false);
     expect(host.id).toBe(ID_A);
+    expect(await readFile(fileOf(ID_B), 'utf-8')).toBe('cut off');
+    await expect(host.file.switchTo(ID_B)).rejects.toThrow(
+      'That version could not be read; its file is left as it is.',
+    );
   });
 
   it('does what was asked of the versions last', async () => {
@@ -327,7 +331,7 @@ describe('opening another version while this one is edited', () => {
     edit('meanwhile');
     // As the dialog of Save as… does when it opens.
     host.file.stay();
-    await host.file.saveAs('Mine');
+    await host.file.saveAs('Mine', newProjectId());
     second.open();
     expect(await second.switched).toBe(false);
     expect(host.name).toBe('Mine');
@@ -339,7 +343,7 @@ describe('saving as a new version when the file of this one is gone', () => {
   it('writes the edits once, to the new version', async () => {
     edit('edited');
     await rm(fileOf(ID_A));
-    await host.file.saveAs('Mine');
+    await host.file.saveAs('Mine', newProjectId());
     const { mtimeMs } = await stat(fileOf(host.id!));
     await leave();
     expect(await editsKept()).toEqual(['edited']);
@@ -491,7 +495,7 @@ describe('leaving the studio while a Save as is under way', () => {
       host.dispose();
       return 'WRITE_FAILED';
     };
-    await expect(host.file.saveAs('Mine')).rejects.toThrow();
+    await expect(host.file.saveAs('Mine', newProjectId())).rejects.toThrow();
     // Nothing asks for a flush after it.
     await vi.waitFor(async () => expect(await editsKept()).toEqual(['edited']), { timeout: 5000 });
   });
@@ -507,7 +511,7 @@ describe('leaving the studio while a Save as is under way', () => {
       await gate;
       return 'WRITE_FAILED';
     };
-    const saving = host.file.saveAs('Mine');
+    const saving = host.file.saveAs('Mine', newProjectId());
     await vi.waitFor(() => expect(asked).toBe(true));
     edit('meanwhile');
     host.dispose();

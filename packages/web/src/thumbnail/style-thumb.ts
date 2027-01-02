@@ -73,7 +73,7 @@ export function thumbnailStyleTile(
   );
   if (request === null) return tile;
   // A tile that is replaced while it waits for its turn (the picker is drawn again) is not drawn.
-  void styleBitmap(request, () => canvas.isConnected).then((picture) => {
+  void styleBitmap(request, () => canvas.isConnected, 'tile').then((picture) => {
     if (picture !== null) context.drawImage(picture, 0, 0);
   });
   return tile;

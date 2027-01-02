@@ -68,7 +68,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   thumbnailPng.mockReset().mockResolvedValue(PNG);
-  fetchImageBitmap.mockReset().mockResolvedValue({ close: () => {} });
+  fetchImageBitmap.mockReset().mockResolvedValue({ width: 1280, height: 720, close: () => {} });
 });
 
 describe('the files beside a video', () => {
@@ -135,7 +135,7 @@ describe('the files beside a video', () => {
       files: { png: PNG, text: 'Ann | Song\n\n500pp by Ann\n' },
       warning: 'A picture of the thumbnail could not be read: the thumbnail was drawn without it.',
     });
-    fetchImageBitmap.mockResolvedValue({ close: () => {} });
+    fetchImageBitmap.mockResolvedValue({ width: 1280, height: 720, close: () => {} });
     expect(await files.read(true)).toBeNull();
   });
 

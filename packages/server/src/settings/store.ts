@@ -1,11 +1,12 @@
 // The settings in two files, the portable ones in the library folder and this computer's own. One
-// that cannot be read is set aside as `<name>.damaged`; one a newer version made is left as it is.
+// that cannot be read, or that a newer version made, is left as it is when it is read.
 
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT, isLaterVersion, madeByNewer } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
-import { asideOriginal, keepCopy, setAside } from '../fs/aside.ts';
+import { asideOriginal, keepCopy } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
@@ -27,13 +28,17 @@ const SETTINGS_VERSION = 1;
 
 const NEWER_SETTINGS = madeByNewer('The settings file');
 
+const READABLE_NOW =
+  'The settings file can be read now, perhaps because it has finished syncing. Restart the app to use it; until then it is not written over.';
+const CHANGED_SINCE =
+  'The settings file was changed elsewhere since it was read here. Restart the app to use it; until then it is not written over.';
+
 export type SettingsKind = 'portable' | 'machine';
 
 export interface SettingsStoreOptions {
   /** The portable settings' file (in the library folder, which can move). */
   portableFile(): string;
   machineFile: string;
-  refuseWrites?(): Promise<void>;
   onWritten?(): void;
   warn(message: string, error?: unknown): void;
 }
@@ -42,10 +47,10 @@ function settingsFileText(kind: SettingsKind, settings: SettingsObject): string 
   return `${JSON.stringify({ format: SETTINGS_FORMAT, version: SETTINGS_VERSION, kind, settings }, null, 2)}\n`;
 }
 
-function parseSettingsFile(
-  text: string,
-  kind: SettingsKind,
-): { settings: SettingsObject } | { problem: string } | { newer: true } {
+type ReadSettings = { settings: SettingsObject } | { problem: string } | { newer: true };
+type ReadFile = { settings: SettingsObject; text: string } | { problem: string } | { newer: true };
+
+function parseSettingsFile(text: string, kind: SettingsKind): ReadSettings {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -62,11 +67,24 @@ function parseSettingsFile(
   return { settings: parsed.settings };
 }
 
-async function refuseNewer(file: string, kind: SettingsKind): Promise<void> {
-  const text = await readFile(file, 'utf-8').catch(() => null);
-  if (text !== null && 'newer' in parseSettingsFile(text, kind)) {
-    throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
+/** What the file `file` holds; null when there is none. Throws when it cannot be opened. */
+async function readSettingsFile(file: string, kind: SettingsKind): Promise<ReadFile | null> {
+  let text: string;
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) return null;
+    if (info.size > MAX_SETTINGS_BYTES * 2) return { problem: 'they are larger than they may be' };
+    text = await readFile(file, 'utf-8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
   }
+  const read = parseSettingsFile(text, kind);
+  return 'settings' in read ? { ...read, text } : read;
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
 }
 
 /** `settings` as text within the limit; BAD_REQUEST when it is larger. */
@@ -81,8 +99,15 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
   readonly #writes = new WriteTracker();
-  /** Could not be read nor set aside: a copy is kept before they are written over. */
-  readonly #left = new Set<SettingsKind>();
+  /** The settings the page was given the defaults for, until a read finds them. */
+  readonly #unread = new Set<SettingsKind>();
+  /** The file a write was refused for, until a read finds its settings or reads another file. */
+  readonly #refused = new Map<SettingsKind, string>();
+  /**
+   * The SHA-256 of each text this run was about to put in the file since it was last read; a
+   * write told as failed may still have put it there.
+   */
+  readonly #written = new Map<SettingsKind, Set<string>>();
   readonly #listeners = new Set<(settings: SettingsObject) => void>();
   readonly #guarded: Guarded;
 
@@ -103,62 +128,43 @@ export class SettingsStore {
   ): Promise<SettingsObject | null> {
     const file = this.#file(kind);
     const label = kind === 'portable' ? 'The settings kept with the library' : 'The settings';
-    let text: string;
+    let read: ReadFile | null;
     try {
-      const info = await stat(file);
-      if (!info.isFile()) return null;
-      if (info.size > MAX_SETTINGS_BYTES * 2) {
-        return await this.#setAside(kind, `${label} are larger than they may be`, notices, peek);
-      }
-      text = await readFile(file, 'utf-8');
+      read = await readSettingsFile(file, kind);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw filesystemFailure(error, 'the settings were not read', 'read') ?? error;
     }
-    const read = parseSettingsFile(text, kind);
-    if ('newer' in read) {
-      // Not set aside, and nothing is written over it: the newer version finds it as it was.
+    if (read !== null && 'newer' in read) {
+      // Nothing is written over it: the newer version finds it as it was.
       if (!peek) throw new OrdError('INVALID_ARCHIVE', NEWER_SETTINGS);
       notices.push(NEWER_SETTINGS);
       return null;
     }
+    if (!peek) {
+      this.#written.delete(kind);
+      if (this.#refused.get(kind) !== file) this.#refused.delete(kind);
+      if (read === null || 'problem' in read) {
+        this.#unread.add(kind);
+      } else {
+        this.#unread.delete(kind);
+        this.#refused.delete(kind);
+      }
+    }
+    if (read === null) return null;
     if ('problem' in read) {
-      return this.#setAside(kind, `${label} cannot be read`, notices, peek, read.problem);
+      notices.push(`${label} cannot be read (${read.problem}); they start from the defaults.`);
+      return null;
     }
     return read.settings;
   }
 
-  async #setAside(
-    kind: SettingsKind,
-    what: string,
-    notices: string[],
-    peek: boolean,
-    why?: string,
-  ): Promise<null> {
-    const file = this.#file(kind);
-    if (peek) {
-      notices.push(`${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults.`);
-      return null;
-    }
-    try {
-      if (kind === 'portable') await this.#options.refuseWrites?.();
-      const aside = await setAside(file);
-      notices.push(
-        `${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults. The old file was kept as ${path.basename(aside)}.`,
-      );
-    } catch (error) {
-      this.#left.add(kind);
-      this.#options.warn(`${what}, and the file could not be set aside.`, error);
-      notices.push(`${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults.`);
-    }
-    return null;
-  }
-
   /**
-   * Both files; `peek` leaves a file that cannot be read where it is (a window changing nothing).
-   * Rejects (INVALID_ARCHIVE) when a newer version made one, unless `peek`; that file stays as is.
+   * Both files; `peek`: a window that changes nothing reads them. Rejects (INVALID_ARCHIVE) when a
+   * newer version made one, unless `peek`.
    */
   async read(peek = false): Promise<StoredSettings> {
+    // A write still under way would land after this read forgot what this run wrote.
+    if (!peek) await this.#writes.idle();
     const notices: string[] = [];
     const portable = await this.#read('portable', notices, peek);
     const machine = await this.#read('machine', notices, peek);
@@ -181,15 +187,42 @@ export class SettingsStore {
     await this.#writes.track(async () => {
       try {
         await mkdir(path.dirname(file), { recursive: true });
-        await refuseNewer(file, kind);
-        if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
-        await writeFileAtomic(file, text);
+        await writeFileAtomic(file, text, {
+          beforeRename: async () => {
+            await this.#requireWritable(file, kind);
+            if (this.#unread.has(kind)) {
+              this.#written.set(kind, (this.#written.get(kind) ?? new Set()).add(sha256(text)));
+            }
+          },
+        });
         this.#options.onWritten?.();
       } catch (error) {
         if (error instanceof OrdError) throw error;
         throw filesystemFailure(error, 'the settings were not saved', 'write') ?? error;
       }
     });
+  }
+
+  /**
+   * NEWER_VERSION when a newer version made `file`; CHANGED_ELSEWHERE when the page got the
+   * defaults and `file` holds settings this run did not write, or a write was refused and no
+   * read has found the settings since. A file that cannot be read is kept as a copy first.
+   */
+  async #requireWritable(file: string, kind: SettingsKind): Promise<void> {
+    const read = await readSettingsFile(file, kind);
+    if (read !== null && 'newer' in read) {
+      this.#refused.set(kind, file);
+      throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
+    }
+    const readable = read !== null && 'settings' in read;
+    if (this.#refused.has(kind)) {
+      throw new OrdError('CHANGED_ELSEWHERE', readable ? READABLE_NOW : CHANGED_SINCE);
+    }
+    if (readable && this.#unread.has(kind) && !this.#written.get(kind)?.has(sha256(read.text))) {
+      this.#refused.set(kind, file);
+      throw new OrdError('CHANGED_ELSEWHERE', READABLE_NOW);
+    }
+    if (read !== null && 'problem' in read) await keepCopy(file);
   }
 
   /** Resolves once the writes asked for so far have ended. */

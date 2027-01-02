@@ -418,15 +418,6 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-preview-rate',
   },
   {
-    id: 'ffmpeg-frames',
-    category: 'performance',
-    label: 'Frames in flight to ffmpeg',
-    description:
-      'With the ffmpeg encoder: how many frames may be on their way to ffmpeg at once. Each takes about 3 MB at 1080p (12 MB at 4K). The encoder is usually the slowest part, so more rarely makes an export faster; ffmpeg gets the same frames at any number.',
-    keywords: 'ffmpeg export speed frames buffer pipeline queue memory encoder',
-    help: 'settings-ffmpeg-frames',
-  },
-  {
     id: 'ffmpeg-threads',
     category: 'performance',
     label: 'ffmpeg threads',

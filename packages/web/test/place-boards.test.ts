@@ -79,27 +79,31 @@ describe('the boards of a project with a card that draws no place', () => {
   it('lists the board of each card that draws its place, without the board of the one that does not', () => {
     const { timeline, a, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
-    expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
+    expect(
+      orders(projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, judge)),
+    ).toEqual(['pp', 'score']);
+    const bOff = withBestScores(timeline, b, false);
+    expect(orders(projectBoardQueries(bOff, 'horizontal', null, BUILTIN_STYLES, judge))).toEqual([
       'pp',
+    ]);
+    const aOff = withBestScores(timeline, a, false);
+    expect(orders(projectBoardQueries(aOff, 'horizontal', null, BUILTIN_STYLES, judge))).toEqual([
       'score',
     ]);
-    const bOff = withBestScores(timeline, b, false);
-    expect(orders(projectBoardQueries(bOff, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
-    const aOff = withBestScores(timeline, a, false);
-    expect(orders(projectBoardQueries(aOff, null, BUILTIN_STYLES, judge))).toEqual(['score']);
     const bothOff = withBestScores(bOff, a, false);
-    expect(projectBoardQueries(bothOff, null, BUILTIN_STYLES, judge)).toEqual([]);
+    expect(projectBoardQueries(bothOff, 'horizontal', null, BUILTIN_STYLES, judge)).toEqual([]);
   });
 
   it.each(LOOK_IDS)('leaves out the board of a card in the %s look that draws no place', (look) => {
     const { timeline, a, b } = twoCards(look);
     const judge = cardPlaceJudge(ONLINE);
-    expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
-      'pp',
-      'score',
-    ]);
+    expect(
+      orders(projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, judge)),
+    ).toEqual(['pp', 'score']);
     const off = withBestScores(timeline, b, false);
-    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    expect(orders(projectBoardQueries(off, 'horizontal', null, BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+    ]);
     expect(cardOf(off, a).styleId).toBe(`builtin:results.${look}`);
   });
 
@@ -107,9 +111,14 @@ describe('the boards of a project with a card that draws no place', () => {
     const { timeline, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
     const off = withBestScores(timeline, b, false);
-    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    expect(orders(projectBoardQueries(off, 'horizontal', null, BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+    ]);
     const on = withBestScores(off, b, true);
-    expect(orders(projectBoardQueries(on, null, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
+    expect(orders(projectBoardQueries(on, 'horizontal', null, BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+      'score',
+    ]);
   });
 
   it('keeps what the card stored: the board it asks for is the one its Data names', () => {
@@ -122,7 +131,9 @@ describe('the boards of a project with a card that draws no place', () => {
 
   it('leaves out the cards of an Auto play, which draw no place', () => {
     const { timeline } = twoCards();
-    expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, cardPlaceJudge(AUTO))).toEqual([]);
+    expect(
+      projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, cardPlaceJudge(AUTO)),
+    ).toEqual([]);
   });
 
   it('leaves out the cards of a failed play, which is placed nowhere, and their board mark', () => {
@@ -133,18 +144,20 @@ describe('the boards of a project with a card that draws no place', () => {
       online: { ...ONLINE.online!, topPlayIndex: null },
     };
     const judge = cardPlaceJudge(failed);
-    expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge)).toEqual([]);
+    expect(projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, judge)).toEqual([]);
     expect(boardBadgeText(cardOf(timeline, a), 'horizontal', [], judge)).toBeNull();
   });
 
   it('asks as it always did while the play’s data is not there to tell', () => {
     const { timeline, b } = twoCards();
     const off = withBestScores(timeline, b, false);
-    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, cardPlaceJudge(null)))).toEqual([
+    expect(
+      orders(projectBoardQueries(off, 'horizontal', null, BUILTIN_STYLES, cardPlaceJudge(null))),
+    ).toEqual(['pp', 'score']);
+    expect(orders(projectBoardQueries(off, 'horizontal', null, BUILTIN_STYLES))).toEqual([
       'pp',
       'score',
     ]);
-    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES))).toEqual(['pp', 'score']);
   });
 
   it('judges each card alone: editing one leaves the other’s board and mark as they were', () => {
@@ -155,6 +168,7 @@ describe('the boards of a project with a card that draws no place', () => {
     const aBefore = mark(timeline, a);
     const aQuery = projectBoardQueries(
       withBestScores(timeline, b, false),
+      'horizontal',
       null,
       BUILTIN_STYLES,
       judge,
@@ -164,7 +178,7 @@ describe('the boards of a project with a card that draws no place', () => {
     for (const on of [false, true]) {
       const edited = withBestScores(timeline, b, on);
       expect(mark(edited, a)).toBe(aBefore);
-      const asked = projectBoardQueries(edited, null, BUILTIN_STYLES, judge).filter(
+      const asked = projectBoardQueries(edited, 'horizontal', null, BUILTIN_STYLES, judge).filter(
         (query) => query.order === 'pp',
       );
       expect(asked.map(boardQueryKey).join()).toBe(aQuery);
@@ -179,11 +193,14 @@ describe('the boards of an export job', () => {
   it('have none for a card that draws no place', () => {
     const { timeline, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
-    expect(orders(jobBoardQueries(timeline, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
+    expect(orders(jobBoardQueries(timeline, 'horizontal', BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+      'score',
+    ]);
     const off = withBestScores(timeline, b, false);
-    expect(orders(jobBoardQueries(off, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    expect(orders(jobBoardQueries(off, 'horizontal', BUILTIN_STYLES, judge))).toEqual(['pp']);
     // Without a judgement a card is asked for, as before.
-    expect(orders(jobBoardQueries(off, BUILTIN_STYLES))).toEqual(['pp', 'score']);
+    expect(orders(jobBoardQueries(off, 'horizontal', BUILTIN_STYLES))).toEqual(['pp', 'score']);
   });
 });
 
@@ -235,23 +252,35 @@ describe('the cards of an export job whose board it does not keep', () => {
 
   it('is told when a card that draws its place has none, and not for one that draws none', () => {
     const { timeline, a, b } = twoCards();
-    const online = keeps(...projectBoardQueries(timeline, null, BUILTIN_STYLES, () => false));
+    const online = keeps(
+      ...projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES, () => false),
+    );
     // Neither board is kept: both cards draw a place on this play.
-    expect(missingCardBoards(timeline, online, ONLINE, BUILTIN_STYLES)).toHaveLength(2);
+    expect(missingCardBoards(timeline, 'horizontal', online, ONLINE, BUILTIN_STYLES)).toHaveLength(
+      2,
+    );
     // B draws none: only A's board is missing.
     const off = withBestScores(timeline, b, false);
-    expect(missingCardBoards(off, online, ONLINE, BUILTIN_STYLES)).toHaveLength(1);
+    expect(missingCardBoards(off, 'horizontal', online, ONLINE, BUILTIN_STYLES)).toHaveLength(1);
     // Neither draws one (Auto) or the play failed: nothing is lost.
-    expect(missingCardBoards(timeline, online, AUTO, BUILTIN_STYLES)).toEqual([]);
+    expect(missingCardBoards(timeline, 'horizontal', online, AUTO, BUILTIN_STYLES)).toEqual([]);
     expect(a).not.toBe(b);
   });
 
   it('is not told when the board is kept, or when the website told nothing of the play', () => {
     const { timeline } = twoCards();
-    const all = projectBoardQueries(timeline, null, BUILTIN_STYLES);
-    expect(missingCardBoards(timeline, keeps(...all), ONLINE, BUILTIN_STYLES)).toEqual([]);
+    const all = projectBoardQueries(timeline, 'horizontal', null, BUILTIN_STYLES);
     expect(
-      missingCardBoards(timeline, { beatmap: null, boards: [] } as never, ONLINE, BUILTIN_STYLES),
+      missingCardBoards(timeline, 'horizontal', keeps(...all), ONLINE, BUILTIN_STYLES),
+    ).toEqual([]);
+    expect(
+      missingCardBoards(
+        timeline,
+        'horizontal',
+        { beatmap: null, boards: [] } as never,
+        ONLINE,
+        BUILTIN_STYLES,
+      ),
     ).toEqual([]);
   });
 });
@@ -288,14 +317,18 @@ describe('the library rows of the cards of an export job', () => {
       { op: 'setLook', clips: [a], option: { key: 'scoresFrom', value: 'local' } },
       contextFor(WITH_ROWS, FACTS),
     );
-    expect(lacksCardRows(local, null, ONLINE, WITH_ROWS)).toBe(true);
-    expect(lacksCardRows(local, undefined, ONLINE, WITH_ROWS)).toBe(true);
+    expect(lacksCardRows(local, 'horizontal', null, ONLINE, WITH_ROWS)).toBe(true);
+    expect(lacksCardRows(local, 'horizontal', undefined, ONLINE, WITH_ROWS)).toBe(true);
     // The job keeps the rows, or the card draws no place (Auto, or its best scores off).
-    expect(lacksCardRows(local, { rows: [] } as never, ONLINE, WITH_ROWS)).toBe(false);
-    expect(lacksCardRows(local, null, AUTO, WITH_ROWS)).toBe(false);
-    expect(lacksCardRows(withBestScores(local, a, false), null, ONLINE, WITH_ROWS)).toBe(false);
+    expect(lacksCardRows(local, 'horizontal', { rows: [] } as never, ONLINE, WITH_ROWS)).toBe(
+      false,
+    );
+    expect(lacksCardRows(local, 'horizontal', null, AUTO, WITH_ROWS)).toBe(false);
+    expect(
+      lacksCardRows(withBestScores(local, a, false), 'horizontal', null, ONLINE, WITH_ROWS),
+    ).toBe(false);
     // Cards of the website only ask for no library rows.
-    expect(lacksCardRows(timeline, null, ONLINE, WITH_ROWS)).toBe(false);
+    expect(lacksCardRows(timeline, 'horizontal', null, ONLINE, WITH_ROWS)).toBe(false);
   });
 });
 

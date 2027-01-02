@@ -174,7 +174,7 @@ describe('the data of a workspace', () => {
 
   it('reads the pictures that could not be read again when asked, and only then', async () => {
     const hash = 'c'.repeat(64);
-    const bitmap = { close: () => {} } as ImageBitmap;
+    const bitmap = { width: 1280, height: 720, close: () => {} } as ImageBitmap;
     fetchImageBitmap.mockRejectedValue(new Error('busy'));
     const changed = vi.fn();
     const sources = new ThumbnailSources({

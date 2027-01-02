@@ -13,6 +13,7 @@ import { jobBoardQueries } from '../src/export/job-boards.ts';
 import { beatmapFieldsOf } from '../src/scenes/stored-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { resolveSceneLooks } from '../src/style-packs/scene-styles.ts';
+import { manifestOf, noteStylePack } from '../src/style-packs/theme-reads.ts';
 import type { FrameShape } from '../src/styles/reference-frame.ts';
 import { shapeOfSize } from '../src/styles/reference-frame.ts';
 import { createStyleRegistry, resolveStyle } from '../src/styles/registry.ts';
@@ -60,7 +61,7 @@ describe('the stand-in of a missing style', () => {
 
   it('decides which boards a job asks for', () => {
     for (const [shape, options, id] of CASES) {
-      const asked = jobBoardQueries(video(shape, options), STYLES).length > 0;
+      const asked = jobBoardQueries(video(shape, options), shape, STYLES).length > 0;
       expect(asked, `${shape} ${id}`).toBe(id === 'builtin:results.arc-pair-vertical');
     }
   });
@@ -103,6 +104,35 @@ describe('the stand-in of a missing style', () => {
       );
     }
   });
+});
+
+describe('a theme item set on a card in a missing style', () => {
+  // The built-in stand-ins for two plays store the same in both shapes, so the vertical one is
+  // given a look whose letters can have an outline.
+  const LINED = BUILTIN_STYLES.styles.map((style) => {
+    if (style.id !== 'builtin:results.arc-pair-vertical') return style;
+    const lined = { ...style };
+    noteStylePack(lined, manifestOf(BUILTIN_STYLES.get('builtin:results.arc-vertical')!)!);
+    return lined;
+  });
+  const OUTLINES = createStyleRegistry(LINED);
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'of a %s video of two plays is stored as the stand-in draws it',
+    (shape) => {
+      const edit: TimelineEdit = {
+        op: 'setThemeItem',
+        clips: ['card'],
+        item: 'textOutline',
+        value: 0,
+      };
+      const context = { ...CTX, styles: OUTLINES, facts: BOTH };
+      const result = applyEdit(video(shape, OF_TWO), edit, context);
+      expect(result.ok).toBe(true);
+      const outline = result.ok ? cardOf(result.timeline).theme.text.outline : null;
+      expect(outline).toBe(shape === 'vertical' ? 0 : undefined);
+    },
+  );
 });
 
 describe('the thumbnail', () => {

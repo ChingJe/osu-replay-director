@@ -20,16 +20,15 @@ const served = new Set<FramePort>();
 let live: FramePort | null = null;
 
 /**
- * The most messages a channel may have unanswered. The page keeps at most 16 frames in flight (the
- * largest setting), so this is a safety net four times above that, never reached by a page that
- * follows its own limit.
+ * The most messages a channel may have unanswered. The page keeps at most 3 frames in flight, so
+ * this is a safety net far above that, never reached by a page that follows its own limit.
  */
 export const MAX_PENDING_MESSAGES = 64;
 
 /**
  * The most bytes a channel may have unanswered across its messages (a lone message is always
- * taken, up to the size the call allows). Sixteen frames of 4K are about 200 MB, so this is far
- * above any setting and only stops a page that never waits for an answer.
+ * taken, up to the size the call allows). Three frames of 4K are at most about 100 MB, so this
+ * only stops a page that never waits for an answer.
  */
 export const MAX_PENDING_BYTES = 1024 * 1024 * 1024;
 

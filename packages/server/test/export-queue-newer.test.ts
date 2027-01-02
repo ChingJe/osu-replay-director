@@ -119,6 +119,25 @@ describe('jobs a newer version queued', () => {
     expect(kept.entries.map(({ item }) => item.job.version)).toEqual([3, 2]);
   });
 
+  it('are not those of a song with an offset, kept as they are; one that cannot be one is none', async () => {
+    const jobOf = (songOffsetMs: unknown) => ({ ...sampleExportJob(), version: 3, songOffsetMs });
+    const withJob = (id: string, job: unknown) => ({
+      ...entryOf(id),
+      item: { ...entryOf(id).item, job },
+    });
+    await writeFile(file, queueOf([withJob('offset', jobOf(-10)), withJob('bad', jobOf(1e9))]));
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['offset', 'bad']);
+    await queue.setPaused(true);
+    const { entries } = JSON.parse(await readFile(file, 'utf8')) as { entries: unknown[] };
+    expect(entries).toMatchObject([
+      { item: { job: jobOf(-10) } },
+      { item: { job: sampleExportJob() } },
+    ]);
+    expect(JSON.stringify(entries[1])).not.toContain('songOffsetMs');
+    expect(idsOf(await open())).toEqual(['offset', 'bad']);
+  });
+
   it('are known by a state this version does not have, too', async () => {
     await writeFile(
       file,

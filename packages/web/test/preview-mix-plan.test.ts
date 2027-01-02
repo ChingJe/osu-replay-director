@@ -10,11 +10,13 @@ import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { MixPlanInput, PlaySounds } from '../src/export/audio/audio-plan.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 import { mix } from '../src/export/audio/mixer.ts';
+import type { MixAssets } from '../src/export/audio/mixer.ts';
 import { MixFeeder, frameOfMs } from '../src/studio/preview/mix-feeder.ts';
 import type { FedChunk } from '../src/studio/preview/mix-feeder.ts';
 import { PREVIEW_RATE } from '../src/studio/preview/preview-stream.ts';
 import { toSecondPlay, withSecondPlay } from './clip-independence-world.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 
 /** A click at the mix's rate. */
 function click(): Pcm {
@@ -87,8 +89,12 @@ function joined(chunks: readonly FedChunk[]): Float32Array {
   return out;
 }
 
-function feed(plan: ReturnType<typeof mixPlanOf>, fromFrame: number): Float32Array {
-  const feeder = new MixFeeder(ASSETS);
+function feed(
+  plan: ReturnType<typeof mixPlanOf>,
+  fromFrame: number,
+  assets: MixAssets = ASSETS,
+): Float32Array {
+  const feeder = new MixFeeder(assets);
   feeder.begin({ gen: 1, mix: 1, mode: 'seek', first: { plan, fromFrame }, loop: null });
   const chunks: FedChunk[] = [];
   for (let chunk = feeder.next(); chunk !== null; chunk = feeder.next()) chunks.push(chunk);
@@ -165,4 +171,47 @@ describe('the preview’s mix of the time line', () => {
     for (let i = 0; i < 100; i++) expect(tail[i]).toBeCloseTo(expected[i]!, 6);
     expect(Math.abs(heard.at(-1)!)).toBeLessThan(1e-3);
   });
+});
+
+describe('a song with an online offset', () => {
+  /** Noise, each sample unlike the others, that begins `later` samples into it. */
+  function song(later: number): Pcm {
+    const data = new Float32Array(PREVIEW_RATE * 14);
+    for (let i = 0; i < data.length; i++) {
+      const at = i + later;
+      data[i] = 0.5 * Math.sin(at * at * 0.37);
+    }
+    return { sampleRate: PREVIEW_RATE, channels: [data] };
+  }
+  const withSong = (later: number): MixAssets => ({ ...ASSETS, music: song(later) });
+  /** In the play, past the start of the file and before its end. */
+  const inside = (samples: Float32Array) => samples.subarray(frameOfMs(11_500), frameOfMs(16_000));
+
+  it.each([
+    ['at its own speed', 1, 1, 60, 2880],
+    ['at its own speed', 1, 1, -10, -480],
+    ['of a faster play', 1.5, 1.5, 60, 4320],
+    ['of a faster play that keeps the pitch', 1.5, 1, 60, 4320],
+  ])('%s is the song moved by it, and the hits stay', async (_name, rate, pitch, ms, samples) => {
+    const facts = { ...FACTS, play: { ...FACTS.play, clockRate: rate } };
+    const made = input(null);
+    const plan = (songOffsetMs: number | undefined) =>
+      mixPlanOf({
+        ...made,
+        songOffsetMs,
+        timeline: newTimeline(DEFAULT_PRESET_TRACKS, facts),
+        facts: new PerPlay(facts),
+        sounds: new PerPlay({ ...sounds(), speed: { rate, pitch } }),
+      });
+    const heard = (await mix(plan(ms), withSong(0))).channels[0]!;
+    const moved = (await mix(plan(undefined), withSong(samples))).channels[0]!;
+    const without = (await mix(plan(undefined), withSong(0))).channels[0]!;
+    expect(Buffer.compare(bytes(inside(heard)), bytes(inside(moved)))).toBe(0);
+    expect(Buffer.compare(bytes(inside(heard)), bytes(inside(without)))).not.toBe(0);
+    const preview = feed(plan(ms), 0, withSong(0));
+    expect(Buffer.compare(bytes(preview), bytes(heard))).toBe(0);
+  });
+
+  const bytes = (samples: Float32Array) =>
+    Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength);
 });

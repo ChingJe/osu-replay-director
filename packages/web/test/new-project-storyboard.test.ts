@@ -91,7 +91,12 @@ describe('the storyboard of a new project', () => {
     const played = {
       extent: FACTS.play,
       play: {
-        data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }), ...HAS_STORYBOARD },
+        data: {
+          parsed,
+          beatmap: processBeatmap(parsed, { mods: [] }),
+          manifest: {},
+          ...HAS_STORYBOARD,
+        },
         frames: [],
         startTime: FACTS.play.start,
       },
@@ -157,6 +162,7 @@ describe('the storyboard of a new project', () => {
         data: {
           parsed,
           beatmap: processBeatmap(parsed, { mods: [] }),
+          manifest: {},
           storyboard: { contents: { back: true, front: false, samples } },
         },
         frames: [],

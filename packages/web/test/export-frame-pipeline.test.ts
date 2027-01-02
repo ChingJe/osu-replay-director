@@ -3,10 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 import { writeAudio } from './audio-blocks.ts';
-import {
-  DEFAULT_FRAMES_IN_FLIGHT,
-  createRawFrameEncoder,
-} from '../src/export/encode/raw-frame-encoder.ts';
+import { FRAMES_IN_FLIGHT, createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import type { FrameSource } from '../src/export/frame-source.ts';
 
@@ -111,60 +108,6 @@ function fakeSink(delayTurns: (index: number) => number) {
   };
 }
 
-describe.each([1, 2, 5, 12])('the ffmpeg encoder with %i frames allowed in flight', (limit) => {
-  it('sends every frame once, in order and unchanged, with no more on their way than allowed', async () => {
-    const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));
-    const { source } = fakeSource(2, 1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: limit });
-    await writeAudio(encoder, silence);
-    for (let index = 0; index < 60; index++) await encoder.addFrame(canvas, index);
-    await encoder.finish();
-    expect(log.answered).toBe(60);
-    expect(log.arrived).toEqual(Array.from({ length: 60 }, (_, index) => index % 251));
-    expect(log.corrupted).toEqual([]);
-    expect(log.maxInFlight).toBeLessThanOrEqual(limit);
-    // The sends overlap where they may (that the limit itself is reached is the next test's).
-    expect(log.maxInFlight).toBeGreaterThanOrEqual(Math.min(limit, 2));
-    // A buffer of its own for every frame in flight, reused afterwards: memory is the limit's.
-    expect(log.buffers.size).toBeLessThanOrEqual(limit + 1);
-  });
-
-  it('holds the drawing back at the limit while the main process does not answer', async () => {
-    const { sink, log, hold, releaseAll } = fakeSink(() => 0);
-    const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: limit });
-    await writeAudio(encoder, silence);
-    hold();
-    let added = 0;
-    const adding = (async () => {
-      for (let index = 0; index < limit + 8; index++) {
-        await encoder.addFrame(canvas, index);
-        added = index + 1;
-      }
-    })();
-    await until(() => log.inFlight === limit, { what: 'the sends to reach the limit' });
-    // The drawing must stay held back from here on.
-    await quietFor(30);
-    expect(log.inFlight).toBe(limit);
-    expect(added).toBeLessThanOrEqual(limit + 2);
-    releaseAll();
-    await adding;
-    await encoder.finish();
-    expect(log.answered).toBe(limit + 8);
-  });
-});
-
-describe('the ffmpeg encoder’s limit of frames in flight', () => {
-  it('is a whole number of at least one', () => {
-    const { sink } = fakeSink(() => 0);
-    for (const bad of [0, -1, 2.5, Number.NaN]) {
-      expect(() =>
-        createRawFrameEncoder(job(), sink, () => fakeSource(1).source, { framesInFlight: bad }),
-      ).toThrow('At least one frame');
-    }
-  });
-});
-
 describe('the encoder threads handed to ffmpeg', () => {
   async function startedWith(threads?: number): Promise<number[]> {
     const started: number[] = [];
@@ -198,6 +141,7 @@ describe('the encoder threads handed to ffmpeg', () => {
 
 describe('the ffmpeg encoder’s frame pipeline', () => {
   it('sends every frame once, in order and unchanged, with at most 3 on their way', async () => {
+    expect(FRAMES_IN_FLIGHT).toBe(3);
     const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));
     const { source, state } = fakeSource(2, 1);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
@@ -208,14 +152,14 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     expect(log.answered).toBe(40);
     expect(log.arrived).toEqual(Array.from({ length: 40 }, (_, index) => index % 251));
     expect(log.corrupted).toEqual([]);
-    expect(log.maxInFlight).toBeLessThanOrEqual(DEFAULT_FRAMES_IN_FLIGHT);
+    expect(log.maxInFlight).toBeLessThanOrEqual(FRAMES_IN_FLIGHT);
     // The sends do overlap (the point of sending several at once).
     expect(log.maxInFlight).toBeGreaterThanOrEqual(2);
     // And the reads: never more than the source's read-ahead and the one just started.
     expect(state.maxPending).toBeLessThanOrEqual(3);
     expect(state.finished).toBe(40);
     // A buffer of its own for every frame in flight, reused afterwards.
-    expect(log.buffers.size).toBeLessThanOrEqual(DEFAULT_FRAMES_IN_FLIGHT + 1);
+    expect(log.buffers.size).toBeLessThanOrEqual(FRAMES_IN_FLIGHT + 1);
   });
 
   it('holds the drawing back when the main process is slow, and goes on when it answers', async () => {
@@ -231,13 +175,13 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
         added = index + 1;
       }
     })();
-    await until(() => log.inFlight === DEFAULT_FRAMES_IN_FLIGHT, {
-      what: 'the sends to reach the default limit',
+    await until(() => log.inFlight === FRAMES_IN_FLIGHT, {
+      what: 'the sends to reach the limit',
     });
     await quietFor(30);
     // 3 sent and unanswered, and the next frame's read is done and waits for a place.
-    expect(log.inFlight).toBe(DEFAULT_FRAMES_IN_FLIGHT);
-    expect(added).toBeLessThanOrEqual(DEFAULT_FRAMES_IN_FLIGHT + 2);
+    expect(log.inFlight).toBe(FRAMES_IN_FLIGHT);
+    expect(added).toBeLessThanOrEqual(FRAMES_IN_FLIGHT + 2);
     expect(added).toBeLessThan(12);
     releaseAll();
     // The rest is answered as it is sent.
@@ -281,7 +225,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     }
     expect(failed).toMatchObject({ message: 'ffmpeg stopped unexpectedly.' });
     // Frames already on their way when it failed may follow; not a flood after.
-    expect(calls).toBeLessThanOrEqual(2 + DEFAULT_FRAMES_IN_FLIGHT + 2);
+    expect(calls).toBeLessThanOrEqual(2 + FRAMES_IN_FLIGHT + 2);
     await expect(encoder.finish()).rejects.toThrow('ffmpeg stopped unexpectedly.');
     expect(log.corrupted).toEqual([]);
   });
@@ -321,11 +265,11 @@ describe('the buffers of the ffmpeg encoder', () => {
     const handed = new ArrayBuffer(FRAME_BYTES);
     const { sink, given } = loggingSink(async (index, data) => (index === 0 ? handed : data));
     const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: 1 });
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
     await writeAudio(encoder, silence);
-    for (let index = 0; index < 4; index++) await encoder.addFrame(canvas, index);
+    for (let index = 0; index < 8; index++) await encoder.addFrame(canvas, index);
     await encoder.finish();
-    expect(given).toHaveLength(4);
+    expect(given).toHaveLength(8);
     expect(given.slice(1)).toContain(handed);
   });
 
@@ -335,7 +279,7 @@ describe('the buffers of the ffmpeg encoder', () => {
       return data;
     });
     const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: 1 });
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
     await writeAudio(encoder, silence);
     await expect(
       (async () => {

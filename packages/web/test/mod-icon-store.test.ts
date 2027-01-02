@@ -48,15 +48,10 @@ function fakeIo(
       if (manifest === undefined) throw new Error('no such skin');
       return manifest;
     },
-    fetch: async (url) => {
+    read: async (url) => {
       fetched.push(url);
-      const name = decodeURIComponent(url.slice(url.lastIndexOf('/') + 1));
-      if (pictures[name] === undefined) throw new Error('no such file');
-      return new Blob([name]);
-    },
-    decode: async (blob) => {
-      const found = pictures[await blob.text()];
-      if (found === undefined) throw new Error('unreadable');
+      const found = pictures[decodeURIComponent(url.slice(url.lastIndexOf('/') + 1))];
+      if (found === undefined) throw new Error('no such file');
       return found;
     },
   };
@@ -134,10 +129,10 @@ describe('loadModIcons', () => {
 describe('the icons read from the files of a skin', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('leaves out a picture past the limit of size', async () => {
+  it('leaves out a picture past the limit of pixels', async () => {
     const files: Record<string, Uint8Array> = {
       'selection-mod-hidden.png': solidPng(4, 4, [1, 2, 3, 255]),
-      'selection-mod-easy.png': statingSize(solidPng(4, 4, [1, 2, 3, 255]), 9000, 9000),
+      'selection-mod-easy.png': statingSize(solidPng(4, 4, [1, 2, 3, 255]), 10_000, 4001),
     };
     const manifest = manifestOf('imported:a', Object.keys(files));
     vi.stubGlobal('window', {

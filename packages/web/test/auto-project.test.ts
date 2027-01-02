@@ -347,6 +347,7 @@ describe('a project host', () => {
         parsed,
         beatmap: processBeatmap(parsed, { mods }),
         backgroundUrl: null,
+        manifest: {},
       }) as never as PlayData;
     const factsFor = (mods: AppliedMod[]) => {
       const data = dataFor(mods);

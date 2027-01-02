@@ -33,6 +33,8 @@ export interface ComparedPlay {
   readonly projectName?: string | null;
   /** Who the second play of that project is, as its name says; absent: it has one play. */
   readonly opponent?: string;
+  /** `StudioProject.songOffsetMs` of that project; absent: what the library says. */
+  readonly songOffsetMs?: number | undefined;
 }
 
 /**
@@ -64,6 +66,7 @@ export async function createTwoPlays(
   const opened = {
     ...started,
     notice: joinNotices([start.notice, started.notice]),
+    songOffsetMs: first.songOffsetMs,
     ...(start.preset === null || started.tracks === null
       ? {}
       : { beside: { ...beside, tracks: started.tracks } }),

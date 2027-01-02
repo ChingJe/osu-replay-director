@@ -175,6 +175,11 @@ export interface BeatmapSetManifest {
   /** Library id. */
   id: string;
   files: FileIndex;
+  /**
+   * The offset the osu! website set for the set, whole milliseconds: with a positive one the song
+   * is heard that much earlier against the objects. Absent: none, or none that a local osu! knows.
+   */
+  songOffsetMs?: number;
 }
 
 export interface SkinManifest {

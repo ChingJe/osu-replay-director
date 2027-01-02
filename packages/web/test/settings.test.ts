@@ -140,6 +140,15 @@ describe('the settings search', () => {
     expect(search('privacy')).toEqual(['privacy']);
   });
 
+  it('finds no row for the frames in flight to ffmpeg, which are no longer a setting', () => {
+    for (const query of ['frames', 'ffmpeg', 'frames in flight', 'ffmpeg frames']) {
+      expect(search(query), query).not.toContain('ffmpeg-frames');
+      const labels = search(query).map((id) => SETTING_ROWS.find((row) => row.id === id)!.label);
+      expect(labels.join('\n'), query).not.toMatch(/in flight/i);
+    }
+    expect(search('ffmpeg')).toContain('ffmpeg-threads');
+  });
+
   it('needs every word, ignoring case', () => {
     expect(search('MOTION blur')).toEqual(['motion-blur']);
     expect(search('motion nothing')).toEqual([]);

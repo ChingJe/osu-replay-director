@@ -114,9 +114,17 @@ beforeAll(async () => {
     create: true,
   });
   await spacedBy(DISTINCT_TIME_MS);
-  await invoke(page, 'projects.duplicate', { id: neon, name: 'Neon cut 2' });
+  await invoke(page, 'projects.duplicate', {
+    id: neon,
+    name: 'Neon cut 2',
+    copyId: newProjectId(),
+  });
   await spacedBy(DISTINCT_TIME_MS);
-  await invoke(page, 'projects.duplicate', { id: savedFirst, name: 'Highlights' });
+  await invoke(page, 'projects.duplicate', {
+    id: savedFirst,
+    name: 'Highlights',
+    copyId: newProjectId(),
+  });
   await leaveToLibrary(page);
   await projectsTab();
 });
@@ -371,7 +379,7 @@ describe('the Projects tab', () => {
   it('ticks or clears a row by a click on its name once several are ticked', async () => {
     const [first] = (await invoke(page, 'projects.list', {})).filter((each) => !each.damaged);
     for (const name of ['Cut 3', 'Cut 4', 'Cut 5', 'Cut 6']) {
-      await invoke(page, 'projects.duplicate', { id: first!.id, name });
+      await invoke(page, 'projects.duplicate', { id: first!.id, name, copyId: newProjectId() });
     }
     await page.click('.tabs [data-tab="beatmaps"]');
     await projectsTab();

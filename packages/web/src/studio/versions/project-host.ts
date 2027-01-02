@@ -88,7 +88,7 @@ export type PageEditContext = Omit<
 
 const NOT_OPENED = {
   damaged:
-    'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
+    'The saved project of this play could not be read, so it starts afresh. Its file is left as it is; if it is still syncing, open that version again once it has synced',
   newer:
     'This project was made by a newer version of osu-replay-director; update the app to open it. Its file stays as it is, and a new project was started',
 } as const;
@@ -187,7 +187,7 @@ export class ProjectHost {
     onChange: (listener) => this.onChange(listener),
     save: () => this.keep(),
     versions: () => this.ops.versions(),
-    saveAs: (name) => this.ops.saveAs(name),
+    saveAs: (name, id) => this.ops.saveAs(name, id),
     rename: (name) => this.ops.rename(name),
     ask: () => this.ops.ask(),
     switchTo: (id, asked) => this.ops.switchTo(id, asked),
@@ -262,6 +262,10 @@ export class ProjectHost {
       beginNew: (beside) => this.beginNew(beside),
       startOver: (opened, file) => this.startOver(opened, file),
       asFitting: (run) => this.writes.asFitting(this.current!, run),
+      madeFrom: (file) => {
+        this.writes.begin(this.current!, file);
+        this.writes.writeUnwritten(this.current!);
+      },
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
@@ -369,7 +373,7 @@ export class ProjectHost {
     const missing = { status: newer ? 'newer' : 'missing' } as const;
     const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;
-    // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
+    // A version that is not there (any more), or cannot be read, leaves a draft: it gets an id of
     // its own when it is first written.
     this.ident.id = stored.status === 'ok' ? id : null;
     this.ident.hasFile = stored.status === 'ok';
@@ -469,6 +473,7 @@ export class ProjectHost {
     const thumbnail = this.current?.project.thumbnail ?? this.opening().thumbnail;
     return projectBoards(
       this.video.timeline ?? { video: [] },
+      this.shape,
       thumbnail,
       currentStyles(),
       drawsPlace,
@@ -556,7 +561,7 @@ export class ProjectHost {
         this.again,
       );
       const state = new StudioState(project, edit);
-      this.writes.begin(state);
+      this.writes.begin(state, this.opened.kept);
       const named = new OpponentName({
         id: () => this.ident.id,
         name: () => this.name,
@@ -577,9 +582,11 @@ export class ProjectHost {
       if (origin === 'rebuilt') this.ident.unusable = {};
       const remade = origin === 'rebuilt' ? 'timeline' : 'project';
       const instead = this.ident.unusable === null ? null : remade;
+      this.writes.writeUnwritten(state);
       return { state, origin, instead, notes, videoMap: identity };
     }
     const state = this.current;
+    state.foundSongOffset(first.songOffsetMs);
     // The project fitted to the play, with what a time line made again needs of the project.
     const fitted = (of: StudioProject) =>
       projectOf(
@@ -598,6 +605,7 @@ export class ProjectHost {
             media: of.media,
             madeChanges: of.madeChanges ?? null,
             website: of.website,
+            songOffsetMs: of.songOffsetMs,
           },
         },
         this.rules(),

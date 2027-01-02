@@ -11,11 +11,11 @@ import {
   OWN_VALUES,
   THEME_INFO,
   TRANSITION_VALUES,
-  VALUES,
   isSceneType,
   isThumbnailType,
 } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
+import { VALUES } from './catalogue-values.ts';
 import {
   BACK_OVERSHOOT_MAX,
   CURSOR_SMOOTH_MAX_MS,
