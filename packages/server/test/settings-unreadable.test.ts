@@ -177,6 +177,22 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     expect((await read()).settings).toEqual({ theme: 'light' });
   });
 
+  it('are not written once refused for a newer version, though the file cannot be read then', async () => {
+    writeFileSync(fileOf(kind), whole);
+    expect((await read()).settings).not.toBeNull();
+    const newer = `${JSON.stringify({ ...JSON.parse(whole.toString('utf-8')), version: 99 })}\n`;
+    writeFileSync(fileOf(kind), newer);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'NEWER_VERSION',
+    });
+    writeFileSync(fileOf(kind), half);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(half)).toBe(true);
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
   it('are not written over a file that can be read now after a write of them failed', async () => {
     await read();
     injected.failRenames = true;

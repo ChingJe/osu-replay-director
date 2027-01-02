@@ -202,7 +202,10 @@ export class SettingsStore {
    */
   async #requireWritable(file: string, kind: SettingsKind): Promise<void> {
     const read = await readSettingsFile(file, kind);
-    if (read !== null && 'newer' in read) throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
+    if (read !== null && 'newer' in read) {
+      this.#refused.add(file);
+      throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
+    }
     const readable = read !== null && 'settings' in read;
     if (this.#refused.has(file)) {
       throw new OrdError('CHANGED_ELSEWHERE', readable ? READABLE_NOW : CHANGED_SINCE);
