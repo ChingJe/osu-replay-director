@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -102,6 +102,9 @@ describe('Practice', () => {
     const answer = await switched.dispatchFor('main')!('app.info', {});
     const dataDir = (answer as { value: string }).value;
     expect(dataDir.startsWith(path.join(root, 'practices'))).toBe(true);
+    await expect(readFile(path.join(path.dirname(dataDir), '.ord-practice'), 'utf8')).resolves.toBe(
+      '',
+    );
     const running = opened.at(-1)!;
     expect((await running.library.listBeatmapSets()).length).toBe(2);
     const practising = await running.settings.read();
@@ -143,11 +146,36 @@ describe('Practice', () => {
   });
 
   test('the folders a killed practice left are removed', async () => {
-    const left = path.join(root, 'practices', 'run-left', 'library', 'songs');
-    await mkdir(left, { recursive: true });
-    await writeFile(path.join(left, 'a.osu'), 'x');
+    const left = path.join(root, 'practices', 'run-Ab12Cd');
+    await mkdir(path.join(left, 'library', 'songs'), { recursive: true });
+    await writeFile(path.join(left, 'library', 'songs', 'a.osu'), 'x');
+    await writeFile(path.join(left, '.ord-practice'), '');
     await practice().removeLeftovers();
     expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+
+  test('what a practice did not make is left where the practices go', async () => {
+    const at = path.join(root, 'practices');
+    await mkdir(path.join(at, 'my songs'), { recursive: true });
+    await writeFile(path.join(at, 'my songs', 'take.wav'), 'mine');
+    await writeFile(path.join(at, 'notes.txt'), 'mine');
+    await mkdir(path.join(at, 'run-Ef34Gh', 'library'), { recursive: true });
+    await practice().removeLeftovers();
+    expect((await readdir(at)).sort()).toEqual(['my songs', 'notes.txt', 'run-Ef34Gh']);
+  });
+
+  test('a link where the practices go is neither emptied nor used', async () => {
+    const mine = path.join(root, 'Documents');
+    await mkdir(path.join(mine, 'run-Ab12Cd'), { recursive: true });
+    await writeFile(path.join(mine, 'run-Ab12Cd', '.ord-practice'), '');
+    await writeFile(path.join(mine, 'thesis.txt'), 'mine');
+    await symlink(mine, path.join(root, 'practices'));
+    const linked = practice();
+    await linked.removeLeftovers();
+    linked.setUser(await userServices());
+    await expect(linked.start()).rejects.toMatchObject({ code: 'UNSAFE_PATH' });
+    expect((await readdir(mine)).sort()).toEqual(['run-Ab12Cd', 'thesis.txt']);
+    expect(await readFile(path.join(mine, 'thesis.txt'), 'utf8')).toBe('mine');
   });
 });
 

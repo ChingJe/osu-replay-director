@@ -1,6 +1,6 @@
 // The practice: services of their own on a new folder filled with the sample data, which the main
 // window uses instead of the user's until it leaves. The user's services keep running meanwhile.
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { IpcEventName, IpcEvents, SettingsObject } from '@ord/core';
 import { OrdError, filesystemFailure, fillPracticeLibrary } from '@ord/server';
@@ -15,6 +15,16 @@ const CARRIED = {
   portable: ['appearance', 'shortcuts', 'keymap'],
   machine: ['volume'],
 } as const;
+
+// Only a folder named so and holding this mark is one a practice made.
+const RUN = /^run-[A-Za-z0-9]{6}$/;
+const MARK = '.ord-practice';
+
+const isFolder = (at: string): Promise<boolean> =>
+  lstat(at).then(
+    (stats) => stats.isDirectory(),
+    () => false,
+  );
 
 type Emit = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
 
@@ -162,10 +172,19 @@ export class Practice implements PracticeControls {
   }
 
   async #removeLeftovers(): Promise<void> {
-    const names = await readdir(this.#options.root).catch(() => []);
+    const root = this.#options.root;
+    if (!(await isFolder(root))) return;
+    const names = await readdir(root).catch(() => []);
     for (const name of names) {
-      await rm(path.join(this.#options.root, name), { recursive: true, force: true }).catch(
-        (error: unknown) => this.#options.log.warn('A practice folder was left behind.', error),
+      const run = path.join(root, name);
+      if (!RUN.test(name) || !(await isFolder(run))) continue;
+      const marked = await lstat(path.join(run, MARK)).then(
+        (stats) => stats.isFile(),
+        () => false,
+      );
+      if (!marked) continue;
+      await rm(run, { recursive: true, force: true }).catch((error: unknown) =>
+        this.#options.log.warn('A practice folder was left behind.', error),
       );
     }
   }
@@ -186,7 +205,11 @@ export class Practice implements PracticeControls {
     const made: { started: AppServices | null } = { started: null };
     try {
       await mkdir(this.#options.root, { recursive: true });
+      if (!(await isFolder(this.#options.root))) {
+        throw new OrdError('UNSAFE_PATH', 'The practice folder is a link or a file.');
+      }
       folder = await mkdtemp(path.join(this.#options.root, 'run-'));
+      await writeFile(path.join(folder, MARK), '');
       const stored = await user.started.settings.read(true);
       const live = { on: false };
       const emit: Emit = (event, payload) => {
