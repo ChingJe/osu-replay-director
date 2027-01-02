@@ -212,9 +212,6 @@
 .studio-compare > .is-cut {
   visibility: hidden;
 }
-.studio-compare[hidden] {
-  display: none;
-}
 /* A window narrower than 1100 px: the bar's width without its padding. */
 @container playback-top (width < 1076px) {
   .studio-compare {

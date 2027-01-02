@@ -542,8 +542,6 @@
   line-height: 16px;
 }
 
-/* Compare two… is at the right end of the tabs; where the panel is too narrow for both it has a
-   line of its own under them, and the tabs keep their room. */
 .detail__tabrow {
   display: flex;
   align-items: center;
