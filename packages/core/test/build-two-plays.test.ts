@@ -1,6 +1,7 @@
 /** The time line of a new video of two plays, whichever failed or started first. */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
+import { buildTwoPlaysTimeline } from '../src/edit/build-two-plays.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
@@ -9,6 +10,8 @@ import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { comparesPlays, playOf } from '../src/edit/plays.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { arrangeTwoPlays } from '../src/edit/two-plays-arrangement.ts';
+import { applyBuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import { builtinLayoutPresetById } from '../src/layout-presets/builtin-two-plays-presets.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { facts } from './edit-fixtures.ts';
@@ -244,5 +247,45 @@ describe('the time line of two plays', () => {
   it('refuses plays of two clock rates and a play too short to show', () => {
     expect(() => newVideo(PASSED, facts({ clockRate: 1.5 }))).toThrow(RangeError);
     expect(() => newVideo(PASSED, facts({ end: 1200 }))).toThrow(RangeError);
+  });
+});
+
+describe('the time line of two plays laid out by the tracks of a layout preset', () => {
+  const tracks = () =>
+    structuredClone(
+      applyBuiltinLayoutPreset(builtinLayoutPresetById('builtin:riso-of-two')!, BUILTIN_STYLES)
+        .tracks,
+    );
+  const build = (
+    laidOut: ReturnType<typeof tracks>,
+    report?: { unplaced: number; dropped: number },
+  ) =>
+    buildTwoPlaysTimeline(
+      {
+        rules: DEFAULT_TIMELINE_RULES,
+        facts: twoPlays(PASSED, FAILED),
+        second: { kind: 'replay', hash: 'b'.repeat(32) },
+        players: ['Made Up', 'Invented'],
+        look: 'riso',
+        tracks: laidOut,
+      },
+      report,
+    );
+
+  it('tells how many of their clips have no place', () => {
+    const laidOut = tracks();
+    const clip = laidOut.video.flatMap((entry) => ('clips' in entry ? entry.clips : []))[0]!;
+    clip.timing = {
+      // It ends before it starts: there is no place for it.
+      start: { to: 'sceneStart', scene: 'results', offset: 100 },
+      end: { to: 'sceneStart', scene: 'beatmapCard', offset: 0 },
+    };
+    const report = { unplaced: -1, dropped: -1 };
+    const timeline = build(laidOut, report);
+    expect(report).toEqual({ unplaced: 1, dropped: 0 });
+    expect(build(laidOut)).toEqual(timeline);
+    const fitting = { unplaced: -1, dropped: -1 };
+    build(tracks(), fitting);
+    expect(fitting).toEqual({ unplaced: 0, dropped: 0 });
   });
 });

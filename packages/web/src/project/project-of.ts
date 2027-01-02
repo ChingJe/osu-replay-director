@@ -1,5 +1,5 @@
-import { CLASSIC_THEME, defaultPresetTracks } from '@ord/core';
-import type { FrameShape } from '@ord/core';
+import { builtinLayoutPresetById, CLASSIC_THEME, defaultPresetTracks } from '@ord/core';
+import type { FrameShape, LookId } from '@ord/core';
 import {
   buildEditTimeline,
   buildTwoPlaysTimeline,
@@ -7,6 +7,7 @@ import {
   editTimelineProblem,
   firstLooksOf,
   fitTimelineToPlayWithMap,
+  lookOfTwoPlaysTracks,
   settleTimelineRounding,
   settleTimelineTransitions,
   storedShapeOf,
@@ -102,6 +103,12 @@ function backgroundsOf(
   };
 }
 
+/** The name of the built-in layout preset of two plays in `look` and `shape`. */
+function twoPlaysPresetName(look: LookId, shape: FrameShape): string {
+  const ending = shape === 'vertical' ? '-vertical' : '';
+  return builtinLayoutPresetById(`builtin:${look}-of-two${ending}`)!.name;
+}
+
 /**
  * The tracks of a video made without a layout preset: the default look's elements, drawn with the
  * theme of the project's look for new player cards (the classic theme in the settings' accent in
@@ -151,33 +158,41 @@ export function projectOf(
         laid,
       );
     const buildBoth = ({ replay, tracks, ...sides }: Beside): EditTimeline =>
-      buildTwoPlaysTimeline({
-        ...sides,
-        ...(tracks === undefined ? {} : { tracks, styles: currentStyles() }),
-        ...(opened.secondSeed === undefined ? {} : { secondSeed: opened.secondSeed }),
-        rules: opened.rules ?? rules,
-        facts: { first: facts, others },
-        second: replay,
-        shape,
-        seed: opened.seed,
-        cards: firstLooksOf(scenes),
-        backgrounds: backgroundsOf(scenes, gameplayDim, shape),
-      });
+      buildTwoPlaysTimeline(
+        {
+          ...sides,
+          ...(tracks === undefined ? {} : { tracks, styles: currentStyles() }),
+          ...(opened.secondSeed === undefined ? {} : { secondSeed: opened.secondSeed }),
+          rules: opened.rules ?? rules,
+          facts: { first: facts, others },
+          second: replay,
+          shape,
+          seed: opened.seed,
+          cards: firstLooksOf(scenes),
+          backgrounds: backgroundsOf(scenes, gameplayDim, shape),
+        },
+        laid,
+      );
     try {
       let timeline: EditTimeline;
       try {
         timeline =
           side === undefined ? build(laidTracks ?? defaultTracksOf(look)) : buildBoth(side);
       } catch (error) {
-        // Tracks that do not fit this play (a limit) are not the play's problem: its time line
-        // is made with the default look's.
-        if (!(error instanceof RangeError) || laidTracks === null || side !== undefined)
-          throw error;
-        timeline = build(defaultTracksOf(look));
-        notes = [
-          ...notes,
-          'The layout preset’s tracks do not fit this play, so the tracks of Default are used',
-        ];
+        // Tracks that do not fit the play (a limit) are not the play's problem: its time line
+        // is made with the built-in tracks of the same look.
+        const saved = side === undefined ? laidTracks : (side.tracks ?? null);
+        if (!(error instanceof RangeError) || saved === null) throw error;
+        let used: string;
+        if (side === undefined) {
+          timeline = build(defaultTracksOf(look));
+          used = 'this play, so the tracks of Default are used';
+        } else {
+          const { tracks: _saved, ...builtin } = { ...side, look: lookOfTwoPlaysTracks(saved) };
+          timeline = buildBoth(builtin);
+          used = `these plays, so the tracks of ${twoPlaysPresetName(builtin.look, shape)} are used`;
+        }
+        notes = [...notes, `The layout preset’s tracks do not fit ${used}`];
         logToApp('warn', 'The tracks of a layout preset could not be laid on a play.', error);
       }
       notes = [...notes, ...layingNotes(laid)];

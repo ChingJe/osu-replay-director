@@ -34,6 +34,7 @@ import { setPlaySide } from './play-side.ts';
 import { followPlayOnResults } from './replay.ts';
 import { setRuleTransitions } from './rule-transitions.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
+import type { LaidTracks } from './preset-tracks-place.ts';
 import { onSidesOf } from './preset-tracks-sides.ts';
 import { withSkinFallback } from './preset-tracks-skins.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
@@ -87,7 +88,10 @@ interface LaidPlay {
  * half with its own elements in a folder of its name, one background under both, a card that opens
  * the video before the first of them starts and one with the results after both are over.
  */
-export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
+export function buildTwoPlaysTimeline(
+  input: BuildTwoPlaysInput,
+  report?: Omit<LaidTracks, 'timeline'>,
+): EditTimeline {
   const { rules, facts, players, look, shape = 'horizontal', left = 1 } = input;
   const firstSeed = input.seed ?? DEFAULT_PLAYFIELD_SEED;
   const seeds = { 1: firstSeed, 2: input.secondSeed ?? firstSeed };
@@ -255,7 +259,10 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  if (input.tracks === undefined) return joined(built, rules);
+  if (input.tracks === undefined) {
+    if (report !== undefined) Object.assign(report, { unplaced: 0, dropped: 0 });
+    return joined(built, rules);
+  }
   const tracks = withSkinFallback(
     withPlayerNames(onSidesOf(built, input.tracks), players),
     skinOf(seeds[1]),
@@ -263,9 +270,13 @@ export function buildTwoPlaysTimeline(input: BuildTwoPlaysInput): EditTimeline {
     input.styles,
     skinOf(seeds[2]),
   );
-  const { timeline } = layLayoutPresetTracks(built, tracks, facts.first.appears, {
-    secondAppears: factsOf(facts, 2).appears,
-  });
+  const { timeline, unplaced, dropped } = layLayoutPresetTracks(
+    built,
+    tracks,
+    facts.first.appears,
+    { secondAppears: factsOf(facts, 2).appears },
+  );
+  if (report !== undefined) Object.assign(report, { unplaced, dropped });
   return joined(timeline, rules);
 }
 
