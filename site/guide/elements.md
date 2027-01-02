@@ -177,13 +177,23 @@ Horns is drawn from pictures that you can replace with your own.
 
 1. Select the character, press the **+** next to **Style** in the inspector and choose **New style folder…**.
 2. Under **Start from**, choose **Horns**. Then press **Create folder** and pick an empty folder.
-3. Draw your pictures and save them in `images` in that folder, with the name and size of the ones they
+3. Open `style.json` in that folder with a text editor. Near the top, change `"id"` from
+   `"mine:character.horns"` to one of your own, such as `"mine:character.kip"`, and save the file.
+4. Draw your pictures and save them in `images` in that folder, with the name and size of the ones they
    replace.
 
 :::
 
-The studio shows a picture a few seconds after you save it. Only the pictures of the style can be in the
-folder, so keep the file of your drawing program somewhere else.
+It can take the studio about ten seconds to show a picture you saved. Only the pictures of the style can be
+in the folder, so keep the file of your drawing program somewhere else.
+
+#### Why it needs its own id
+
+Every folder made from Horns starts with the same id. If you install a style, it replaces the one with the
+same id, also in your projects, so your second character would replace the first.
+
+Keep `:character.` in the id. After it you can use small letters, digits and hyphens. If you want to share
+the character, put your name, also in small letters, in the place of `mine`.
 
 #### Which pictures to draw
 
@@ -191,16 +201,16 @@ Horns has 29 pictures, but the eight with a yellow border are enough for a chara
 
 <Shot name="elements-character-pictures" caption="The pictures of Horns, with the eight to draw in yellow" />
 
-| Picture      | What to draw in it                                                                      |
-| ------------ | --------------------------------------------------------------------------------------- |
-| `back-hair`  | The hair behind the head                                                                |
-| `body-fixed` | The neck and the clothes, down to below the edge of the desk                            |
-| `eye-white`  | The white of the eyes, a little larger than the holes in the face                       |
-| `iris-fixed` | The coloured part of the eyes, which moves a little                                     |
-| `face`       | The face with the mouth, and with two transparent holes for the eyes                    |
-| `lashes`     | The lashes and eyebrows. The hair in front of them lets them show through a little.     |
-| `shut`       | The closed eyes for when the character blinks. They have to cover the open ones.        |
-| `front-hair` | The hair in front of the face, and anything on the head such as a hat or a pair of ears |
+| Picture      | What to draw in it                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `back-hair`  | The hair behind the head                                                                                                              |
+| `body-fixed` | The neck and the clothes, down to about 1500 pixels from the top. Further down they show below the desk.                              |
+| `eye-white`  | The white of the eyes, a little larger than the holes in the face                                                                     |
+| `iris-fixed` | The coloured part of the eyes, which moves a little                                                                                   |
+| `face`       | The face with the mouth, and with two transparent holes for the eyes                                                                  |
+| `lashes`     | The lashes and eyebrows. The hair in front of them lets them show through a little.                                                   |
+| `shut`       | The closed eyes and the eyebrows for when the character blinks, because `lashes` is not shown then. They have to cover the open eyes. |
+| `front-hair` | The hair in front of the face, and anything on the head such as a hat or a pair of ears                                               |
 
 Draw the lines and the shadows of each part in the same picture. For the other 21 pictures, save one
 fully transparent picture of 1600 × 1829 pixels under each of their names. If you delete one instead, the
@@ -234,6 +244,9 @@ colours of your character, change these in `style.json`:
 | Shadow on the skin          | Replace every `#f0bdb6`                              |
 | Lines of the arms           | Replace every `#7b3d4d`                              |
 
+The app makes the shadows on the sleeves from their colour and a dark blue, so they look brown on an orange
+sleeve.
+
 #### Where the parts meet
 
 Count these places in pixels from the top left corner of a picture:
@@ -259,9 +272,12 @@ trimming when you export, so that every picture is 1600 × 1829 pixels.
 
 #### Name it and share it
 
-The name, the author and the description are at the top of `style.json`. Change them before you share the
-style, because others see them when they install it. Then press **Save as…** in the inspector to make an
-`.ordstyle` file.
+The name, the author, the description and the licence are at the top of `style.json`. Change them before you
+share the style, because others see them when they install it. The `license` is `MIT` at first, which lets
+everyone use and change your pictures. If you do not want that, write something else there, such as
+`All rights reserved`.
+
+Then press **Save as…** in the inspector to make an `.ordstyle` file.
 
 [Make your own style](/guide/style-folders) explains the folder and the rest of `style.json`.
 

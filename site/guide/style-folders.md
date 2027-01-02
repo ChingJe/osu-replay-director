@@ -42,8 +42,9 @@ theme. If you write a colour there, such as `"#3a1c5a"`, that part always has th
 
 ## Work in it
 
-The studio shows a change about a second after you save. If there is a mistake in a file, the video stays as it was, and the
-studio lists what is wrong and where.
+The studio shows a change soon after you save. That is about a second for most styles, and can be ten seconds or more for a
+character, which has many pictures. If there is a mistake in a file, the video stays as it was, and the studio lists what is
+wrong and where.
 
 | To                                   | Do this                                                      |
 | ------------------------------------ | ------------------------------------------------------------ |
