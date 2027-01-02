@@ -275,7 +275,11 @@ describe('the portable settings in a library moved to another folder', () => {
 
   beforeEach(() => {
     folder = 'library';
-    store = new SettingsStore({ portableFile: file, machineFile: fileOf('machine'), warn: () => {} });
+    store = new SettingsStore({
+      portableFile: file,
+      machineFile: fileOf('machine'),
+      warn: () => {},
+    });
   });
 
   it('are not written over settings that arrived before the move', async () => {
