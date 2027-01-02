@@ -1,6 +1,7 @@
 /** The desk of a character: a slab, a drawing tablet and two keys that go down while held. */
 
 import type { StyleNode } from '../../types.ts';
+import { BY_MOUSE, WITH_MOUSE, WITH_TABLET } from './device.ts';
 import { KEY_DOWN, KEY_UP, deskOutline, onEdge, project, slab, written } from './projection.ts';
 import type { DeskLayout, DeskPlace, DeskRect, Point } from './projection.ts';
 import { apart, contrast, lift, line, lip, shade } from './tones.ts';
@@ -11,6 +12,7 @@ const DESK_COLOURS = {
   keys: 'var(--keys)',
   pressed: 'var(--pressed)',
   pen: 'var(--pen)',
+  pad: 'var(--pad)',
 } as const;
 
 const DESK_LIP = 1.5;
@@ -129,7 +131,9 @@ function key(layout: DeskLayout, index: 1 | 2, pressed: boolean, edge: SlabEdge)
   return {
     type: 'group',
     id,
-    visible: pressed ? `k${index}.pressed == true` : `k${index}.pressed != true`,
+    visible: pressed
+      ? `k${index}.pressed == true and not (${BY_MOUSE})`
+      : `k${index}.pressed != true or ${BY_MOUSE}`,
     children: [
       castShadow(layout, `${id}-shadow`, rect, pressed ? 2 : 6),
       ...slabNodes(layout, id, rect, 0, top, colour, edge),
@@ -144,17 +148,34 @@ function key(layout: DeskLayout, index: 1 | 2, pressed: boolean, edge: SlabEdge)
 
 /** `line`: how wide a dark line goes round everything, in drawing units; none gives light rims. */
 export function deskNodes(layout: DeskLayout, { line: width = 0 } = {}): StyleNode[] {
-  const { desk, tablet, area } = layout;
+  const { desk, tablet, area, pad } = layout;
   const edge = (rim: number, share = 1): SlabEdge =>
     width > 0 ? { line: width * share } : { rim };
   const keyEdge = edge(1.2);
   return [
     ...slabNodes(layout, 'desk', desk, desk.bottom, 0, DESK_COLOURS.desk, edge(DESK_LIP)),
-    castShadow(layout, 'tablet-shadow', tablet, 5),
-    ...slabNodes(layout, 'tablet', tablet, 0, tablet.top, DESK_COLOURS.tablet, edge(1.2, 0.9)),
-    shape('area', deskOutline(layout, area, tablet.top), AREA_COLOUR),
-    ...cornerMarks(layout),
-    ...buttons(layout),
+    {
+      type: 'group',
+      id: 'tablet-place',
+      visible: WITH_TABLET,
+      children: [
+        castShadow(layout, 'tablet-shadow', tablet, 5),
+        ...slabNodes(layout, 'tablet', tablet, 0, tablet.top, DESK_COLOURS.tablet, edge(1.2, 0.9)),
+        shape('area', deskOutline(layout, area, tablet.top), AREA_COLOUR),
+        ...cornerMarks(layout),
+        ...buttons(layout),
+      ],
+    },
+    {
+      type: 'group',
+      id: 'pad-place',
+      visible: WITH_MOUSE,
+      children: [
+        castShadow(layout, 'pad-shadow', pad, 2),
+        ...slabNodes(layout, 'pad', pad, 0, pad.top, DESK_COLOURS.pad, edge(0.8, 0.7)),
+        outlineOf('pad-seam', deskOutline(layout, pad, pad.top, 3.5), lip(DESK_COLOURS.pad), 2.6),
+      ],
+    },
     // From left to right: the shadow of a key falls to its right, under the next one.
     key(layout, 2, false, keyEdge),
     key(layout, 2, true, keyEdge),
@@ -170,9 +191,10 @@ export interface PenPlane {
   readonly down: Point;
 }
 
-export function penPlane(layout: DeskLayout): PenPlane {
-  const { x0, x1, t0, t1 } = layout.penSpan;
-  const at = (x: number, t: number) => project(layout, x, t, layout.tablet.top);
+export function devicePlane(layout: DeskLayout, device: 'tablet' | 'mouse'): PenPlane {
+  const { x0, x1, t0, t1 } = device === 'mouse' ? layout.mouseSpan : layout.penSpan;
+  const { top } = device === 'mouse' ? layout.pad : layout.tablet;
+  const at = (x: number, t: number) => project(layout, x, t, top);
   const origin = at(x0, t0);
   const [right, front] = [at(x1, t0), at(x0, t1)];
   return {
@@ -255,7 +277,7 @@ export function hitMarks(layout: DeskLayout): StyleNode {
   return {
     type: 'group',
     id: 'hit',
-    visible: '(k1.pressed == true or k2.pressed == true) and (since(key.down) ?? 1000) < 85',
+    visible: `(k1.pressed == true or k2.pressed == true) and (since(key.down) ?? 1000) < 85 and not (${BY_MOUSE})`,
     children: [
       group('hit-first', first, first, 'k2.pressed != true'),
       group('hit-second', second, second, 'k1.pressed != true'),

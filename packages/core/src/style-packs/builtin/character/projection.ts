@@ -62,6 +62,9 @@ export interface DeskLayout extends DeskPlace {
   readonly area: DeskRect;
   /** The part of the active area the pen covers, 4:3 as the playfield is. */
   readonly penSpan: DeskRect;
+  readonly pad: DeskRect & { readonly top: number };
+  /** The part of the pad the mouse's sensor covers, 4:3. */
+  readonly mouseSpan: DeskRect;
   /** The first key is at the character's left hand, which faces us: the right one of the picture. */
   readonly keys: readonly [DeskRect, DeskRect];
 }
@@ -93,7 +96,7 @@ export function deskOutline(place: DeskPlace, rect: DeskRect, h: number, inset =
   return points;
 }
 
-function hull(points: readonly Point[]): Point[] {
+export function hull(points: readonly Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o: Point, a: Point, b: Point) =>
     (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);

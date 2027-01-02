@@ -2,16 +2,20 @@
 
 import { keyTop } from './desk.ts';
 import { INK_DESK } from './ink-desk.ts';
-import { legEdgeVars } from './ink-outline.ts';
+import { PAW_HALF, RIM, legEdgeVars } from './ink-outline.ts';
 import { LEAN_CENTRE } from './ink-shapes.ts';
+import { handOnMouse } from './mouse.ts';
 import type { Point } from './projection.ts';
-import { BLINK_VARS, STANCE_VARS, overKeys, penHand } from './stance.ts';
+import { BLINK_VARS, STANCE_VARS, overKeys, playHand } from './stance.ts';
 
 const BONE = 200;
 const REACH = BONE * 2 * 0.93;
 const LONGEST = BONE * 2 - 3;
 const SHORTEST = 6;
 export const PEN_HOLD = 124 * 0.44;
+/** Its hand is the paw with the outline round it. */
+export const MOUSE = { size: 1, hand: PAW_HALF + RIM } as const;
+const HOLDS = { hold: PEN_HOLD, onMouse: handOnMouse(MOUSE.size, MOUSE.hand) };
 
 const SHOULDER_LINES: readonly [readonly [Point, Point], readonly [Point, Point]] = [
   [
@@ -66,8 +70,8 @@ export const INK_VARS: Record<string, string> = {
   ldy: `(${v('hu')} - 0.45) * 8 + (${v('hv')} - 0.5) * 10 + ${v('press')} * 6 + 2.5 * sin(time * 0.072)`,
   la: `(${v('hu')} - 0.45) * 3 - (${v('hv')} - 0.5)`,
   ls: `sin(${v('la')})`,
-  pHx: penHand(INK_DESK, PEN_HOLD, 0),
-  pHy: penHand(INK_DESK, PEN_HOLD, 1),
+  pHx: playHand(INK_DESK, HOLDS, 0),
+  pHy: playHand(INK_DESK, HOLDS, 1),
   ...legVars('p', SHOULDER_LINES[0]),
   kHx: `lerp(${overKeys(INK_DESK, 0)} + 14 + (${v('raw')} - ${v('side')}) * 14, ${n(KEY_REST[0])}, ${v('lift')})`,
   kHy: `lerp(${overKeys(INK_DESK, 1)} - 40 - (1 - ${v('press')}) * 5, ${n(KEY_REST[1])}, ${v('lift')}) - sin(180 * min(1, ${v('lift')})) * 16`,

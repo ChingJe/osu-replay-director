@@ -8,10 +8,12 @@ import { builtinManifest } from '../shared.ts';
 import { DESK_VARS, backEdgeLine, darkEdge, deskNodes, hitMarks } from './desk.ts';
 import { armNodes, armShadow, shoulder, sleeve, sleeveInside, sleeveRim } from './horns-arm.ts';
 import { HORNS_DESK } from './horns-desk.ts';
-import { HORNS_VARS, PEN_HOLD, SWAY_CENTRE } from './horns-motion.ts';
+import { HORNS_VARS, MOUSE, PEN_HOLD, SWAY_CENTRE, SWAY_SINE } from './horns-motion.ts';
 import { DYES, HAIR } from './horns-tones.ts';
 import { DESK_ROWS, colourRow } from './params.ts';
 import { penNode } from './pen.ts';
+import { WITH_TABLET } from './device.ts';
+import { heldMouse } from './mouse.ts';
 import { EDGE_TURN } from './projection.ts';
 import { EYES_SHUT } from './stance.ts';
 
@@ -61,8 +63,8 @@ const head = (id: string, children: StyleNode[]): StyleNode => ({
   origin: [690, 940],
   rotate: `5 + (${v('hu')} - 0.45) * 3`,
   translate: [
-    `0.8 * (${v('sdx')} + 190.05 * ${v('ss')})`,
-    `0.8 * (${v('sdy')} + 1.6 * ${v('ss')})`,
+    `0.8 * (${v('sdx')} + 190.05 * ${SWAY_SINE})`,
+    `0.8 * (${v('sdy')} + 1.6 * ${SWAY_SINE})`,
   ],
   children: [
     {
@@ -160,6 +162,7 @@ const drawing: StyleNode[] = [
   ...deskNodes(HORNS_DESK, { line: LINE }),
   besideEdge('shadows', 'on', [armShadow('p'), armShadow('k')]),
   hitMarks(HORNS_DESK),
+  heldMouse({ ...MOUSE, line: LINE }),
   shoulder('line'),
   sleeveRim('p'),
   sleeveRim('k'),
@@ -177,7 +180,10 @@ const drawing: StyleNode[] = [
     ...FRONT.map((name) => picture(name)),
     picture('lashes', { visible: `not (${EYES_SHUT})`, opacity: 0.35 }, 'lashes-through-hair'),
   ]),
-  penNode(`${v('pHx')} + ${PEN_HOLD}`, `${v('pHy')} + ${PEN_HOLD}`, PEN),
+  {
+    ...penNode(`${v('pHx')} + ${PEN_HOLD}`, `${v('pHy')} + ${PEN_HOLD}`, PEN),
+    visible: WITH_TABLET,
+  },
 ];
 
 export const CHARACTER_HORNS = builtinManifest({

@@ -12,6 +12,8 @@ const { at: EDGE_AT } = INK_DESK;
 
 const LEG_HALF = 52;
 export const PAW_HALF = 62;
+/** How far the outline reaches round every piece. */
+export const RIM = 9;
 /** How much further than its half width the slanting ends of the arched leg reach sideways. */
 const SLANT = 4.1;
 /** The shares of the leg, 0 the paw and 1 the shoulder, where it has narrowed from the paw. */

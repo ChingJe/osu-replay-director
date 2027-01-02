@@ -18,7 +18,7 @@ import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
-import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
+import { devicePlane } from '../src/style-packs/builtin/character/desk.ts';
 import { HORNS_DESK } from '../src/style-packs/builtin/character/horns-desk.ts';
 import { FORE, UPPER } from '../src/style-packs/builtin/character/horns-motion.ts';
 import { CHARACTER_HORNS } from '../src/style-packs/builtin/character/horns.ts';
@@ -139,7 +139,7 @@ function walkedTip(
     );
     return a! + (b! - a!) * part;
   };
-  return tipOf(on('x', 512), on('y', 384), penPlane(desk));
+  return tipOf(on('x', 512), on('y', 384), devicePlane(desk, 'tablet'));
 }
 
 /** What the frames of `play` are drawn from, 60 a second of the video. */

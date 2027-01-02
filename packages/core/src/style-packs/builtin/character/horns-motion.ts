@@ -1,9 +1,10 @@
 /** How Horns moves, from the frame alone: each arm is two bones of fixed length. */
 
 import { HORNS_DESK } from './horns-desk.ts';
+import { handOnMouse } from './mouse.ts';
 import { EDGE_X, EDGE_Y } from './projection.ts';
 import type { Point } from './projection.ts';
-import { BLINK_VARS, STANCE_VARS, overKeys, penHand } from './stance.ts';
+import { BLINK_VARS, STANCE_VARS, overKeys, playHand } from './stance.ts';
 
 export type Arm = 'p' | 'k';
 
@@ -24,6 +25,8 @@ export const normOf = (arm: Arm, share: number): string => {
 
 export const HAND_HALF = 48;
 export const PEN_HOLD = HAND_HALF * 2 * 0.44;
+export const MOUSE = { size: 0.86, hand: HAND_HALF + 4 } as const;
+const HOLDS = { hold: PEN_HOLD, onMouse: handOnMouse(MOUSE.size, MOUSE.hand) };
 export const SWAY_CENTRE: Point = [690, 1180];
 
 const v = (name: string) => `var(--${name})`;
@@ -35,12 +38,14 @@ const seated = ([x, y]: Point): Point => [
   y + ((x - 690) * EDGE_Y * 0.92) / EDGE_X,
 ];
 
+export const SWAY_SINE = `sin(${v('sa')})`;
+
 const swayed = (point: Point, axis: 0 | 1): string => {
   const at = seated(point);
   const [x, y] = [at[0] - SWAY_CENTRE[0], at[1] - SWAY_CENTRE[1]];
   return axis === 0
-    ? `${n(at[0])} + ${v('sdx')} - (${n(y)}) * ${v('ss')}`
-    : `${n(at[1])} + ${v('sdy')} + (${n(x)}) * ${v('ss')}`;
+    ? `${n(at[0])} + ${v('sdx')} - (${n(y)}) * ${SWAY_SINE}`
+    : `${n(at[1])} + ${v('sdy')} + (${n(x)}) * ${SWAY_SINE}`;
 };
 
 /**
@@ -88,9 +93,8 @@ export const HORNS_VARS: Record<string, string> = {
   sdx: `(${v('hu')} - 0.45) * 62 - (${v('hv')} - 0.5) * 20 + (${v('side')} - 0.5) * 8`,
   sdy: `(${v('hu')} - 0.45) * 10 + (${v('hv')} - 0.5) * 12 + ${v('press')} * 3`,
   sa: `(${v('hu')} - 0.45) * 4.4 - (${v('hv')} - 0.5) * 1.6`,
-  ss: `sin(${v('sa')})`,
-  pHx: penHand(HORNS_DESK, PEN_HOLD, 0),
-  pHy: penHand(HORNS_DESK, PEN_HOLD, 1),
+  pHx: playHand(HORNS_DESK, HOLDS, 0),
+  pHy: playHand(HORNS_DESK, HOLDS, 1),
   ...armVars('p', PEN_SHOULDER, PULL),
   pZx: `(${v('pAx')} - ${PULL} * ${v('pHx')}) / ${1 - PULL} - ${v('pHx')} + ${v('pXx')} * ${v('pL')}`,
   pZy: `(${v('pAy')} - ${PULL} * ${v('pHy')}) / ${1 - PULL} - ${v('pHy')} + ${v('pXy')} * ${v('pL')}`,
