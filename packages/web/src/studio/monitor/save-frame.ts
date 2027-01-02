@@ -8,12 +8,12 @@ import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { putInProject } from '../../project/media-list.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { FramePicture } from '../preview/frame-picture.ts';
+import { LONG_NOTICE_MS } from '../../ui/long-notice.ts';
 import { UNDO_OFFER_MS } from '../../ui/toast.ts';
 import type { ToastOptions } from '../../ui/toast.ts';
 
 /** Bytes of UTF-8 of the longest title in a name: with the time, a number and `.png`, a file name may have 255. */
 const MAX_TITLE_BYTES = 220;
-const LONG_NOTICE_MS = 8000;
 const NOTED_WARNINGS = 3;
 
 function shortTitle(title: string): string {

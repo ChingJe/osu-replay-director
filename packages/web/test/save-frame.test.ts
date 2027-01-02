@@ -5,6 +5,7 @@ import type { AssetInfo } from '@ord/core';
 import type { StudioProject } from '../src/project/project.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import type { FramePicture } from '../src/studio/preview/frame-picture.ts';
+import { LONG_NOTICE_MS } from '../src/ui/long-notice.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
 import { until } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
@@ -203,7 +204,7 @@ describe('saving a frame', () => {
         message:
           'Frame saved to Media. a.png is missing. Combo (style Heavy) is not drawn in this frame: x.',
         kind: 'warning',
-        options: expect.objectContaining({ inPage: true }),
+        options: expect.objectContaining({ inPage: true, durationMs: LONG_NOTICE_MS }),
       },
     ]);
     const { action } = told[0]!.options!;
