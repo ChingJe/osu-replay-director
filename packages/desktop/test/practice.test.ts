@@ -151,7 +151,7 @@ describe('Practice', () => {
   });
 });
 
-test('the services of a practice connect nowhere and read no osu! folder', async () => {
+test('the services of a practice connect nowhere, read no osu! folder and have the helper', async () => {
   const user = {
     fetch: vi.fn(offline),
     updateFetch: vi.fn(offline),
@@ -180,7 +180,7 @@ test('the services of a practice connect nowhere and read no osu! folder', async
   expect(env).toMatchObject({ ...folders, fixedFolders: true, renderWindow: null });
   expect(env.updateFetch).toBeNull();
   expect('askLinks' in env).toBe(false);
-  expect(env.helperExecutable).toBeNull();
+  expect(env.helperExecutable).toBe('/helper');
   await expect(
     env.fetch('https://osu.ppy.sh/', {
       method: 'GET',

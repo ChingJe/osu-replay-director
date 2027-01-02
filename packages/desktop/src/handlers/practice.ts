@@ -89,7 +89,8 @@ const noInstallsHost = (homedir: string): DetectHost => ({
 
 /**
  * The environment of a practice's services: `user`'s, on `folders`, with no connection, no osu!
- * folder, no keychain, no render window, and deletes that never reach the system's trash.
+ * folder, no keychain, no render window, and deletes that never reach the system's trash. The
+ * helper is the user's, started for the practice alone, and only reads the practice's files.
  */
 export function practiceEnvironment(
   user: ServicesEnvironment,
@@ -106,7 +107,6 @@ export function practiceEnvironment(
     hold: false,
     fixedFolders: true,
     detectHost: noInstallsHost(folders.dataDir),
-    helperExecutable: null,
     encryption: NO_KEYCHAIN,
     fetch: offline,
     updateFetch: null,
