@@ -71,6 +71,11 @@ export function describeWithHelper(name: string, suite: () => void): void {
   describeNeedingHelper(name, suite, false);
 }
 
+/** `describeWithHelper` for a suite that needs only the helper's build, not the databases. */
+export function describeWithHelperBuild(name: string, suite: () => void): void {
+  describeNeedingHelper(name, suite, false, false);
+}
+
 /**
  * `describeWithHelper` for a suite that also reads real data (nested in `describeWithLocalData`):
  * with `ORD_REQUIRE_LOCAL_DATA=1` a missing helper fails it too, unless
@@ -80,12 +85,17 @@ export function describeRealDataWithHelper(name: string, suite: () => void): voi
   describeNeedingHelper(name, suite, true);
 }
 
-function describeNeedingHelper(name: string, suite: () => void, realData: boolean): void {
+function describeNeedingHelper(
+  name: string,
+  suite: () => void,
+  realData: boolean,
+  databases = true,
+): void {
   const missing = [
     HELPER_EXECUTABLE !== null && existsSync(HELPER_EXECUTABLE)
       ? null
       : `the helper (${HELPER_EXECUTABLE ?? `no build for ${process.platform}-${process.arch}`})`,
-    existsSync(SYNTHETIC_REALM) && existsSync(SYNTHETIC_REALM_FORMAT23)
+    !databases || (existsSync(SYNTHETIC_REALM) && existsSync(SYNTHETIC_REALM_FORMAT23))
       ? null
       : `the synthetic databases (${path.dirname(SYNTHETIC_REALM)})`,
   ].filter((item) => item !== null);

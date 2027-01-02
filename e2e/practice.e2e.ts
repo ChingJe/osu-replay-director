@@ -8,9 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { snapshotTree } from '../test-support/stable-install.ts';
 import { centreOf, letGo, pickUpFiles } from './drop-files.ts';
 import { exportWorker } from './export-worker.ts';
-import { invoke, launchApp, loadingPageHasLeft, screenshotDir } from './launch.ts';
+import { invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot } from './player.ts';
+import { practise, reloaded } from './practising.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { seekTo } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -57,23 +58,6 @@ async function logLines(pattern: RegExp): Promise<string[]> {
   const logs = await launched.app.evaluate(({ app }) => app.getPath('logs'));
   const text = await readFile(path.join(logs, 'ord.log'), 'utf8').catch(() => '');
   return text.split('\n').filter((line) => pattern.test(line));
-}
-
-async function reloaded(): Promise<void> {
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(loadingPageHasLeft, undefined, { timeout: 30_000 });
-}
-
-/** Starts a practice from the page and gives how long it took until the sample library showed, ms. */
-async function practise(): Promise<number> {
-  const startedAt = performance.now();
-  const navigated = page.waitForEvent('framenavigated');
-  const refused = await page.evaluate(() => window.__ordTestPractise!());
-  expect(refused).toBeNull();
-  await navigated;
-  await reloaded();
-  await page.waitForSelector('#beatmap-sets[data-count="2"]', { timeout: 30_000 });
-  return Math.round(performance.now() - startedAt);
 }
 
 const projectFile = (id: string) => path.join(launched.dataDir, 'projects', `${id}.json`);
@@ -141,7 +125,7 @@ describe('practising', () => {
     expect(before[saved]).toBeDefined();
 
     const heapBefore = await heap();
-    const took = await practise();
+    const took = await practise(page);
     measured.push(`Start, as the page sees it: ${took} ms.`);
     measured.push(
       `Page heap: ${heapBefore.toFixed(1)} MB before, ${(await heap()).toFixed(1)} MB practising.`,
@@ -225,7 +209,7 @@ describe('practising', () => {
     await other.click();
     await page.keyboard.press('Escape');
     await navigated;
-    await reloaded();
+    await reloaded(page);
     await page.waitForSelector('.playback[data-studio]', { timeout: 60_000 });
     const back = await untilValue(place, (now) => now.time !== null && now.time > 0, {
       timeoutMs: 30_000,
@@ -252,7 +236,7 @@ describe('practising', () => {
 
   it('removes what a practice left when the app was ended during it', async () => {
     before = await usersFiles();
-    await practise();
+    await practise(page);
     expect(await practiceRuns()).toHaveLength(1);
     process.kill(launched.app.process().pid!, 'SIGKILL');
     launched = await launched.restart();
