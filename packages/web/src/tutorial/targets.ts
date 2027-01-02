@@ -11,7 +11,7 @@ export const TARGETS = {
   'play-best': '#detail [data-action="play-best"]',
   'replay-play': '#replay-panel [data-action="play-replay"]',
   'replay-studio': '#replay-panel [data-action="open-replay-in-studio"]',
-  'edit-video': '[data-player="studio"]',
+  'edit-video': '[data-player="studio"][aria-pressed="false"]',
   'layouts-tab': '[role="tab"][data-tab="layouts"]',
   layouts: '[data-layout-preset]',
   play: '[data-player="play"]',

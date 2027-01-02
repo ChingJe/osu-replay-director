@@ -152,8 +152,10 @@ export class Coach {
     return box !== null;
   }
 
-  /** While a screen loads: the card stays, with nothing pointed at. */
+  /** While a screen loads: the card stays only where what it is about is still on the screen. */
   wait(): void {
+    const target = this.#view?.target ?? null;
+    if (target !== null && boxOf(target) === null) this.#card.hidden = true;
     for (const ring of this.#rings) ring.hidden = true;
     this.#note.hidden = true;
     this.#placed = '';

@@ -43,6 +43,30 @@ function overTabs(): Promise<number> {
   });
 }
 
+/** Presses `Edit video`; gives how many frames still said so when it was another button. */
+async function toTheStudio(): Promise<number> {
+  const stale = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let frames = 0;
+        const look = (): void => {
+          const card = document.querySelector<HTMLElement>('.tour-card')!;
+          if (card.textContent.includes('Layouts')) {
+            resolve(frames);
+            return;
+          }
+          const button = document.querySelector('[data-player="studio"]');
+          const here = button?.textContent === 'Edit video';
+          if (card.checkVisibility() && !here) frames++;
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  await page.click('[data-player="studio"]');
+  return stale;
+}
+
 async function fromTheStudioToTheEnd(): Promise<void> {
   await onStep(page, 4, 'Press Layouts.');
   expect(await overTabs()).toBe(0);
@@ -77,7 +101,7 @@ describe.each([
     await onStep(page, 2, 'Press Play next to the replay.', 2);
     await page.click('#detail [data-action="play-replay"]');
     await onStep(page, 3, 'Press Edit video');
-    await page.click('[data-player="studio"]');
+    expect(await toTheStudio()).toBe(0);
     await fromTheStudioToTheEnd();
     await leaveBy('.tour-card [data-action="tour-done"]');
     expect(await page.locator('.tour-card').count()).toBe(0);
