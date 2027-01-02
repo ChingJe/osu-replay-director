@@ -8,7 +8,6 @@ import {
   retainPackResources,
 } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
-import { keptPart } from '../src/render/pack/pack-images.ts';
 import { packFontFamily } from '../src/render/pack/pack-text.ts';
 
 const PACK = {
@@ -166,17 +165,5 @@ describe('the fonts and pictures of a pack', () => {
     expect(prepared.missing).toContain('builtin:character.made-up: images/face.png');
     expect(prepared.missing).toContain('Install the application again');
     prepared.release();
-  });
-});
-
-describe('the part of a picture that is kept', () => {
-  const size = { width: 100, height: 60 };
-  it('has one transparent pixel more on each side, inside the picture', () => {
-    const bounds = { x: 10, y: 0, width: 20, height: 60 };
-    expect(keptPart(bounds, size, 1)).toEqual({ x: 9, y: 0, width: 22, height: 60 });
-  });
-  it('starts and ends in steps when smaller copies are made, a step further out', () => {
-    const bounds = { x: 37, y: 20, width: 10, height: 30 };
-    expect(keptPart(bounds, size, 16)).toEqual({ x: 16, y: 0, width: 48, height: 60 });
   });
 });

@@ -1,4 +1,4 @@
-/** The pictures of a style pack as textures, without the transparent border they may have. */
+/** The pictures of a style pack as textures. */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
 import { trimBounds } from '@ord/core';
@@ -9,27 +9,17 @@ export interface PackImage {
   readonly bitmap: ImageBitmap;
 }
 
-export interface PackImageLook {
-  /** Whether the whole picture is kept: one cut in nine is measured from its own edges. */
-  readonly whole: boolean;
-  /** Smaller copies for a picture drawn much smaller than it is, whose fine lines flicker without. */
-  readonly mipmaps: boolean;
-}
+/** Smaller copies of a picture stand for up to this many of its pixels: a kept part starts on it. */
+const STEP = 16;
 
-/** Transparent pixels kept round a picture, so that its edge fades as it did with the border. */
-const EDGE = 1;
-/** The same with smaller copies, where a pixel stands for up to this many; parts start on it. */
-const MIPMAP_EDGE = 16;
-
-/** The part of a picture to keep, of what `bounds` hold: in steps of `edge`, and one more round it. */
+/** The part of a picture to keep, of what `bounds` hold: in steps, and one more round it. */
 export function keptPart(
   bounds: Readonly<PixelBounds>,
   size: { readonly width: number; readonly height: number },
-  edge: number,
 ): PixelBounds {
   const along = (from: number, length: number, whole: number): [number, number] => {
-    const start = Math.max(0, (Math.floor(from / edge) - 1) * edge);
-    return [start, Math.min(whole, (Math.ceil((from + length) / edge) + 1) * edge) - start];
+    const start = Math.max(0, (Math.floor(from / STEP) - 1) * STEP);
+    return [start, Math.min(whole, (Math.ceil((from + length) / STEP) + 1) * STEP) - start];
   };
   const [x, width] = along(bounds.x, bounds.width, size.width);
   const [y, height] = along(bounds.y, bounds.height, size.height);
@@ -45,29 +35,34 @@ function boundsOf(bitmap: ImageBitmap): PixelBounds | null {
   return trimBounds(context.getImageData(0, 0, width, height).data, width, height, 0);
 }
 
-/** The texture is as large as the picture is, whatever part of it is kept. */
-export async function loadPackImage(blob: Blob, look: PackImageLook): Promise<PackImage> {
-  let bitmap = await createImageBitmap(blob);
-  const { width, height } = bitmap;
-  const bounds = look.whole ? null : boundsOf(bitmap);
-  const part =
-    bounds === null
-      ? { x: 0, y: 0, width, height }
-      : keptPart(bounds, bitmap, look.mipmaps ? MIPMAP_EDGE : EDGE);
-  if (part.width < width || part.height < height) {
-    const whole = bitmap;
-    bitmap = await createImageBitmap(whole, part.x, part.y, part.width, part.height);
-    whole.close();
-  }
-  const source = new ImageSource({
+function sourceOf(bitmap: ImageBitmap, mipmaps: boolean): ImageSource {
+  return new ImageSource({
     resource: bitmap,
     alphaMode: 'premultiply-alpha-on-upload',
     scaleMode: 'linear',
-    autoGenerateMipmaps: look.mipmaps,
+    autoGenerateMipmaps: mipmaps,
     autoGarbageCollect: false,
   });
+}
+
+export async function loadPackImage(blob: Blob): Promise<PackImage> {
+  const bitmap = await createImageBitmap(blob);
+  return { texture: new Texture({ source: sourceOf(bitmap, false) }), bitmap };
+}
+
+/**
+ * A picture of a character: many lie over one another, each mostly transparent, and are drawn
+ * much smaller than they are. The texture is as large as the picture, whatever part is kept.
+ */
+export async function loadCharacterImage(blob: Blob): Promise<PackImage> {
+  const whole = await createImageBitmap(blob);
+  const { width, height } = whole;
+  const bounds = boundsOf(whole);
+  const part = bounds === null ? { x: 0, y: 0, width, height } : keptPart(bounds, whole);
+  const bitmap = await createImageBitmap(whole, part.x, part.y, part.width, part.height);
+  whole.close();
   const texture = new Texture({
-    source,
+    source: sourceOf(bitmap, true),
     orig: new Rectangle(0, 0, width, height),
     trim: new Rectangle(part.x, part.y, part.width, part.height),
   });

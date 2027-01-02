@@ -11,7 +11,7 @@
 
 import type { Texture } from 'pixi.js';
 import type { StylePackManifest } from '@ord/core';
-import { loadPackImage } from './pack-images.ts';
+import { loadCharacterImage, loadPackImage } from './pack-images.ts';
 
 /** A font of the pack as the page knows it. */
 export interface LoadedFont {
@@ -88,10 +88,10 @@ export class PackResources {
           if (response.status === 404) this.missing.push(asset.file);
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const slice = asset.slice ?? null;
-          const { texture, bitmap } = await loadPackImage(await response.blob(), {
-            whole: slice !== null,
-            mipmaps: manifest.type === 'character',
-          });
+          // The cuts of a picture drawn in nine parts are measured from its own edges.
+          const load =
+            manifest.type === 'character' && slice === null ? loadCharacterImage : loadPackImage;
+          const { texture, bitmap } = await load(await response.blob());
           this.#bitmaps.push(bitmap);
           this.images.set(id, { texture, slice });
         } catch (error) {
