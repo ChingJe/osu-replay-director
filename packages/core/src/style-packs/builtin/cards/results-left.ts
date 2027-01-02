@@ -37,6 +37,8 @@ const LIST = { x: 446, y: 330, width: 368, rowHeight: 58, top: 42, rows: 8 } as 
 const TOP_PLAYS_LIMIT = 100;
 /** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
 const INSERT = { delay: 1700, duration: 450 } as const;
+/** When the title of the best scores, and the plate under them, fade in, ms. */
+const TITLE_FADE = { delay: 420, duration: 400 } as const;
 /** The names of the facts the left column's row of figures can hold. */
 const CLIENT = "match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)";
 
@@ -163,7 +165,6 @@ export function leftWithScores(context: PartContext): StyleNode {
  * slides in lit.
  */
 export function bestScores(context: PartContext): StyleNode {
-  const TITLE_FADE = { delay: 420, duration: 400 };
   const { motions, tests } = context;
   const { paper } = context.tokens;
   const first = 'online.topPlays.first';
