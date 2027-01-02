@@ -3,11 +3,14 @@
  * and tile; another version of the pack, or opening the workspace again, tries it again.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FrameLimitError, newThumbnailDesign, thumbnailData } from '@ord/core';
+import type { ThumbnailDesign } from '@ord/core';
 
 const still = vi.hoisted(() => ({
   calls: 0,
   fail: true,
   fonts: true,
+  error: new Error('broken pack') as Error,
   undrawn: null as { styleId: string; reason: string } | null,
 }));
 
@@ -15,7 +18,7 @@ vi.mock('../src/render/pack/still-pack.ts', () => ({
   stillPack: () => ({
     picture: () => {
       still.calls++;
-      return still.fail ? Promise.reject(new Error('broken pack')) : Promise.resolve('picture');
+      return still.fail ? Promise.reject(still.error) : Promise.resolve('picture');
     },
     failureOf: () => still.undrawn,
   }),
@@ -24,7 +27,9 @@ vi.mock('../src/thumbnail/fonts.ts', () => ({
   loadThumbnailFonts: () => (still.fonts ? Promise.resolve() : Promise.reject(new Error('fonts'))),
 }));
 
-const { forgetFailedStyles, styleBitmap } = await import('../src/thumbnail/style-layer.ts');
+const { forgetFailedStyles, styleBitmap, thumbnailPackOf, watchUndrawnStyles } =
+  await import('../src/thumbnail/style-layer.ts');
+const { thumbnailStyleInput } = await import('../src/thumbnail/style-input.ts');
 
 const request = (sha256: string | null, width = 1280) =>
   ({
@@ -36,6 +41,7 @@ beforeEach(() => {
   still.calls = 0;
   still.fail = true;
   still.fonts = true;
+  still.error = new Error('broken pack');
   still.undrawn = null;
   forgetFailedStyles();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -100,5 +106,69 @@ describe('a thumbnail style in an export', () => {
   it('throws when the fonts cannot be loaded', async () => {
     still.fonts = false;
     await expect(styleBitmap(request('a'.repeat(64)), () => true, true)).rejects.toThrow('fonts');
+  });
+});
+
+describe('the Style section of the thumbnail editor', () => {
+  const STYLE = 'builtin:thumbnail.arc';
+  const own = (width = 1280) =>
+    ({ pack: thumbnailPackOf(STYLE)!, size: { width, height: width / 2 } }) as never;
+  const design = (more: Partial<ThumbnailDesign> = {}): ThumbnailDesign => ({
+    ...newThumbnailDesign(),
+    styleId: STYLE,
+    ...more,
+  });
+  const lineOf = (shown: ThumbnailDesign) =>
+    thumbnailStyleInput({
+      scene: () => ({
+        design: shown,
+        data: thumbnailData(
+          { values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } },
+          {},
+        ),
+        pictures: { background: null, avatar: null, assets: new Map() },
+      }),
+      committed: () => shown,
+      commit: () => undefined,
+      preview: () => undefined,
+      finish: () => undefined,
+      cancel: () => undefined,
+      replayMods: () => [],
+      picture: () => null,
+    }).undrawn;
+
+  it('says why the style is not drawn once a draw of it failed, until it draws', async () => {
+    const changes = vi.fn();
+    const stop = watchUndrawnStyles(changes);
+    expect(lineOf(design())).toBeNull();
+    still.error = new FrameLimitError('too many nodes');
+    await styleBitmap(own(), () => true);
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+    expect(changes).toHaveBeenCalledTimes(1);
+    await styleBitmap(own(), () => true);
+    expect(changes).toHaveBeenCalledTimes(1);
+    still.fail = false;
+    await styleBitmap(own(3840), () => true);
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+    forgetFailedStyles();
+    expect(lineOf(design())).toBeNull();
+    expect(changes).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it('says why a picture of the style shows nothing of it, and forgets it when one does', async () => {
+    still.fail = false;
+    still.undrawn = { styleId: STYLE, reason: 'this style could not be drawn' };
+    await styleBitmap(own(), () => true);
+    expect(lineOf(design())).toBe('Not drawn: this style could not be drawn.');
+    expect(lineOf(design({ styleHidden: true }))).toBeNull();
+    still.undrawn = null;
+    await styleBitmap(own(), () => true);
+    expect(lineOf(design())).toBeNull();
+  });
+
+  it('says nothing of another style', async () => {
+    await styleBitmap(request('a'.repeat(64)), () => true);
+    expect(lineOf(design())).toBeNull();
   });
 });

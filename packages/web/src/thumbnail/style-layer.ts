@@ -10,6 +10,7 @@ import { THUMBNAIL_TYPE, resolveThumbnailStyle, thumbnailValues } from '@ord/cor
 import type { ImageRef, StyleWarning, Value } from '@ord/core';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
+import { packFailure } from '../render/pack/undrawn.ts';
 import { fillTemplates, liveTemplates } from '../render/pack/pack-params.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
@@ -166,7 +167,8 @@ export async function styleBitmap(
   strict = false,
 ): Promise<ImageBitmap | null> {
   const { width, height } = request.size;
-  const key = `${request.pack.manifest.id}@${request.pack.sha256 ?? 'built-in'}@${width}x${height}`;
+  const pack = packKey(request.pack);
+  const key = `${pack}@${width}x${height}`;
   if (!strict && failed.has(key)) return null;
   try {
     await loadThumbnailFonts();
@@ -181,19 +183,54 @@ export async function styleBitmap(
     if (strict && failure !== null) {
       throw new ThumbnailStyleUndrawn(request.pack.manifest.name, failure.reason);
     }
+    if (!strict && picture !== null) note(key, failure?.reason ?? null);
     return picture;
   } catch (error) {
     if (strict) throw error;
     failed.add(key);
+    note(key, packFailure(request.pack.manifest.id, error).reason);
     console.warn(`The thumbnail style ${request.pack.manifest.id} could not be drawn.`, error);
     return null;
   }
 }
 
+function packKey(pack: PackSource): string {
+  return `${pack.manifest.id}@${pack.sha256 ?? 'built-in'}`;
+}
+
 /** The packs that could not be drawn, by id, hash and size. */
 const failed = new Set<string>();
+/** Why the last picture of a pack, by id, hash and size, shows nothing of it. */
+const undrawn = new Map<string, string>();
+const watchers = new Set<() => void>();
+
+function note(key: string, reason: string | null): void {
+  if ((undrawn.get(key) ?? null) === reason) return;
+  if (reason === null) undrawn.delete(key);
+  else undrawn.set(key, reason);
+  for (const watcher of watchers) watcher();
+}
+
+/** Calls `watcher` whenever what {@link undrawnStyleLine} says may have changed; returns the stop. */
+export function watchUndrawnStyles(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
+}
+
+/** The line about the style `scene` is drawn in when the editor could not draw it; null: it drew. */
+export function undrawnStyleLine(scene: Pick<ThumbnailScene, 'design'>): string | null {
+  if (scene.design.styleHidden) return null;
+  const pack = thumbnailPackOf(resolvedStyle(scene).styleId);
+  if (pack === undefined) return null;
+  const of = `${packKey(pack)}@`;
+  const reason = [...undrawn].find(([key]) => key.startsWith(of))?.[1];
+  return reason === undefined ? null : `Not drawn: ${reason}.`;
+}
 
 /** Lets the styles that failed be tried again (the workspace was opened again). */
 export function forgetFailedStyles(): void {
   failed.clear();
+  if (undrawn.size === 0) return;
+  undrawn.clear();
+  for (const watcher of watchers) watcher();
 }
