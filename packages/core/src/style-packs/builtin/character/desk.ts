@@ -139,10 +139,11 @@ export function deskNodes(layout: DeskLayout): StyleNode[] {
     shape('area', deskOutline(layout, area, tablet.top), AREA_COLOUR),
     ...cornerMarks(layout),
     ...buttons(layout),
-    key(layout, 1, false),
-    key(layout, 1, true),
+    // From left to right: the shadow of a key falls to its right, under the next one.
     key(layout, 2, false),
     key(layout, 2, true),
+    key(layout, 1, false),
+    key(layout, 1, true),
   ];
 }
 
