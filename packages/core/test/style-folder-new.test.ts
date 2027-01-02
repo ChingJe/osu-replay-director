@@ -1,7 +1,6 @@
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
-import { isUnlisted } from '../src/styles/unlisted.ts';
 import { copiedStyleName } from '../src/style-packs/copy-name.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
@@ -32,7 +31,7 @@ import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 const STYLE_SCHEMA = JSON.parse(STYLE_SCHEMA_TEXT) as Record<string, unknown>;
 const LAYOUT_SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
 
-const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !isUnlisted(manifest));
+const OFFERED = BUILTIN_PACKS;
 
 function text(files: Map<string, string>, name: string): string {
   const found = files.get(name);
@@ -128,15 +127,10 @@ describe('the folder a new look starts from', () => {
     expect(guideText('look')).toContain(`from a built-in look (${list})`);
   });
 
-  it('knows no style that is offered nowhere', () => {
-    const unlisted = BUILTIN_PACKS.map(({ manifest }) => manifest)
-      .filter(isUnlisted)
-      .map(({ id }) => id);
-    expect(unlisted).toContain('builtin:comparison.arc');
-    for (const id of unlisted) {
-      const made = newFolder(id);
-      expect('error' in made && made.error).toContain(`"${id}" is not a built-in look`);
-    }
+  it('starts a folder from a style of two plays too', () => {
+    const made = newFolder('builtin:comparison.arc');
+    if ('error' in made) throw new Error(made.error);
+    expect(JSON.parse(text(made.files, 'style.json'))).toMatchObject({ type: 'comparison' });
   });
 
   it('says what is wrong with a start that does not exist', () => {

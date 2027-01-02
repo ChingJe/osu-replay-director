@@ -13,7 +13,7 @@ import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { setManifests, variantManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { isUnlisted } from '../src/styles/unlisted.ts';
+import { isForTwoPlays } from '../src/styles/style-shape.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { CHECKED_SETS, PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 
@@ -46,7 +46,7 @@ function smallTexts(
 ): string[] {
   // The layout presets draw a vertical style in its own box, and have none for two plays.
   const preset =
-    manifest.orientation === 'vertical' || isUnlisted(manifest)
+    manifest.orientation === 'vertical' || isForTwoPlays(manifest)
       ? manifest.box
       : (LAYOUT_BOXES[manifest.type as keyof typeof LAYOUT_BOXES] ?? manifest.box);
   const box = { width: preset.width, height: preset.height };

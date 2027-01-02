@@ -54,7 +54,7 @@ const offered = (type: StyledType, shape: FrameShape): string[] =>
     .filter((style) => isOfferedIn(BUILTIN_STYLES, style, ONE_PLAY[shape]))
     .map((style) => style.id);
 
-/** The styles for videos of two plays, which no project lists yet. */
+/** The styles for videos of two plays, which a project of one play does not list. */
 const FOR_TWO_PLAYS = [
   ...TWO_PLAY_LOOKS.flatMap(({ look, shape }) =>
     ['accuracy', 'comparison', 'mapInfo', 'playerInfo'].map((type) => packIdOf(type, look, shape)),
@@ -88,7 +88,7 @@ describe('the styles a project lists', () => {
     expect(unlisted.sort()).toEqual([...FOR_TWO_PLAYS].sort());
   });
 
-  it('gives a comparison the style of the shape, though no list has it', () => {
+  it('gives a comparison the style of the shape, though no list of one play has it', () => {
     for (const [shape, id] of [
       ['horizontal', 'builtin:comparison.arc'],
       ['vertical', 'builtin:comparison.arc-vertical'],
