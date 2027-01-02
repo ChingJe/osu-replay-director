@@ -20,7 +20,7 @@ import {
 } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
 
-const placeOf = ({ setId, info }: IndexedDifficulty) => ({
+export const placeOf = ({ setId, info }: IndexedDifficulty) => ({
   setId,
   filename: info.filename,
   title: `${info.artist} - ${info.title} [${info.version}]`,

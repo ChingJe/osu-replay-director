@@ -343,7 +343,7 @@ export {
   NO_CARD_PLACES,
 } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
-export { upgradeStoredProject } from './project-format/upgrade.ts';
+export { STORED_FORMAT_VERSION, upgradeStoredProject } from './project-format/upgrade.ts';
 export { projectWithAddedOptions } from './stored-looks/added-options.ts';
 export { withoutFailureStyle } from './stored-looks/failure-style.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';

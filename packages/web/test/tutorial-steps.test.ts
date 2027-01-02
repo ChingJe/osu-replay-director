@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TARGETS } from '../src/tutorial/targets.ts';
+import { VERTICAL_SHORT } from '../src/tutorial/vertical-short.ts';
+import type { StudioFacts } from '../src/studio/studio-facts.ts';
 import type { Facts } from '../src/tutorial/tour.ts';
 import { TOURS } from '../src/tutorial/tours.ts';
 import { FIRST_VIDEO } from '../src/tutorial/first-video.ts';
@@ -12,6 +14,7 @@ const library = (more: object = {}): Facts =>
     choices: 0,
     dialog: null,
     exports: 0,
+    list: null,
     ...more,
   }) as Facts;
 const play = (more: object = {}): Facts =>
@@ -20,16 +23,28 @@ const play = (more: object = {}): Facts =>
     ready: true,
     layout: null,
     playing: false,
+    studio: null,
     dialog: null,
     exports: 0,
+    list: null,
     ...more,
   }) as Facts;
+const SHOWN: StudioFacts = {
+  shape: 'vertical',
+  platforms: 'off',
+  playhead: 0,
+  canStart: false,
+  canEnd: false,
+  play: { start: 0, end: 30_000, from: 0, length: 30_000 },
+};
+const studio = (more: Partial<StudioFacts> = {}, outside: object = {}): Facts =>
+  play({ studio: { ...SHOWN, ...more }, ...outside });
 
 /** How many steps in a row `now` has done, from the step `id` on. */
-function doneFrom(id: string, now: Facts, then: Facts): number {
-  const from = FIRST_VIDEO.steps.findIndex((step) => step.id === id);
+function doneFrom(id: string, now: Facts, then: Facts, { steps } = FIRST_VIDEO): number {
+  const from = steps.findIndex((step) => step.id === id);
   let done = 0;
-  while (FIRST_VIDEO.steps[from + done]?.done(now, then) === true) done++;
+  while (steps[from + done]?.done(now, then) === true) done++;
   return done;
 }
 
@@ -50,7 +65,13 @@ describe.each(TOURS)('the tutorial $name', ({ steps }) => {
   });
 
   it('closes every name it opens', () => {
-    const facts = [library(), library({ tab: 'replays' }), library({ tab: 'projects' }), play()];
+    const facts = [
+      library(),
+      library({ tab: 'replays' }),
+      library({ tab: 'projects' }),
+      play(),
+      studio(),
+    ];
     for (const step of steps) {
       for (const now of facts) {
         for (const shown of [true, false]) {
@@ -93,5 +114,50 @@ describe('what counts as done in the first video', () => {
     const layout = FIRST_VIDEO.steps.find((step) => step.id === 'layout')!;
     expect(layout.card(play(), () => false).target).toBe('layouts-tab');
     expect(layout.card(play(), () => true).target).toBe('layouts');
+  });
+});
+
+describe('what counts as done in the vertical short', () => {
+  const done = (id: string, now: Facts, then: Facts): number =>
+    doneFrom(id, now, then, VERTICAL_SHORT);
+
+  it('the other shape, the list of the platforms and one of them', () => {
+    expect(done('shape', studio({ shape: 'horizontal' }), studio())).toBe(0);
+    expect(done('shape', studio(), studio())).toBe(1);
+    expect(done('areas', studio({}, { list: 'platform-areas' }), studio())).toBe(1);
+    expect(done('areas', studio({}, { list: 'zoom' }), studio())).toBe(0);
+    expect(done('platform', studio({ platforms: 'tiktok' }), studio())).toBe(1);
+  });
+
+  it('a playhead put where the video can start, not one that passes while it plays', () => {
+    const there = { playhead: 8000, canStart: true };
+    expect(done('seek-start', studio(there), studio())).toBe(1);
+    expect(done('seek-start', studio(there, { playing: true }), studio())).toBe(0);
+    expect(done('seek-start', studio(there), studio(there))).toBe(0);
+    expect(done('seek-start', studio({ playhead: 31_000 }), studio())).toBe(0);
+  });
+
+  it('an end that leaves some of the play', () => {
+    expect(done('seek-end', studio({ playhead: 900, canEnd: true }), studio())).toBe(0);
+    expect(done('seek-end', studio({ playhead: 9000, canEnd: true }), studio())).toBe(1);
+  });
+
+  it('a video that starts later in the play, then one with less of it', () => {
+    const late = { start: 0, end: 22_000, from: 8000, length: 22_000 };
+    expect(done('start', studio({ play: late }), studio())).toBe(1);
+    expect(done('start', studio(), studio())).toBe(0);
+    expect(done('end', studio({ play: { ...late, length: 9000 } }), studio({ play: late }))).toBe(
+      1,
+    );
+  });
+
+  it('a tool the bar has no room for is pointed at where it is', () => {
+    const step = VERTICAL_SHORT.steps.find(({ id }) => id === 'start')!;
+    const at = (...shown: string[]): string =>
+      step.card(studio({ canStart: true }), (name) => shown.includes(name)).target;
+    expect(at('start-here', 'more-tools')).toBe('start-here');
+    expect(at('more-tools')).toBe('more-tools');
+    expect(at('more-tools', 'start-here-item')).toBe('start-here-item');
+    expect(step.card(studio(), () => true).target).toBe('ruler');
   });
 });

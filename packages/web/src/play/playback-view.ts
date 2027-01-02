@@ -189,10 +189,16 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       ...mounted.facts(),
       layout: project.state?.project.layoutPresetId ?? null,
     }),
+    copy() {
+      const now = project.snapshot();
+      if (now === null || project.state === null) return null;
+      const { meta, project: content } = now;
+      return { project: { meta, project: content }, selected: project.state.selected };
+    },
   };
 }
 
-type MountedOnce = Omit<MountedPlayback, 'place' | 'facts'> & {
+type MountedOnce = Omit<MountedPlayback, 'place' | 'facts' | 'copy'> & {
   here(): Resume;
   facts(): Omit<PlaybackFacts, 'layout'>;
 };
@@ -506,8 +512,9 @@ function mountOnce(
       const studio = loaded?.studio.active ?? resume?.studio === true;
       return {
         screen: studio ? 'studio' : 'player',
-        ready: loaded !== null && (!studio || loaded.studio.pictureReady),
+        ready: loaded !== null && (!studio || loaded.studio.settled),
         playing: controller.playing,
+        studio: loaded !== null && studio ? loaded.studio.facts() : null,
       };
     },
     hold() {

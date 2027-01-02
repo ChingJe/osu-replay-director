@@ -9,7 +9,12 @@ import { snapshotTree } from '../test-support/stable-install.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { reloaded } from './practising.ts';
-import { onStep } from './tutorial-card.ts';
+import { onStep, onStepOf } from './tutorial-card.ts';
+import { atRuler, choosePlatform, studioProject } from './tutorial-studio.ts';
+
+interface StudioStart {
+  place: { studio: { project: unknown } };
+}
 
 const OFFER = '.tour-offer';
 const ROW = '[data-tutorial="first"]';
@@ -29,9 +34,12 @@ afterEach(async () => {
 
 /** Does `press` and waits for the page that loads for it. */
 async function loading(press: () => Promise<void>): Promise<void> {
+  // Once a practice has ended its files are gone, and its page may still ask for one until it loads anew.
+  launched.ignoreConsole = (message) => message.text().includes('404 (Not Found)');
   const navigated = page.waitForEvent('framenavigated');
   await press();
   await navigated;
+  launched.ignoreConsole = null;
   await reloaded(page);
 }
 
@@ -46,7 +54,8 @@ async function openTutorials(): Promise<void> {
   await page.click('[data-category="tutorials"]');
 }
 
-const status = (): Promise<string | null> => page.textContent(`${ROW} [data-field="status"]`);
+const status = (row = ROW): Promise<string | null> =>
+  page.textContent(`${row} [data-field="status"]`);
 
 /** What the application keeps for the user, by file, without the times. */
 async function usersFiles(): Promise<Record<string, string>> {
@@ -236,4 +245,48 @@ it('changes nothing of the user’s but how far the tutorial is, also when it is
   const { settings } = JSON.parse(kept!) as { settings: Record<string, unknown> };
   expect(Object.keys(settings)).toEqual(['tutorials']);
   expect(JSON.parse(empty!)).toMatchObject({ settings: {} });
+}, 240_000);
+
+it('goes on in the studio with the project it was left with, or starts anew when that cannot be read', async () => {
+  const row = '[data-tutorial="vertical"]';
+  const at = (step: number, text: string): Promise<void> =>
+    onStepOf('Vertical short', 9, page, step, text);
+  use(await launchApp());
+  await openTutorials();
+  await click(`${row} [data-action="tutorial-start"]`);
+  await at(1, 'Press 9:16');
+  await page.click('[data-shape="vertical"]');
+  await at(2, 'Open Safe areas');
+  await choosePlatform(page, () => at(3, 'Pick where you will post'));
+  await at(4, 'Click the ruler');
+  const left = await studioProject(page);
+  await click('[data-action="practice-leave"]');
+
+  use(await launched.restart());
+  await openTutorials();
+  expect(await status(row)).toBe('Stopped at step 4');
+  await click(`${row} [data-action="tutorial-continue"]`);
+  await at(4, 'Click the ruler');
+  expect(await studioProject(page)).toEqual(left);
+  expect(await page.locator('.tour-card [data-action="tour-back"]').count()).toBe(0);
+  await atRuler(page, 0.25);
+  await at(5, '');
+  await loading(() => page.click('.tour-card [data-action="tour-back"]'));
+  await at(4, 'Click the ruler');
+  await click('[data-action="practice-leave"]');
+
+  const settings = path.join(launched.tempDir, 'user-data', 'machine-settings.json');
+  const damaged = launched.restart(async () => {
+    const stored = JSON.parse(await readFile(settings, 'utf8')) as {
+      settings: { tutorials: { tours: { vertical: { starts: StudioStart[] } } } };
+    };
+    const [start] = stored.settings.tutorials.tours.vertical.starts;
+    start!.place.studio.project = { timeline: 'of another kind' };
+    await writeFile(settings, JSON.stringify(stored));
+  });
+  use(await damaged);
+  await openTutorials();
+  await click(`${row} [data-action="tutorial-continue"]`);
+  await at(1, 'Press 9:16');
+  expect(await page.locator('.toast').count()).toBe(0);
 }, 240_000);

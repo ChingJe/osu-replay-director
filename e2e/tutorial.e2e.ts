@@ -6,6 +6,7 @@ import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { practise, reloaded } from './practising.ts';
 import { cardShown, onStep, pressAnew } from './tutorial-card.ts';
+import { leaveTutorial, studioProject } from './tutorial-studio.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -19,17 +20,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-afterEach(async () => {
-  const { practising } = await invoke(page, 'practice.state', {});
-  if (practising) await leaveBy('[data-action="practice-leave"]');
-});
-
-async function leaveBy(button: string): Promise<void> {
-  const navigated = page.waitForEvent('framenavigated');
-  await page.click(button);
-  await navigated;
-  await reloaded(page);
-}
+afterEach(() => leaveTutorial(page));
 
 /** How many of the tabs beside `Layouts` the card covers. */
 function overTabs(): Promise<number> {
@@ -103,7 +94,7 @@ describe.each([
     await onStep(page, 3, 'Press Edit video');
     expect(await toTheStudio()).toBe(0);
     await fromTheStudioToTheEnd();
-    await leaveBy('.tour-card [data-action="tour-done"]');
+    await leaveTutorial(page, '.tour-card [data-action="tour-done"]');
     expect(await page.locator('.tour-card').count()).toBe(0);
   }, 180_000);
 
@@ -143,7 +134,7 @@ it('goes back to each step as it began', async () => {
   await page.click('[role="tab"][data-tab="layouts"]');
   await page.click('[data-layout-preset="builtin:arc"]');
   await onStep(page, 5, 'Press Play (or Space) to watch.');
-  const applied = await page.evaluate(() => window.__ordTestProject!()!.project);
+  const applied = await studioProject(page);
   await page.click('[data-player="play"]');
   await onStep(page, 6, 'Press Export…');
   await page.click('#export-video-button');
@@ -154,7 +145,7 @@ it('goes back to each step as it began', async () => {
   expect(await layout()).toBe('builtin:arc');
   await pressAnew(page, 'tour-back');
   await onStep(page, 5, 'Press Play (or Space) to watch.');
-  const anew = await page.evaluate(() => window.__ordTestProject!()!.project);
+  const anew = await studioProject(page);
   expect(anew).toEqual(applied);
   await pressAnew(page, 'tour-back');
   await onStep(page, 4, 'Press Layouts.');

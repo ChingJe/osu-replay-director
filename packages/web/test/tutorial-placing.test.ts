@@ -52,6 +52,12 @@ it('keeps to the side asked for, whatever that covers', () => {
   expect(placeCard(CARD, asked, 'below').side).toBe('below');
 });
 
+it('goes to the top right when asked for the corner', () => {
+  const target = { x: 300, y: 20, w: 40, h: 30 };
+  const { x, y } = placeCard(CARD, around({ targets: [target] }), 'corner');
+  expect({ x, y }).toEqual({ x: 1000 - 296 - 12, y: 84 });
+});
+
 it('puts a note on a side of its target, off everything pointed at', () => {
   const target = { x: 480, y: 400, w: 40, h: 30 };
   const other = { x: 380, y: 330, w: 240, h: 60 };

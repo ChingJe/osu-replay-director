@@ -1,3 +1,4 @@
+import { EXPORTED, EXPORT_STEPS } from './export-steps.ts';
 import type { Card, Facts, Tour } from './tour.ts';
 
 const choices = (facts: Facts): number => (facts.screen === 'library' ? facts.choices : 0);
@@ -7,6 +8,8 @@ const TO_BEATMAPS: Card = { text: 'Open `Beatmaps`.', target: 'beatmaps-tab' };
 export const FIRST_VIDEO: Tour = {
   id: 'first',
   name: 'First video',
+  opens: 'library',
+  finished: EXPORTED,
   steps: [
     {
       id: 'pick',
@@ -84,35 +87,6 @@ export const FIRST_VIDEO: Tour = {
         target: 'play',
       }),
     },
-    {
-      id: 'export-window',
-      screen: 'studio',
-      line: 'Open the export window',
-      done: (now) => now.dialog === 'export',
-      card: () => ({
-        text: 'Press `Export…`, top right.',
-        icon: 'film',
-        target: 'export-open',
-      }),
-    },
-    {
-      id: 'export',
-      screen: 'studio',
-      dialog: 'export',
-      line: 'Export the video',
-      done: (now, then) => now.exports > then.exports,
-      card: (now) =>
-        now.dialog === 'export'
-          ? {
-              text: 'The defaults are fine. Press `Export`.',
-              icon: 'film',
-              target: 'export-start',
-            }
-          : {
-              text: 'Press `Export…` to open the window again.',
-              icon: 'film',
-              target: 'export-open',
-            },
-    },
+    ...EXPORT_STEPS,
   ],
 };

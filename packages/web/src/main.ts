@@ -64,6 +64,7 @@ import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
 import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
+import { parseStudioLayout } from './prefs/studio-layout-prefs.ts';
 import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
 import { refreshDrafts } from './render/pack/draft-packs.ts';
@@ -124,7 +125,9 @@ import type { Resume } from './play/playback-types.ts';
 import { Coach } from './tutorial/coach.ts';
 import { Guide } from './tutorial/guide.ts';
 import { forgetTour, keepTour, keptTour } from './tutorial/tour-state.ts';
-import type { Place, TourState } from './tutorial/tour-state.ts';
+import type { Place, StepStart, TourState } from './tutorial/tour-state.ts';
+import { putBack, sampleInStudio, studioCopy } from './tutorial/step-place.ts';
+import type { Tour } from './tutorial/tour.ts';
 import { TOURS } from './tutorial/tours.ts';
 import { Tutorials } from './tutorial/tutorials.ts';
 import { isPractising } from './ui/practice-lock.ts';
@@ -490,11 +493,25 @@ function showStart(): void {
   tellBack();
 }
 
-/** Where a step of a tutorial begins; the project is left out, as a new practice makes its own. */
-function tourPlace(): Place | null {
+/** Where a step of `tour` begins, without the id of its project: a new practice makes its own. */
+function tourPlace(tour: Tour): Place | null {
   if (screen?.kind === 'library') return { screen: 'library', library: screen.view.place() };
-  const playback = placeNow();
-  return playback && { screen: 'playback', playback: { ...playback, projectId: undefined } };
+  const now = placeNow();
+  if (now === null || screen === null) return null;
+  const playback = { ...now, projectId: undefined };
+  const copy = tour.opens === 'studio' ? screen.view.copy() : null;
+  if (copy === null) return { screen: 'playback', playback };
+  const { view } = screen.view.place().resume;
+  const resume: Resume = {
+    ...now.resume!,
+    ...(view === undefined ? {} : { view }),
+    selected: copy.selected,
+  };
+  return {
+    screen: 'playback',
+    playback: { ...playback, resume },
+    studio: studioCopy(copy.project, prefs.studio),
+  };
 }
 
 async function tourAgain(state: TourState): Promise<void> {
@@ -505,24 +522,43 @@ async function tourAgain(state: TourState): Promise<void> {
   showToast(refused, 'error');
 }
 
-function showPractice(): void {
-  const bar = mountPracticeBar(settleSaves);
-  const state = keptTour();
-  const tour = TOURS.find(({ id }) => id === state?.tour);
-  const { layout, place } = state?.starts.at(-1) ?? { layout: null, place: null };
+/** Opens the practice where `start` says, else where the tutorial begins; false when its project cannot be used. */
+async function openStep(tour: Tour | undefined, start: StepStart | undefined): Promise<boolean> {
+  const { layout, place } = start ?? { layout: null, place: null };
   if (layout !== null) rememberLayoutPreset(layout);
   if (place?.screen === 'playback') {
-    openPlayback(place.playback);
-  } else {
-    if (place !== null) {
-      libraryPosition = { ...initialState(prefs.library), ...place.library };
+    const { playback, studio } = place;
+    const projectId = studio === undefined ? undefined : await putBack(studio);
+    if (projectId === null) return false;
+    if (studio !== undefined) {
+      rememberPrefs({ ...prefs, studio: parseStudioLayout(studio.panels) });
     }
-    showLibrary();
+    openPlayback({ ...playback, projectId });
+    return true;
+  }
+  const sample = place === null && tour?.opens === 'studio' ? await sampleInStudio() : null;
+  if (sample !== null) {
+    openPlayback(sample);
+    return true;
+  }
+  if (place !== null) libraryPosition = { ...initialState(prefs.library), ...place.library };
+  showLibrary();
+  return true;
+}
+
+async function showPractice(): Promise<void> {
+  const bar = mountPracticeBar(settleSaves);
+  let state = keptTour();
+  const tour = TOURS.find(({ id }) => id === state?.tour);
+  if (!(await openStep(tour, state?.starts.at(-1))) && state !== null) {
+    state = { ...state, starts: [] };
+    keepTour(state);
+    await openStep(tour, undefined);
   }
   if (state === null || tour === undefined) return;
   new Guide(tour, state, new Coach(bar.element), {
     facts: () => screen?.view.facts() ?? null,
-    place: tourPlace,
+    place: () => tourPlace(tour),
     layout: () => selectedLayoutPreset(),
     again: (from) => void tourAgain(from),
     leave: () => void bar.leave(),
@@ -577,7 +613,7 @@ async function start(): Promise<void> {
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   if (practising) {
-    showPractice();
+    await showPractice();
   } else {
     showStart();
   }

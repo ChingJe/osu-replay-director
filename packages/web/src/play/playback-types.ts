@@ -3,7 +3,7 @@
  * what a reload goes on from, and the context the screen's parts share (`playback-view.ts`).
  */
 
-import type { ProjectPlay, ReplayInfo } from '@ord/core';
+import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
 import type { PlayFacts, SkinEnvironment, TimelineRules } from '@ord/core/edit';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
@@ -20,8 +20,10 @@ import type { PlayerTiming } from '../playback/video-look.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';
 import type { OtherPlayWanted } from '../project/load-look.ts';
 import type { SceneDefaults } from '../project/project.ts';
+import type { TimelineSelection } from '../project/studio-state.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import type { Studio } from '../studio/studio.ts';
+import type { StudioFacts } from '../studio/studio-facts.ts';
 import type { StudioView } from '../studio/control/studio-view.ts';
 import type { WindowFullScreen } from '../window-full-screen.ts';
 import type { AutoOptions } from './auto-options.ts';
@@ -103,6 +105,8 @@ export interface Resume {
   readonly video?: { readonly time: number; readonly playing: boolean };
   /** What the studio showed that is not in the project (zoom, scroll, tabs); with `video`. */
   readonly view?: StudioView;
+  /** What was selected on the timeline, when the project is read from its file again. */
+  readonly selected?: TimelineSelection;
 }
 
 /** A playback and where it is, to open it again after the page loaded anew. */
@@ -123,6 +127,14 @@ export interface PlaybackFacts {
   /** The layout preset the project uses; null for none. */
   readonly layout: string | null;
   readonly playing: boolean;
+  /** Null while the studio is not open. */
+  readonly studio: StudioFacts | null;
+}
+
+/** A project as its file holds it. */
+export interface ProjectCopy {
+  readonly meta: ProjectMeta;
+  readonly project: unknown;
 }
 
 /** A playback on the screen. */
@@ -141,6 +153,8 @@ export interface MountedPlayback {
   /** Where it is, and the project it shows (null before the project is written). */
   place(): { projectId: string | null; resume: Resume };
   facts(): PlaybackFacts;
+  /** The project as it is now, and what is selected in it; null before the playback has loaded. */
+  copy(): { project: ProjectCopy; selected: TimelineSelection } | null;
 }
 
 /**

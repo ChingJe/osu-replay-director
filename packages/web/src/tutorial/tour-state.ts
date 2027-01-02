@@ -1,15 +1,28 @@
 // What a tutorial keeps of itself: in the page's storage, which goes with the window, while the
 // page loads again for a new practice; and in the user's settings once it was left.
-import { isPlainObject } from '@ord/core';
+import { STORED_FORMAT_VERSION, isPlainObject } from '@ord/core';
 import type { TutorialProgress } from '../prefs/tutorial-prefs.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import type { PlaybackPlace } from '../play/playback-types.ts';
+import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
+import type { PlaybackPlace, ProjectCopy } from '../play/playback-types.ts';
 import type { LibraryPlace } from '../shell/screen/library-types.ts';
 import type { Tour } from './tour.ts';
 
 export type Place =
   | { readonly screen: 'library'; readonly library: LibraryPlace }
-  | { readonly screen: 'playback'; readonly playback: PlaybackPlace };
+  | {
+      readonly screen: 'playback';
+      readonly playback: PlaybackPlace;
+      /** Of a tutorial that opens in the studio. */
+      readonly studio?: StudioCopy;
+    };
+
+/** What a new practice has to be given for the studio to be as it was. */
+export interface StudioCopy extends ProjectCopy {
+  /** The version of the project file's form. */
+  readonly format: number;
+  readonly panels: StudioLayoutPrefs;
+}
 
 /** How things were when a step began: a new practice opened so is that moment again. */
 export interface StepStart {
@@ -68,6 +81,33 @@ function isStart(value: unknown): value is StepStart {
   return value.layout === null || isPlainObject(value.layout);
 }
 
+/** The steps begun up to the last one a new practice can open at. */
+export function openable(tour: Tour, starts: readonly StepStart[]): readonly StepStart[] {
+  const needsHistory = new Set(tour.steps.filter((step) => step.needsHistory).map(({ id }) => id));
+  const last = starts.findLastIndex(({ step }) => !needsHistory.has(step));
+  return starts.slice(0, last + 1);
+}
+
+/** The most a project kept in the settings takes, as JSON: the settings have little room. */
+const MAX_KEPT_CHARS = 64 * 1024;
+
+/** What the settings keep of `starts`: with a project in it, only the step stopped at; null when that is too large. */
+export function toKeep(tour: Tour, starts: readonly StepStart[]): readonly StepStart[] | null {
+  if (tour.opens === 'library') return starts;
+  const last = openable(tour, starts).slice(-1);
+  return JSON.stringify(last).length > MAX_KEPT_CHARS ? null : last;
+}
+
+function hasStudio({ place }: StepStart): boolean {
+  const studio: unknown = place?.screen === 'playback' ? place.studio : undefined;
+  return (
+    isPlainObject(studio) &&
+    studio.format === STORED_FORMAT_VERSION &&
+    isPlainObject(studio.meta) &&
+    isPlainObject(studio.project)
+  );
+}
+
 /** The steps of `tour` begun when it was stopped; none when it was not, or `progress` is not of this `tour`. */
 export function stoppedAt(
   tour: Tour,
@@ -77,6 +117,9 @@ export function stoppedAt(
   const starts = progress.starts.filter(isStart);
   const steps = new Set(tour.steps.map(({ id }) => id));
   const whole =
-    starts.length === progress.starts.length && starts.every((one) => steps.has(one.step));
+    starts.length === progress.starts.length &&
+    starts.every((one) => steps.has(one.step)) &&
+    (tour.opens === 'library' ||
+      (starts.every(hasStudio) && JSON.stringify(starts).length <= MAX_KEPT_CHARS));
   return whole ? starts : [];
 }

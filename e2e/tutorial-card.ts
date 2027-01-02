@@ -40,9 +40,20 @@ export function cardShown(page: Page): Promise<CardShown> {
   }, CARD);
 }
 
-/** Waits for step `step` (1 is the first) with `text` on its card, and checks where the card is. */
-export async function onStep(page: Page, step: number, text: string, rings = 1): Promise<void> {
-  const heading = `First video · ${step} / 7`;
+/** Waits for step `step` (1 is the first) of the first tutorial; see `onStepOf`. */
+export const onStep = (page: Page, step: number, text: string, rings = 1): Promise<void> =>
+  onStepOf('First video', 7, page, step, text, rings);
+
+/** Waits for step `step` of `tour` with `text` on its card, and checks where the card is. */
+export async function onStepOf(
+  tour: string,
+  steps: number,
+  page: Page,
+  step: number,
+  text: string,
+  rings = 1,
+): Promise<void> {
+  const heading = `${tour} · ${step} / ${steps}`;
   await page.waitForFunction(
     ([card, head, words, frames]) => {
       const shown = document.querySelector<HTMLElement>(card);

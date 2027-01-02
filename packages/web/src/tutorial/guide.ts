@@ -6,7 +6,7 @@ import { onPracticeExport } from '../ui/practice-lock.ts';
 import type { Coach, CoachView } from './coach.ts';
 import { boxOf } from './targets.ts';
 import type { Facts, Screen, Step, Tour } from './tour.ts';
-import { keepTour } from './tour-state.ts';
+import { keepTour, openable } from './tour-state.ts';
 import type { Place, StepStart, TourState } from './tour-state.ts';
 
 export interface GuideHost {
@@ -33,17 +33,18 @@ const AWAY: Readonly<Record<Screen, string>> = {
   studio: 'This step is in the studio.',
 };
 
-const FINISHED = [
-  'This was practice: no video was made.',
-  'With your own replay, the video goes to the export folder. The queue shows how far it is.',
-  'More tutorials are in `Settings › Tutorials`.',
-];
+const MORE = 'More tutorials are in `Settings › Tutorials`.';
 
 function dialogOnTop(): { readonly name: string; readonly moving: boolean } | null {
   const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1);
   if (dialog === undefined) return null;
   const moving = dialog.getAnimations().some(({ playState }) => playState === 'running');
   return { name: dialog.dataset.dialog ?? '', moving };
+}
+
+function openList(): string | null {
+  const open = document.querySelector('[data-select] [aria-expanded="true"]');
+  return open?.closest<HTMLElement>('[data-select]')?.dataset.select ?? null;
 }
 
 export class Guide {
@@ -61,6 +62,8 @@ export class Guide {
   #seenAt = 0;
   #byKeys = false;
   #focusNext = false;
+  /** A mouse button is down: what a drag does so far is not done yet. */
+  #holding = false;
 
   constructor(tour: Tour, state: TourState, coach: Coach, host: GuideHost) {
     this.#tour = tour;
@@ -83,6 +86,15 @@ export class Guide {
     const listen = { capture: true, signal };
     window.addEventListener('keydown', () => (this.#byKeys = true), listen);
     window.addEventListener('pointerdown', () => (this.#byKeys = false), listen);
+    const held = (event: PointerEvent): void => {
+      this.#holding = event.buttons !== 0;
+    };
+    for (const type of ['pointerdown', 'pointerup', 'pointermove'] as const) {
+      window.addEventListener(type, held, listen);
+    }
+    for (const type of ['pointercancel', 'blur'] as const) {
+      window.addEventListener(type, () => (this.#holding = false), listen);
+    }
     window.addEventListener('click', (event) => this.#pressed(event), listen);
     const frame = (): void => {
       if (signal.aborted) return;
@@ -110,9 +122,14 @@ export class Guide {
       this.#coach.wait();
       return;
     }
-    const now: Facts = { ...screen, dialog: top?.name ?? null, exports: this.#exports };
+    const now: Facts = {
+      ...screen,
+      dialog: top?.name ?? null,
+      exports: this.#exports,
+      list: openList(),
+    };
     this.#now = now;
-    if (!this.#finished) this.#advance(now);
+    if (!this.#finished && !this.#holding) this.#advance(now);
     const found = this.#coach.show(this.#finished ? this.#finish() : this.#view(now));
     if (found) this.#seenAt = performance.now();
     if (!this.#focusNext || !(this.#finished ? now.dialog === null : found)) return;
@@ -154,16 +171,17 @@ export class Guide {
 
   #view(now: Facts): CoachView {
     const step = this.#step;
+    const before = openable(this.#tour, this.#starts.slice(0, -1));
     const view: Pick<CoachView, 'heading' | 'back' | 'buttons'> = {
       heading: `${this.#tour.name} · ${this.#index + 1} / ${this.#tour.steps.length}`,
       back:
-        this.#starts.length < 2
+        before.length === 0
           ? null
           : {
               label: 'Back',
               action: 'tour-back',
               look: 'ghost',
-              run: () => this.#host.again(this.#state(this.#starts.slice(0, -1))),
+              run: () => this.#host.again(this.#state(before)),
             },
       buttons: [],
     };
@@ -177,7 +195,7 @@ export class Guide {
           label: 'Take me back',
           action: 'tour-return',
           look: 'plain',
-          run: () => this.#host.again(this.#state(this.#starts)),
+          run: () => this.#host.again(this.#state(openable(this.#tour, this.#starts))),
         },
       ],
     });
@@ -200,7 +218,7 @@ export class Guide {
   #finish(): CoachView {
     return {
       heading: this.#tour.name,
-      paragraphs: FINISHED,
+      paragraphs: [...this.#tour.finished, MORE],
       target: null,
       place: 'top-right',
       back: null,

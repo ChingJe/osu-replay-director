@@ -41,7 +41,7 @@ import { projectWithPlayfieldLooks } from './skin-step.ts';
 import { projectWithThemes, projectWithThumbnailValues } from './theme-step.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
-const STORED_FORMAT_VERSION = 2;
+export const STORED_FORMAT_VERSION = 2;
 
 /** What upgrading a project needs that only its reader knows. */
 export interface UpgradeContext {

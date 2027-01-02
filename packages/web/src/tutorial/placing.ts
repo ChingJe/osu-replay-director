@@ -107,6 +107,7 @@ function best(size: Size, candidates: readonly Placed[], around: Around): Placed
 
 /** Where a card of `size` goes: beside the first target when that covers nothing that matters. */
 export function placeCard(size: Size, around: Around, side?: Side): Placed {
+  if (side === 'corner') return placeAtRight(size, around);
   const [target] = around.targets;
   const beside = target === undefined ? [] : besides(size, target, GAP);
   const asked = beside.filter((one) => one.side === side);

@@ -7,7 +7,7 @@ import { showToast } from '../ui/toast.ts';
 import { FIRST_VIDEO } from './first-video.ts';
 import { offerCard } from './offer.ts';
 import type { Tour } from './tour.ts';
-import { forgetTour, keptTour, stoppedAt } from './tour-state.ts';
+import { forgetTour, keptTour, stoppedAt, toKeep } from './tour-state.ts';
 import type { StepStart, TourState } from './tour-state.ts';
 import { TOURS } from './tours.ts';
 
@@ -53,7 +53,10 @@ export class Tutorials {
     if (left === null || tour === undefined) return () => {};
     const { starts, finished, showList } = left;
     if (finished) this.#keep(tour, 'done');
-    else if (starts.length > 1) this.#keep(tour, { starts });
+    else if (starts.at(-1)?.step !== tour.steps[0]!.id) {
+      const kept = toKeep(tour, starts);
+      this.#keep(tour, kept === null ? null : { starts: kept });
+    }
     return () => {
       if (!finished) {
         showToast('Tutorial stopped.', 'info', {
@@ -91,11 +94,12 @@ export class Tutorials {
   }
 
   async #begin(tour: Tour, starts: readonly StepStart[]): Promise<void> {
-    const { offer } = this.#host.prefs().tutorials;
+    const before = this.#host.prefs().tutorials;
     this.#setOffer(false);
+    if (starts.length === 0 && before.tours[tour.id] !== 'done') this.#keep(tour, null);
     const refused = await this.#host.practise({ tour: tour.id, starts });
     if (refused === null) return;
-    this.#setOffer(offer);
+    this.#host.setPrefs({ ...this.#host.prefs(), tutorials: before });
     const library = this.#host.library();
     if (library !== null) this.offerIn(library);
     showToast(refused, 'error');
@@ -108,10 +112,12 @@ export class Tutorials {
     return last === undefined ? null : tour.steps.findIndex(({ id }) => id === last) + 1;
   }
 
-  #keep(tour: Tour, progress: TutorialProgress): void {
+  #keep(tour: Tour, progress: TutorialProgress | null): void {
     const prefs = this.#host.prefs();
     const { tutorials } = prefs;
-    const tours = { ...tutorials.tours, [tour.id]: progress };
+    if (progress === null && tutorials.tours[tour.id] === undefined) return;
+    const { [tour.id]: _before, ...others } = tutorials.tours;
+    const tours = progress === null ? others : { ...others, [tour.id]: progress };
     this.#host.setPrefs({ ...prefs, tutorials: { ...tutorials, tours } });
   }
 

@@ -15,6 +15,15 @@ export const TARGETS = {
   'layouts-tab': '[role="tab"][data-tab="layouts"]',
   layouts: '[data-layout-preset]',
   play: '[data-player="play"]',
+  'shape-vertical': '[data-shape="vertical"]',
+  platforms: '[data-select="platform-areas"]',
+  'platform-list': '[data-select="platform-areas"] [role="option"]',
+  ruler: '[data-lane="ruler"]',
+  'start-here': '[data-studio="start-here"]',
+  'start-here-item': '[role="menu"] [data-item="start-here"]',
+  'end-here': '[data-studio="end-here"]',
+  'end-here-item': '[role="menu"] [data-item="end-here"]',
+  'more-tools': '[data-studio="more"]',
   'export-open': '#export-video-button',
   'export-start': 'dialog[open] #export-start',
   'close-window': 'dialog[open] [aria-label="Close"]',
@@ -38,9 +47,12 @@ function clippersOf(element: Element): readonly Element[] {
   const known = clipping.get(element);
   if (known !== undefined) return known;
   const found: Element[] = [];
-  for (let node = element.parentElement; node !== null; node = node.parentElement) {
-    const { overflowX, overflowY } = getComputedStyle(node);
+  // An open list or menu is fixed in the window, out of what its ancestors cut off.
+  let fixed = getComputedStyle(element).position === 'fixed';
+  for (let node = element.parentElement; node !== null && !fixed; node = node.parentElement) {
+    const { overflowX, overflowY, position } = getComputedStyle(node);
     if (overflowX !== 'visible' || overflowY !== 'visible') found.push(node);
+    fixed = position === 'fixed';
   }
   clipping.set(element, found);
   return found;
