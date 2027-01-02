@@ -374,7 +374,6 @@ export class AssetMedia {
     this.roomMade();
   }
 
-  /** Frames may have room now: the pictures that had none for one are drawn again. */
   private roomMade(): void {
     let asked = false;
     for (const picture of this.pictures.values()) if (picture.askAgain()) asked = true;
