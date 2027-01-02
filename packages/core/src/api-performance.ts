@@ -68,8 +68,8 @@ export interface ScoreSnapshot {
   /** When the judgement happened (ms of beatmap time). Snapshots are in time order (equal times allowed). */
   time: number;
   /**
-   * How many hit objects have been fully judged (1 after the first): the difficulty of the
-   * beatmap cut after that many objects is what the pp at this point is computed against.
+   * How many hit objects have been fully judged (1 after the first): the pp at this point is
+   * computed against osu!'s timed difficulty after that many objects (see `timedStars`).
    */
   objects: number;
   /** The highest combo reached so far (not the current combo). */
@@ -117,8 +117,9 @@ export interface DifficultyPerformance {
   /** pp of an SS (every object a 300, full combo) under the mods. */
   ssPp: number;
   /**
-   * Star rating of the beatmap cut after each hit object, in object order (`time` is the
-   * object's start time): how the difficulty builds up while it is played.
+   * osu!'s timed star rating after each hit object, in object order (`time` is the object's start
+   * time): the whole beatmap's difficulty as it builds up, where an object already sees the few
+   * after it, as in lazer's pp counter.
    */
   timedStars: TimedValue[];
   strains: StrainPeaks;
@@ -130,9 +131,9 @@ export interface DifficultyPerformance {
 export interface PlayPerformancePoint {
   /** The snapshot's time. */
   time: number;
-  /** Star rating of the beatmap cut after `objects` hit objects. */
+  /** osu!'s timed star rating after `objects` hit objects. */
   starRating: number;
-  /** pp of the play so far, against that cut beatmap. */
+  /** pp of the play so far, against that timed difficulty. */
   pp: number;
   /**
    * pp the play would get if it were a full combo from here on, against the whole beatmap: the

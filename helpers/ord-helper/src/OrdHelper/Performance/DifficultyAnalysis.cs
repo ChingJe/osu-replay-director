@@ -11,7 +11,8 @@ namespace OrdHelper.Performance;
 
 /// <summary>
 /// The difficulty of one beatmap under one set of mods, as osu!'s calculator computes it: of the
-/// whole beatmap and, when asked for, of the beatmap cut after each hit object.
+/// whole beatmap and, when asked for, its timed difficulty after each hit object, where an object
+/// already sees the few after it, as in lazer's pp counter.
 /// </summary>
 internal sealed class DifficultyAnalysis
 {
@@ -42,7 +43,7 @@ internal sealed class DifficultyAnalysis
     /// <summary>The difficulty of the whole beatmap.</summary>
     public OsuDifficultyAttributes Attributes { get; }
 
-    /// <summary>The maximum statistics of the playable beatmap and of each of its cuts.</summary>
+    /// <summary>The maximum statistics of the playable beatmap, and after each object.</summary>
     public MaximumResults Maximum { get; }
 
     /// <summary>How fast the mods play the beatmap (1.5 for DT).</summary>
@@ -61,7 +62,7 @@ internal sealed class DifficultyAnalysis
     /// Computes the difficulty. Passing a token that can be cancelled also lifts the time limit
     /// osu!'s calculator otherwise sets itself (10 seconds), so every caller passes one.
     /// </summary>
-    /// <param name="withTimed">also compute the difficulty of each cut of the beatmap</param>
+    /// <param name="withTimed">also compute the timed difficulty after each hit object</param>
     public static DifficultyAnalysis Run(IWorkingBeatmap beatmap, Mod[] mods, bool withTimed, CancellationToken cancellation)
     {
         var full = new CapturingCalculator(beatmap);
@@ -73,7 +74,7 @@ internal sealed class DifficultyAnalysis
     }
 
     /// <summary>
-    /// The difficulty of the beatmap cut after <paramref name="objects"/> hit objects (1 to
+    /// The timed difficulty after <paramref name="objects"/> hit objects (1 to
     /// <see cref="ObjectCount"/>); the whole beatmap's for the last.
     /// </summary>
     public DifficultyAttributes AttributesAfter(int objects)
@@ -81,7 +82,7 @@ internal sealed class DifficultyAnalysis
         if (objects == ObjectCount)
             return Attributes;
         if (timed is null)
-            throw new InvalidOperationException("The difficulty of the cut beatmaps was not computed");
+            throw new InvalidOperationException("The timed difficulty was not computed");
         return timed[objects - 1].Attributes;
     }
 
@@ -92,7 +93,7 @@ internal sealed class DifficultyAnalysis
     public IReadOnlyList<TimedValue> TimedStars()
     {
         if (timed is null)
-            throw new InvalidOperationException("The difficulty of the cut beatmaps was not computed");
+            throw new InvalidOperationException("The timed difficulty was not computed");
         var hitObjects = full.PlayableBeatmap.HitObjects;
         return [.. timed.Select((entry, index) => new TimedValue(hitObjects[index].StartTime + GameplayOffset, PlayScorer.Finite(entry.Attributes.StarRating)))];
     }

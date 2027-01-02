@@ -5,11 +5,11 @@ using OrdHelper.Protocol;
 namespace OrdHelper.Methods;
 
 /// <summary>
-/// <c>pp.play</c>: the pp of a play over time. Each snapshot is computed against the beatmap cut
-/// after its <c>objects</c> hit objects (the whole beatmap once every object is judged), so a
-/// failed play's last point is the pp of the part played. The play's FC pp keeps that cut and
-/// turns the play's misses into 300s; each point's FC pp looks ahead instead (see
-/// <see cref="PlayPerformancePoint"/>); the SS pp is the whole beatmap's.
+/// <c>pp.play</c>: the pp of a play over time, as lazer's pp counter gives it. Each snapshot is
+/// computed against osu!'s timed difficulty after its <c>objects</c> hit objects (the whole
+/// beatmap's once all are judged), so a failed play's last point is the pp of the part played.
+/// The play's FC pp keeps that difficulty and turns its misses into 300s; each point's FC pp looks
+/// ahead (see <see cref="PlayPerformancePoint"/>); the SS pp is the whole beatmap's.
 /// </summary>
 internal sealed class PpPlayMethod : IHelperMethod
 {
@@ -46,8 +46,8 @@ internal sealed class PpPlayMethod : IHelperMethod
                 snapshot.MaxCombo,
                 snapshot.LegacyTotalScore,
                 legacyAccuracy: snapshot.LegacyTotalScore is not null);
-            // The FC pp does not depend on what was cut: it is the whole beatmap's difficulty and
-            // maximum combo, and a full combo has no slider breaks to estimate (no total score).
+            // The FC pp does not depend on how far the play got: it is the whole beatmap's
+            // difficulty and maximum combo, with no slider breaks to estimate (no total score).
             var fcNow = scorer.Pp(
                 wholeAttributes,
                 wholeMaximum,
