@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { afterEach, expect, it } from 'vitest';
 import { SETTINGS_FORMAT } from '../packages/core/src/index.ts';
 import { snapshotTree } from '../test-support/stable-install.ts';
+import { killApp } from './close-app.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { reloaded } from './practising.ts';
@@ -231,7 +232,7 @@ it('changes nothing of the user’s but how far the tutorial is, also when it is
     await onStep(page, 5, 'Press Play (or Space) to watch.');
   };
   await toTheStudio();
-  launched.app.process().kill('SIGKILL');
+  await killApp(launched.app);
   use(await launched.restart());
   await listShown();
   expect(await usersFiles()).toEqual(before);

@@ -6,7 +6,7 @@ import type { ExportWork } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { snapshotTree } from '../test-support/stable-install.ts';
-import { appProcessId } from './close-app.ts';
+import { killApp } from './close-app.ts';
 import { centreOf, letGo, pickUpFiles } from './drop-files.ts';
 import { exportWorker } from './export-worker.ts';
 import { invoke, launchApp, screenshotDir } from './launch.ts';
@@ -254,7 +254,7 @@ describe('practising', () => {
     before = await usersFiles();
     await practise(page);
     expect(await practiceRuns()).toHaveLength(1);
-    process.kill(await appProcessId(launched.app), 'SIGKILL');
+    await killApp(launched.app);
     launched = await launched.restart();
     page = launched.page;
     await page.waitForSelector('#beatmap-sets[data-state="ready"]', { timeout: 60_000 });

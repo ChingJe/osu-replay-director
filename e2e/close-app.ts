@@ -35,6 +35,11 @@ function killTree(pid: number): boolean {
   }
 }
 
+/** Ends the app as a crash does, with no chance to close anything. */
+export async function killApp(app: ElectronApplication): Promise<void> {
+  if (!killTree(await appProcessId(app))) throw new Error('The app could not be killed.');
+}
+
 /**
  * Closes the app, and kills it when it does not close in time (a hung GPU process), so that the
  * process is surely gone when this returns (a live one would hold the app's single-instance lock
