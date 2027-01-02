@@ -2,7 +2,7 @@
 group#card 0,0 1920x1080
   group#stack 300,203 0x0
     group#banner-box 0,0 1320x226
-      group#banner-frame 0,0 1320x226
+      group#banner-frame 0,0 1320x226 opacity 0
         rect#banner-frame-ink -4,-4 1340x226 fill #2a55e6
         group#banner-frame-ink-tail 0,226 0x0
           rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2a55e6

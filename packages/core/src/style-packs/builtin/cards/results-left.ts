@@ -163,6 +163,7 @@ export function leftWithScores(context: PartContext): StyleNode {
  * slides in lit.
  */
 export function bestScores(context: PartContext): StyleNode {
+  const TITLE_FADE = { delay: 420, duration: 400 };
   const { motions, tests } = context;
   const { paper } = context.tokens;
   const first = 'online.topPlays.first';
@@ -222,7 +223,7 @@ export function bestScores(context: PartContext): StyleNode {
         flat: true,
         caption: true,
         fitsSpacing: true,
-        extra: { opacity: motions.progress({ delay: 420, duration: 400 }) },
+        extra: { opacity: motions.progress(TITLE_FADE) },
       }),
       cardText(context, {
         id: 'best-this',
@@ -238,19 +239,27 @@ export function bestScores(context: PartContext): StyleNode {
         visible: 'not play.auto',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
-      // On paper the list stands on a plate of paper with the second ink beside it.
+      // On paper the list stands on a plate of paper with the second ink beside it, which comes
+      // in with the list's title.
       ...(paper.kind === 'none'
         ? []
         : [
-            inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
             {
-              type: 'rect',
-              id: 'best-paper',
-              x: paper.results.list.x,
-              y: paper.results.list.y,
-              width: paper.results.list.width,
-              height: paper.results.list.height,
-              fill: 'theme.surfaceSolid',
+              type: 'group',
+              id: 'best-plate',
+              opacity: motions.progress(TITLE_FADE),
+              children: [
+                inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
+                {
+                  type: 'rect',
+                  id: 'best-paper',
+                  x: paper.results.list.x,
+                  y: paper.results.list.y,
+                  width: paper.results.list.width,
+                  height: paper.results.list.height,
+                  fill: 'theme.surfaceSolid',
+                },
+              ],
             } satisfies StyleNode,
           ]),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
