@@ -7,7 +7,12 @@ import type { ProjectMeta } from '@ord/core';
 import { ProjectStore } from '../src/projects/store.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
-const injected = vi.hoisted(() => ({ lostRenames: 0 }));
+const injected = vi.hoisted(() => ({
+  lostRenames: 0,
+  /** Whether the folder cannot be listed once a project file is put in place, as when a drive drops. */
+  dropAfterRename: false,
+  dropped: false,
+}));
 
 // The rename that puts a project file in place is done, and its answer is an I/O error, as a
 // network drive answers when the connection drops before the reply.
@@ -15,8 +20,13 @@ vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
   return {
     ...actual,
+    readdir: ((...args: Parameters<typeof actual.readdir>) =>
+      injected.dropped
+        ? Promise.reject(Object.assign(new Error('EIO: i/o error, scandir'), { code: 'EIO' }))
+        : actual.readdir(...args)) as typeof actual.readdir,
     rename: async (from: string, to: string) => {
       await actual.rename(from, to);
+      if (to.endsWith('.json') && injected.dropAfterRename) injected.dropped = true;
       if (to.endsWith('.json') && injected.lostRenames > 0) {
         injected.lostRenames--;
         throw Object.assign(new Error('EIO: i/o error, rename'), { code: 'EIO' });
@@ -48,6 +58,8 @@ beforeEach(async () => {
   projects = path.join(root, 'library', 'projects');
   await mkdir(path.join(root, 'library'));
   injected.lostRenames = 0;
+  injected.dropAfterRename = false;
+  injected.dropped = false;
   store = new ProjectStore(
     () => projects,
     () => {},
@@ -80,6 +92,18 @@ it('gives a copy told as failed the name it is asked for again with', async () =
   });
   expect(projectFiles()).toEqual([`${ID}.json`, `${COPY}.json`]);
   expect(await names()).toEqual(['Final cut', 'Second cut']);
+});
+
+it('makes one copy when a copy written is asked for again after the folder could not be listed', async () => {
+  injected.dropAfterRename = true;
+  await expect(store.duplicate(ID, 'Final cut 2', COPY)).rejects.toThrow();
+  injected.dropAfterRename = false;
+  injected.dropped = false;
+  await expect(store.duplicate(ID, 'Second cut', COPY)).resolves.toMatchObject({
+    id: COPY,
+    meta: { name: 'Second cut' },
+  });
+  expect(projectFiles()).toEqual([`${ID}.json`, `${COPY}.json`]);
 });
 
 it('gives a new version told as failed the name it is saved as again with', async () => {

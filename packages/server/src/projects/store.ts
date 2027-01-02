@@ -542,12 +542,12 @@ export class ProjectStore {
   async duplicate(id: string, name: string, copyId: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
     if (copyId === id) throw new OrdError('BAD_REQUEST', 'A copy needs an id of its own.');
-    await this.#serial(async () => {
+    const written = await this.#serial(async () => {
       const { meta, version, shape, rest } = await this.#readForCopy(id);
       const opened = await this.#openUnchanged(copyId);
       this.#requireNoOther(copyId, opened);
       await this.#requireFreeName(meta.plays[0]!, wanted, copyId);
-      const written = await this.#write(
+      const copy = await this.#write(
         copyId,
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
         {
@@ -557,9 +557,14 @@ export class ProjectStore {
           },
         },
       );
-      this.#seen.written(copyId, written);
+      this.#seen.written(copyId, copy);
+      return copy;
     });
-    return this.#summaryOf(copyId);
+    return this.#summaryOf(copyId).catch((error: unknown) => {
+      // Told as failed: the same copy asked for again goes on it, as after a lost reply.
+      this.#seen.tries(copyId, written.bodyHash);
+      throw error;
+    });
   }
 
   /**
