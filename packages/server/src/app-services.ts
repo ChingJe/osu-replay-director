@@ -31,6 +31,7 @@ import { MediaService } from './media/media-service.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
+import type { DetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
 import { leadsElsewhere } from './installs/library-places.ts';
@@ -100,6 +101,8 @@ export interface AppServicesOptions {
   webDist?: string | null;
   /** Whether the test overrides of the osu! folders apply (development builds only). */
   pathOverrides: boolean;
+  /** Where the osu! installations are looked for; the computer's own when absent. */
+  detectHost?: DetectHost;
   /** The application's version, written to the files it exports. */
   appVersion: string;
   encryption: Encryption;
@@ -218,7 +221,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     settingsFile: settingsFile('localSources'),
     cacheDir,
     helper,
-    host: nodeDetectHost({ pathOverrides: options.pathOverrides }),
+    host: options.detectHost ?? nodeDetectHost({ pathOverrides: options.pathOverrides }),
     warn: (message, error) => log.warn(message, error),
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),

@@ -1,6 +1,8 @@
 export { isCacheDirFixed, isDataDirFixed, resolveCacheDir, resolveDataDir } from './data-dir.ts';
 export { folderContains } from './inside.ts';
 export { osuFoldersOf } from './installs/osu-folders.ts';
+export type { DetectHost } from './installs/detect.ts';
+export { fillPracticeLibrary } from './library/practice-library.ts';
 export type { OsuFolders } from './installs/osu-folders.ts';
 export { LinksUnconfirmed, linkTexts } from './library/library-entry.ts';
 export type { LinkQuestion } from './library/library-entry.ts';
