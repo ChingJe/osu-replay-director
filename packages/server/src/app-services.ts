@@ -532,7 +532,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     );
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
-    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
     websitePictures,
     library,

@@ -187,7 +187,7 @@ describe('project files', () => {
     expect(again[1]!.bytes).toBeGreaterThan(0);
   });
 
-  it('that are damaged affect only themselves: they are set aside and listed as damaged', async () => {
+  it('that are damaged affect only themselves: they stay as they are and are listed as damaged', async () => {
     const { handlers, warnings } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     await handlers['projects.save']({
@@ -205,25 +205,32 @@ describe('project files', () => {
       project: { b: 2 },
     });
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
-    expect(warnings.some((w) => w.includes('set aside'))).toBe(true);
-    // Set aside, not lost; and a new project takes its place.
-    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('{"format":"x"');
-    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'missing' });
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 3 }, create: true });
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 3 } });
+    expect(warnings.some((w) => w.includes('cannot be read'))).toBe(true);
+    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
+    // Not written over by a new project either.
+    await expect(
+      handlers['projects.save']({ id: ID, meta: META, project: { a: 3 }, create: true }),
+    ).rejects.toThrow();
+    expect(await readFile(file, 'utf-8')).toBe('{"format":"x"');
+    expect((await readdir(path.join(root, 'projects'))).sort()).toEqual(
+      [`${ID}.json`, `${idOf(3)}.json`].sort(),
+    );
   });
 
-  it('set a damaged file aside without overwriting one set aside before', async () => {
+  it('leave a damaged file as it is however often it is read, and open it once it is mended', async () => {
     const { handlers } = setup();
-    const first = path.join(root, 'projects', `${ID}.json`);
+    const file = path.join(root, 'projects', `${ID}.json`);
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
-    await writeFile(first, 'first damage');
-    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: true });
-    await writeFile(first, 'second damage');
-    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
-    expect(await readFile(`${first}.damaged`, 'utf-8')).toBe('first damage');
-    expect(await readFile(`${first}.damaged-2`, 'utf-8')).toBe('second damage');
+    const whole = await readFile(file, 'utf-8');
+    for (const damage of ['first damage', 'second damage']) {
+      await writeFile(file, damage);
+      expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
+      expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
+      expect(await readFile(file, 'utf-8')).toBe(damage);
+    }
+    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
+    await writeFile(file, whole);
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 1 } });
   });
 
   it('are left where they are by a reader that only peeks', async () => {
@@ -694,8 +701,8 @@ describe('project files', () => {
     }
   });
 
-  it('keep a damaged file set aside once, even when it is read at the same time as it is mended', async () => {
-    const { handlers, warnings } = setup();
+  it('leave a damaged file as it is when it is read twice at once', async () => {
+    const { handlers } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     const file = path.join(root, 'projects', `${ID}.json`);
     await writeFile(file, 'broken');
@@ -703,10 +710,9 @@ describe('project files', () => {
       handlers['projects.get']({ id: ID }),
       handlers['projects.get']({ id: ID }),
     ]);
-    // Whichever read came first moved the file; the other found it gone.
-    expect(reads.map((read) => read.status).sort()).toEqual(['damaged', 'missing']);
-    expect(warnings.filter((warning) => warning.includes('set aside'))).toHaveLength(1);
-    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('broken');
+    expect(reads).toEqual([{ status: 'damaged' }, { status: 'damaged' }]);
+    expect(await readFile(file, 'utf-8')).toBe('broken');
+    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
   });
 
   it('are not renamed or duplicated when the file cannot be read', async () => {

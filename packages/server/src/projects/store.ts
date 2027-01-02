@@ -110,21 +110,15 @@ function trashError(error: unknown): unknown {
 export class ProjectStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
-  readonly #refuseWrites: () => Promise<void>;
   readonly #writes = new WriteTracker();
   readonly #seen = new SeenFiles();
   /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
   #lastSave: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
-  constructor(
-    folder: () => string,
-    warn: (message: string, error?: unknown) => void,
-    refuseWrites: () => Promise<void> = async () => {},
-  ) {
+  constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
     this.#folder = folder;
     this.#warn = warn;
-    this.#refuseWrites = refuseWrites;
   }
 
   #file(id: string): string {
@@ -246,31 +240,14 @@ export class ProjectStore {
   }
 
   /**
-   * The project `id`; a file that cannot be read is set aside and answered as damaged, unless the
-   * reader only peeks (a window that must change nothing). The file of a newer version stays.
+   * The project `id`; a file that cannot be read is answered as damaged and left as it is (the
+   * file of a newer version too). `peek`: a window that must change nothing reads it.
    */
   async get(id: string, peek = false): Promise<StoredProject> {
-    const first = await this.#read(id, !peek);
-    if (typeof first !== 'string') return first;
-    if (peek) return { status: 'damaged' };
-    // Moving a file is a change like a write: in order with them. A change made meanwhile may have
-    // mended the file, so only a file that is still unreadable is set aside.
-    return this.#serial(async () => {
-      const again = await this.#read(id, true);
-      if (typeof again !== 'string') return again;
-      const file = this.#file(id);
-      try {
-        await this.#refuseWrites();
-        const aside = await setAside(file);
-        this.#seen.gone(id);
-        this.#warn(
-          `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
-        );
-      } catch (error) {
-        this.#warn(`The project file ${path.basename(file)} cannot be read (${again}).`, error);
-      }
-      return { status: 'damaged' };
-    });
+    const read = await this.#read(id, !peek);
+    if (typeof read !== 'string') return read;
+    if (!peek) this.#warn(`The project file ${id}.json cannot be read (${read}).`);
+    return { status: 'damaged' };
   }
 
   /**

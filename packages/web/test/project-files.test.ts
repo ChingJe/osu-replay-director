@@ -1321,7 +1321,7 @@ describe('a project host', () => {
   });
 
   it('opens what was saved, and tells when the saved file could not be read', async () => {
-    const { state } = page();
+    const { state, files, calls } = page();
     const first = host();
     await first.ready();
     first.attach(FACTS, context, LOAD_LOOK);
@@ -1340,6 +1340,13 @@ describe('a project host', () => {
     expect(attached.notes.join(' ')).toMatch(/could not be read/);
     // What could not be read is a draft: its changes make a version with an id of its own.
     expect(third.id).toBeNull();
+    const unread = files.get(first.id!);
+    third.state!.commit({ layoutPresetId: 'anew' }, 'Edit');
+    await flushProjects();
+    expect(third.id).not.toBeNull();
+    expect(third.id).not.toBe(first.id);
+    expect(files.get(first.id!)).toBe(unread);
+    expect(calls.filter(({ channel }) => channel === 'projects.setAside')).toEqual([]);
     state.damaged = false;
     state.newer = true;
     const fourth = host();

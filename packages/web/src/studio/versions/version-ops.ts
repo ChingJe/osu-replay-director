@@ -42,8 +42,7 @@ import { tellMadeInstead } from './made-instead.ts';
 
 const NOT_SWITCHED = {
   missing: 'That version no longer exists.',
-  damaged:
-    'That version could not be read, so it was set aside (its file was kept beside the others).',
+  damaged: 'That version could not be read; its file is left as it is.',
   newer: madeByNewer('This project'),
 } as const;
 
@@ -405,9 +404,9 @@ export class VersionOps {
   /**
    * Opens the version `id` of the play in the studio, in place of the one open, whose changes are
    * saved as ever until then; the undo history starts again (the two are different files). The
-   * studio stays where it was, and says why, when that version cannot be read (its file is set
-   * aside) or used (its file is left), or when this one cannot be written. False when the studio was
-   * left, or something else asked of the versions, before it was open; a file set aside is told even then.
+   * studio stays where it was, and says why, when that version cannot be read or used (its file
+   * is left as it is), or when this one cannot be written. False when the studio was left, or
+   * something else asked of the versions, before it was open.
    */
   async switchTo(id: string, asked?: Asked): Promise<boolean> {
     const state = this.ready();
@@ -418,7 +417,6 @@ export class VersionOps {
       if (goesOn()) throw error;
       return null;
     });
-    if (stored?.status === 'damaged') throw new Error(NOT_SWITCHED.damaged);
     if (stored === null || !goesOn()) return false;
     if (stored.status !== 'ok') throw new Error(NOT_SWITCHED[stored.status]);
     const opened = openProject(this.h.scenes, stored.project);

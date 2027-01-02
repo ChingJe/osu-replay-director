@@ -165,7 +165,7 @@ describe('a project of the library that a newer version wrote', () => {
     const projects = store();
     expect((await projects.list())[0]).not.toHaveProperty('newer');
     expect(await projects.get(ID)).toEqual({ status: 'damaged' });
-    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json.damaged`]);
+    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
   });
 });
 

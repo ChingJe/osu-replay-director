@@ -78,4 +78,5 @@ was saved first, and the other changes become a new version with a 2 after its n
 A message tells you the name.
 
 With a synced folder, wait until it has finished syncing before you open the project on the other
-computer.
+computer. A project that has not finished syncing cannot be read yet, so the replay opens as a new
+project and the file is left as it is. When it has synced, choose that version in the version menu.

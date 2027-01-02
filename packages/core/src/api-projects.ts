@@ -100,10 +100,9 @@ export interface ProjectChannels {
   /** The library's projects, the most recently saved first. */
   'projects.list': { request: EmptyRequest; response: ProjectSummary[] };
   /**
-   * The project `id`. A file that cannot be read is set aside (kept as `.damaged`) and
-   * answered as damaged, so that it affects no other project; with `peek` (the render window,
-   * which changes nothing) it is only answered as damaged and left where it is. A file a newer
-   * version made is always left where it is.
+   * The project `id`. A file that cannot be read is answered as damaged and left as it is (it
+   * may be one still being synced), and so is a file a newer version made. `peek`: the render
+   * window reads it, which edits nothing.
    */
   'projects.get': { request: { id: string; peek?: boolean }; response: StoredProject };
   /**
