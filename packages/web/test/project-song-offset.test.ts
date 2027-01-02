@@ -205,7 +205,7 @@ describe('the offset a project has', () => {
 
   it('is in a version saved as another, and another version keeps its own', async () => {
     const host = await open(ID_A);
-    await host.file.saveAs('Second');
+    await host.file.saveAs('Second', 'cccccccccccc');
     expect(fileOf(host.id!).songOffsetMs).toBe(60);
     expect(await host.file.switchTo(ID_B)).toBe(true);
     expect(offsetOf(host)).toBeUndefined();
