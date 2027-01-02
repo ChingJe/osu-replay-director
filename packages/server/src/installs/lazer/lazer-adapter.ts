@@ -74,6 +74,8 @@ function lazerItems(index: LazerIndex, warn: AdapterContext['warn']): SourceItem
       const files = index.beatmapSetFiles(id);
       return Promise.resolve(files && { id: `lazer:${id.toLowerCase()}`, files });
     },
+    difficultyMd5s: (id) => index.difficultyMd5s(id),
+    onlineOffsets: index.onlineOffsets,
     skinManifest: (id) => skinManifest(index, id, warn),
     skinReachable: async (id) =>
       index.skinFiles(id) !== null && (await isFolder(path.join(index.root, 'files'))),

@@ -612,6 +612,10 @@ export class StableIndex {
     };
   }
 
+  difficultyMd5s(folder: string): string[] {
+    return this.sets.get(folder)?.difficulties.map(({ md5 }) => md5) ?? [];
+  }
+
   /** The skin `folder`'s files and `skin.ini`, read now; null when there is no such skin. */
   async skinManifest(folder: string): Promise<SkinManifest | null> {
     const entry = this.skins.entry(folder);

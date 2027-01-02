@@ -285,7 +285,12 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       }
       const stored = ref?.source === 'imported' ? imported.songs.get(ref.id) : undefined;
       if (!stored) throw new OrdError('NOT_FOUND', BEATMAP_GONE);
-      return { id: importedId(stored.id), files: stored.value.files };
+      await local?.start();
+      return {
+        id: importedId(stored.id),
+        files: stored.value.files,
+        ...local?.songOffset(stored.value.meta.difficulties.map(({ md5 }) => md5)),
+      };
     },
     skinManifest: async (id) => {
       const ref = parseLibraryId(id);
