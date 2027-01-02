@@ -44,6 +44,14 @@ it('takes the side that covers the fewest controls', () => {
   expect(placeCard(CARD, around({ targets: [target], controls: [right] })).side).toBe('left');
 });
 
+it('keeps to the side asked for, whatever that covers', () => {
+  const target = { x: 480, y: 400, w: 40, h: 30 };
+  const below = { x: 300, y: 435, w: 400, h: 200 };
+  const asked = around({ targets: [target], controls: [below] });
+  expect(placeCard(CARD, asked).side).not.toBe('below');
+  expect(placeCard(CARD, asked, 'below').side).toBe('below');
+});
+
 it('puts a note on a side of its target, off everything pointed at', () => {
   const target = { x: 480, y: 400, w: 40, h: 30 };
   const other = { x: 380, y: 330, w: 240, h: 60 };

@@ -5,7 +5,7 @@ import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import { overlayHost } from '../ui/popup-place.ts';
 import { placeAtRight, placeCard, placeNote } from './placing.ts';
-import type { Around, Box, Placed } from './placing.ts';
+import type { Around, Box, Placed, Side } from './placing.ts';
 import {
   boxOf,
   boxOfElement,
@@ -32,6 +32,7 @@ export interface CoachView {
   readonly icon?: IconName | undefined;
   readonly target: TargetName | null;
   readonly also?: { readonly target: TargetName; readonly text: string } | undefined;
+  readonly side?: Side | undefined;
   readonly place: 'target' | 'bottom-left' | 'top-right';
   /** At the left of the card's foot. */
   readonly back: CoachButton | null;
@@ -167,6 +168,10 @@ export class Coach {
     return names.some((name) => name && elementsOf(name).some((one) => one.contains(target)));
   }
 
+  focusButton(): void {
+    this.#card.querySelector('button')?.focus({ focusVisible: true } as FocusOptions);
+  }
+
   flash(): void {
     window.clearTimeout(this.#flashing);
     for (const ring of this.#rings) {
@@ -214,7 +219,15 @@ export class Coach {
   #place(view: CoachView, box: Box | null, other: Box | null): void {
     const dialog = this.#layer.parentElement === document.body ? null : this.#layer.parentElement;
     const keep = dialog === null ? pictureBoxes() : [];
-    const where = JSON.stringify([view.place, box, other, keep, innerWidth, innerHeight]);
+    const where = JSON.stringify([
+      view.place,
+      view.side,
+      box,
+      other,
+      keep,
+      innerWidth,
+      innerHeight,
+    ]);
     if (where === this.#placed) return;
     this.#placed = where;
     this.#ring.hidden = box === null;
@@ -257,7 +270,7 @@ export class Coach {
     if (view.place === 'top-right') return placeAtRight(size, around);
     return around.targets.length === 0
       ? { x: 12, y: bottom, side: 'corner' }
-      : placeCard(size, around);
+      : placeCard(size, around, view.side);
   }
 
   #move(

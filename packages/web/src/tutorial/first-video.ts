@@ -70,8 +70,8 @@ export const FIRST_VIDEO: Tour = {
       done: (now) => now.screen === 'studio' && now.layout !== null,
       card: (_now, shown) =>
         shown('layouts')
-          ? { text: 'Click one of the layouts in `Layouts`.', target: 'layouts' }
-          : { text: 'Press `Layouts`.', target: 'layouts-tab' },
+          ? { text: 'Pick a layout.', target: 'layouts' }
+          : { text: 'Press `Layouts`.', target: 'layouts-tab', side: 'below' },
     },
     {
       id: 'watch',

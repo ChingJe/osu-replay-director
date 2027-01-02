@@ -1,6 +1,7 @@
 import type { PlaybackFacts } from '../play/playback-types.ts';
 import type { LibraryFacts } from '../shell/screen/library-types.ts';
 import type { IconName } from '../ui/icons.ts';
+import type { Side } from './placing.ts';
 import type { TargetName } from './targets.ts';
 
 /** What the screens show now: the steps are judged by this, not by what was pressed. */
@@ -19,6 +20,8 @@ export interface Card {
   /** The icon on the first control named, which may be all that a narrow window shows of it. */
   readonly icon?: IconName;
   readonly target: TargetName;
+  /** The side the card is on, when the best place would cover names the step is about. */
+  readonly side?: Side;
   /** The other way to do the step, pointed at as well. */
   readonly also?: { readonly target: TargetName; readonly text: string };
 }
