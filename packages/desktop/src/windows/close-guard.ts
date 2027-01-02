@@ -90,6 +90,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     answer(answer) {
       if (answer === 'ready') {
         ready = true;
+        if (waiting !== null && options.ask()) closeAfter(options.timeoutMs);
         return;
       }
       if (waiting === null) return;
@@ -109,7 +110,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     loading() {
       ready = false;
       stalled = false;
-      // The question went with the page that showed it.
+      // The question went with the page that showed it; the page that loads is asked anew.
       closeAfter(options.timeoutMs);
     },
     sessionEnds() {

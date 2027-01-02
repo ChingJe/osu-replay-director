@@ -120,6 +120,23 @@ describe('closing the window', () => {
     expect(closed).toHaveLength(1);
   });
 
+  it('asks the page that loaded anew under its question, and waits for its answer', async () => {
+    const { guard, asked, closed, event, close } = setup();
+    guard.onClose(event, close);
+    guard.answer('shown');
+    guard.loading();
+    await vi.advanceTimersByTimeAsync(900);
+    guard.answer('ready');
+    expect(asked).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(900);
+    guard.answer('shown');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(closed).toEqual([]);
+    guard.answer('stay');
+    await flush();
+    expect(closed).toEqual([]);
+  });
+
   it('stays open when the user says stay', async () => {
     const staying = setup();
     staying.guard.onClose(staying.event, staying.close);
