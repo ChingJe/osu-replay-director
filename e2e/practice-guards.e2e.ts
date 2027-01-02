@@ -68,6 +68,14 @@ async function keepUsingWhile(begin: 'start' | 'leave'): Promise<Watched> {
   return JSON.parse(text!) as Watched;
 }
 
+/** What the project file holds but the loudness, which the preview measures and keeps by itself. */
+async function savedByUser(file: string): Promise<object> {
+  const { loudness: _, ...rest } = JSON.parse(await readFile(file, 'utf8')) as {
+    loudness: unknown;
+  };
+  return rest;
+}
+
 async function leave(): Promise<void> {
   const navigated = page.waitForEvent('framenavigated');
   await page.click('[data-action="practice-leave"]');
@@ -113,7 +121,7 @@ describe('a practice and the user’s work', () => {
     await page.waitForSelector('[data-studio="save-status"][data-state="saved"]');
     const id = (await page.evaluate(() => window.__ordTestProject?.()))!.id!;
     const file = path.join(launched.dataDir, 'projects', `${id}.json`);
-    const before = { shown: await page.locator(SCENE).count(), file: await readFile(file, 'utf8') };
+    const before = { shown: await page.locator(SCENE).count(), saved: await savedByUser(file) };
     expect(before.shown).toBeGreaterThan(0);
 
     const seen = await keepUsingWhile('start');
@@ -121,7 +129,7 @@ describe('a practice and the user’s work', () => {
     expect(seen.heard).toBe(0);
     expect(seen.scenes).toBe(before.shown);
     expect(seen.answeredBy.filter((folder) => folder !== launched.dataDir)).toEqual([]);
-    expect(await readFile(file, 'utf8')).toBe(before.file);
+    expect(await savedByUser(file)).toEqual(before.saved);
     await page.waitForSelector('#beatmap-sets[data-count="2"]', { timeout: 30_000 });
   });
 
