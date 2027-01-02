@@ -112,7 +112,7 @@ function say(view: ScenePackView): string {
 describe('a card with the mod icons of a skin', () => {
   let pack: ScenePackSource | null = null;
   afterAll(() => {
-    if (pack !== null) packResources(pack).retire(true);
+    if (pack !== null) packResources(pack).dispose();
   });
 
   it('draws text badges until the skin has loaded, then the icons, without being told to', async () => {

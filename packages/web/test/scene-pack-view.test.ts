@@ -213,7 +213,7 @@ describe('a view that two clips of one look share', () => {
 describe('the clock of a scene drawn from a pack', () => {
   let pack: ScenePackSource | null = null;
   afterAll(() => {
-    if (pack !== null) packResources(pack).retire(true);
+    if (pack !== null) packResources(pack).dispose();
   });
 
   it('shows the clip’s time and length as they are for a clip as long as the natural length', async () => {

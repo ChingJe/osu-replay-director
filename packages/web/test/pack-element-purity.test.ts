@@ -441,7 +441,7 @@ describe('a style pack that uses everything', () => {
     images.set('plain', { texture: picture('plain', 40, 20), slice: null });
     await media.use(pictureKey(AVATAR)).loaded;
   });
-  afterAll(() => packResources(source).retire(true));
+  afterAll(() => packResources(source).dispose());
 
   it('is a valid pack', () => {
     const result = validateStylePack(JSON.parse(JSON.stringify(manifest())), [

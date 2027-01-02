@@ -36,7 +36,7 @@ const failed = {
 
 beforeAll(() => preparePacks([PP]));
 afterAll(() => {
-  packResources(PP).retire(true);
+  packResources(PP).dispose();
 });
 
 it('writes the pp of the last miss once the glide past the end is over', () => {

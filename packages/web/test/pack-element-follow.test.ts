@@ -260,7 +260,7 @@ describe('a leaderboard pack that follows the play', () => {
     await preparePacks([source]);
     await media.use(pictureKey(AVATAR)).loaded;
   });
-  afterAll(() => packResources(source).retire(true));
+  afterAll(() => packResources(source).dispose());
 
   it('is a valid pack', () => {
     const result = validateStylePack(JSON.parse(JSON.stringify(manifest())), ['style.json']);

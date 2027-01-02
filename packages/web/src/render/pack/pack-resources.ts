@@ -1,6 +1,6 @@
 /**
- * The pictures and fonts of one installed style pack, loaded once per window from
- * `ord://style/<sha256>/…`: its images become textures, its fonts are added to the page under
+ * The pictures and fonts of one style pack, installed or built in, loaded once per window from its
+ * folder (`filesOf`): its images become textures, its fonts are added to the page under
  * names of their own (the pack's hash and its family), so that no pack's font can replace
  * another's or a shipped one. An element draws nothing until `ready`, so the first frame has the
  * fonts the text is measured with (a pack cannot use system fonts).
@@ -9,8 +9,9 @@
  * the theme, with a warning, and every machine that fails the same way draws the same.
  */
 
-import { ImageSource, Texture } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import type { StylePackManifest } from '@ord/core';
+import { loadPackImage } from './pack-images.ts';
 
 /** A font of the pack as the page knows it. */
 export interface LoadedFont {
@@ -26,16 +27,25 @@ export interface LoadedImage {
 }
 
 /**
- * A pack to draw: its manifest, and the SHA-256 of the archive its images and fonts are read
- * from. The application's own packs come with none (`null`): they ship no files.
+ * A pack to draw: its manifest, and the SHA-256 of the archive its images and fonts come from;
+ * null for the application's own packs, whose files come with it.
  */
 export interface PackSource {
   readonly manifest: StylePackManifest;
   readonly sha256: string | null;
 }
 
-/** What `loaded` keeps a pack's resources under. */
-const keyOf = (pack: Readonly<PackSource>): string => pack.sha256 ?? `builtin:${pack.manifest.id}`;
+/** What the resources of a pack are kept under: the hash of its archive, or its id when built in. */
+export const packKey = (pack: Readonly<PackSource>): string => pack.sha256 ?? pack.manifest.id;
+
+/** The URL of the folder that holds the files of a pack. */
+const filesOf = ({ manifest, sha256 }: Readonly<PackSource>): string =>
+  sha256 === null
+    ? `ord://builtin/styles/${manifest.id.slice('builtin:'.length)}`
+    : `ord://style/${sha256}`;
+
+/** How many pictures of a pack are decoded at once: each is whole in memory until it is trimmed. */
+const DECODED_AT_ONCE = 4;
 
 export class PackResources {
   readonly key: string;
@@ -49,15 +59,14 @@ export class PackResources {
   readonly problems: string[] = [];
   /** The files the store no longer has (a pack removed since a job was queued), by name. */
   readonly missing: string[] = [];
-  /** The elements drawing from these resources, and whether the pack is no longer installed. */
+  /** The elements drawing from these resources. */
   #users = 0;
-  #retired = false;
   #disposed = false;
   readonly #faces: FontFace[] = [];
   readonly #bitmaps: ImageBitmap[] = [];
 
   constructor(pack: Readonly<PackSource>, warn: (message: string) => void) {
-    this.key = keyOf(pack);
+    this.key = packKey(pack);
     const report = (message: string): void => {
       this.problems.push(message);
       warn(message);
@@ -68,40 +77,34 @@ export class PackResources {
   }
 
   async #load(pack: Readonly<PackSource>, warn: (message: string) => void): Promise<void> {
-    const { manifest, sha256 } = pack;
-    if (sha256 === null) return;
-    const url = (file: string): string => `ord://style/${sha256}/${file}`;
-    const work: Promise<void>[] = [];
-    for (const [id, asset] of Object.entries(manifest.assets ?? {})) {
-      work.push(
-        (async () => {
-          try {
-            const response = await fetch(url(asset.file));
-            if (response.status === 404) this.missing.push(asset.file);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const bitmap = await createImageBitmap(await response.blob());
-            this.#bitmaps.push(bitmap);
-            const texture = new Texture({
-              source: new ImageSource({
-                resource: bitmap,
-                alphaMode: 'premultiply-alpha-on-upload',
-                scaleMode: 'linear',
-                autoGarbageCollect: false,
-              }),
-            });
-            this.images.set(id, { texture, slice: asset.slice ?? null });
-          } catch (error) {
-            warn(
-              `The image ${id} of the style pack ${manifest.id} could not be loaded: ${String(error)}`,
-            );
-          }
-        })(),
-      );
-    }
+    const { manifest } = pack;
+    const url = (file: string): string => `${filesOf(pack)}/${file}`;
+    const images = Object.entries(manifest.assets ?? {});
+    const work = Array.from({ length: DECODED_AT_ONCE }, async () => {
+      for (let next = images.shift(); next !== undefined; next = images.shift()) {
+        const [id, asset] = next;
+        try {
+          const response = await fetch(url(asset.file));
+          if (response.status === 404) this.missing.push(asset.file);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const slice = asset.slice ?? null;
+          const { texture, bitmap } = await loadPackImage(await response.blob(), {
+            whole: slice !== null,
+            mipmaps: manifest.type === 'character',
+          });
+          this.#bitmaps.push(bitmap);
+          this.images.set(id, { texture, slice });
+        } catch (error) {
+          warn(
+            `The image ${id} of the style pack ${manifest.id} could not be loaded: ${String(error)}`,
+          );
+        }
+      }
+    });
     for (const [id, font] of Object.entries(manifest.fonts ?? {})) {
       work.push(
         (async () => {
-          const family = `ord-${sha256.slice(0, 12)}-${font.family}`;
+          const family = `ord-${packKey(pack).slice(0, 12)}-${font.family}`;
           try {
             const response = await fetch(url(font.file));
             if (response.status === 404) this.missing.push(font.file);
@@ -123,8 +126,6 @@ export class PackResources {
       );
     }
     await Promise.all(work);
-    // The pack went while it loaded: nothing is left to draw from it.
-    if (this.#retired && this.#users === 0) this.dispose();
   }
 
   /** An element starts drawing from the resources. */
@@ -132,16 +133,27 @@ export class PackResources {
     this.#users++;
   }
 
-  /** An element stops; the resources of a pack that is no longer installed go with the last. */
+  /** An element stops. */
   release(): void {
     this.#users--;
-    if (this.#retired && this.#users <= 0 && this.loaded) this.dispose();
+    this.letGo();
   }
 
-  /** Marks the pack as no longer installed (or installed again). */
-  retire(retired: boolean): void {
-    this.#retired = retired;
-    if (retired && this.#users <= 0 && this.loaded) this.dispose();
+  /**
+   * Frees the resources in a while, unless an element draws from them then or the pack is kept:
+   * elements are often made again at once, and would be blank until everything had loaded again.
+   */
+  letGo(): void {
+    if (this.#unwanted()) setTimeout(() => void this.#freeUnwanted(), IDLE_MS);
+  }
+
+  #unwanted(): boolean {
+    return this.#users <= 0 && !kept.has(this.key);
+  }
+
+  async #freeUnwanted(): Promise<void> {
+    await this.ready;
+    if (this.#unwanted()) this.dispose();
   }
 
   /** Frees the textures, bitmaps and fonts, and forgets the entry. */
@@ -158,6 +170,10 @@ export class PackResources {
 }
 
 const loaded = new Map<string, PackResources>();
+/** The packs (`packKey`) whose resources stay while nothing draws from them. */
+let kept: ReadonlySet<string> = new Set();
+/** How long the resources of any other pack stay after the last element. */
+const IDLE_MS = 10_000;
 const warned = new Set<string>();
 
 function warnOnce(message: string): void {
@@ -168,37 +184,48 @@ function warnOnce(message: string): void {
 
 /** The resources of `pack`, loading them the first time they are asked for. */
 export function packResources(pack: Readonly<PackSource>): PackResources {
-  let resources = loaded.get(keyOf(pack));
-  resources?.retire(false);
+  let resources = loaded.get(packKey(pack));
   if (resources === undefined) {
     resources = new PackResources(pack, warnOnce);
-    loaded.set(keyOf(pack), resources);
+    loaded.set(packKey(pack), resources);
   }
   return resources;
 }
 
-/**
- * Waits until the resources of every pack in `packs` have loaded (an export's first frame needs
- * them). Resolves to what could not be loaded, for the user, and the files the store lacks.
- */
-export async function preparePacks(
-  packs: readonly Readonly<PackSource>[],
-): Promise<{ problems: string[]; missing: string[] }> {
-  const loaded = packs.map((pack) => ({ pack, resources: packResources(pack) }));
-  await Promise.all(loaded.map(({ resources }) => resources.ready));
+/** What a frame drawn from some packs has to wait for (`preparePacks`). */
+export interface PreparedPacks {
+  /** What could not be loaded, for the user. */
+  readonly problems: string[];
+  /** What to tell when files of a pack are not there, so that it would be drawn wrongly. */
+  readonly missing: string | null;
+  /** Call once the elements that draw from the packs are made, or not wanted any more. */
+  release(): void;
+}
+
+/** Loads the resources of every pack in `packs` and keeps them until they are released. */
+export async function preparePacks(packs: readonly Readonly<PackSource>[]): Promise<PreparedPacks> {
+  const held = packs.map((pack) => ({ pack, resources: packResources(pack) }));
+  for (const { resources } of held) resources.acquire();
+  await Promise.all(held.map(({ resources }) => resources.ready));
+  const lacking = held.filter(({ resources }) => resources.missing.length > 0);
+  const files = lacking.flatMap(({ pack, resources }) =>
+    resources.missing.map((file) => `${pack.manifest.id}: ${file}`),
+  );
+  const again = lacking.every(({ pack }) => pack.sha256 === null) ? 'application' : 'pack';
   return {
-    problems: loaded.flatMap(({ resources }) => resources.problems),
-    missing: loaded.flatMap(({ pack, resources }) =>
-      resources.missing.map((file) => `${pack.manifest.id}: ${file}`),
-    ),
+    problems: held.flatMap(({ resources }) => resources.problems),
+    missing:
+      files.length === 0
+        ? null
+        : `The files of a style are no longer kept (${files.join(', ')}). Install the ${again} again.`,
+    release: () => {
+      for (const { resources } of held.splice(0)) resources.release();
+    },
   };
 }
-/**
- * Lets go of the resources of every pack not in `installed` (hashes) that no element draws from;
- * one still in use goes when its last element does.
- */
-export function retainPackResources(installed: ReadonlySet<string>): void {
-  for (const [sha256, resources] of [...loaded]) {
-    if (!installed.has(sha256)) resources.retire(true);
-  }
+
+/** Names the packs (`packKey`) whose resources stay while nothing draws from them. */
+export function retainPackResources(keep: ReadonlySet<string>): void {
+  kept = keep;
+  for (const resources of loaded.values()) resources.letGo();
 }
