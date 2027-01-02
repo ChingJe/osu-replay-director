@@ -63,4 +63,12 @@ describe('practice saves', () => {
     expect(savesHeld()).toBe(true);
     expect(reloads).toBe(1);
   });
+
+  it('writes again when leaving the practice fails, as it is still practising', async () => {
+    answering(() => Promise.reject(new Error('The disk is full.')));
+    await expect(practice.leavePractice(async () => true)).rejects.toThrow('The disk is full.');
+    expect(heldDuringCall).toBe(true);
+    expect(savesHeld()).toBe(false);
+    expect(reloads).toBe(0);
+  });
 });

@@ -46,9 +46,14 @@ export async function startPractice(place: unknown): Promise<string | null> {
 /** Leaves the practice, with what the page holds written first; the page loads again. */
 export async function leavePractice(settle: () => Promise<unknown>): Promise<void> {
   await settle();
-  // Kept for good: the main process answers with the user's services again from the call on.
-  holdSaves();
-  await call('practice.leave', {});
+  // Kept for good once it has left: the main process answers with the user's services again.
+  const release = holdSaves();
+  try {
+    await call('practice.leave', {});
+  } catch (error) {
+    release();
+    throw error;
+  }
   location.reload();
 }
 
