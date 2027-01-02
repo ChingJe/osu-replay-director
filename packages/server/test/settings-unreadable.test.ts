@@ -1,0 +1,125 @@
+/** A settings file that cannot be read, as one still being synced is, is left as it is until a write. */
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SettingsStore } from '../src/settings/store.ts';
+import type { SettingsKind } from '../src/settings/store.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const injected = vi.hoisted(() => ({
+  /** Whether the copy was there when each write of a settings file began. */
+  copyAtWrite: [] as boolean[],
+  failCopies: false,
+}));
+
+vi.mock('../src/fs/atomic-write.ts', async (original) => {
+  const actual = await original<typeof import('../src/fs/atomic-write.ts')>();
+  return {
+    ...actual,
+    writeFileAtomic: (file: string, ...rest: unknown[]) => {
+      if (/settings\.json$/.test(file)) injected.copyAtWrite.push(existsSync(`${file}.damaged`));
+      return (actual.writeFileAtomic as (...args: unknown[]) => Promise<void>)(file, ...rest);
+    },
+  };
+});
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    copyFile: (...args: Parameters<typeof actual.copyFile>) =>
+      injected.failCopies
+        ? Promise.reject(Object.assign(new Error('EIO: i/o error, copyfile'), { code: 'EIO' }))
+        : actual.copyFile(...args),
+  };
+});
+
+let root: string;
+let store: SettingsStore;
+const fileOf = (kind: SettingsKind): string =>
+  path.join(root, kind === 'portable' ? 'library' : 'app', `${kind}-settings.json`);
+const filesBeside = (kind: SettingsKind): string[] =>
+  readdirSync(path.dirname(fileOf(kind))).sort();
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  await mkdir(path.join(root, 'library'));
+  await mkdir(path.join(root, 'app'));
+  injected.copyAtWrite.length = 0;
+  injected.failCopies = false;
+  store = new SettingsStore({
+    portableFile: () => fileOf('portable'),
+    machineFile: fileOf('machine'),
+    warn: () => {},
+  });
+});
+afterEach(() => removeTempRoot(root));
+
+describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
+  let whole: Buffer;
+  let half: Buffer;
+  const name = (): string => path.basename(fileOf(kind));
+
+  beforeEach(async () => {
+    await store.write(kind, { theme: 'dark', volume: 0.5, names: 'x'.repeat(100) });
+    whole = readFileSync(fileOf(kind));
+    half = whole.subarray(0, Math.floor(whole.length / 2));
+    writeFileSync(fileOf(kind), half);
+    injected.copyAtWrite.length = 0;
+  });
+
+  const read = async () => {
+    const stored = await store.read();
+    return { settings: stored[kind], notices: stored.notices };
+  };
+
+  it('are read as the defaults with the file left byte for byte as it is', async () => {
+    const { settings, notices } = await read();
+    expect(settings).toBeNull();
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatch(
+      /cannot be read \(it is not JSON\); they start from the defaults\.$/,
+    );
+    expect(filesBeside(kind)).toEqual([name()]);
+    expect(readFileSync(fileOf(kind)).equals(half)).toBe(true);
+  });
+
+  it('are not written once the file can be read again, and that file is left as it is', async () => {
+    await read();
+    writeFileSync(fileOf(kind), whole);
+    await expect(store.write(kind, { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+      message: expect.stringMatching(/can be read now.*Restart the app/),
+    });
+    expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
+    expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are written over a file still unreadable only once a copy of it is kept', async () => {
+    await read();
+    expect(filesBeside(kind)).toEqual([name()]);
+    await store.write(kind, { theme: 'light' });
+    expect(injected.copyAtWrite).toEqual([true]);
+    expect(readFileSync(`${fileOf(kind)}.damaged`).equals(half)).toBe(true);
+    expect((await read()).settings).toEqual({ theme: 'light' });
+  });
+
+  it('keep one copy however often they are written after that', async () => {
+    await read();
+    expect(filesBeside(kind)).toEqual([name()]);
+    await store.write(kind, { theme: 'light' });
+    await store.write(kind, { theme: 'dark' });
+    await store.write(kind, { theme: 'light', volume: 1 });
+    expect(filesBeside(kind)).toEqual([name(), `${name()}.damaged`]);
+    expect(readFileSync(`${fileOf(kind)}.damaged`).equals(half)).toBe(true);
+  });
+
+  it('are not written over a file still unreadable when no copy of it can be kept', async () => {
+    await read();
+    expect(filesBeside(kind)).toEqual([name()]);
+    injected.failCopies = true;
+    await expect(store.write(kind, { theme: 'light' })).rejects.toThrow();
+    expect(injected.copyAtWrite).toEqual([]);
+    expect(readFileSync(fileOf(kind)).equals(half)).toBe(true);
+  });
+});

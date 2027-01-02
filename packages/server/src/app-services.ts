@@ -443,7 +443,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
-    refuseWrites: () => libraryLocation.refuseWrites(['root']),
     machineFile: settingsFile('machineSettings'),
     onWritten: () => usesChanged++,
     warn: (message, error) => log.warn(message, error),

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,7 +86,7 @@ describe('settings channels', () => {
     });
   });
 
-  it('set a damaged file aside, tell the user, and go on with defaults', async () => {
+  it('leave a damaged file as it is, tell the user, go on with defaults, and keep it at a write', async () => {
     const { handlers } = setup();
     await handlers['settings.writePortable']({ settings: { a: 1 } });
     const file = path.join(root, 'library', 'settings.json');
@@ -95,12 +95,14 @@ describe('settings channels', () => {
     expect(read.portable).toBeNull();
     expect(read.notices).toHaveLength(1);
     expect(read.notices[0]).toMatch(/settings kept with the library/);
-    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('{ not json');
+    expect(await readFile(file, 'utf-8')).toBe('{ not json');
+    expect(await readdir(path.join(root, 'library'))).toEqual(['settings.json']);
     await handlers['settings.writePortable']({ settings: { a: 2 } });
+    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('{ not json');
     expect((await handlers['settings.read']({})).portable).toEqual({ a: 2 });
   });
 
-  it('set a damaged file aside without overwriting one set aside before, or when only peeking', async () => {
+  it('keep a copy of a damaged file without overwriting one kept before, and none when only peeking', async () => {
     const { handlers } = setup();
     const file = path.join(root, 'library', 'settings.json');
     await handlers['settings.writePortable']({ settings: { a: 1 } });
@@ -109,10 +111,14 @@ describe('settings channels', () => {
     expect(peeked.portable).toBeNull();
     expect(peeked.notices).toHaveLength(1);
     expect(await readFile(file, 'utf-8')).toBe('first damage');
-    await handlers['settings.read']({});
+    expect(await readdir(path.join(root, 'library'))).toEqual(['settings.json']);
     await handlers['settings.writePortable']({ settings: { a: 2 } });
+    await writeFile(file, 'first damage');
+    await handlers['settings.read']({});
+    await handlers['settings.writePortable']({ settings: { a: 3 } });
     await writeFile(file, 'second damage');
     await handlers['settings.read']({});
+    await handlers['settings.writePortable']({ settings: { a: 4 } });
     expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('first damage');
     expect(await readFile(`${file}.damaged-2`, 'utf-8')).toBe('second damage');
   });
