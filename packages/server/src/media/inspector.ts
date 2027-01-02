@@ -1,10 +1,5 @@
-/**
- * Inspecting media files in a worker thread (`inspect-worker.ts`). The main process asks for a
- * file by its path and gets what core's `inspectMedia` found, or the judgement `judgeMedia` makes
- * of it with the user's ffmpeg and settings. One file at a time, in the order asked; a file that
- * takes longer than the time allowed (a disk that does not answer) is given up on and the
- * worker is replaced, so that one bad file never blocks the next.
- */
+// Inspecting media files in a worker thread, one at a time, in the order asked. One that takes
+// longer than allowed is given up on and the worker replaced, so that it never blocks the next.
 
 import { stat } from 'node:fs/promises';
 import type { Worker } from 'node:worker_threads';
@@ -77,7 +72,6 @@ export function judgingFfmpeg(info: FfmpegInfo): JudgeEnv['ffmpeg'] {
 
 interface Job {
   request: InspectRequest;
-  /** How long it may take, ms. */
   timeoutMs: number;
   resolve(reply: InspectedFile): void;
   reject(error: unknown): void;

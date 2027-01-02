@@ -1,17 +1,5 @@
-/**
- * The import jobs: files the user brings into the library, one after another in the order they
- * were started. A job reads the file's structure and judges it: a file the application reads as
- * it is is copied (hashing it on the way), checked and indexed; one it cannot read as it is is
- * converted with the user's ffmpeg (`convert-args.ts`) into a file it can, which is then checked
- * as any other. Only one copy or indexing runs at a time (they take the disk) and only one
- * conversion (it takes the processor), so that several files brought together do not fight over
- * either. Each job reports how far it is (at most four times a second) and ends with the file
- * added or an error; the user can cancel a job, and then what was written is removed and the
- * library is as it was (a job cancelled after its last stage began ends as it was going to: it
- * is only noticed between stages, so a job that is already finishing finishes). Before anything is written the disk of the library is checked for room.
- *
- * The page never names a path: the handlers give the jobs the paths they know from their tokens.
- */
+// The import jobs: files the user brings into the library, copied, or converted with the user's
+// ffmpeg, one after another. The page never names a path: the handlers give the jobs the paths.
 
 import { randomBytes } from 'node:crypto';
 import { mkdir, rm, stat } from 'node:fs/promises';
@@ -73,24 +61,18 @@ export interface ImportJobsOptions {
   assets: AssetLibrary;
   /** The library's asset folder (it can move). */
   folder(): string;
-  /** Reads the structure of a file (a worker thread). */
   inspector: { inspect(file: string): Promise<InspectedFile> };
-  /** The user's ffmpeg. */
   ffmpeg: {
     status(): Promise<FfmpegInfo>;
     testEncoders(): Promise<FfmpegInfo>;
   };
-  /** A job moved on. */
   progress(progress: ImportProgress): void;
-  /** A job ended. */
   done(done: ImportDone): void;
-  /** For tests: the free space of the disk of a folder. */
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: the program that runs in place of ffmpeg's executable, with its first arguments. */
   runner?: { executable: string; args: readonly string[] };
   /** Notes a file that could not be read or imported, with the detail (the log). */
   warn?: (message: string, error?: unknown) => void;
-  /** For tests: runs ffmpeg when it is asked to read a file. */
   run?: RunProgram;
 }
 

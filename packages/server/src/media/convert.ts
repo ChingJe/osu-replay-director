@@ -1,10 +1,5 @@
-/**
- * Runs one conversion with the user's ffmpeg (arguments from `convert-args.ts`): the program is
- * started without a shell, its `-progress` output on standard output tells how much of the
- * input's length is done, and what it says on standard error is kept for the message of a
- * failure (with every path in it removed: the message is shown to the user). Cancelling ends
- * the whole process tree and removes the output.
- */
+// Runs one conversion with the user's ffmpeg, started without a shell. What it says on standard
+// error is kept for the message of a failure, every path removed: the user is shown it.
 
 import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';

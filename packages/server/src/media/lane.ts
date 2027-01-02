@@ -1,9 +1,5 @@
-/**
- * A lane of work that takes one task at a time, in the order they ask: what the import jobs use
- * so that only one conversion (which takes the processor) and only one copy or indexing (which
- * takes the disk) run at once, however many files are imported together. A task that is
- * cancelled while it waits for its turn leaves the line at once.
- */
+// A lane of work that runs one task at a time, in the order asked: the import jobs run only one
+// conversion and one copy or indexing at once, however many files are imported together.
 
 import { cancelled } from '../assets/file-io.ts';
 

@@ -1,23 +1,5 @@
-/**
- * Files the library points to instead of holding a copy of, and what it records about the files
- * it holds, in `media.json` beside `names.json`.
- *
- * A linked file is named by a key made when it is linked (`link-` and 32 hex digits), not by its
- * content: hashing a recording of ten gigabytes takes a minute, and the key stays when the file is
- * relinked or its change is accepted, so no project has to change. The registration keeps the real
- * path, the size and modification time, and a fingerprint (SHA-256 of the first and of the last
- * 4 MiB). The state of the file is `ok` when its size and time are the ones registered; when they
- * differ the fingerprint is read: the same fingerprint (the file was copied away and back) is
- * `ok` again, a different one is `changed`; a file that cannot be found is `offline`.
- *
- * A `media.json` that is damaged is set aside by the next change (`media.json.damaged-<time>`), and
- * one of a newer version is never changed; while either is there, nothing is cleaned up (`list-health.ts`).
- *
- * READ ONLY: nothing here ever writes, renames, touches or deletes the original. It is opened
- * only for reading (`r`); removing a link removes its registration and the caches made for it, never the
- * file. A unit test calls every method that removes or cleans up on a linked file and checks that
- * its bytes and modification time are unchanged.
- */
+// Files the library links instead of holding a copy, and what it records of the files it holds, in
+// `media.json`. Read only: nothing here writes, renames, touches or deletes a linked original.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { realpath as realpathCallback } from 'node:fs';
@@ -36,7 +18,6 @@ import type { DamagedFields } from './list-records.ts';
 
 export const MEDIA_FORMAT = 'osu-replay-director/media';
 export const MEDIA_VERSION = 1;
-/** The file of the registry in the asset folder. */
 export const MEDIA_FILE = 'media.json';
 /** How much of each end of a file its fingerprint reads, bytes. */
 const FINGERPRINT_BYTES = 4 * 1024 * 1024;
@@ -71,7 +52,6 @@ export interface Fingerprint {
   tail: string;
 }
 
-/** A linked file as registered. */
 export interface LinkRecord extends Fingerprint {
   /** The real path (symbolic links resolved) when it was linked or last relinked. */
   path: string;
@@ -100,7 +80,6 @@ interface RegistryData {
   missingSince: Record<string, number>;
 }
 
-/** What a look at a linked file found. */
 export interface LinkLook {
   state: LinkState;
   /** A sentence for the user; null when `ok`. */
@@ -167,7 +146,6 @@ export async function fingerprintOf(file: string): Promise<Fingerprint & { mtime
   }
 }
 
-/** Whether two fingerprints are of the same content. */
 export function sameFingerprint(a: Fingerprint, b: Fingerprint): boolean {
   return a.bytes === b.bytes && a.head === b.head && a.tail === b.tail;
 }
@@ -178,7 +156,6 @@ function keptSource(a: FileRecord['source'], b: FileRecord['source'], replaces?:
   return a.options === replaces && sameFingerprint(a, b) ? b : a;
 }
 
-/** Whether a file modified at `mtimeMs` is taken as still being written at `now`. */
 export function isStillWriting(mtimeMs: number, now: number): boolean {
   // A time a little ahead of the clock (the two read at once, a file system that rounds) is a file being
   // written; one far ahead (a wrong clock, a time zone) is not: it would be "still being written" for ever.
@@ -345,10 +322,9 @@ export class LinkRegistry {
   }
 
   /**
-   * What `media.json` holds. A file that is not there is an empty registry; any other failure
-   * (the file is held by another program, the disk fails) throws: an unreadable registry is never
-   * taken for an empty one, which a change would write over. A damaged file is read as empty
-   * and set aside by the next change; one of a newer version is read as empty too (`newer`).
+   * A file that is not there is an empty registry; any other failure throws, so that an unreadable
+   * registry is never taken for an empty one that a change would write over. A damaged file and
+   * one of a newer version are read as empty (`asideReason`, `newer`).
    */
   async #load(): Promise<Loaded> {
     const file = this.#file();
@@ -448,7 +424,6 @@ export class LinkRegistry {
     return (await this.#read()).files[sha256] ?? null;
   }
 
-  /** Every file record, by hash. */
   async fileRecords(): Promise<ReadonlyMap<string, FileRecord>> {
     return new Map(Object.entries((await this.#read()).files));
   }
@@ -482,7 +457,6 @@ export class LinkRegistry {
     return null;
   }
 
-  /** Every linked file, by key. */
   async links(): Promise<ReadonlyMap<string, LinkRecord>> {
     return new Map(Object.entries((await this.#read()).links));
   }
@@ -769,11 +743,9 @@ export class LinkRegistry {
   }
 
   /**
-   * Notes which of the records are of files the library no longer holds. `missing` is every hash
-   * that has a record (here or elsewhere) and no file now. A hash seen missing for the first time
-   * is stamped with the time; one back in the library loses its stamp. The file records of the
-   * hashes missing for `maxAgeMs` or more are forgotten with their stamps, and those hashes are
-   * returned so that the caller forgets its own records of them. Only records change.
+   * Notes which records are of files the library no longer holds (`missing`): a hash first seen
+   * missing is stamped with the time, one back loses its stamp, and the file records of those
+   * missing for `maxAgeMs` are forgotten and returned, for the caller to forget its own.
    */
   async sweepMissing(missing: ReadonlySet<string>, maxAgeMs: number): Promise<string[]> {
     const { missingSince } = await this.#read();

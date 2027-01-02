@@ -1,9 +1,5 @@
-/**
- * The worker thread that inspects media files (see `inspector.ts`): it reads a file's structure
- * with core's `inspectMedia`, a part at a time, so that a large file or a slow disk never holds
- * up the main process's event loop. One request at a time: `{ id, file }` is answered with
- * `{ id, ok: true, facts, bytes }` or `{ id, ok: false, code, message }`.
- */
+// The worker thread that inspects media files with core's `inspectMedia`, a part at a time, so that
+// a large file or a slow disk never holds up the main process. One request at a time.
 
 import { parentPort } from 'node:worker_threads';
 import { inspectMedia } from '@ord/core';
