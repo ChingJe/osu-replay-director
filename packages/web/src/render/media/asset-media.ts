@@ -128,13 +128,23 @@ export class Picture implements FrameOwner {
   private readonly decoding = new Map<number, Promise<Texture>>();
   /** The frame each clip showed last, by clip id: never forgotten while it may be on screen. */
   private readonly shown = new Map<string, number>();
+  /** The frame each clip asked for that the budget let go of at once, by clip id: not asked again. */
+  private readonly unfit = new Map<string, number>();
   private closed = false;
   private readonly changed: () => void;
+  private readonly roomMade: () => void;
   private readonly cache: FrameCache;
 
-  constructor(key: string, decoder: PictureDecoder, changed: () => void, cache: FrameCache) {
+  constructor(
+    key: string,
+    decoder: PictureDecoder,
+    changed: () => void,
+    roomMade: () => void,
+    cache: FrameCache,
+  ) {
     this.key = key;
     this.changed = changed;
+    this.roomMade = roomMade;
     this.cache = cache;
     this.loaded = this.load(decoder);
   }
@@ -210,12 +220,18 @@ export class Picture implements FrameOwner {
     const frame = this.frames.get(index);
     if (frame !== undefined) {
       this.cache.touch(this, index);
+      const before = this.shown.get(clip);
       this.shown.set(clip, index);
+      if (before !== undefined && before !== index && !this.shows(before)) this.roomMade();
       return frame;
     }
-    if (this.status === 'ready') {
+    if (this.status === 'ready' && this.unfit.get(clip) !== index) {
+      this.unfit.delete(clip);
       void this.decode(index).then(
-        () => this.changed(),
+        () => {
+          if (this.frames.has(index)) this.changed();
+          else if (!this.closed) this.unfit.set(clip, index);
+        },
         () => this.changed(),
       );
     }
@@ -267,6 +283,13 @@ export class Picture implements FrameOwner {
   forget(index: number): void {
     this.frames.get(index)?.destroy(true);
     this.frames.delete(index);
+  }
+
+  /** Lets each clip ask again for the frame the budget had no room for; whether one had. */
+  askAgain(): boolean {
+    const had = this.unfit.size > 0;
+    this.unfit.clear();
+    return had;
   }
 
   close(): void {
@@ -358,7 +381,14 @@ export class AssetMedia {
   trim(): void {
     this.cache.trim();
     this.decoders.settle();
+    this.roomMade();
   }
+
+  private readonly roomMade = (): void => {
+    let asked = false;
+    for (const picture of this.pictures.values()) if (picture.askAgain()) asked = true;
+    if (asked) this.changed();
+  };
 
   /**
    * Closes every video decoder that has been idle for `minIdleMs` and is not decoding, whatever the
@@ -394,7 +424,7 @@ export class AssetMedia {
   use(key: string): Picture {
     let picture = this.pictures.get(key);
     if (picture === undefined) {
-      picture = new Picture(key, this.decoder, this.changed, this.cache);
+      picture = new Picture(key, this.decoder, this.changed, this.roomMade, this.cache);
       this.pictures.set(key, picture);
     }
     picture.users++;
@@ -417,6 +447,7 @@ export class AssetMedia {
     if (picture.users > 0 || this.pictures.get(picture.key) !== picture) return;
     this.pictures.delete(picture.key);
     picture.close();
+    this.roomMade();
   }
 
   /** Keeps the pictures in use now until the returned function is called, while what draws them is made again. */
@@ -432,7 +463,14 @@ export class AssetMedia {
   private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);
     if (video === undefined) {
-      video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache, this.decoders);
+      video = new VideoClip(
+        sha256,
+        this.videoBackend,
+        this.changed,
+        this.roomMade,
+        this.cache,
+        this.decoders,
+      );
       this.videos.set(sha256, video);
     }
     return video;
@@ -460,6 +498,7 @@ export class AssetMedia {
     if (video.userCount > 0 || this.videos.get(video.sha256) !== video) return;
     this.videos.delete(video.sha256);
     video.close();
+    this.roomMade();
   }
 
   /**
@@ -487,6 +526,8 @@ export class AssetMedia {
           this.release(media);
         }
       }
+      this.cache.trim();
+      this.roomMade();
     };
     try {
       for (const { asset, media } of used) {
@@ -536,15 +577,17 @@ export class AssetMedia {
    * longer on screen showed of an animation are let go of.
    */
   onScreen(needs: readonly MediaNeed[]): void {
-    for (const video of this.videos.values()) {
-      video.onScreen(needs.filter((need) => need.file === video.sha256));
-    }
     let left = false;
+    for (const video of this.videos.values()) {
+      if (video.onScreen(needs.filter((need) => need.file === video.sha256))) left = true;
+    }
     for (const picture of this.pictures.values()) {
       const clips = needs.filter((need) => need.file === picture.key).map((need) => need.clip);
       if (picture.onScreen(new Set(clips))) left = true;
     }
-    if (left) this.cache.trim();
+    if (!left) return;
+    this.cache.trim();
+    this.roomMade();
   }
 
   /**

@@ -12,6 +12,7 @@
 import { Container, RenderTexture, WebGLRenderer } from 'pixi.js';
 import type { FrameScope } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
+import { straightCanvas } from '../straight-canvas.ts';
 import { useSoftwareTextCanvases } from '../text-canvas.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import { HeldFlags, withoutUnreadableFlags } from '../media/held-flags.ts';
@@ -200,8 +201,7 @@ export class StillPack {
       holder.scale.set(scale);
       holder.addChild(painter.display);
       renderer.render({ container: holder, target: texture, clear: true });
-      const canvas = renderer.extract.canvas({ target: texture }) as HTMLCanvasElement;
-      const bitmap = await createImageBitmap(canvas);
+      const bitmap = await createImageBitmap(straightCanvas(renderer, texture));
       if (painter.failure !== null) this.failures.set(bitmap, painter.failure);
       this.cache.set(key, bitmap);
       return bitmap;

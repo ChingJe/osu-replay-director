@@ -163,7 +163,7 @@ async function styleFor(
   const request = styleRequest(scene, size);
   if (request === null) return null;
   // A picture that could not be drawn is null; one no longer wanted is not drawn at all.
-  const picture = await styleBitmap(request, wanted, strict);
+  const picture = await styleBitmap(request, wanted, strict ? 'export' : 'canvas');
   return picture ?? (wanted() ? null : undefined);
 }
 

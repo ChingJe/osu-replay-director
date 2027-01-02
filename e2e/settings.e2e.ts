@@ -326,6 +326,16 @@ describe('the settings screen', () => {
     // Esc empties the search first; a result's category opens it.
     await page.keyboard.press('Escape');
     expect(await page.inputValue('#settings-search')).toBe('');
+    // The frames in flight to ffmpeg are no longer a row to find.
+    for (const query of ['frames', 'ffmpeg']) {
+      await page.fill('#settings-search', query);
+      await page.waitForSelector('.settings__page[data-category="search"] [data-setting]');
+      const rows = await page.$$eval('.settings__page [data-setting]', (all) =>
+        all.map((row) => row.getAttribute('data-setting')),
+      );
+      expect(rows, query).not.toContain('ffmpeg-frames');
+      expect(await page.textContent('.settings__page'), query).not.toContain('in flight');
+    }
     await page.fill('#settings-search', 'keychain');
     await page.waitForSelector('[data-setting="api"]');
     await page.click('[data-result-category="api"]');
@@ -682,10 +692,9 @@ describe('the settings screen', () => {
     await expect.poll(seconds).toBeUndefined();
   });
 
-  it('sets the studio memory limit, the frames in flight to ffmpeg and its threads, which apply at once and are the computer’s', async () => {
+  it('sets the studio memory limit and the ffmpeg threads, which apply at once and are the computer’s', async () => {
     await openSettings('performance');
     const memory = '[data-setting="studio-memory"] [data-select="studio-memory"]';
-    const frames = '[data-setting="ffmpeg-frames"] [data-select="ffmpeg-frames"]';
     const threads = '[data-setting="ffmpeg-threads"] [data-select="ffmpeg-threads"]';
     const pictures = '[data-setting="library-pictures"] [data-select="library-pictures"]';
     const pictureLimit = (): Promise<number> =>
@@ -695,10 +704,11 @@ describe('the settings screen', () => {
     const limit = (): Promise<number> => page.evaluate(() => window.__ordTestMedia!.memory().limit);
     // The defaults are marked, and nothing is stored for them.
     expect(await page.textContent(`${memory} .select__btn`)).toContain('1.5 GB (default)');
-    expect(await page.textContent(`${frames} .select__btn`)).toContain('(default)');
     expect(await page.textContent(`${threads} .select__btn`)).toContain('Automatic (default)');
     expect(await page.textContent(`${pictures} .select__btn`)).toContain('128 MB (default)');
     expect(await performance()).toBeUndefined();
+    // The frames in flight to ffmpeg are no longer a setting.
+    expect(await page.$$('[data-setting="ffmpeg-frames"]')).toHaveLength(0);
     expect(await limit()).toBe(1536 * 1024 * 1024);
     expect(await pictureLimit()).toBe(128 * 1024 * 1024);
     // Every step is offered: 32, 64, 128, 256 and 512 MB.
@@ -727,20 +737,12 @@ describe('the settings screen', () => {
     await expect.poll(performance).toEqual({ libraryPictureCacheMb: 64, studioMemoryMb: 512 });
     // Applied with no restart: the media caches have the new limit.
     expect(await limit()).toBe(512 * 1024 * 1024);
-    await page.click(`${frames} .select__btn`);
-    await page.click('.menu [role="option"][data-value="8"]');
-    await expect.poll(performance).toEqual({
-      libraryPictureCacheMb: 64,
-      studioMemoryMb: 512,
-      ffmpegFramesInFlight: 8,
-    });
     await page.click(`${threads} .select__btn`);
     // The earlier menus stay in the page, hidden, with options of the same values.
     await page.click('.menu [role="option"][data-value="4"] >> visible=true');
     await expect.poll(performance).toEqual({
       libraryPictureCacheMb: 64,
       studioMemoryMb: 512,
-      ffmpegFramesInFlight: 8,
       ffmpegThreads: 4,
     });
     expect(
@@ -754,8 +756,6 @@ describe('the settings screen', () => {
     await page.click(`${memory} .select__btn`);
     await page.click('.menu [role="option"][data-value="768"]');
     await expect.poll(limit).toBe(768 * 1024 * 1024);
-    await page.click(`${frames} .select__btn`);
-    await page.click('.menu [role="option"][data-value="3"]');
     await page.click(`${threads} .select__btn`);
     await page.click('.menu [role="option"][data-value="0"] >> visible=true');
     await expect.poll(performance).toEqual({ libraryPictureCacheMb: 64, studioMemoryMb: 768 });

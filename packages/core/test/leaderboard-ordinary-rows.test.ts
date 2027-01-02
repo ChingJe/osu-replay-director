@@ -1,6 +1,6 @@
 /**
- * Rows with at most four digits of misses, none beside an accuracy of 100 %, draw as the published
- * looks drew them, in every built-in theme and numbers font: their frame trees are pinned.
+ * Rows with at most four digits of misses, none beside an accuracy of 100 %, in every built-in
+ * theme and numbers font: their frame trees are pinned.
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +15,7 @@ import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 const PICTURED = new Set(['plain', 'blocks', 'cut']);
 
 /** The sha256 of the recorded file: recording it again is only for a change meant to alter rows. */
-const DIGEST = 'd5f57e5066d03b25df392dbc5798403cca0d7d7d366f7bd8b54c7eccb3045edb';
+const DIGEST = '7085b492709e205af0c75d342d7378735b8be06b2390dff22d59acc6a3738855';
 
 const ORDINARY: readonly (readonly [misses: number, accuracy: string, combo: number])[] = [
   [0, '100.00', 2_048],

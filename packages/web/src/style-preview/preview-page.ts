@@ -21,6 +21,7 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { placeInBox } from '../render/hud/placement.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import { PackTextMeasurer } from '../render/pack/pack-text.ts';
+import { straightCanvas } from '../render/straight-canvas.ts';
 import { useSoftwareTextCanvases } from '../render/text-canvas.ts';
 import {
   GROUND,
@@ -182,8 +183,7 @@ export async function drawWhole(
     });
     try {
       gl.render({ container: stage, target: texture, clear: true });
-      const canvas = gl.extract.canvas({ target: texture }) as HTMLCanvasElement;
-      return groundCanvas(canvas, GROUND.hud).toDataURL('image/png');
+      return groundCanvas(straightCanvas(gl, texture), GROUND.hud).toDataURL('image/png');
     } finally {
       texture.destroy(true);
     }

@@ -231,5 +231,10 @@ export { onSidesAsApplied } from './preset-tracks-sides.ts';
 export { ofPlayer, withoutPlayerNames } from './two-plays-names.ts';
 export type { PlayNames } from './two-plays-names.ts';
 export { hasOptionsToReset } from './ops/set-look.ts';
-export { isOfOnePlay, leftPlayOf, lookOfTwoPlays } from './two-plays-sides.ts';
+export {
+  isOfOnePlay,
+  leftPlayOf,
+  lookOfTwoPlays,
+  lookOfTwoPlaysTracks,
+} from './two-plays-sides.ts';
 export { withoutUncarried } from './vertical-carried.ts';
