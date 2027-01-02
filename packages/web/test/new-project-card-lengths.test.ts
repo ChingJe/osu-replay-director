@@ -14,7 +14,7 @@ import { DEFAULT_TIMELINE_RULES, cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, TimelineRules } from '@ord/core/edit';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { parsePrefs } from '../src/prefs/prefs.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { OpenedProject } from '../src/project/project.ts';
 import { FACTS, openProject, projectMemory, PLAYER_DIM } from './project-fixtures.ts';
 

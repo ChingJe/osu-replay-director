@@ -64,7 +64,7 @@ export function freeVersionName(text: string, taken: readonly string[]): string 
 }
 
 const VERTICAL_SUFFIX = ' (Vertical)';
-const VERTICAL_END = /\s*\(vertical\)(?: \d+)?\s*$/i;
+const VERTICAL_END = /\s*\(vertical\)(?: \d{1,3})?\s*$/i;
 
 /**
  * The name of the vertical version made from the one called `name`: the name with "(Vertical)"
@@ -80,25 +80,60 @@ export function verticalVersionName(name: string, taken: readonly string[]): str
   return freeVersionName(`${stem}${VERTICAL_SUFFIX}`, taken);
 }
 
+// Room for a number of up to three digits after the words.
+const COMPARISON_ROOM = PROJECT_NAME_LIMITS.max - 4;
+
+function cutName(text: string, length: number): string {
+  return Array.from(freeVersionName(text, [])).slice(0, length).join('').trim();
+}
+
+function against(who: string): string {
+  return ` (vs ${cutName(who, COMPARISON_ROOM / 2)})`;
+}
+
 /**
- * The name of the version made from the one called `name` that compares its play with the one of
- * `opponent`, a number too when a name of `taken` is that already. "(Vertical)" is left out, as the
- * new version is not. The name gives way to who is compared where the two do not fit.
+ * The name of the version made from `name` that compares its play with `opponent`'s, numbered when
+ * `taken` has it. "(Vertical)" and `name`'s own opponent (`current`) are left out where it ends so.
  */
 export function comparisonVersionName(
   name: string,
   opponent: string,
   taken: readonly string[],
+  current?: string,
 ): string {
-  const cut = (text: string, length: number): string =>
-    Array.from(freeVersionName(text, [])).slice(0, length).join('').trim();
-  // Room for a number of up to three digits after the words.
-  const room = PROJECT_NAME_LIMITS.max - 4;
-  const suffix = ` (vs ${cut(opponent, room / 2)})`;
+  const suffix = against(opponent);
+  const stem = withoutEnd(name.replace(VERTICAL_END, ''), current && against(current));
   return freeVersionName(
-    `${cut(name.replace(VERTICAL_END, ''), room - Array.from(suffix).length)}${suffix}`,
+    `${cutName(stem, COMPARISON_ROOM - Array.from(suffix).length)}${suffix}`,
     taken,
   );
+}
+
+/**
+ * The name of a comparison called `name` once its opponent `was` is `now`, "(Vertical)" kept; null
+ * when the name does not end with who it compared with, as a name the user gave.
+ */
+export function opponentChangedName(
+  name: string,
+  was: string,
+  now: string,
+  taken: readonly string[],
+): string | null {
+  const vertical = VERTICAL_END.exec(name);
+  const head = vertical === null ? name : name.slice(0, vertical.index);
+  const stem = withoutEnd(head, against(was));
+  if (stem === head) return null;
+  const compared = comparisonVersionName(stem, now, vertical === null ? taken : []);
+  return vertical === null ? compared : verticalVersionName(compared, taken);
+}
+
+function withoutEnd(name: string, end: string | undefined): string {
+  if (end === undefined || end === '') return name;
+  const numbered = /^(.*\)) \d{1,3}$/su.exec(name)?.[1];
+  for (const whole of numbered === undefined ? [name] : [name, numbered]) {
+    if (foldName(whole.slice(-end.length)) === foldName(end)) return whole.slice(0, -end.length);
+  }
+  return name;
 }
 
 /** Whether `project` is grouped under the play with the key `key`: its first play is that one. */

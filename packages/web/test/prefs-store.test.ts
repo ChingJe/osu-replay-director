@@ -516,3 +516,44 @@ describe('the layout preset new vertical versions start from', () => {
     );
   });
 });
+
+describe('the layout preset new comparisons start from', () => {
+  const PAIR = { id: 'builtin:riso-of-two', name: 'Riso' };
+  const comparison = () => selectedLayoutPreset('comparison');
+
+  it('is none for a settings file without it, which is not written again', async () => {
+    const { writes } = page(OLD_FILE);
+    await initPrefs();
+    expect(comparison()).toBeNull();
+    await flushPrefs();
+    expect(writes).toEqual([]);
+    expect(portableSettings()).toEqual(OLD_FILE.portable);
+  });
+
+  it('is kept under a key of its own, beside the others, and goes with an export', async () => {
+    const { writes } = page(OLD_FILE);
+    await initPrefs();
+    rememberLayoutPreset(PAIR, 'comparison');
+    await flushPrefs();
+    expect(writes).toEqual([
+      {
+        channel: 'settings.writePortable',
+        settings: { ...OLD_FILE.portable, selectedComparisonLayoutPreset: PAIR },
+      },
+    ]);
+    page({ portable: writes[0]!.settings as never, machine: null, notices: [] });
+    await initPrefs();
+    expect([selectedLayoutPreset()?.name, selectedLayoutPreset('vertical'), comparison()]).toEqual([
+      'Mine',
+      null,
+      PAIR,
+    ]);
+    const exported = portableSettings();
+    importPortableSettings({});
+    expect(comparison()).toBeNull();
+    importPortableSettings(exported);
+    expect(comparison()).toEqual(PAIR);
+    forgetLayoutPreset('comparison');
+    expect(portableSettings()).toEqual(OLD_FILE.portable);
+  });
+});

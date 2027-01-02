@@ -129,6 +129,7 @@ export class LibraryScreen {
       openInStudio: (replay) => this.selection.openReplayInStudio(replay),
       verticalVersion: (replay) => this.tabs.projects.verticalVersion(replay),
       openVertical: (replay, id) => this.selection.openVerticalVersion(replay, id),
+      compare: (replay) => this.selection.compare(replay),
       onError: (error) => this.reportError(error),
     });
     this.detail = new LibraryDetail(this);
@@ -312,12 +313,6 @@ export class LibraryScreen {
       this.showProblem(problem),
     );
     this.render();
-    if (__ORD_TEST_HOOKS__) {
-      window.__ordTestCompare = (id) => {
-        const replay = this.data.index.replays.find((one) => one.id === id);
-        if (replay !== undefined) this.selection.compare(replay);
-      };
-    }
     this.data.refresh().catch((error) => this.reportError(error));
     this.tabs.sourcesBar.start();
     // Without the bridge (a plain browser) the calls above already report the problem.

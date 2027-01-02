@@ -21,7 +21,8 @@ import {
   elementClipsOf,
 } from '@ord/core/edit';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { layoutPresetLook, projectOf } from '../src/project/project.ts';
+import { layoutPresetLook } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   FACTS,

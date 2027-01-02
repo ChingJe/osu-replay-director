@@ -117,6 +117,8 @@ export interface StudioConfig {
   readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
+  /** Asks for a replay to compare the play with; absent: it cannot be compared (Auto's). */
+  readonly compare?: () => void;
   /** Leaves the player for the library, which imports the files `tokens` name (a replay dropped on the studio). */
   showInLibrary(tokens: readonly string[]): void;
   /** The project's file: what the header says of it, and writing it at once (Ctrl+S). */

@@ -7,7 +7,6 @@ import {
   BUILTIN_PACKS,
   STYLE_PACK_LIMITS,
   builtinAsLayoutPreset,
-  isUnlisted,
 } from '@ord/core';
 import { newFolder, newFolderFromPreset } from '@ord/core/style-commands';
 import { fakeBuiltinPictures } from '../../../test-support/builtin-pictures.ts';
@@ -90,9 +89,11 @@ describe('what a new folder starts from', () => {
 });
 
 describe('writing a new folder', () => {
-  it('of every built-in style offered gives a folder the check has nothing against', async () => {
+  it('of every built-in style that may start one gives a folder the check has nothing against', async () => {
     await fakeBuiltinPictures(root);
-    for (const { manifest } of BUILTIN_PACKS.filter((pack) => !isUnlisted(pack.manifest))) {
+    for (const { manifest } of BUILTIN_PACKS.filter(
+      (pack) => !('error' in newFolder(pack.manifest.id)),
+    )) {
       const prepared = await prepareStyleFolder(manifest.id, source());
       const written = await writeStyleFolder(path.join(root, manifest.id.slice(8)), prepared);
       expect(written.problems, manifest.id).toEqual([]);

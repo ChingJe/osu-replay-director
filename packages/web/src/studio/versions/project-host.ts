@@ -49,7 +49,9 @@ import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
 import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
-import { marksThrough, openProject, projectOf } from '../../project/project.ts';
+import { marksThrough, openProject } from '../../project/project.ts';
+import { projectOf } from '../../project/project-of.ts';
+import { lookOfNewComparison } from '../../layout-presets/two-plays-look.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
@@ -57,14 +59,10 @@ import { loadStoredProject, writeStatusOf } from '../../project/project-files.ts
 import { playerNames } from '../../ui/replay-names.ts';
 import type { NamedReplay } from '../../ui/replay-names.ts';
 import { showToast } from '../../ui/toast.ts';
-import type {
-  Beside,
-  OpenedProject,
-  SceneDefaults,
-  StudioProject,
-  TimelineOrigin,
-} from '../../project/project.ts';
+import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
+import type { TimelineOrigin } from '../../project/project-of.ts';
 import type { ProjectFile } from './file-host.ts';
+import { OpponentName } from './opponent-name.ts';
 import { projectMetaOf } from './project-meta.ts';
 import type { PlayDescription } from './project-meta.ts';
 import { ProjectWrites } from './project-writes.ts';
@@ -152,6 +150,8 @@ export class ProjectHost {
   private context: (() => PageEditContext) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: PlaysFacts | null = null;
+  /** The second play a time line made again has; absent: the project has one play. */
+  private again: Beside | undefined;
   /** The replays of the other plays loaded so far, by their hash. */
   private readonly replays = new Map<string, NamedReplay>();
   /**
@@ -250,6 +250,7 @@ export class ProjectHost {
       rules,
       state: () => this.current,
       facts: () => this.facts,
+      again: () => this.again,
       shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
       replaysOf: (timeline) => this.replaysOf(timeline),
@@ -528,6 +529,7 @@ export class ProjectHost {
       others: others.map(({ play, facts }) => ({ play, facts })),
     };
     for (const { replay, info } of others) this.replays.set(replay.hash, info);
+    this.again = this.besideOf(others);
     const edit = (): EditContext => ({
       ...this.context!(),
       styles: currentStyles(),
@@ -551,10 +553,19 @@ export class ProjectHost {
         first,
         playerBackgroundDim(),
         others,
+        this.again,
       );
       const state = new StudioState(project, edit);
       this.writes.begin(state);
-      this.stopState = state.subscribe(() => {
+      const named = new OpponentName({
+        id: () => this.ident.id,
+        name: () => this.name,
+        opponent: () => this.playersOf(state.committed.timeline)?.[1],
+        versions: () => this.ops.versions(),
+        rename: (name) => this.ops.rename(name, 'keep'),
+      });
+      this.stopState = state.subscribe((change) => {
+        if (change === 'project') named.follow();
         this.noteShown(state);
         this.writes.writeUnwritten(state);
       });
@@ -593,6 +604,7 @@ export class ProjectHost {
         first,
         playerBackgroundDim(),
         facts.others,
+        this.again,
       );
     // The step the load began for was undone (or has a step after it): it is fitted where it is, so
     // that a redo gives the step as it is fitted to this play. A time line made again is not put
@@ -698,6 +710,13 @@ export class ProjectHost {
   private replaysOf({ others = [] }: Readonly<EditTimeline>): NamedReplay[] {
     const second = others.map(({ replay }) => this.replays.get(replay.hash));
     return [this.describe().replay, ...second].filter((replay) => replay !== undefined);
+  }
+
+  private besideOf([other]: readonly AttachedPlay[]): Beside | undefined {
+    const first = this.describe().replay;
+    if (other === undefined || first === undefined) return undefined;
+    const [one, two] = playerNames([first, other.info]);
+    return { replay: other.replay, players: [one!, two!], look: lookOfNewComparison(), left: 1 };
   }
 
   private playersOf(timeline: Readonly<EditTimeline>): PlayNames | undefined {

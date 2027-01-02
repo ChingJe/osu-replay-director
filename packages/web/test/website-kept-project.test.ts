@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { KeptWebsite } from '@ord/core';
 import { isGrownFrom } from '../src/playback/kept-website.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { WrittenParts } from '../src/studio/versions/written-parts.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';

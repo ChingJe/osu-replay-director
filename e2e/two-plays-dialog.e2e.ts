@@ -64,8 +64,16 @@ async function replayOf(player: string): Promise<ReplayInfo> {
   return replays.find(({ playerName }) => playerName === player)!;
 }
 
-async function openFor(play: PairedPlay): Promise<void> {
-  await page.evaluate((id) => window.__ordTestCompare!(id), play.replayId);
+const menuItem = () => page.locator('.menu [data-item="compare"]');
+
+async function openMenuOf({ replayId }: Pick<PairedPlay, 'replayId'>): Promise<void> {
+  await page.click('.tabs [data-tab="beatmaps"]');
+  await page.click(`#detail [data-replay="${replayId}"] [data-action="replay-menu"]`);
+}
+
+async function openFor(play: Pick<PairedPlay, 'replayId'>): Promise<void> {
+  await openMenuOf(play);
+  await menuItem().click();
   await page.waitForSelector(`${DIALOG} .replay-row[data-replay]`);
 }
 
@@ -178,7 +186,7 @@ describe('the list', () => {
     'says so when nothing can be compared',
     async () => {
       const fast = await replayOf('Fake Fast');
-      await openFor({ ...plays.stable, replayId: fast.id });
+      await openFor({ replayId: fast.id });
       const body = await page.locator(`${DIALOG} .dialog__body`).innerText();
       expect(body).toContain('No replay to compare with');
       expect(body).toContain('Import another replay of this difficulty, at 1.5×.');
@@ -202,9 +210,8 @@ it.runIf(SAVES_SHOTS)(
     await page.locator('#replay-table [role="row"]', { hasText: 'Fake Faller' }).click();
     await page.locator('.replay-panel__who .failed-note').first().waitFor();
     await inThemes('failed-replays', page.locator('.replays-view'));
-    await page.click('.tabs [data-tab="beatmaps"]');
     const fast = await replayOf('Fake Fast');
-    await openFor({ ...plays.stable, replayId: fast.id });
+    await openFor({ replayId: fast.id });
     await inThemes('failed-greyed', page.locator(DIALOG));
     await page.keyboard.press('Escape');
     await page.evaluate((to) => Object.assign(document.documentElement.dataset, to), before);
@@ -265,7 +272,7 @@ describe('Create', () => {
       );
       const before = await projectFiles();
       const player = own.meta.subtitle.replace('Replay by ', '');
-      await page.evaluate(() => window.__ordTestCompare!());
+      await page.click('.playback-top [data-studio="compare"]');
       await row('Fake Lazer').waitFor();
       await row('Fake Lazer').dblclick();
       await atStudio();
@@ -356,28 +363,24 @@ it(
     await toLibrary();
     await importFiles(page, await more.many(500));
     const count = 500;
-    await page.click('.tabs [data-tab="replays"]');
+    await page.click('.tabs [data-tab="beatmaps"]');
     await page.waitForFunction(
-      (id) => {
-        window.__ordTestCompare!(id);
-        const rows = document.querySelectorAll('[data-dialog="compare"] .replay-row[data-replay]');
-        if (rows.length > 500) return true;
-        document.querySelector<HTMLDialogElement>('[data-dialog="compare"]')?.close();
-        return false;
-      },
-      plays.stable.replayId,
-      { polling: 500, timeout: 120_000 },
+      (least) => document.querySelectorAll('#detail [data-replay]').length > least,
+      count,
+      { timeout: 120_000 },
     );
     const spent: number[] = [];
     for (let n = 0; n < 5; n++) {
       await page.keyboard.press('Escape');
+      await page.waitForSelector(DIALOG, { state: 'detached' });
+      await openMenuOf(plays.stable);
       spent.push(
-        await page.evaluate(async (id) => {
+        await menuItem().evaluate(async (item) => {
           const from = performance.now();
-          window.__ordTestCompare!(id);
+          (item as HTMLElement).click();
           await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
           return performance.now() - from;
-        }, plays.stable.replayId),
+        }),
       );
     }
     console.log(`${count} replays: ${spent.map((ms) => ms.toFixed(0)).join(', ')} ms`);

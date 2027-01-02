@@ -320,6 +320,7 @@ export async function loadPlayback(
       startSeed: ctx.startSeed,
       file: project.file,
       showInProjects: () => ctx.exit(project.play),
+      ...(options.replay === null ? {} : { compare: () => comparePlay(ctx) }),
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),
       wake: () => ctx.wake(),
@@ -409,7 +410,6 @@ export function showLoadedPlayback(
     const result = project.editOpen(edit);
     return result === null ? 'No project is open' : result.ok ? null : result.reason;
   });
-  if (__ORD_TEST_HOOKS__) window.__ordTestCompare = () => comparePlay(ctx);
   exposeScheduleHook(
     () => project.state,
     () => project.frameMs(),

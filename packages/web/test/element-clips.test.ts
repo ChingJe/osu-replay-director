@@ -39,11 +39,11 @@ describe('the element types the library offers to add', () => {
     for (const type of ['text', 'image', 'video'] as const) expect(offered).not.toContain(type);
   });
 
-  it('are without the comparison, of one play or of two', () => {
+  it('have the comparison only in a video of two plays', () => {
     const alone = newTimeline();
     const [entry] = second(0, 60_000);
-    for (const timeline of [alone, { ...alone, others: [entry!] }])
-      expect(addableTypes(timeline)).not.toContain('comparison');
+    expect(addableTypes(alone)).not.toContain('comparison');
+    expect(addableTypes({ ...alone, others: [entry!] })).toContain('comparison');
   });
 
   it('offers a type again once its last clip is gone, and no longer while a clip is there', () => {

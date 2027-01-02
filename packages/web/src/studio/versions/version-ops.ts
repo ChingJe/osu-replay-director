@@ -30,7 +30,8 @@ import {
 import { missingReplay } from '../../project/missing-replay.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
-import { openProject, projectOf } from '../../project/project.ts';
+import { openProject } from '../../project/project.ts';
+import { projectOf } from '../../project/project-of.ts';
 import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { createdNotOpened } from '../../messages.ts';
@@ -89,6 +90,8 @@ export interface VersionOpsHost {
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
   facts(): PlaysFacts | null;
+  /** The second play a time line made again has; absent: the project has one play. */
+  again(): Beside | undefined;
   shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
@@ -208,12 +211,12 @@ export class VersionOps {
 
   /**
    * Gives the version the name `name` (the user's choice, checked like Save as's). A draft has
-   * no file to rename: it is made, with that name.
+   * no file to rename: it is made, with that name. `asked`: a switch asked for before goes on.
    */
-  async rename(name: string): Promise<void> {
+  async rename(name: string, asked: 'keep' | 'drop' = 'drop'): Promise<void> {
     const wanted = name.trim();
     const { ident } = this.h;
-    this.stay();
+    if (asked === 'drop') this.stay();
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is
     // renamed. So is what waits for the file of a project that could not be used: edits of the one
@@ -287,7 +290,7 @@ export class VersionOps {
   /** `opened` as the studio has it for the play loaded. */
   private fitted(opened: OpenedProject): ReturnType<typeof projectOf> {
     const { first, others } = this.h.facts()!;
-    return projectOf(opened, this.h.rules(), first, playerBackgroundDim(), others);
+    return projectOf(opened, this.h.rules(), first, playerBackgroundDim(), others, this.h.again());
   }
 
   private hasUnwritten(): boolean {

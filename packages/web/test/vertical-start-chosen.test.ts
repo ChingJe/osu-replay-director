@@ -44,7 +44,8 @@ import {
   selectedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { openProject as openStored, projectOf } from '../src/project/project.ts';
+import { openProject as openStored } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { askedStart, studioStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';

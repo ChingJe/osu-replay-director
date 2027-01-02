@@ -187,3 +187,41 @@
 .studio-shape[aria-busy='true'] {
   cursor: progress;
 }
+
+.playback:not([data-studio]) .studio-compare {
+  display: none;
+}
+/* Compare with… gives way first when the bar is full (the title's factor is 1e8), and as a whole:
+   cut, it wraps onto a line the bar does not show. Its negative margin takes back the gap before
+   it, so that once it is gone it costs the other controls no room. */
+.studio-compare {
+  display: flex;
+  flex: 0 1e14 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  min-width: 0;
+  height: var(--control-sm);
+  margin-inline-start: calc(-1 * var(--space-2));
+  overflow: hidden;
+}
+.studio-compare::before {
+  content: '';
+  height: 100%;
+}
+.studio-compare > .btn {
+  flex: none;
+  margin-inline-start: var(--space-2);
+}
+.studio-compare > .is-cut {
+  visibility: hidden;
+}
+.studio-compare:has(> .is-cut) {
+  flex-basis: 0;
+  max-width: 0;
+}
+/* A window narrower than 1100 px: the bar's width without its padding. */
+@container playback-top (width < 1076px) {
+  .studio-compare {
+    display: none;
+  }
+}

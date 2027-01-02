@@ -10,7 +10,8 @@ import {
   layoutPresetTracksOf,
 } from '@ord/core/edit';
 import type { BackgroundClip, EditTimeline } from '@ord/core/edit';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, PLAYER_DIM, loadProject, newState } from './project-fixtures.ts';
 

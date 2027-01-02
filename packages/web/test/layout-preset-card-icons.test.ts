@@ -18,7 +18,7 @@ import {
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   FACTS,

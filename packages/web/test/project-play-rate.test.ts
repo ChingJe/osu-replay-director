@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { clipEnd, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import {
   FACTS,
   loadProject,

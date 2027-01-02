@@ -235,13 +235,18 @@ describe('data kept while the opponent changes', () => {
   const second = ({ state }: Studio) => state.committed.website?.others?.[0]?.player?.value;
   const faces = ({ state }: Studio) => state.committed.website!.avatars.map(({ userId }) => userId);
 
-  /** Runs `during` while `work` copies its first pictures, then lets it end. */
-  async function whileCopying(opened: Studio, work: () => void, during: () => void) {
+  /** Runs `during` while `work` copies its first pictures (or makes its first `held` call), then lets it end. */
+  async function whileCopying(
+    opened: Studio,
+    work: () => void,
+    during: () => unknown,
+    held = 'projects.keepPictures',
+  ) {
     const { ord } = window;
     let release = (): void => {};
     let copying = false;
     const invoke = async (channel: string, request: never) => {
-      if (channel === 'projects.keepPictures' && !copying) {
+      if (channel === held && !copying) {
         copying = true;
         await new Promise<void>((resolve) => (release = resolve));
       }
@@ -253,7 +258,7 @@ describe('data kept while the opponent changes', () => {
     vi.stubGlobal('window', { ord: { ...ord, invoke } as unknown as OrdBridge });
     work();
     await until(() => copying);
-    during();
+    await during();
     release();
     await idle(opened);
   }
@@ -332,6 +337,27 @@ describe('data kept while the opponent changes', () => {
       expect(toast).toHaveBeenCalledExactlyOnceWith('Website data updated.', 'success');
     },
   );
+
+  it('is updated of the first play when the studio opens again for a new opponent while it asks', async () => {
+    const opened = await kept(plainVideo());
+    const had = opened.state.committed.website!.player!;
+    app.clock.time += 1000;
+    let again: Studio | undefined;
+    await whileCopying(
+      opened,
+      () => opened.keeper.update(),
+      async () => {
+        changeOpponent(opened);
+        again = await reopened(opened);
+      },
+      'osuApi.user',
+    );
+    await until(() => toast.mock.calls.length > 0);
+    expect(toast).toHaveBeenCalledExactlyOnceWith('Website data updated.', 'success');
+    expect(again!.state.committed.website!.player!.fetchedAt).toBeGreaterThan(had.fetchedAt);
+    expect(faces(again!)).not.toContain(SECOND_ID);
+    await until(() => second(again!)?.username === THIRD);
+  });
 
   it('leaves the data of the opponent an undo brings back during an update', async () => {
     const opened = await reopened(await changed());

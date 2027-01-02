@@ -26,6 +26,7 @@ import { IoControls } from './transport/io-controls.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
+import { CompareButton } from './versions/compare-button.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
 import { twoPlaysStart } from './versions/two-plays-start.ts';
@@ -111,6 +112,7 @@ export interface StudioParts {
   readonly listen: ListenControl;
   readonly versionMenu: VersionMenu;
   readonly saved: SaveStatusChip;
+  readonly compare: CompareButton | null;
   readonly shape: ShapeSwitch;
   readonly plans: PlanSource;
   readonly timing: PlayerTiming;
@@ -384,8 +386,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     saveAs: () => hooks.saveAs(),
     rename: () => hooks.renameProject(),
     showInProjects: () => config.showInProjects(),
+    ...(config.compare === undefined ? {} : { compare: config.compare }),
   });
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
+  const compare = config.compare === undefined ? null : new CompareButton(state, config.compare);
+  if (compare !== null) lifetime.signal.addEventListener('abort', () => compare.dispose());
   const shape = new ShapeSwitch({
     file: config.file,
     start: async () => {
@@ -693,6 +698,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     listen,
     versionMenu,
     saved,
+    compare,
     shape,
     plans,
     timing,

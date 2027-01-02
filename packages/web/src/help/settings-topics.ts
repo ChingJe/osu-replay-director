@@ -167,8 +167,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
       'A layout preset that was deleted shows as Default here, and the next new project starts from the default look.',
       'Music under the intro cards and Loudness normalisation in Video export are greyed while the layout preset chosen here has rules of its own: change them in a project and save the layout preset.',
       'The same goes for the rows of Playback that a layout preset’s skin gives new projects (Default skin, Show 300s, Cursor size, Follow circle size, Skip intro automatically and the three Ignore beatmap rows) and for Default Auto cursor when it has a cursor of its own.',
+      '“New comparisons start from” is what Compare with… and Compare two… make a comparison of two replays from. “The look of new projects” takes the version for two replays of the built-in layout preset new projects start from, and Arc when they start from Default or one of your own. The list also has the built-in layout presets for two replays and your own horizontal ones for two replays. The Dim under the gameplay is Background dim’s either way.',
     ],
-    ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default'],
+    ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default', 'compare'],
   ),
   topic(
     'settings-start-vertical-layout-preset',

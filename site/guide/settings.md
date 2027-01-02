@@ -98,6 +98,7 @@ These are the values a new project starts with. To change a project you already 
 | New projects start from               | The [layout of a new project](/guide/layout-presets#new-projects)                          | Default                      |
 | New vertical versions start from      | The [layout of a new vertical version](/guide/layout-presets#new-vertical-versions)        | The look of the 16:9 project |
 | Follow the last applied layout preset | Changes the two settings above when you apply a layout in the studio                       | On                           |
+| New comparisons start from            | The [layout of a new comparison](/guide/layout-presets#new-comparisons)                    | The look of new projects     |
 | Default skin                          | The skin                                                                                   | Clean                        |
 | Default Auto cursor                   | How the cursor of Auto moves: **Natural**, **lazer** or **Dancer**                         | Natural                      |
 | Show 300s                             | Draws the 300 judgements, which osu! normally hides                                        | Off                          |

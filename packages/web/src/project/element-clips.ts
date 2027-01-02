@@ -4,7 +4,7 @@
  * video of a given shape is put in.
  */
 
-import { ELEMENT_TYPES, ELEMENT_TYPE_INFO, isUnlisted } from '@ord/core';
+import { ELEMENT_TYPES, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType } from '@ord/core/edit';
@@ -17,11 +17,9 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
  */
 export function addableTypes(timeline: Readonly<EditTimeline>): ElementClipType[] {
   const present = new Set(elementClipsOf(timeline).map((clip) => clip.type));
-  const canAdd = (type: ElementClipType): boolean => {
-    if (type === 'comparison' && timeline.others === undefined) return false;
-    const usual = currentStyles().defaultOf(type);
-    return usual !== null && !isUnlisted(usual);
-  };
+  const canAdd = (type: ElementClipType): boolean =>
+    (type !== 'comparison' || timeline.others !== undefined) &&
+    currentStyles().defaultOf(type) !== null;
   return ELEMENT_TYPES.filter(
     (type): type is ElementClipType =>
       type !== 'playfield' &&
