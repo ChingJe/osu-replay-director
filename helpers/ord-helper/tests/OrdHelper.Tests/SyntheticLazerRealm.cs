@@ -13,7 +13,7 @@ namespace OrdHelper.Tests;
 internal static class SyntheticLazerRealm
 {
     /// <summary>The schema version lazer used when this was written; the helper ignores it.</summary>
-    private const ulong SchemaVersion = 52;
+    internal const ulong SchemaVersion = 53;
 
     public static readonly Guid SetA = new("0a7c4c5e-3b1f-4c55-9a51-111111111111");
     public static readonly Guid SetB = new("0b7c4c5e-3b1f-4c55-9a51-222222222222");
@@ -50,6 +50,7 @@ internal static class SyntheticLazerRealm
             Property.ObjectList("Beatmaps", "Beatmap"),
             // Not read by the helper: reported as unknown.
             Property.Primitive("Status", RealmValueType.Int),
+            Property.Primitive("OnlineOffset", RealmValueType.Int),
         ]),
         ["Beatmap"] = (ObjectSchema.ObjectType.RealmObject,
         [
