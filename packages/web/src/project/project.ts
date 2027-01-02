@@ -592,6 +592,8 @@ export function projectOf(
   facts: Readonly<PlayFacts>,
   gameplayDim: number,
   others: PlaysFacts['others'] = [],
+  /** The second play of a time line made again, when the stored one cannot be used; absent: one play. */
+  again?: Beside,
 ): {
   project: StudioProject;
   origin: TimelineOrigin;
@@ -601,9 +603,8 @@ export function projectOf(
 } {
   const { look, kept, tracks: laidTracks, auto, beside } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
-  const scenes =
-    beside === undefined ? look.scenes : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
-  const fresh = (): StudioProject => {
+  const fresh = (side: Beside | undefined, scenes: ProjectLook['scenes']): StudioProject => {
+    const shape = storedShapeOf(kept?.timeline);
     const laid = { unplaced: 0, dropped: 0 };
     const build = (tracks: LayoutPresetTracks): EditTimeline =>
       buildEditTimeline(
@@ -615,7 +616,7 @@ export function projectOf(
           seed: opened.seed,
           backgrounds: backgroundsOf(scenes, gameplayDim),
           styles: currentStyles(),
-          shape: storedShapeOf(kept?.timeline),
+          shape,
         },
         laid,
       );
@@ -625,6 +626,7 @@ export function projectOf(
         rules: opened.rules ?? rules,
         facts: { first: facts, others },
         second: replay,
+        shape,
         seed: opened.seed,
         cards: firstLooksOf(scenes),
         backgrounds: backgroundsOf(scenes, gameplayDim),
@@ -633,11 +635,11 @@ export function projectOf(
       let timeline: EditTimeline;
       try {
         timeline =
-          beside === undefined ? build(laidTracks ?? defaultTracksOf(look)) : buildBoth(beside);
+          side === undefined ? build(laidTracks ?? defaultTracksOf(look)) : buildBoth(side);
       } catch (error) {
         // Tracks that do not fit this play (a limit) are not the play's problem: its time line
         // is made with the default look's.
-        if (!(error instanceof RangeError) || laidTracks === null || beside !== undefined)
+        if (!(error instanceof RangeError) || laidTracks === null || side !== undefined)
           throw error;
         timeline = build(defaultTracksOf(look));
         notes = [
@@ -650,14 +652,16 @@ export function projectOf(
       return {
         ...look,
         scenes,
-        ...(beside && { layoutPresetId: null }),
+        ...(side && { layoutPresetId: null }),
         auto,
         timeline,
         inOut: { in: null, out: null },
         loudness: null,
         // A time line made again keeps the media list the stored project had.
         media: kept?.media ?? [],
-        ...(kept?.website === undefined ? {} : { website: withoutOthers(kept.website) }),
+        ...(kept?.website === undefined
+          ? {}
+          : { website: side === undefined ? withoutOthers(kept.website) : kept.website }),
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -667,7 +671,9 @@ export function projectOf(
     }
   };
   if (kept === null) {
-    const project = fresh();
+    const scenes =
+      beside === undefined ? look.scenes : layoutPresetLook(`builtin:${beside.look}-of-two`)!.scenes;
+    const project = fresh(beside, scenes);
     return { project, origin: 'new', notes };
   }
   try {
@@ -710,7 +716,7 @@ export function projectOf(
     // by hand); anything else is a bug and is not hidden.
     if (!(error instanceof RangeError)) throw error;
     logToApp('warn', 'The time line of a project could not be used; a new one is made.', error);
-    const project = fresh();
+    const project = fresh(again, look.scenes);
     return { project, origin: 'rebuilt', notes };
   }
 }

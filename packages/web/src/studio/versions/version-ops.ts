@@ -89,6 +89,8 @@ export interface VersionOpsHost {
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
   facts(): PlaysFacts | null;
+  /** The second play a time line made again has; absent: the project has one play. */
+  again(): Beside | undefined;
   shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
@@ -287,7 +289,7 @@ export class VersionOps {
   /** `opened` as the studio has it for the play loaded. */
   private fitted(opened: OpenedProject): ReturnType<typeof projectOf> {
     const { first, others } = this.h.facts()!;
-    return projectOf(opened, this.h.rules(), first, playerBackgroundDim(), others);
+    return projectOf(opened, this.h.rules(), first, playerBackgroundDim(), others, this.h.again());
   }
 
   private hasUnwritten(): boolean {

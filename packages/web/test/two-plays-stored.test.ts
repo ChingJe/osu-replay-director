@@ -39,3 +39,23 @@ it('starts a new project of two plays from no layout preset, whatever the settin
   expect(of({ beside }).timeline.others).toHaveLength(1);
   expect(of({}).layoutPresetId).toBe('builtin:arc');
 });
+
+it('makes a stored time line of two plays that cannot be used again with both plays', () => {
+  const scenes = builtinSceneLooks();
+  const project = loadProject('replay:x', scenes);
+  const [other] = second(-1000, 9000);
+  const beside = { replay: other!.replay, players: ['A', 'B'], look: 'block', left: 1 } as const;
+  const { others } = twoPlays(FACTS, FACTS);
+  const made = (shape: 'horizontal' | 'vertical') => {
+    const store = projectMemory();
+    const timeline = { ...project.timeline, shape, others: [other!], nobody: 1 };
+    saveProject('x', { ...project, timeline }, store);
+    const opened = openProject('x', scenes, store);
+    return projectOf(opened, LONG_INTRO_RULES, FACTS, PLAYER_DIM, others, beside);
+  };
+  const { origin, project: rebuilt } = made('horizontal');
+  expect(origin).toBe('rebuilt');
+  expect(rebuilt.timeline.others).toEqual([expect.objectContaining({ play: 2 })]);
+  expect(rebuilt.scenes).toEqual(project.scenes);
+  expect(made('vertical').project.timeline).toMatchObject({ shape: 'vertical', others: [{}] });
+});
