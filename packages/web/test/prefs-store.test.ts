@@ -303,6 +303,40 @@ describe('writing the prefs', () => {
   });
 });
 
+describe('frames in flight to ffmpeg, which released versions kept as a setting', () => {
+  const released = { ffmpegFramesInFlight: 8, ffmpegThreads: 4 };
+
+  it('are read without a problem from this computer’s file, not used, and not written back', async () => {
+    const { writes } = page({ portable: null, machine: { performance: released }, notices: [] });
+    expect(await initPrefs()).toEqual([]);
+    expect(saveProblem()).toBeNull();
+    expect(loadPrefs().performance).not.toHaveProperty('ffmpegFramesInFlight');
+    expect(loadPrefs().performance.ffmpegThreads).toBe(4);
+    savePrefs({ ...loadPrefs(), volume: { ...DEFAULT_PREFS.volume, master: 11 } });
+    await flushPrefs();
+    expect(writes).toEqual([
+      {
+        channel: 'settings.writeMachine',
+        settings: { performance: { ffmpegThreads: 4 }, volume: { master: 11 } },
+      },
+    ]);
+  });
+
+  it('are taken from no imported settings file, and go into no exported one', async () => {
+    page(NONE);
+    await initPrefs();
+    const imported = importPortableSettings({
+      skinId: 'builtin:neon',
+      performance: released,
+    });
+    expect(imported.skinId).toBe('builtin:neon');
+    expect(imported.performance).toEqual(DEFAULT_PREFS.performance);
+    expect(imported.performance).not.toHaveProperty('ffmpegFramesInFlight');
+    savePrefs(imported);
+    expect(JSON.stringify(portableSettings())).not.toContain('ffmpegFramesInFlight');
+  });
+});
+
 describe('settings that could not be read', () => {
   it('are not replaced by the defaults: nothing is written, and the page says so until it loads again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

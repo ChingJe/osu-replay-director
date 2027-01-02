@@ -265,7 +265,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
   });
 
-  it('draws the same frames whatever number of frames the settings let be on their way to ffmpeg, and encodes with the threads chosen', async () => {
+  it('draws the same frames with 3 on their way to ffmpeg whatever an older settings file asks for, and encodes with the threads chosen', async () => {
     const short = (name: string) =>
       variant((copy) => {
         copy.output.fileNameTemplate = name;
@@ -281,30 +281,29 @@ describeWithFfmpeg('Exporting real videos', () => {
         };
       });
     const exported: { drawn: string[]; frames: number | undefined }[] = [];
-    // The second job also limits ffmpeg's encoder to 4 threads; the first leaves it automatic.
-    for (const [limit, threads] of [
+    // Released versions stored the number in flight as a setting; it is read and not used. The
+    // second job also limits ffmpeg's encoder to 4 threads; the first leaves it automatic.
+    for (const [stored, threads] of [
       [1, 0],
       [8, 4],
     ] as const) {
       // The render window reads the settings again for every job: no restart is needed.
       await invoke(page, 'settings.writeMachine', {
-        settings: { performance: { ffmpegFramesInFlight: limit, ffmpegThreads: threads } },
+        settings: { performance: { ffmpegFramesInFlight: stored, ffmpegThreads: threads } },
       });
       render.log.splice(0);
-      const item = await runExport(page, short(`in-flight-${limit}`));
+      const item = await runExport(page, short(`in-flight-${stored}`));
       expect(item.error).toBeNull();
       expect(render.log).toContainEqual(
-        expect.stringContaining(
-          `, ${limit} in flight, threads ${threads > 0 ? threads : 'automatic'}.`,
-        ),
+        expect.stringContaining(`, 3 in flight, threads ${threads > 0 ? threads : 'automatic'}.`),
       );
       exported.push({
         drawn: await drawnFrameHashes(page, item),
         frames: probe(videoFile(videos, item)).video?.frames,
       });
     }
-    // The frames the pipeline carries are the same however many are in flight: the pictures
-    // drawn, and the frames the files hold. (The files themselves are not compared byte for
+    // The frames the pipeline carries are the same: the pictures drawn, and the frames the
+    // files hold. (The files themselves are not compared byte for
     // byte: x264 on several threads encodes the same pictures differently from run to run.)
     expect(exported[0]!.drawn.length).toBeGreaterThan(20);
     expect(exported[1]!.drawn).toEqual(exported[0]!.drawn);

@@ -1585,7 +1585,7 @@
     "packages/web/src/playback/timeline-markers.ts": 16,
     "packages/web/src/playback/video-look.ts": 6,
     "packages/web/src/playback/widget-sources.ts": 13,
-    "packages/web/src/prefs/performance-prefs.ts": 13,
+    "packages/web/src/prefs/performance-prefs.ts": 9,
     "packages/web/src/prefs/prefs-split.ts": 4,
     "packages/web/src/prefs/prefs-store.ts": 5,
     "packages/web/src/prefs/prefs.ts": 5,
