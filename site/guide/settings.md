@@ -146,13 +146,12 @@ cards** and **Loudness normalisation** are then grey.
 
 These are for this computer only, so they are not in the settings file.
 
-| Setting                    | What it does                                                                                                   | Default   |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- | --------- |
-| Media memory limit         | How much [memory the studio uses](/guide/studio#memory) for video and sound, from 512 MB to 4 GB               | 1.5 GB    |
-| Library picture cache      | How much memory the library uses for pictures, from 32 MB to 512 MB                                            | 128 MB    |
-| Preview frame rate         | How often the picture is drawn while you watch: 30 fps, 60 fps, the rate of the export or that of your display | 60 fps    |
-| Frames in flight to ffmpeg | How many frames [can wait for ffmpeg](/guide/export#ffmpeg-optional), from 1 to 16                             | 3         |
-| ffmpeg threads             | How many threads ffmpeg uses, from 1 to 16                                                                     | Automatic |
+| Setting               | What it does                                                                                                   | Default   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| Media memory limit    | How much [memory the studio uses](/guide/studio#memory) for video and sound, from 512 MB to 4 GB               | 1.5 GB    |
+| Library picture cache | How much memory the library uses for pictures, from 32 MB to 512 MB                                            | 128 MB    |
+| Preview frame rate    | How often the picture is drawn while you watch: 30 fps, 60 fps, the rate of the export or that of your display | 60 fps    |
+| ffmpeg threads        | How many threads [ffmpeg uses](/guide/export#ffmpeg-optional), from 1 to 16                                    | Automatic |
 
 If the studio says that it is skipping frames while you watch, the computer cannot draw them fast enough. Set
 **Preview frame rate** to 30 fps. Exported videos are not affected.

@@ -499,6 +499,39 @@ describe('planMix determinism', () => {
     expect(a).toBe(b);
   });
 
+  it.each([60, -10])(
+    'moves only the song in its file by an online offset of %d ms',
+    (songOffsetMs) => {
+      const value = timeline();
+      const [card] = value.audio
+        .flatMap(({ clips }) => clips)
+        .filter(({ kind }) => kind === 'song');
+      if (card?.kind !== 'song') throw new Error('The time line has no song.');
+      value.audio.push({ ...value.audio[0]!, id: 'fast', clips: [{ ...card, speed: 'play' }] });
+      const failing: PlayFacts = {
+        ...FACTS,
+        play: { ...FACTS.play, end: 30_000, failTime: 30_000 },
+      };
+      for (const schedule of [scheduleOf(value), scheduleOf(timeline(failing), failing)]) {
+        const input = sources(schedule);
+        const without = planMix(input);
+        const moved = planMix({ ...input, songOffsetMs });
+        expect(new Set(without.music.map(({ speed }) => speed.rate))).toEqual(new Set([1, 1.5]));
+        expect(moved).toEqual({
+          ...without,
+          music: without.music.map((cue) => ({
+            ...cue,
+            from: cue.from + songOffsetMs * cue.speed.rate,
+          })),
+        });
+        for (const none of [0, undefined]) {
+          const plan = planMix({ ...input, songOffsetMs: none });
+          expect(JSON.stringify(plan)).toBe(JSON.stringify(without));
+        }
+      }
+    },
+  );
+
   it('plans a range as the same sounds as the whole, shifted', () => {
     const value = timeline();
     const whole = scheduleOf(value);

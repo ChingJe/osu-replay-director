@@ -5,12 +5,12 @@
  * those its thumbnail no longer shows, so that decoded pictures never pile up.
  */
 
-import { fetchImageBitmap } from '../fetch-image.ts';
+import { loadFittedBitmap } from '../render/skin-textures.ts';
 
 /** Reads and decodes the picture at `url`; null when it cannot be. */
 async function decode(url: string): Promise<ImageBitmap | null> {
   try {
-    return await fetchImageBitmap(url);
+    return (await loadFittedBitmap(url)).bitmap;
   } catch (error) {
     console.warn('A picture of the thumbnail could not be read.', error);
     return null;

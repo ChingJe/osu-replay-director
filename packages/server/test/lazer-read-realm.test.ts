@@ -320,7 +320,7 @@ describeWithHelper('readLazerRealm with the real helper', () => {
     ]);
     const header = lines[0];
     if (header?.type !== 'header') throw new Error('no header');
-    expect(header.format).toBe(1);
+    expect(header.format).toBe(2);
     expect(header.schema.classes.BeatmapSet).toContain('Beatmaps');
     const normal = lines
       .flatMap((line) => (line.type === 'set' ? line.beatmaps : []))

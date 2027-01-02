@@ -235,10 +235,10 @@ describe('offlineWarning', () => {
     const job = jobWithMedia();
     expect(offlineWarning(findOfflineMedia(job, () => true))).toBeNull();
     expect(offlineWarning(findOfflineMedia(job, (hash) => hash !== VIDEO_FILE.sha256))).toBe(
-      '1 media file was missing; placeholders were drawn: hand-cam.mp4',
+      '1 media file was missing; placeholders were drawn: hand-cam.mp4.',
     );
     expect(offlineWarning(findOfflineMedia(job, () => false))).toBe(
-      '3 media files were missing; placeholders were drawn: hand-cam.mp4, logo.png, voice.webm',
+      '3 media files were missing; placeholders were drawn: hand-cam.mp4, logo.png, voice.webm.',
     );
   });
 

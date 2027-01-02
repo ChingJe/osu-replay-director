@@ -2,7 +2,7 @@
 
 import { leads } from '../../sets/pair/compare-vars.ts';
 import type { Side } from '../../sets/pair/compare-vars.ts';
-import { scale } from '../../sets/pair/brackets.ts';
+import { scale } from '../../sets/pair/bracket-comparison.ts';
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { rect } from '../../paper-draw.ts';

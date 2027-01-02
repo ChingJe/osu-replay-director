@@ -30,6 +30,7 @@ import {
   checkSource,
   checkVideo,
 } from './check-job-parts.ts';
+import { songOffsetOf } from '../song-offset.ts';
 import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportSource } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -262,14 +263,14 @@ function checkPlaceCards(value: unknown, path: string, timeline: Readonly<EditTi
  */
 export function checkExportJob(value: unknown): string | null {
   return firstProblem(() => {
-    const several = isPlainObject(value) && value.version === NEWEST_EXPORT_JOB_VERSION;
+    const newest = isPlainObject(value) && value.version === NEWEST_EXPORT_JOB_VERSION;
     const fields = object(
       value,
       'job',
       ['version', 'source', 'look', 'timeline', 'video', 'output', 'online'],
-      ['loudness', 'local', 'placeCards', ...(several ? ['others'] : [])],
+      ['loudness', 'local', 'placeCards', ...(newest ? ['others', 'songOffsetMs'] : [])],
     );
-    if (!several && fields.version !== EXPORT_JOB_VERSION) {
+    if (!newest && fields.version !== EXPORT_JOB_VERSION) {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
     checkSource(fields.source, 'source');
@@ -278,7 +279,7 @@ export function checkExportJob(value: unknown): string | null {
       looks: 'resolved',
       styles,
       assets,
-      ...(several ? { severalPlays: true } : {}),
+      ...(newest ? { severalPlays: true } : {}),
     });
     checkAssetList(assets, fields.timeline as EditTimeline, 'look.assets', packs);
     checkVideo(fields.video, 'video', shapeOf(fields.timeline as EditTimeline));
@@ -290,7 +291,9 @@ export function checkExportJob(value: unknown): string | null {
     );
     const clips = clipsOfPlay(fields.timeline as EditTimeline, 1);
     checkWebsiteData(fields, clips, styles, '');
-    if (several) {
+    const { others } = fields.timeline as EditTimeline;
+    const onePlay = others === undefined && fields.others === undefined;
+    if (newest && !(onePlay && fields.songOffsetMs !== undefined)) {
       checkOthers(
         fields.others,
         fields.source as ExportSource,
@@ -303,6 +306,10 @@ export function checkExportJob(value: unknown): string | null {
     }
     if (fields.loudness !== undefined && fields.loudness !== null) {
       checkExportLoudness(fields.loudness, 'loudness');
+    }
+    const { songOffsetMs } = fields;
+    if (songOffsetMs !== undefined && songOffsetOf(songOffsetMs) === 0) {
+      fail('songOffsetMs', 'whole milliseconds within a second, and not 0');
     }
   });
 }

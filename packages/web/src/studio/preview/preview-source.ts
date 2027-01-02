@@ -117,6 +117,7 @@ export class PreviewSource {
       timeline,
       facts: this.playsOf(playback).map(({ facts }) => facts),
       frameMs: 1000 / this.config.prefs().export.video.fps,
+      songOffsetMs: this.config.state.project.songOffsetMs,
       offline: absent,
       solo: this.config.solo(),
       normalize: timeline.master.normalize ? timeline.master.targetLufs : null,

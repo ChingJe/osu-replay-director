@@ -145,6 +145,7 @@ export function exportPlayFacts(
     play: extent,
     previewTime: play.data.parsed.general.previewTime,
     songLength: Math.max(1, extent.end),
+    songOffsetMs: play.data.manifest.songOffsetMs,
     appears: playAppearances(play.data.beatmap, play.startTime, extent.clockRate),
     ...decidedAtOf(played.record),
     // As the studio's facts have them: a new project's storyboard clip is offered on them.

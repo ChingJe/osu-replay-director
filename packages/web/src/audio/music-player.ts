@@ -28,6 +28,8 @@ const CROSSFADE = START_LEAD;
 export interface MusicPlayerOptions extends ContextClockOptions {
   /** Node the music is routed to. Defaults to the context's destination. */
   destination?: AudioNodeLike;
+  /** How much further in its file the music is heard than the beatmap time says, ms; read at every start. */
+  fileOffset?: () => number;
 }
 
 /** Fetches and decodes an audio file. Rejects when it cannot be fetched or decoded. */
@@ -42,7 +44,7 @@ export async function loadAudioBuffer(
 /**
  * Plays the music and is the game clock.
  *
- * Times are beatmap times: the position in the audio file in ms. It may be
+ * Times are beatmap times: the position in the audio file in ms (less `fileOffset`). It may be
  * negative (the audio has not started yet) or beyond the end of the file (the
  * audio is over); the clock runs on in both cases.
  *
@@ -72,6 +74,7 @@ export class MusicPlayer {
   private readonly context: AudioContextLike;
   private readonly clock: ContextClock;
   private readonly gain: GainNodeLike;
+  private readonly fileOffset: () => number;
   /** The volume set (`setVolume`) and the mix's gain (`setMix`): the gain node plays their product. */
   private listening = 1;
   private mix = 1;
@@ -108,6 +111,7 @@ export class MusicPlayer {
   constructor(context: AudioContextLike, options: MusicPlayerOptions = {}) {
     this.context = context;
     this.clock = new ContextClock(context, options);
+    this.fileOffset = options.fileOffset ?? (() => 0);
     this.gain = context.createGain();
     this.gain.connect(options.destination ?? context.destination);
   }
@@ -347,8 +351,8 @@ export class MusicPlayer {
     if (buffer === null) return;
 
     const rate = this.playbackRate;
-    // Context time at which track time 0 is reached (in the future during lead-in).
-    const trackStart = anchor - this.position / 1000 / rate;
+    // Context time at which the start of the file is reached (in the future during lead-in).
+    const trackStart = anchor - (this.position + this.fileOffset()) / 1000 / rate;
     const when = Math.max(anchor + START_LEAD, trackStart);
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;

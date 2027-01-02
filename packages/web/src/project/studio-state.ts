@@ -16,7 +16,7 @@ import type { InOut, StoredLoudness, StudioProject } from './project.ts';
  * What the views are told: the project changed, only the selection did, the status line says
  * something else (`message`: only the line is drawn again), an edit was refused or a drag ended
  * (`status`: the panels show what the project has), or something the project file keeps that is
- * no edit changed (`stored`: the measured loudness).
+ * no edit changed (`stored`: the measured loudness, the song's online offset).
  */
 export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'stored';
 
@@ -97,6 +97,7 @@ export class StudioState {
   private marks: InOut;
   private draggedMarks: InOut | null = null;
   private stored: StoredLoudness | null;
+  private songOffset: number | undefined;
   private readonly listeners = new Set<(change: StudioChange) => void>();
   private context: EditContextSource;
 
@@ -112,6 +113,7 @@ export class StudioState {
     this.history = new EditHistory(initial);
     this.marks = initial.inOut;
     this.stored = initial.loudness;
+    this.songOffset = initial.songOffsetMs;
     this.context = context;
   }
 
@@ -127,6 +129,7 @@ export class StudioState {
     this.marks = project.inOut;
     this.draggedMarks = null;
     this.stored = project.loudness;
+    this.songOffset = project.songOffsetMs;
     this.dropMissingSelection();
     // What the line said was about a step of the history that is gone.
     this.say(null);
@@ -141,6 +144,7 @@ export class StudioState {
     this.marks = project.inOut;
     this.draggedMarks = null;
     this.stored = project.loudness;
+    this.songOffset = project.songOffsetMs;
     this.dropMissingSelection();
     this.notify('project');
   }
@@ -189,8 +193,11 @@ export class StudioState {
   }
 
   private withMarks(project: StudioProject, inOut: InOut): StudioProject {
-    if (project.inOut === inOut && project.loudness === this.stored) return project;
-    return { ...project, inOut, loudness: this.stored };
+    const { stored: loudness, songOffset: songOffsetMs } = this;
+    const same = project.loudness === loudness && project.songOffsetMs === songOffsetMs;
+    return same && project.inOut === inOut
+      ? project
+      : { ...project, inOut, loudness, songOffsetMs };
   }
 
   get project(): StudioProject {
@@ -327,6 +334,13 @@ export class StudioState {
   /** Keeps the loudness measured for the mix of the video with the project (no step of the history). */
   setLoudness(loudness: StoredLoudness): void {
     this.stored = loudness;
+    this.notify('stored');
+  }
+
+  /** Keeps `found` with the project (no step of the history) unless it has an offset already. */
+  foundSongOffset(found: number | undefined): void {
+    if (found === undefined || this.songOffset !== undefined) return;
+    this.songOffset = found;
     this.notify('stored');
   }
 

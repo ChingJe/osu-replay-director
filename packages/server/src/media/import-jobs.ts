@@ -36,7 +36,7 @@ import { judgingFfmpeg } from './inspector.ts';
 import { readableFacts } from './readable-facts.ts';
 import { runProgram } from '../ffmpeg/detect.ts';
 import type { RunProgram } from '../ffmpeg/detect.ts';
-import { startWithFfmpeg } from '../ffmpeg/probe.ts';
+import { clockWithFfmpeg } from '../ffmpeg/probe.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
 import { linkTypeOf, hasIndex } from './link-type.ts';
@@ -388,9 +388,10 @@ export class ImportJobs {
     const { signal } = job.controller;
     const { facts, info } = work;
     const { assets } = this.#options;
-    const start = hasOwnClock(facts)
-      ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
+    const clock = hasOwnClock(facts)
+      ? await clockWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
       : null;
+    const start = clock?.start ?? null;
     throwIfAborted(signal);
     const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
     const options = `${plain}${copyMark(facts, start)}`;
@@ -448,7 +449,7 @@ export class ImportJobs {
           args,
           output,
           input: request.file,
-          durationMs: copyLengthMs(facts, start),
+          durationMs: copyLengthMs(facts, start, clock?.lengthFromStart),
           signal,
           progress: report,
         });

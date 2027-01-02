@@ -36,7 +36,7 @@ function setUp() {
       },
     ],
   });
-  const state = newState({ timeline, ...SKIN_LOOK } as unknown as StudioProject);
+  const state = newState({ timeline, songOffsetMs: 24, ...SKIN_LOOK } as unknown as StudioProject);
   const facts = { ...FACTS, play: { ...FACTS.play, end: 70_000 } };
   const source = new PreviewSource({
     state,
@@ -69,6 +69,7 @@ describe('what the preview is made from', () => {
       { score: 900, end: 70_000 },
     ]);
     expect(source.mix(playback).facts.all()).toEqual([FACTS, facts]);
+    expect(source.mix(playback).songOffsetMs).toBe(24);
   });
 
   it('keeps the results as the object they were while no play says anything else', () => {

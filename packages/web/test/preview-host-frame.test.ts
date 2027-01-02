@@ -249,7 +249,7 @@ describe('a saved frame', () => {
     gone.lose();
     broken.serve(new Uint8Array([1, 2, 3]));
     expect((await saved)!.warnings).toEqual([
-      '2 media files were missing; placeholders were drawn: gone.png, broken.png',
+      '2 media files were missing; placeholders were drawn: gone.png, broken.png.',
     ]);
     expect(drawn.absent[0]!.sort()).toEqual([gone.sha256, broken.sha256].sort());
   });

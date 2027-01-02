@@ -178,6 +178,7 @@ export class VideoClip implements FrameOwner, ViewedVideo {
   private closed = false;
   private readonly backend: VideoBackend;
   readonly changed: () => void;
+  private readonly roomMade: () => void;
   private readonly cache: FrameCache;
   private readonly pool: DecoderPool;
 
@@ -185,12 +186,14 @@ export class VideoClip implements FrameOwner, ViewedVideo {
     sha256: string,
     backend: VideoBackend,
     changed: () => void,
+    roomMade: () => void,
     cache: FrameCache,
     pool: DecoderPool,
   ) {
     this.sha256 = sha256;
     this.backend = backend;
     this.changed = changed;
+    this.roomMade = roomMade;
     this.cache = cache;
     this.pool = pool;
     this.loaded = this.load();
@@ -198,14 +201,17 @@ export class VideoClip implements FrameOwner, ViewedVideo {
 
   /**
    * The clips the next picture shows of it. A decoder that no place in the file needs is closed;
-   * with none of its clips on the screen the video keeps one, for when it is shown again.
+   * with none of its clips on the screen the video keeps one, for when it is shown again. Whether
+   * a clip's view was let go of.
    */
-  onScreen(places: readonly ClipPlace[]): void {
-    for (const view of this.views.place(places)) view.close();
+  onScreen(places: readonly ClipPlace[]): boolean {
+    const gone = this.views.place(places);
+    for (const view of gone) view.close();
     while (this.lanes.length > this.views.count) {
       const [unused] = this.lanes.splice(this.freeLane(), 1);
       unused!.retire();
     }
+    return gone.length > 0;
   }
 
   private usersOf(lane: DecoderLane): number {
@@ -505,7 +511,12 @@ export class VideoClip implements FrameOwner, ViewedVideo {
     if (this.info === null) return null;
     const view = this.views.of(clip);
     const index = this.frameAt(time, loop);
-    if (index >= 0) return view.textureAt(index);
+    if (index >= 0) {
+      const before = view.shown;
+      const texture = view.textureAt(index);
+      if (before !== null && view.shown !== before && !this.shows(before)) this.roomMade();
+      return texture;
+    }
     // Its page of the index is on its way: the frame shown stays until it is there.
     if (this.status === 'ready') void this.file!.warm(time, loop).then(this.changed, () => {});
     return view.shownTexture;

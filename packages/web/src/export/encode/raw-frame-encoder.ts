@@ -6,7 +6,7 @@
  *
  * Frames move through three stages that overlap: the GPU makes a frame ready while later ones
  * are drawn (a read is started at `addFrame` and finished `readAhead` frames later), and up to
- * `framesInFlight` frames are on their way to the main process at once. The main process
+ * `FRAMES_IN_FLIGHT` frames are on their way to the main process at once. The main process
  * writes them to ffmpeg in the order they were sent. Each frame has a buffer of its own until
  * its send is answered (the sink hands the bytes back then), so a frame cannot change while it
  * is on its way. When the sends are
@@ -25,8 +25,11 @@ import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 /** The audio goes to the main process in pieces of this size. */
 const AUDIO_WRITE_BYTES = 4 * 1024 * 1024;
 
-/** The frames that are on their way to the main process at once when the user did not choose. */
-export const DEFAULT_FRAMES_IN_FLIGHT = 3;
+/**
+ * Frames on their way to the main process at once, each in a buffer of its own (3 MB at 1080p).
+ * Measured with 1, 3 and 16: 1 was always slower, 16 only used more memory.
+ */
+export const FRAMES_IN_FLIGHT = 3;
 
 /**
  * Packs the mix's blocks as 32-bit float little-endian, interleaved, into pieces of
@@ -65,12 +68,6 @@ class AudioPacker {
 export interface RawFrameEncoderOptions {
   /** Records the time of each step of every frame; none when absent. */
   profiler?: ExportProfiler;
-  /**
-   * The frames that may be on their way at once (each holds a buffer of one frame's bytes: 3 MB
-   * at 1080p in YUV 4:2:0). The file does not depend on it: the frames are written in order
-   * whatever the number.
-   */
-  framesInFlight?: number;
   /** ffmpeg's encoder thread count (0: its own choice). */
   threads?: number;
 }
@@ -82,14 +79,7 @@ export function createRawFrameEncoder(
   makeSource: FrameSourceFactory,
   options: RawFrameEncoderOptions = {},
 ): ExportEncoder {
-  const {
-    profiler = createProfiler(false),
-    framesInFlight = DEFAULT_FRAMES_IN_FLIGHT,
-    threads = 0,
-  } = options;
-  if (!Number.isInteger(framesInFlight) || framesInFlight < 1) {
-    throw new Error('At least one frame must be allowed on its way to ffmpeg.');
-  }
+  const { profiler = createProfiler(false), threads = 0 } = options;
   const { width, height, fps } = job.video;
   if (job.video.encoder.kind !== 'ffmpeg') throw new Error('The job is not encoded by ffmpeg.');
   const layout = encoderYuvLayout(job.video.encoder.encoder);
@@ -170,7 +160,7 @@ export function createRawFrameEncoder(
     await profiler.timeAsync(
       'wait',
       async () => {
-        while (sends.size >= framesInFlight) await Promise.race(sends);
+        while (sends.size >= FRAMES_IN_FLIGHT) await Promise.race(sends);
       },
       index,
     );
@@ -196,7 +186,7 @@ export function createRawFrameEncoder(
       await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format }, threads);
       // The one line that tells what this export's encoder was set up with (the render log).
       console.info(
-        `ffmpeg encoder: frames as ${source.format}, ${framesInFlight} in flight, ` +
+        `ffmpeg encoder: frames as ${source.format}, ${FRAMES_IN_FLIGHT} in flight, ` +
           `threads ${threads > 0 ? threads : 'automatic'}.`,
       );
       started = true;

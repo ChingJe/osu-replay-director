@@ -32,6 +32,8 @@ function stableItems(index: StableIndex): SourceItems {
     listSkins: () => index.listSkins(),
     listReplays: (beatmapMd5) => index.listReplays(beatmapMd5),
     beatmapSetManifest: (id) => index.beatmapSetManifest(id),
+    difficultyMd5s: (id) => index.difficultyMd5s(id),
+    onlineOffsets: index.onlineOffsets,
     skinManifest: (id) => index.skinManifest(id),
     skinReachable: async (id) => {
       const folder = index.skinFolder(id);

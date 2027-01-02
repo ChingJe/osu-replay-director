@@ -4,7 +4,7 @@
 import type { Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { foldName, isSafeSegment } from '@ord/core';
+import { foldName, isSafeSegment, songOffsetOf } from '@ord/core';
 import type { DifficultyInfo } from '@ord/core';
 import { buildFileIndex } from '../../model/file-index.ts';
 import type { BeatmapSetMeta } from '../../model/songs.ts';
@@ -71,6 +71,24 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
         },
       };
     });
+}
+
+/**
+ * The online offsets by difficulty MD5, for the difficulties of the sets that have one. osu!.db
+ * was seen to give it for one difficulty of a set and 0 for the others.
+ */
+export function onlineOffsetsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): Map<string, number> {
+  const byFolder = new Map<string, number>();
+  for (const { folder, onlineOffsetMs } of beatmaps) {
+    const offset = songOffsetOf(onlineOffsetMs);
+    if (offset !== 0 && !byFolder.has(folder)) byFolder.set(folder, offset);
+  }
+  const byMd5 = new Map<string, number>();
+  for (const { folder, md5 } of beatmaps) {
+    const offset = byFolder.get(folder);
+    if (offset !== undefined) byMd5.set(md5, offset);
+  }
+  return byMd5;
 }
 
 /** How many folders are looked at at once for their times (the disk may be a slow network one). */
