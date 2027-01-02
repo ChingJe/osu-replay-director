@@ -12,6 +12,8 @@ import { hairFront } from './hair-front.ts';
 import { horns } from './horn.ts';
 
 const DRAWING = { width: 1400, height: 1600 } as const;
+/** How far the lids reach past the eyes: drawn small, the edge of an eye is this much wider. */
+const LID_MARGIN = 10;
 
 const HAIR_BACK = [
   'inside',
@@ -97,7 +99,7 @@ export function hornsPictures(width: number): {
   keepAll('iris', layersOf(drawn(irises(), ['eyes']), ['eyes', FIXED]));
   keep('face', fixedLayer(over(behind(skin, holes), drawn(lidShadows()))));
   keep('lashes', fixedLayer(drawn(lashes())));
-  const lids = grown(holes, width, Math.round(3.5 * scale)).map((a) => 1 - a);
+  const lids = grown(holes, width, Math.round(LID_MARGIN * scale)).map((a) => 1 - a);
   keep('shut', fixedLayer(over(behind(skin, lids), drawn(shutEyes()))));
   const front = layersOf(
     over(behind(over(drawn(hairFall(), FRONT), bothHorns), skin.alpha), foreground),
