@@ -14,11 +14,9 @@ import { storedShapeOf } from '@ord/core/edit';
 import { isRecord } from '../fs/json-guards.ts';
 
 /**
- * The format version of the file of a project with one play. Version 1 (what 0.1.0 to 0.2.2
- * wrote) is still read: the page upgrades its project to this version (`upgradeStoredProject`)
- * and writes it back, and the first write over a version 1 file keeps that file as
- * `<id>.json.v1-backup`. A file of a version after {@link NEWEST_PROJECT_VERSION} is not read, and
- * stays as it is.
+ * The format version of the file of a project with one play. Version 1 (0.1.0 to 0.2.2) is still
+ * read: the page upgrades it, and the first write over it keeps it as `<id>.json.v1-backup`. A file
+ * of a version after {@link NEWEST_PROJECT_VERSION} is not read, and stays as it is.
  */
 const PROJECT_VERSION = 2;
 
@@ -77,7 +75,6 @@ export function headerLine(
   return `${header.slice(0, -1)},"project":`;
 }
 
-/** The file text of a project: the header on the first line, then the project. */
 export function projectFileText(
   id: string,
   meta: ProjectMeta,
@@ -90,7 +87,6 @@ export function projectFileText(
 export interface Header {
   id: string;
   meta: ProjectMeta;
-  /** The format version of the project that follows. */
   version: ProjectVersion;
   shape?: 'vertical';
 }

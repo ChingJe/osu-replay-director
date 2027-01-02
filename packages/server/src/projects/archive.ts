@@ -1,18 +1,5 @@
-/**
- * Reading and writing `.ordproject` files (zip archives of `project.json` and what the project
- * takes along, see core's `project/archive.ts`).
- *
- * A file to read comes from anyone, so it is read strictly, as a layout preset file is: the
- * directory is checked before anything is unpacked, every entry is unpacked counting the bytes
- * it actually gives, `project.json` is checked as a whole, and each file must be the one the
- * project lists, of the size listed, with the hash its description gives. An asset must also pass
- * the check the files the user adds pass. Any problem refuses the whole file, but a website
- * picture that is missing or holds other bytes is left out. The files are only checked, or written
- * to the places a reader gives (temporary files, moved into place once the whole file passed).
- *
- * Writing streams the archive to a temporary file beside the target, which then takes the
- * target's place at once; nothing is left behind on a failure.
- */
+// Reading and writing `.ordproject` files. A file to read comes from anyone and is read strictly:
+// any problem refuses it, but a website picture that is missing or has other bytes is left out.
 
 import { rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -73,7 +60,6 @@ function refused(problem: string, cause?: unknown): OrdError {
 export interface ProjectArchiveTargets {
   /** Where to write the packed asset (a file that does not exist yet). */
   asset(asset: LayoutPresetAsset): string | null;
-  /** Where to write a replay the archive lists. */
   replay(file: ArchivedFile): string | null;
   /** Told what each replay of a project of two says of itself. */
   replayRead?(file: ArchivedFile, header: ReplayHeader): void;
@@ -91,7 +77,6 @@ const PROJECT_ENTRY = {
   what: 'This project',
 };
 
-/** Writes nothing. */
 export const NO_TARGETS: ProjectArchiveTargets = {
   asset: () => null,
   replay: () => null,
@@ -230,12 +215,9 @@ export async function readProjectArchive(
 
 /** The files a project archive is written with: where each file to pack is. */
 export interface ProjectArchiveSources {
-  /** The file of a packed asset. */
   asset(asset: LayoutPresetAsset): string;
-  /** The file of a replay the archive lists. */
   replay(file: ArchivedFile): string | null;
   beatmapSet: string | null;
-  /** The file of a website picture the archive lists. */
   website(picture: ArchivedPicture): string | null;
   /** Told of a half-written file that could not be removed after a failed write. */
   warn?(message: string, error?: unknown): void;
