@@ -151,6 +151,7 @@ export class LinkModel {
   #families: Record<string, string[]> = {};
   /** The version of a look the page applied last. */
   #applied: AppliedLook | null = null;
+  /** Rises when the folder is paused, stopped or written to: older answers are ignored. */
   #epoch = 0;
   #mode: Mode = 'watching';
   /** Not before this time is the next listing made. */

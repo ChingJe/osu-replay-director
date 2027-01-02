@@ -1,5 +1,5 @@
-// Putting a version of a style or a look back into its folder: the only place the person's folder
-// is written: only names a pack may hold, each only while it holds the bytes that were read.
+// Putting a version of a style or a look back into its folder. Only layout.json and the names a
+// pack may hold are written, each only while it holds the bytes that were read.
 
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, rm, rmdir } from 'node:fs/promises';
