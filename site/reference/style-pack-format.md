@@ -295,9 +295,9 @@ A video can [compare two replays](/guide/compare-replays). Version 6 adds the st
   the `player.` and `play.` values of each play with its side before the name: `left.player.name`,
   `right.play.pp`. It also reads `left.pp`, `right.pp`, `left.score` and `right.score` as a comparison
   does, and `play.score` has no side, as each game counts it its own way. A name without a side is of the
-  first play, and the `beatmap.` values are the same for both. The time at which a play failed is in
-  `left.play.failedAt` here, not in `left.failed.time`. `plays` on any other kind of style is refused,
-  and a card of one play leaves it out.
+  first play, and the `beatmap.` values are the same for both. When a play failed is in
+  `left.play.failedAt` here, in real milliseconds from the first object, and not in `left.failed.time`.
+  `plays` on any other kind of style is refused, and a card of one play leaves it out.
 - `"balance": true` of a text that wraps: the lines are broken at the narrowest width that gives no more lines,
   so they are about as long as each other and no word stands alone under a full line.
 
