@@ -1,4 +1,3 @@
-// Reading a picture the renderer drew back into a canvas with its colours as a canvas holds them.
 import type { Renderer, Texture } from 'pixi.js';
 
 /**

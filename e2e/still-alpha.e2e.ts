@@ -1,9 +1,5 @@
-// End-to-end check that a style pack's see-through colours are the same in its pictures (the
-// thumbnails, the look checks, the style preview) as in a video: a real renderer, the page of
-// `packages/web/test/still-alpha-harness/`. Cells of white, orange, blue and grey at alphas from
-// 0.004 to 1 are drawn over nothing, read back each way a picture is made and put on a ground,
-// and compared with the same cells drawn onto the ground by the renderer. The opaque pixels of
-// text, a gradient and plates are read back as before, byte for byte.
+// See-through colours are the same in the pictures of a style as in a video: cells at many alphas
+// are read back, put on a ground and compared with the renderer drawing them on that ground.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AlphaColours, AlphaShot } from '../packages/web/test/still-alpha-harness/main.ts';
 import { thumbnail } from './edge-checks.ts';
