@@ -9,6 +9,7 @@
 import type { Easing } from './easing.ts';
 import { mixColours, isColour } from './values.ts';
 import type { CompiledAnimation, PropertyStops, PropEvaluator, Raw, Share } from './program.ts';
+import { glideTimeOf } from './scope.ts';
 import type { EvalScope } from './scope.ts';
 import type { Item } from './values.ts';
 
@@ -36,7 +37,8 @@ export function animationState(
   const event = play?.lastEvent(animation.on, scope.time) ?? null;
   if (play === null || event === null) return null;
   const delay = animation.delay?.(scope);
-  const elapsed = play.elapsed(event, scope.time) - (typeof delay === 'number' ? delay : 0);
+  // Past the end of the play it goes on to its end, as a glide does (`glideTimeOf`).
+  const elapsed = play.elapsed(event, glideTimeOf(scope)) - (typeof delay === 'number' ? delay : 0);
   if (elapsed < 0 || elapsed >= duration * animation.iterations) return null;
   return { progress: (elapsed / duration) % 1, event: event.data };
 }

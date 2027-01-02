@@ -229,10 +229,13 @@ export class PackPlayData {
     return (time - event.time) / (event.rate ?? this.clockRate);
   }
 
-  /** Real ms since event `name` last happened; null when it has not. */
-  since(name: string, time: number): number | null {
+  /**
+   * Real ms since event `name` last happened at or before `time`, counted to `until` (past the
+   * end of the play, the time its glides are at); null when it has not.
+   */
+  since(name: string, time: number, until = time): number | null {
     const event = this.lastEvent(name, time);
-    return event === null ? null : this.elapsed(event, time);
+    return event === null ? null : this.elapsed(event, until);
   }
 
   /** The number `name` has at `time`; null for a number without a history. */
