@@ -85,9 +85,9 @@ describe('a thumbnail style in an export', () => {
   it('is tried although it failed, and is not remembered when it fails', async () => {
     await styleBitmap(request('a'.repeat(64)), () => true);
     still.fail = false;
-    expect(await styleBitmap(request('a'.repeat(64)), () => true, true)).toBe('picture');
+    expect(await styleBitmap(request('a'.repeat(64)), () => true, 'export')).toBe('picture');
     still.fail = true;
-    await expect(styleBitmap(request('b'.repeat(64)), () => true, true)).rejects.toThrow(
+    await expect(styleBitmap(request('b'.repeat(64)), () => true, 'export')).rejects.toThrow(
       'broken pack',
     );
     still.fail = false;
@@ -98,14 +98,16 @@ describe('a thumbnail style in an export', () => {
     still.fail = false;
     still.undrawn = { styleId: 'example:thumbnail.broken', reason: 'it draws too much' };
     expect(await styleBitmap(request('c'.repeat(64)), () => true)).toBe('picture');
-    await expect(styleBitmap(request('c'.repeat(64)), () => true, true)).rejects.toThrow(
+    await expect(styleBitmap(request('c'.repeat(64)), () => true, 'export')).rejects.toThrow(
       'The thumbnail style Plain card is not drawn: it draws too much.',
     );
   });
 
   it('throws when the fonts cannot be loaded', async () => {
     still.fonts = false;
-    await expect(styleBitmap(request('a'.repeat(64)), () => true, true)).rejects.toThrow('fonts');
+    await expect(styleBitmap(request('a'.repeat(64)), () => true, 'export')).rejects.toThrow(
+      'fonts',
+    );
   });
 });
 
@@ -147,13 +149,31 @@ describe('the Style section of the thumbnail editor', () => {
     expect(changes).toHaveBeenCalledTimes(1);
     await styleBitmap(own(), () => true);
     expect(changes).toHaveBeenCalledTimes(1);
-    still.fail = false;
-    await styleBitmap(own(3840), () => true);
-    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
     forgetFailedStyles();
     expect(lineOf(design())).toBeNull();
     expect(changes).toHaveBeenCalledTimes(2);
     stop();
+  });
+
+  it('goes by the last draw of the canvas, whatever the sizes of the draws that failed', async () => {
+    still.error = new FrameLimitError('too many nodes');
+    for (const width of [1280, 1920, 2560]) await styleBitmap(own(width), () => true);
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+    still.fail = false;
+    await styleBitmap(own(3200), () => true);
+    expect(lineOf(design())).toBeNull();
+    await styleBitmap(own(1920), () => true);
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+  });
+
+  it('is not cleared by a tile of the style that draws', async () => {
+    still.error = new FrameLimitError('too many nodes');
+    await styleBitmap(own(), () => true);
+    still.fail = false;
+    await styleBitmap(own(320), () => true, 'tile');
+    expect(lineOf(design())).toBe('Not drawn: this style draws too much in one frame.');
+    await styleBitmap(own(3200), () => true);
+    expect(lineOf(design())).toBeNull();
   });
 
   it('says why a picture of the style shows nothing of it, and forgets it when one does', async () => {

@@ -156,20 +156,28 @@ export class ThumbnailStyleUndrawn extends Error {
  * style could not be drawn. The pack's own failure is warned about once and not tried again at
  * that size (each canvas draw and each tile would run the failing pack again) until it is another
  * pack (another hash) or {@link forgetFailedStyles} is called; the thumbnail is then its layers
- * on black. A failure of the fonts is not the pack's: it is warned about and tried again.
+ * on black. A failure of the fonts is not the pack's: it is warned about and tried again. `use`
+ * says what the picture is for: the editor's canvas and the picker's tile each keep why their
+ * last picture of the pack shows nothing of it, whatever its size.
  *
- * With `strict` (an export) the memory of failures is not used and a failure is thrown, so that a
+ * An export (`use` 'export') does not use the memory of failures and throws a failure, so that a
  * file is never made without the style the user chose.
  */
 export async function styleBitmap(
   request: StillRequest,
   wanted: () => boolean,
-  strict = false,
+  use: 'canvas' | 'tile' | 'export' = 'canvas',
 ): Promise<ImageBitmap | null> {
+  const strict = use === 'export';
   const { width, height } = request.size;
   const pack = packKey(request.pack);
   const key = `${pack}@${width}x${height}`;
-  if (!strict && failed.has(key)) return null;
+  const surface = `${pack}@${use}`;
+  const known = failed.get(key);
+  if (!strict && known !== undefined) {
+    note(surface, known);
+    return null;
+  }
   try {
     await loadThumbnailFonts();
   } catch (error) {
@@ -183,12 +191,13 @@ export async function styleBitmap(
     if (strict && failure !== null) {
       throw new ThumbnailStyleUndrawn(request.pack.manifest.name, failure.reason);
     }
-    if (!strict && picture !== null) note(key, failure?.reason ?? null);
+    if (!strict && picture !== null) note(surface, failure?.reason ?? null);
     return picture;
   } catch (error) {
     if (strict) throw error;
-    failed.add(key);
-    note(key, packFailure(request.pack.manifest.id, error).reason);
+    const { reason } = packFailure(request.pack.manifest.id, error);
+    failed.set(key, reason);
+    note(surface, reason);
     console.warn(`The thumbnail style ${request.pack.manifest.id} could not be drawn.`, error);
     return null;
   }
@@ -198,9 +207,9 @@ function packKey(pack: PackSource): string {
   return `${pack.manifest.id}@${pack.sha256 ?? 'built-in'}`;
 }
 
-/** The packs that could not be drawn, by id, hash and size. */
-const failed = new Set<string>();
-/** Why the last picture of a pack, by id, hash and size, shows nothing of it. */
+/** Why the packs that could not be drawn failed, by id, hash and size. */
+const failed = new Map<string, string>();
+/** Why the last picture of a pack, by id, hash and use, shows nothing of it. */
 const undrawn = new Map<string, string>();
 const watchers = new Set<() => void>();
 
@@ -222,8 +231,8 @@ export function undrawnStyleLine(scene: Pick<ThumbnailScene, 'design'>): string 
   if (scene.design.styleHidden) return null;
   const pack = thumbnailPackOf(resolvedStyle(scene).styleId);
   if (pack === undefined) return null;
-  const of = `${packKey(pack)}@`;
-  const reason = [...undrawn].find(([key]) => key.startsWith(of))?.[1];
+  const of = packKey(pack);
+  const reason = undrawn.get(`${of}@canvas`) ?? undrawn.get(`${of}@tile`);
   return reason === undefined ? null : `Not drawn: ${reason}.`;
 }
 
