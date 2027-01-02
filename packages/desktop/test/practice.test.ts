@@ -177,6 +177,21 @@ describe('Practice', () => {
     expect((await readdir(mine)).sort()).toEqual(['run-Ab12Cd', 'thesis.txt']);
     expect(await readFile(path.join(mine, 'thesis.txt'), 'utf8')).toBe('mine');
   });
+
+  test('a link among the practices is not followed', async () => {
+    const mine = path.join(root, 'Documents');
+    await mkdir(mine, { recursive: true });
+    await writeFile(path.join(mine, '.ord-practice'), '');
+    await writeFile(path.join(mine, 'thesis.txt'), 'mine');
+    const made = path.join(root, 'practices', 'run-Ab12Cd');
+    await mkdir(made, { recursive: true });
+    await writeFile(path.join(made, '.ord-practice'), '');
+    await symlink(mine, path.join(made, 'link'));
+    await symlink(mine, path.join(root, 'practices', 'run-Zz99Zz'));
+    await practice().removeLeftovers();
+    expect(await readdir(path.join(root, 'practices'))).toEqual(['run-Zz99Zz']);
+    expect((await readdir(mine)).sort()).toEqual(['.ord-practice', 'thesis.txt']);
+  });
 });
 
 test('the services of a practice connect nowhere, read no osu! folder and have the helper', async () => {
