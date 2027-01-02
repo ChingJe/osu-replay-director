@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioClip, EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
-import { audioTrack, gameplay, playAudio } from './edit-fixtures.ts';
+import { audioTrack, gameplay, playAudio, videoTrack } from './edit-fixtures.ts';
 import { fields, ofSecond, to } from './two-plays-fixtures.ts';
 
 type Range = readonly [number, number];
@@ -415,13 +415,13 @@ describe('the song under two plays, fitted', () => {
         [[30_000, ...whole]],
       );
       const fitted = fitTimelineToPlay(value, to([20_000, 60_000], [5000, 60_000]));
-      expect(fitted.video[1]!.clips).toMatchObject([{ start: 15_100, inPoint: 5000 }]);
-      expect(songsOf(fitted)).toEqual([[15_100, 5100, 60_000]]);
+      expect(fitted.video[1]!.clips).toMatchObject([{ start: 30_000, inPoint: 5000 }]);
+      expect(songsOf(fitted)).toEqual([[30_000, 5100, 60_000]]);
     });
 
     it.each([
       ['longer at its end', [5000, 50_000], [30_000, 5000, 50_100]],
-      ['longer at its beginning', [2000, 40_000], [27_100, 2100, 40_000]],
+      ['longer at its beginning', [2000, 40_000], [30_000, 2100, 40_000]],
     ] as [string, Range, Piece][])('goes on with the second play, %s', (_, grown, song) => {
       const was: Range = [5000, 40_000];
       // The first play goes on past its picture, so no end of the song is an end of the plays.
@@ -585,36 +585,29 @@ describe('the song under two plays, fitted', () => {
       const fitted = fitTimelineToPlay(two(songs, SECOND), to([2000, 45_500], [4500, 42_500]));
       const heard = songsOf(fitted).sort((a, b) => a[0] - b[0]);
       expect(heard).toEqual([
-        [3000, 2000, 35_500],
-        [36_500, 35_000, 42_500],
+        [3000, 2000, 45_500],
+        [46_900, 35_000, 42_500],
       ]);
     });
 
     it.each([
-      ['which it does not reach', 35_300, 35_300],
-      ['which it would run into', 45_500, 35_750],
+      ['which it does not reach', 31_050, 31_050],
+      ['which it would run into', 45_500, 31_100],
     ])('ends by the video time of the next song at 1.5x, %s', (_, end, expected) => {
-      // The second block is 500 ms of video later than it would be in step with the first.
-      const later = 3000 + (35_000 - 2000) / 1.5 + 500;
-      const value = fields(
-        [[3000, 2000, 31_000]],
-        [
-          [4767, 4500, 35_000],
-          [later, 35_000, 42_500],
-        ],
-        [
-          [2000, 31_000],
-          [4500, 42_500],
-        ] as never,
-      );
+      // A later clip of the second play, far out of step, lies on the first block at 22.4 s.
+      const value = fields([[3000, 2000, 31_000]], [[4767, 4500, 35_000]], [
+        [2000, 31_000],
+        [4500, 42_500],
+      ] as never);
       value.clockRate = 1.5;
+      value.video.push(videoTrack('later', [ofSecond(gameplay('b2', 22_400, 35_000, 42_500))]));
       value.audio = [
-        audioTrack('late', [playAudio('b', later, 35_000, 42_500)]),
-        audioTrack('early', [playAudio('a', 3000, 2000, 35_000)]),
+        audioTrack('late', [playAudio('b', 22_400, 35_000, 42_500)]),
+        audioTrack('early', [playAudio('a', 3000, 2000, 31_000)]),
       ];
       const fitted = fitTimelineToPlay(value, to([2000, end], [4500, 42_500], 1.5));
       const [late, early] = fitted.audio.map(piecesOn);
-      expect(late).toEqual([[later, 35_000, 42_500]]);
+      expect(late).toEqual([[22_400, 35_000, 42_500]]);
       expect(early).toEqual([[3000, 2000, expected]]);
     });
 
@@ -636,10 +629,8 @@ describe('the song under two plays, fitted', () => {
       ];
       const fitted = fitTimelineToPlay(value, to([1000, 40_000], [3500, 30_000]));
       const [late, early] = fitted.audio.map(piecesOn);
-      expect(early).toHaveLength(1);
-      const [start, inPoint, outPoint] = early![0]!;
-      expect(outPoint - inPoint).toBe(13_500);
-      expect(late).toMatchObject([[start + 13_500, expect.any(Number), 30_000]]);
+      expect(early).toEqual([[3000, 3500, 17_000]]);
+      expect(late).toEqual([[17_100, 1000, 30_000]]);
     });
 
     it('stays twice where it was made so', () => {
