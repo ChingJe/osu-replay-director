@@ -284,7 +284,7 @@ export type LazerFile = [name: string, sha256: string];
  * it field by field as untrusted input (`installs/lazer/lazer-index.ts`).
  */
 export type LazerIndexLine =
-  | { type: 'header'; format: 1; helperVersion: string; schema: LazerSchemaSummary }
+  | { type: 'header'; format: 2; helperVersion: string; schema: LazerSchemaSummary }
   | {
       type: 'set';
       /** `BeatmapSet.ID`, a lower-case GUID. */
@@ -295,6 +295,8 @@ export type LazerIndexLine =
       dateAdded: number;
       deletePending: boolean;
       protected: boolean;
+      /** As the osu! website set it; 0 without one, and from a lazer that does not keep it. */
+      onlineOffsetMs: number;
       files: LazerFile[];
       beatmaps: LazerBeatmap[];
     }

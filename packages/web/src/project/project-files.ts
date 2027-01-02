@@ -47,6 +47,8 @@ interface Pending {
    * is left. Null when no change has come since a write was sent.
    */
   readonly keepTimeSinceSend: boolean | null;
+  /** A write that fails is given up and not told: the change is found again at the next opening. */
+  readonly quiet: boolean;
 }
 
 // More than one entry only when the project was made again in place of one that could not be used:
@@ -260,6 +262,13 @@ async function writePending(): Promise<void> {
       }
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
+      if (entry.quiet) {
+        // What came while it was sent is not part of it, and has its own turn.
+        const left = pending.get(id)!.filter((waiting) => waiting !== entry);
+        if (left.length > 0) pending.set(id, left);
+        else pending.delete(id);
+        continue;
+      }
       const code = error instanceof IpcCallError ? error.code : null;
       // A new file too may be found written elsewhere: one to set aside, or one that a try told as
       // failed had made.
@@ -501,6 +510,7 @@ export function saveProject(
   create: boolean,
   keepTime = false,
   setAside: object | null = null,
+  quiet = false,
 ): void {
   if (!hasBridge()) return;
   queued++;
@@ -515,6 +525,7 @@ export function saveProject(
     setAside: setAside ?? waiting?.setAside ?? null,
     keepTime: keepTime && (waiting?.keepTime ?? true),
     keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
+    quiet: quiet && (waiting?.quiet ?? true),
   };
   pending.set(id, [...(waiting === undefined ? before : before.slice(0, -1)), entry]);
   if (listeningOn !== window) {

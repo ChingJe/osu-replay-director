@@ -128,16 +128,17 @@ it('says that a project was made when it cannot be opened', async () => {
   ]);
 });
 
-it('tells who the open project compares with, so that the new name does not say both', async () => {
+it('tells who the open project compares with, for the new name, and the offset of its song', async () => {
   const file = { name: () => 'Song (vs Marlowick)', switchTo: async () => {} };
   const options = { replay: of('Ostrelle'), target: {}, title: 'Song', beatmapMd5: md5('map') };
   const loaded = { others: [{ info: of('Marlowick') }] };
-  comparePlay({ options, project: { file }, loaded } as never);
+  const state = { committed: { songOffsetMs: 24 } };
+  comparePlay({ options, project: { file, state }, loaded } as never);
   await stage.dialog!.take(of('Nerisse'), new AbortController().signal);
   comparePlay({ options, project: { file }, loaded: null } as never);
   await stage.dialog!.take(of('Nerisse'), new AbortController().signal);
   expect(made.from).toMatchObject([
-    { projectName: 'Song (vs Marlowick)', opponent: 'Marlowick' },
+    { projectName: 'Song (vs Marlowick)', opponent: 'Marlowick', songOffsetMs: 24 },
     { projectName: 'Song (vs Marlowick)' },
   ]);
   expect(made.from[1]).not.toHaveProperty('opponent');

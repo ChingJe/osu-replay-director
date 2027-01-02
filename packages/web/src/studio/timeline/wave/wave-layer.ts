@@ -7,7 +7,7 @@
 
 import { clipPlaces } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
-import { pointTimeAt, relOfPoint } from '../audio-model.ts';
+import { fileTimeAt, relOfPoint } from '../audio-model.ts';
 import type { Span } from '../regions.ts';
 import { drawWave, waveColumns } from './wave-draw.ts';
 import { waveSourceOf } from './wave-sources.ts';
@@ -20,13 +20,19 @@ export const WAVE_HEIGHT = 38;
 export class WaveLayer {
   private readonly store: WaveformStore;
   private readonly songUrl: string | null;
+  private readonly songOffsetMs: () => number;
   private readonly onReady: () => void;
   /** What each canvas was last drawn for, to leave it alone while that is still what it shows. */
   private readonly drawn = new WeakMap<HTMLCanvasElement, { answer: unknown; shown: string }>();
 
-  constructor(store: WaveformStore, env: { songUrl: string | null }, onReady: () => void) {
+  constructor(
+    store: WaveformStore,
+    env: { songUrl: string | null; songOffsetMs: () => number },
+    onReady: () => void,
+  ) {
     this.store = store;
     this.songUrl = env.songUrl;
+    this.songOffsetMs = env.songOffsetMs;
     this.onReady = onReady;
   }
 
@@ -91,7 +97,17 @@ export class WaveLayer {
     const to = Math.min(Math.ceil(length * pxPerMs), Math.ceil((span.end - clip.start) * pxPerMs));
     const columns = Math.max(0, to - from);
     const colour = getComputedStyle(canvas).color;
-    const shown = JSON.stringify([clip, clockRate, pxPerMs, from, columns, length, colour]);
+    const songOffsetMs = this.songOffsetMs();
+    const shown = JSON.stringify([
+      clip,
+      clockRate,
+      songOffsetMs,
+      pxPerMs,
+      from,
+      columns,
+      length,
+      colour,
+    ]);
     const before = this.drawn.get(canvas);
     if (
       reuse &&
@@ -109,7 +125,7 @@ export class WaveLayer {
       columns,
       pxPerMs,
       length,
-      sourceAt: (rel) => pointTimeAt(clip, rel, clockRate),
+      sourceAt: (rel) => fileTimeAt(clip, rel, clockRate, songOffsetMs),
       // A looping clip starts the sound over where it ends, as the mix does: the same peaks again.
       period: clip.kind === 'media' && clip.loop ? answer.durationMs : 0,
       gainDb: clip.gainDb,

@@ -70,6 +70,7 @@ function fakeTrack(gate: () => Promise<void> = nextTurn) {
 }
 
 describe('the waveforms of a container’s sound', () => {
+  afterEach(() => void vi.unstubAllGlobals());
   const clipOf = (over: { inPoint?: number; duration?: number; stream?: number } = {}) =>
     ({
       kind: 'media',
@@ -160,7 +161,7 @@ describe('the waveforms of a container’s sound', () => {
   it('are forgotten when their clips leave the timeline, but not in the middle of a drag', () => {
     const store = new WaveformStore(() => null);
     const keepOnly = vi.spyOn(store, 'keepOnly');
-    const layer = new WaveLayer(store, { songUrl: null }, () => {});
+    const layer = new WaveLayer(store, { songUrl: null, songOffsetMs: () => 0 }, () => {});
     const grid = { querySelectorAll: () => [] } as unknown as HTMLElement;
     const line = (clips: AudioClip[]) => ({ audio: [{ clips }] }) as unknown as EditTimeline;
     const span = { start: 0, end: 1000 };
@@ -171,6 +172,36 @@ describe('the waveforms of a container’s sound', () => {
     expect(keepOnly.mock.lastCall![0].size).toBe(2);
     layer.draw(grid, line([]), 1, span);
     expect(keepOnly.mock.lastCall![0].size).toBe(0);
+  });
+
+  it.each([60, -10, 0])('of the song are drawn where it is heard with an offset of %d ms', (ms) => {
+    vi.stubGlobal('getComputedStyle', () => ({ color: '#fff' }));
+    // The song has one sound, at 500 ms of its file, and the clip starts with the file.
+    const peaks = new Float32Array(1000);
+    peaks[500] = 1;
+    const store = new WaveformStore(() => null);
+    vi.spyOn(store, 'get').mockReturnValue({ binMs: 1, peaks, durationMs: 1000 });
+    const heights: number[] = [];
+    const canvas = {
+      ...{ dataset: { waveClip: 'song', waveLength: '1000' }, style: {}, width: 0, height: 0 },
+      getContext: () => ({
+        clearRect() {},
+        fillRect: (x: number, _y: number, _w: number, h: number) => (heights[x] = h),
+      }),
+    };
+    const grid = { dataset: {}, querySelectorAll: () => [canvas] } as unknown as HTMLElement;
+    const sound = { start: 0, gainDb: 0, fadeInMs: 0, fadeOutMs: 0, volume: [] };
+    const song = {
+      ...clipOf({ duration: 1000 }),
+      ...sound,
+      id: 'song',
+      kind: 'song',
+      speed: 'play',
+    };
+    const line = { clockRate: 1.5, video: [], audio: [{ clips: [song] }] };
+    const layer = new WaveLayer(store, { songUrl: 'song', songOffsetMs: () => ms }, () => {});
+    layer.draw(grid, line as unknown as EditTimeline, 1, { start: 0, end: 1000 });
+    expect(heights.indexOf(Math.max(...heights))).toBe(Math.floor(500 / 1.5 - ms));
   });
 
   it('are none for a file without a sound that can be read, which is not asked again', async () => {

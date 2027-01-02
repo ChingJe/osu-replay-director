@@ -496,7 +496,20 @@ export class LocalSources implements LocalFileResolver {
     const manifest = await this.available(source).beatmapSetManifest(id);
     if (manifest === null)
       throw new OrdError('NOT_FOUND', 'This beatmap is not in your osu! folder any more.');
-    return manifest;
+    return { ...manifest, ...this.songOffset(this.available(source).difficultyMd5s(id)) };
+  }
+
+  /**
+   * The online offset of a beatmap set by the MD5s of its difficulties, wherever its files are:
+   * stable's when it has one, else lazer's.
+   */
+  songOffset(md5s: readonly string[]): Pick<BeatmapSetManifest, 'songOffsetMs'> {
+    for (const source of LOCAL_SOURCES) {
+      const offsets = this.entries[source].items?.onlineOffsets;
+      const md5 = md5s.find((each) => offsets?.has(each));
+      if (md5 !== undefined) return { songOffsetMs: offsets!.get(md5)! };
+    }
+    return {};
   }
 
   /** Rejects like {@link beatmapSetManifest}. */

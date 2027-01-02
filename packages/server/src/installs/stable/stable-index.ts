@@ -33,6 +33,7 @@ import {
   addFolderDates,
   indexSongs,
   listSongs,
+  onlineOffsetsFromOsuDb,
   setsFromOsuDb,
   songsFolderLooksWrong,
 } from './stable-songs.ts';
@@ -147,6 +148,7 @@ function readWithRetry(file: string, delayMs: number, signal?: AbortSignal): Pro
 
 interface OsuDbOutcome {
   sets: StableSet[] | null;
+  onlineOffsets: Map<string, number>;
   record: StableCache['osuDb'];
   report: StableScanReport['osuDb'];
 }
@@ -164,12 +166,18 @@ async function readOsuDb(
     beatmaps: 0,
     invalidMd5: 0,
   });
-  if (file === null) return { sets: null, record: null, report: report('missing') };
+  const nothing = { sets: null, onlineOffsets: new Map<string, number>(), record: null };
+  if (file === null) return { ...nothing, report: report('missing') };
   const delay = options.busyRetryDelayMs ?? BUSY_RETRY_DELAY_MS;
   const cachedOutcome = (status: OsuDbStatus): OsuDbOutcome =>
     cache?.osuDb
-      ? { sets: cache.sets, record: cache.osuDb, report: report(status, cache.osuDb.version) }
-      : { sets: null, record: null, report: report(status) };
+      ? {
+          sets: cache.sets,
+          onlineOffsets: cache.onlineOffsets,
+          record: cache.osuDb,
+          report: report(status, cache.osuDb.version),
+        }
+      : { ...nothing, report: report(status) };
   let bytes: Buffer;
   let info: { size: number; mtimeMs: number };
   try {
@@ -186,7 +194,7 @@ async function readOsuDb(
       return cachedOutcome('busy');
     }
     warn('osu!.db could not be read; every beatmap folder is scanned instead.', error);
-    return { sets: null, record: null, report: report('unreadable') };
+    return { ...nothing, report: report('unreadable') };
   }
   try {
     const db = parseOsuDb(bytes);
@@ -197,6 +205,7 @@ async function readOsuDb(
     }
     return {
       sets: setsFromOsuDb(db.beatmaps),
+      onlineOffsets: onlineOffsetsFromOsuDb(db.beatmaps),
       record: { size: info.size, mtimeMs: info.mtimeMs, version: db.version },
       report: {
         status: 'read',
@@ -212,7 +221,7 @@ async function readOsuDb(
         'every beatmap folder is scanned instead.',
       error,
     );
-    return { sets: null, record: null, report: report('unsupported', error.version) };
+    return { ...nothing, report: report('unsupported', error.version) };
   }
 }
 
@@ -307,6 +316,7 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
             songsPath,
             skinsPath,
             sets: found,
+            onlineOffsets: osuDb.onlineOffsets,
             skins: [],
             replays: [],
             backgrounds,
@@ -343,6 +353,7 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
       songsPath,
       osuDb: osuDb.record,
       sets: osuDb.sets ?? [],
+      onlineOffsets: osuDb.onlineOffsets,
       skins: skins.skins,
       // With the Songs folder missing nothing was scanned: keep the earlier scans for when
       // it is back.
@@ -358,6 +369,7 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
     songsPath,
     skinsPath,
     sets: songs.sets,
+    onlineOffsets: osuDb.onlineOffsets,
     skins: skins.skins,
     heldSkins: skins.held,
     replays: replays.replays,
@@ -426,6 +438,7 @@ export async function cachedStableIndex(
     backgrounds: await readBackgroundCache(options.cacheDir),
     skinsPath: path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins'),
     sets: [...sets.values()],
+    onlineOffsets: cache.onlineOffsets,
     skins: cache.skins,
     replays: [...replays.values()].sort(
       (a, b) => b.info.timestamp - a.info.timestamp || compareCodeUnits(a.id, b.id),
@@ -439,6 +452,8 @@ export interface StableIndexContents {
   songsPath: string;
   skinsPath: string;
   sets: readonly FoundSet[];
+  /** By difficulty MD5; a difficulty without one is not in it. */
+  onlineOffsets: ReadonlyMap<string, number>;
   skins: readonly StableSkin[];
   replays: readonly FoundReplay[];
   /** See `SourceItems.heldSkins`; absent when the Skins folder was not read now. */
@@ -461,6 +476,8 @@ export class StableIndex {
   readonly songsPath: string;
   readonly skinsPath: string;
   readonly heldSkins: ReadonlySet<string> | null;
+  /** See `StableIndexContents.onlineOffsets`. */
+  readonly onlineOffsets: ReadonlyMap<string, number>;
   private readonly sets = new IdMap<BeatmapSetMeta>();
   /** The sets described by `osu!.db` (see `FoundSet.fromOsuDb`), by folder. */
   private readonly osuDbSets = new IdMap<true>();
@@ -474,6 +491,7 @@ export class StableIndex {
     this.songsPath = contents.songsPath;
     this.skinsPath = contents.skinsPath;
     this.heldSkins = contents.heldSkins ?? null;
+    this.onlineOffsets = contents.onlineOffsets;
     this.backgrounds = new Map(contents.backgrounds ?? []);
     for (const set of contents.sets) {
       this.sets.set(set.folder, set.meta);
@@ -592,6 +610,10 @@ export class StableIndex {
       id: stableId(entry.id),
       files: await buildFileIndex(path.join(this.songsPath, entry.id)),
     };
+  }
+
+  difficultyMd5s(folder: string): string[] {
+    return this.sets.get(folder)?.difficulties.map(({ md5 }) => md5) ?? [];
   }
 
   /** The skin `folder`'s files and `skin.ini`, read now; null when there is no such skin. */

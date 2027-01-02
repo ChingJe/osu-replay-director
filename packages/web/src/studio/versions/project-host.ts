@@ -262,6 +262,10 @@ export class ProjectHost {
       beginNew: (beside) => this.beginNew(beside),
       startOver: (opened, file) => this.startOver(opened, file),
       asFitting: (run) => this.writes.asFitting(this.current!, run),
+      madeFrom: (file) => {
+        this.writes.begin(this.current!, file);
+        this.writes.writeUnwritten(this.current!);
+      },
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
@@ -557,7 +561,7 @@ export class ProjectHost {
         this.again,
       );
       const state = new StudioState(project, edit);
-      this.writes.begin(state);
+      this.writes.begin(state, this.opened.kept);
       const named = new OpponentName({
         id: () => this.ident.id,
         name: () => this.name,
@@ -578,9 +582,11 @@ export class ProjectHost {
       if (origin === 'rebuilt') this.ident.unusable = {};
       const remade = origin === 'rebuilt' ? 'timeline' : 'project';
       const instead = this.ident.unusable === null ? null : remade;
+      this.writes.writeUnwritten(state);
       return { state, origin, instead, notes, videoMap: identity };
     }
     const state = this.current;
+    state.foundSongOffset(first.songOffsetMs);
     // The project fitted to the play, with what a time line made again needs of the project.
     const fitted = (of: StudioProject) =>
       projectOf(
@@ -599,6 +605,7 @@ export class ProjectHost {
             media: of.media,
             madeChanges: of.madeChanges ?? null,
             website: of.website,
+            songOffsetMs: of.songOffsetMs,
           },
         },
         this.rules(),

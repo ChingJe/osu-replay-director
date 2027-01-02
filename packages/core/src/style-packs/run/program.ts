@@ -6,7 +6,7 @@
  */
 
 import { FONT_IDS } from '../../theme/theme.ts';
-import { VALUES } from '../catalogue.ts';
+import { VALUES } from '../catalogue-values.ts';
 import { FOLLOW_LIST } from '../follow-names.ts';
 import { listSource } from '../check-lists.ts';
 import type { ExprScope } from '../check-scope.ts';

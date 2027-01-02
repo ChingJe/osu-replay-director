@@ -70,6 +70,8 @@ export interface OsuDbBeatmap {
   objectCount: number;
   /** The online beatmap set id; 0 or negative when the set is not submitted. */
   beatmapSetId: number;
+  /** In milliseconds, as the osu! website set it; 0 for nearly every difficulty. */
+  onlineOffsetMs: number;
   /** The main BPM from the timing points (see `mainBpm` in `@ord/core`); null without a red line. */
   bpm: number | null;
 }
@@ -261,7 +263,7 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
   const mode = reader.byte('the game mode');
   reader.skipString('the source');
   reader.skipString('the tags');
-  reader.skip(2, 'the online offset');
+  const onlineOffsetMs = reader.int16('the online offset');
   reader.skipString('the title font');
   // Unplayed, last played, osz2.
   reader.skip(1 + 8 + 1, 'the play state');
@@ -296,6 +298,7 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
     totalTimeMs,
     objectCount: circles + sliders + spinners,
     beatmapSetId,
+    onlineOffsetMs,
     // The total time is where stable ends the last object.
     bpm: mainBpm(redLines, totalTimeMs),
   };
