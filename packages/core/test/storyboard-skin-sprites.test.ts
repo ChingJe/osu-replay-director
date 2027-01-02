@@ -158,7 +158,7 @@ describe('the skin of a storyboard clip', () => {
         videoTrack('s', [skinned('a', 0, 'builtin:neon', true), skinned('b', 0, 'builtin:neon')]),
       ],
     });
-    const environments = skinEnvironmentsOf(value);
+    const environments = skinEnvironmentsOf(value, 'horizontal');
     expect(environments.all.map((each) => [each.skinId, each.ignoreBeatmapSkin])).toEqual([
       [gameplay('x', 0, 0, 1).look.skinId, false],
       ['builtin:neon', true],
@@ -177,7 +177,7 @@ describe('the skin of a storyboard clip', () => {
         videoTrack('s', [skinned('a', 0, gameplay('x', 0, 0, 1).look.skinId)]),
       ],
     });
-    expect(skinEnvironmentsOf(same).all).toHaveLength(1);
+    expect(skinEnvironmentsOf(same, 'horizontal').all).toHaveLength(1);
   });
 
   it('is changed by the skin edit, and refused for a clip that keeps none', () => {

@@ -133,7 +133,7 @@ describe('the sample sets of the skins of the game sound', () => {
       return skinOf(false);
     });
     const told: string[] = [];
-    await found.ensureSkins(gameSoundSkinIds(line), load, (id) => told.push(id));
+    await found.ensureSkins(gameSoundSkinIds(line, 'horizontal'), load, (id) => told.push(id));
     expect(load.mock.calls.map(([id]) => id)).toEqual(['builtin:flat']);
     expect(told).toEqual([]);
   });

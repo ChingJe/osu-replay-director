@@ -106,7 +106,7 @@ async function loadOnline(
   let sources = now();
   const asking = askThrough(window.ord!);
   const queriesOf = (drawn: EditTimeline) =>
-    projectBoardQueries(drawn, null, currentStyles(), host.cardPlaces());
+    projectBoardQueries(drawn, shapeOf(drawn), null, currentStyles(), host.cardPlaces());
   const online = await previewOnline(feed?.noting(asking) ?? asking, feed, shown, {
     waiting: () => host.waiting(),
     open,

@@ -446,7 +446,7 @@ describe('a play the website knows nothing of', () => {
     app = setupClient(root, { stored: null });
     vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
     vi.stubGlobal('window', { ord: bridgeTo(app) });
-    const played = await playView({ boards: () => projectBoards(TIMELINE) });
+    const played = await playView({ boards: () => projectBoards(TIMELINE, 'horizontal') });
     const missing = { state: 'missing', reason: 'notConfigured' };
     expect(played.feed.reads).toMatchObject({ beatmap: missing, player: missing });
     const waiting = vi.fn();

@@ -60,7 +60,7 @@ describe('the stand-in of a missing style', () => {
 
   it('decides which boards a job asks for', () => {
     for (const [shape, options, id] of CASES) {
-      const asked = jobBoardQueries(video(shape, options), STYLES).length > 0;
+      const asked = jobBoardQueries(video(shape, options), shape, STYLES).length > 0;
       expect(asked, `${shape} ${id}`).toBe(id === 'builtin:results.arc-pair-vertical');
     }
   });

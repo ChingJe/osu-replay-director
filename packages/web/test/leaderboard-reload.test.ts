@@ -61,12 +61,12 @@ describe('LeaderboardFollow', () => {
     const asked: BoardQuery[][] = [];
     const failures: unknown[] = [];
     const state = {
-      has: new Set(projectBoardQueries(shown ?? initial).map(boardQueryKey)),
+      has: new Set(projectBoardQueries(shown ?? initial, 'horizontal').map(boardQueryKey)),
       fail: false,
       present: true,
     };
     const parts = new LeaderboardFollow({
-      boards: () => projectBoards(timeline),
+      boards: () => projectBoards(timeline, 'horizontal'),
       feed: () =>
         state.present
           ? {
@@ -191,7 +191,7 @@ describe('LeaderboardFollow', () => {
 
   it('gives up waiting for a playback after a while', () => {
     const parts = new LeaderboardFollow({
-      boards: () => projectBoards(timelineWith({ order: 'score' })),
+      boards: () => projectBoards(timelineWith({ order: 'score' }), 'horizontal'),
       feed: () => null,
     });
     parts.changed();

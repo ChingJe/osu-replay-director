@@ -14,7 +14,7 @@ import type {
   KeptWebsite,
   UnsetScoresFrom,
 } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, shapeOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { bridge } from '../ipc.ts';
 import { BoardPool } from '../playback/board-pool.ts';
@@ -92,7 +92,7 @@ async function loadJobOnline(
   const pool = new BoardPool(parts.beatmap, mods, input.client, website, local);
   const sources = widgetSources({ ...input, online: parts, boards: pool }, values);
   const drawsPlace = judge({ sources, online: parts });
-  const queries = projectBoardQueries(timeline, null, undefined, drawsPlace);
+  const queries = projectBoardQueries(timeline, shapeOf(timeline), null, undefined, drawsPlace);
   const bestScores = () => loadTopPlays(website, parts.player);
   const showsBest = timelineNeedsScenes(timeline) && asksBestScores(timeline);
   await Promise.all([pool.ensure(queries), showsBest ? bestScores() : null]);
@@ -143,7 +143,7 @@ export async function previewJobOnline(
 ): Promise<JobOnline | 'loading' | 'closed'> {
   const began = performance.now();
   if (feed !== null) {
-    const queries = projectBoardQueries(timeline, null, undefined, cardPlaces());
+    const queries = projectBoardQueries(timeline, shapeOf(timeline), null, undefined, cardPlaces());
     if (feed.waitsFor(queries) || feed.isWanting) waiting();
   }
   const own = await within(feed?.own ?? Promise.resolve(null), DIALOG_WAIT_MS);

@@ -3,6 +3,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { editTimelineProblem } from './check-edit-timeline.ts';
 import { usedSkinEnvironments } from './clip-skins.ts';
 import type { EditTimeline } from './edit-timeline.ts';
+import { shapeOf } from './frame-shape.ts';
 import { timelineAssets } from './media-assets.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
 
@@ -14,7 +15,8 @@ export function timelineRefusal(
   timeline: Readonly<EditTimeline>,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): string | null {
-  if (usedSkinEnvironments(timeline, styles).length > MAX_SKIN_ENVIRONMENTS) return TOO_MANY_SKINS;
+  if (usedSkinEnvironments(timeline, shapeOf(timeline), styles).length > MAX_SKIN_ENVIRONMENTS)
+    return TOO_MANY_SKINS;
   const problem = editTimelineProblem(timeline, {
     looks: 'stored',
     assets: timelineAssets(timeline),

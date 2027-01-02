@@ -394,7 +394,7 @@ describe('editing the skin of one clip', () => {
     base = ok(base, { op: 'setClipSkin', clips: ['g2'], skinId: 'builtin:neon' }).timeline;
     base = ok(base, { op: 'setClipSkin', clips: ['f1'], skinId: 'builtin:clean' }).timeline;
     base = ok(base, { op: 'setClipSkin', clips: ['p2'], skinId: 'builtin:arcade' }).timeline;
-    expect(usedSkinEnvironments(base, BUILTIN_STYLES).map((e) => e.skinId)).toEqual(
+    expect(usedSkinEnvironments(base, 'horizontal', BUILTIN_STYLES).map((e) => e.skinId)).toEqual(
       expect.arrayContaining(['builtin:flat', 'builtin:neon', 'builtin:clean', 'builtin:arcade']),
     );
     // A fifth, on a skin element.
@@ -439,7 +439,7 @@ describe('a time line already at four skins', () => {
 
   it('reads with its first skin on the failure effect, skin element and game sound, and no fifth skin', () => {
     const base = atTheLimit();
-    expect(usedSkinEnvironments(base, BUILTIN_STYLES)).toHaveLength(4);
+    expect(usedSkinEnvironments(base, 'horizontal', BUILTIN_STYLES)).toHaveLength(4);
     expect(clipOf(base, 'score')).toMatchObject({ skinId: 'builtin:flat' });
   });
 
@@ -463,6 +463,6 @@ describe('a time line already at four skins', () => {
       clips: ['g1', 'fail', 'score', 'snd1'],
       skinId: 'builtin:other',
     });
-    expect(usedSkinEnvironments(done.timeline, BUILTIN_STYLES)).toHaveLength(4);
+    expect(usedSkinEnvironments(done.timeline, 'horizontal', BUILTIN_STYLES)).toHaveLength(4);
   });
 });

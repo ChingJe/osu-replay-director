@@ -33,6 +33,7 @@ import {
 import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportSource } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 import type { ExportOnline } from './online.ts';
@@ -152,6 +153,7 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
  */
 function checkBoardsCovered(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   styles: StyleRegistry,
   online: Readonly<ExportOnline>,
   path: string,
@@ -159,7 +161,7 @@ function checkBoardsCovered(
   if (online.beatmap === null) return;
   const kept = new Set(online.boards.map(keptBoardId));
   // A board that lists only the library's replays asks the website for nothing.
-  for (const query of websiteQueries(jobBoardQueries(timeline, styles, NO_CARD_PLACES))) {
+  for (const query of websiteQueries(jobBoardQueries(timeline, shape, styles, NO_CARD_PLACES))) {
     if (!kept.has(exportBoardId(query))) {
       fail(`${path}.boards`, 'a board for every mods filter and order the clips ask for');
     }
@@ -173,13 +175,14 @@ function checkBoardsCovered(
  */
 function checkLocalKept(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   styles: StyleRegistry,
   local: unknown,
   path: string,
 ): void {
   // Rows only a card lists may be kept or not: the card may draw no place (see `checkBoardsCovered`).
-  const needed = needsLocalRows(jobBoardQueries(timeline, styles, NO_CARD_PLACES));
-  const listed = needsLocalRows(jobBoardQueries(timeline, styles));
+  const needed = needsLocalRows(jobBoardQueries(timeline, shape, styles, NO_CARD_PLACES));
+  const listed = needsLocalRows(jobBoardQueries(timeline, shape, styles));
   const kept = local !== undefined && local !== null;
   if (needed && !kept) fail(path, 'present when a clip lists local replays');
   if (!listed && kept) fail(path, 'left out when no clip lists local replays');
@@ -189,15 +192,16 @@ function checkLocalKept(
 function checkWebsiteData(
   fields: Readonly<Record<string, unknown>>,
   clips: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   styles: StyleRegistry,
   at: string,
 ): void {
   checkExportOnline(fields.online, `${at}online`);
-  checkBoardsCovered(clips, styles, fields.online as ExportOnline, `${at}online`);
+  checkBoardsCovered(clips, shape, styles, fields.online as ExportOnline, `${at}online`);
   if (fields.local !== undefined && fields.local !== null) {
     checkExportLocal(fields.local, `${at}local`);
   }
-  checkLocalKept(clips, styles, fields.local, `${at}local`);
+  checkLocalKept(clips, shape, styles, fields.local, `${at}local`);
 }
 
 /** `others`: the plays of the time line's own list, each another replay of the first one's difficulty. */
@@ -233,7 +237,13 @@ function checkOthers(
     }
     if (file !== named.replay.hash) fail(`${at}.source.replayId`, 'the replay the timeline names');
     replays.add(file);
-    checkWebsiteData(fields, clipsOfPlay(timeline, named.play), styles, `${at}.`);
+    checkWebsiteData(
+      fields,
+      clipsOfPlay(timeline, named.play),
+      shapeOf(timeline),
+      styles,
+      `${at}.`,
+    );
   });
 }
 
@@ -281,7 +291,8 @@ export function checkExportJob(value: unknown): string | null {
       ...(several ? { severalPlays: true } : {}),
     });
     checkAssetList(assets, fields.timeline as EditTimeline, 'look.assets', packs);
-    checkVideo(fields.video, 'video', shapeOf(fields.timeline as EditTimeline));
+    const shape = shapeOf(fields.timeline as EditTimeline);
+    checkVideo(fields.video, 'video', shape);
     checkOutput(
       fields.output,
       'output',
@@ -289,7 +300,7 @@ export function checkExportJob(value: unknown): string | null {
       (fields.video as { fps: number }).fps,
     );
     const clips = clipsOfPlay(fields.timeline as EditTimeline, 1);
-    checkWebsiteData(fields, clips, styles, '');
+    checkWebsiteData(fields, clips, shape, styles, '');
     if (several) {
       checkOthers(
         fields.others,

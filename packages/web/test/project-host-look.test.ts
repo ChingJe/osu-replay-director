@@ -71,7 +71,8 @@ const CHANGED_LOOK = {
 const CHANGED_SOURCE: StartLookSource = { seed: () => CHANGED_LOOK.seed, look: () => CHANGED_LOOK };
 
 /** The boards a project with no time line yet asks for with the thumbnail `thumbnail`. */
-const boardsOf = (thumbnail: ThumbnailDesign) => projectBoardQueries({ video: [] }, thumbnail);
+const boardsOf = (thumbnail: ThumbnailDesign) =>
+  projectBoardQueries({ video: [] }, 'horizontal', thumbnail);
 
 /** The projects the main process keeps, by id. */
 let files: Map<string, unknown>;

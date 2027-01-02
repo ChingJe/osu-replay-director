@@ -1,4 +1,4 @@
-import { clipsOfPlay, gameSoundSkinIds } from '@ord/core/edit';
+import { clipsOfPlay, gameSoundSkinIds, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, PerPlay, PlayNumber } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { loadSoundSkin } from '../../playback/load.ts';
@@ -15,7 +15,7 @@ export async function ensureSoundSkins(
 ): Promise<void> {
   const loads = sounds.map((own, play) =>
     own.ensureSkins(
-      gameSoundSkinIds(clipsOfPlay(timeline, play), currentStyles()),
+      gameSoundSkinIds(clipsOfPlay(timeline, play), shapeOf(timeline), currentStyles()),
       loadSoundSkin,
       (skinId, error) => onProblem(play, skinId, error),
     ),

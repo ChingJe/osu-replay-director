@@ -92,7 +92,9 @@ function dataOf(
 ): Pick<ExportJob, 'online' | 'local'> {
   // Kept exactly when a clip lists the replays (the check of a job requires it); a preview that
   // read none (it had no library to ask) leaves the clips a list of no replays.
-  const lists = needsLocalRows(jobBoardQueries(timeline, currentStyles(), drawsPlace));
+  const lists = needsLocalRows(
+    jobBoardQueries(timeline, shapeOf(timeline), currentStyles(), drawsPlace),
+  );
   return {
     online: { ...(online as ExportOnline), avatars: drawnAvatars(online, timeline) },
     ...(lists ? { local: (local as ExportLocal | null | undefined) ?? { rows: [] } } : {}),

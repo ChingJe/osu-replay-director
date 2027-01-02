@@ -76,13 +76,15 @@ function previewOf(
   sourcesOf: (play: PlayNumber, feed: Feed) => Feed['sources'] = (_play, feed) => feed.sources,
 ) {
   const { feed, setup, result } = openPlay({
-    boards: (drawsPlace) => projectBoards(clipsOfPlay(timeline, 1), null, undefined, drawsPlace),
+    boards: (drawsPlace) =>
+      projectBoards(clipsOfPlay(timeline, 1), 'horizontal', null, undefined, drawsPlace),
     ...(judge === undefined ? {} : { cardPlaces: () => judge }),
   });
   const other =
     timeline.others === undefined
       ? null
-      : openPlay({ boards: () => projectBoards(clipsOfPlay(timeline, 2), null) }).feed;
+      : openPlay({ boards: () => projectBoards(clipsOfPlay(timeline, 2), 'horizontal', null) })
+          .feed;
   const parts = {
     project: { timeline, absent: new Set(), offline: new Map(), media: [] },
     plays: new PerPlay(drawnOf(feed), other === null ? [] : [[2, drawnOf(other)]]),
