@@ -118,6 +118,10 @@ describe('Update now with many boards', () => {
   const WAYS_OUT: Record<string, (opened: Studio) => void> = {
     'Keep switched off': ({ keeper }) => keeper.setKeep(false),
     'another version opened': ({ state }) => state.reset(loadProject('b', builtinSceneLooks())),
+    'another play’s project opened': ({ keeper, state }) => {
+      state.replaced();
+      keeper.dispose();
+    },
     'the studio left': ({ keeper, state }) => {
       keeper.dispose();
       state.close();
