@@ -38,6 +38,18 @@ export interface LibraryViewOptions {
   readonly importTokens?: readonly string[] | undefined;
 }
 
+/** The part of the position that says what is chosen: the rest is as the library opens. */
+export type LibraryPlace = Pick<ScreenState, 'tab' | 'selection' | 'replayId'>;
+
+export interface LibraryFacts {
+  readonly screen: 'library';
+  /** Its lists are shown. */
+  readonly ready: boolean;
+  readonly tab: ScreenState['tab'];
+  /** How many times the user selected a beatmap or a replay. */
+  readonly choices: number;
+}
+
 /** The library screen on the page. */
 export interface MountedLibrary {
   /** Takes it down. */
@@ -48,4 +60,6 @@ export interface MountedLibrary {
   prepareMove(): void;
   /** The move ended (`location` is the new one, null when it failed): the lists are read again. */
   moved(location: LibraryLocation | null): void;
+  facts(): LibraryFacts;
+  place(): LibraryPlace;
 }

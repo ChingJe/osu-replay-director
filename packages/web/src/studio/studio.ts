@@ -336,6 +336,10 @@ export class Studio {
     return { time: this.playhead.time, playing: this.preview.playing };
   }
 
+  get pictureReady(): boolean {
+    return this.preview.ready;
+  }
+
   /** What the studio shows that is not in the project, to be put back by {@link restoreView}. */
   captureView(): StudioView {
     return {

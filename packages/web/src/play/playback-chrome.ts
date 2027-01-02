@@ -51,7 +51,7 @@ export interface ChromeOptions {
 /** Builds the screen into `root`. */
 export function buildChrome(root: HTMLElement, options: ChromeOptions): PlaybackChrome {
   const listen = { signal: options.signal };
-  const stage = el('div', { class: 'playback-stage' });
+  const stage = el('div', { class: 'playback-stage', attrs: { 'data-tour': 'picture' } });
   const status = el('div', { class: 'playback-status', text: 'Loading…' });
   const view = el('div', { class: 'playback-view' }, [stage, status]);
   const back = el(

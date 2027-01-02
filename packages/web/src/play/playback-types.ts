@@ -105,6 +105,26 @@ export interface Resume {
   readonly view?: StudioView;
 }
 
+/** A playback and where it is, to open it again after the page loaded anew. */
+export interface PlaybackPlace {
+  readonly setId: string;
+  readonly filename: string;
+  readonly title: string;
+  readonly beatmapMd5: string;
+  readonly projectId: string | undefined;
+  readonly replay: ReplayInfo | null;
+  readonly resume?: Resume;
+}
+
+export interface PlaybackFacts {
+  readonly screen: 'player' | 'studio';
+  /** The play is loaded, and in the studio its picture is there. */
+  readonly ready: boolean;
+  /** The layout preset the project uses; null for none. */
+  readonly layout: string | null;
+  readonly playing: boolean;
+}
+
 /** A playback on the screen. */
 export interface MountedPlayback {
   /** Takes it down. */
@@ -120,6 +140,7 @@ export interface MountedPlayback {
   hold(): () => void;
   /** Where it is, and the project it shows (null before the project is written). */
   place(): { projectId: string | null; resume: Resume };
+  facts(): PlaybackFacts;
 }
 
 /**

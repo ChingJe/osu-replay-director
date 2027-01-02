@@ -1,0 +1,127 @@
+// Where the things a tutorial points at are on the page. They are found by their ids and their
+// `data-` attributes, never by a style's class or by their words.
+import type { Box } from './placing.ts';
+
+export const TARGETS = {
+  beatmaps: '#beatmap-sets [data-set-id]',
+  'beatmaps-tab': '[role="tab"][data-tab="beatmaps"]',
+  'replays-tab': '[role="tab"][data-tab="replays"]',
+  replays: '#replay-table [data-replay]',
+  'row-play': '#detail [data-action="play-replay"]',
+  'play-best': '#detail [data-action="play-best"]',
+  'replay-play': '#replay-panel [data-action="play-replay"]',
+  'replay-studio': '#replay-panel [data-action="open-replay-in-studio"]',
+  'edit-video': '[data-player="studio"]',
+  'layouts-tab': '[role="tab"][data-tab="layouts"]',
+  layouts: '[data-layout-preset]',
+  play: '[data-player="play"]',
+  'export-open': '#export-video-button',
+  'export-start': 'dialog[open] #export-start',
+  'close-window': 'dialog[open] [aria-label="Close"]',
+} as const;
+
+export type TargetName = keyof typeof TARGETS;
+
+/** The video's picture, which nothing is put over. */
+const PICTURES = '[data-tour="picture"], [data-studio="monitor"]';
+
+export function elementsOf(name: TargetName): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(TARGETS[name])].filter((element) =>
+    element.checkVisibility(),
+  );
+}
+
+const clipping = new WeakMap<Element, readonly Element[]>();
+
+/** What holds `element` and cuts off what sticks out of it. */
+function clippersOf(element: Element): readonly Element[] {
+  const known = clipping.get(element);
+  if (known !== undefined) return known;
+  const found: Element[] = [];
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    if (overflowX !== 'visible' || overflowY !== 'visible') found.push(node);
+  }
+  clipping.set(element, found);
+  return found;
+}
+
+/** What can be seen of `element`, in CSS pixels of the window; null when nothing can. */
+function visibleBox(element: Element): Box | null {
+  let { left, top, right, bottom } = element.getBoundingClientRect();
+  for (const holder of clippersOf(element)) {
+    const edge = holder.getBoundingClientRect();
+    left = Math.max(left, edge.left);
+    top = Math.max(top, edge.top);
+    right = Math.min(right, edge.right);
+    bottom = Math.min(bottom, edge.bottom);
+  }
+  left = Math.max(left, 0);
+  top = Math.max(top, 0);
+  right = Math.min(right, window.innerWidth);
+  bottom = Math.min(bottom, window.innerHeight);
+  return right - left < 1 || bottom - top < 1
+    ? null
+    : { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/** The box around everything `name` stands for that can be seen; null when nothing can. */
+export function boxOf(name: TargetName): Box | null {
+  const boxes = elementsOf(name).flatMap((element) => visibleBox(element) ?? []);
+  if (boxes.length === 0) return null;
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  return {
+    x,
+    y,
+    w: Math.max(...boxes.map((box) => box.x + box.w)) - x,
+    h: Math.max(...boxes.map((box) => box.y + box.h)) - y,
+  };
+}
+
+function boxes(root: ParentNode, selector: string): Box[] {
+  return [...root.querySelectorAll<HTMLElement>(selector)]
+    .filter((element) => element.checkVisibility())
+    .flatMap((element) => visibleBox(element) ?? []);
+}
+
+export function pictureBoxes(): Box[] {
+  return boxes(document, PICTURES);
+}
+
+/** The controls in `root`, which a card covers only when it has to. */
+export function controlBoxes(root: ParentNode): Box[] {
+  return boxes(root, 'button, input, [role="tab"], [role="slider"]');
+}
+
+/** The words in `root`, a box for each run of them. */
+export function wordBoxes(root: Node): Box[] {
+  const found: Box[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const holder = node.parentElement;
+    if (holder === null || node.nodeValue!.trim() === '') continue;
+    if (holder.closest('.tour-layer') !== null || !holder.checkVisibility()) continue;
+    if (visibleBox(holder) === null) continue;
+    range.selectNodeContents(node);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    found.push({ x, y, w: width, h: height });
+  }
+  return found;
+}
+
+/** Scrolls what `name` stands for into view, when it is one thing that is cut off. */
+export function reveal(name: TargetName): void {
+  const [element, ...more] = elementsOf(name);
+  if (element === undefined || more.length > 0) return;
+  const seen = visibleBox(element);
+  const { width, height } = element.getBoundingClientRect();
+  if (seen === null || seen.w < width - 1 || seen.h < height - 1) {
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+export function boxOfElement(element: Element): Box | null {
+  return visibleBox(element);
+}

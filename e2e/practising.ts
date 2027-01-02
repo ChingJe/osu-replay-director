@@ -7,11 +7,11 @@ export async function reloaded(page: Page): Promise<void> {
   await page.waitForFunction(loadingPageHasLeft, undefined, { timeout: 30_000 });
 }
 
-/** Starts a practice from the page and gives how long it took until the sample library showed, ms. */
-export async function practise(page: Page): Promise<number> {
+/** Starts a practice from the page, of the tutorial `tour` when it is given, and gives how long it took until the sample library showed, ms. */
+export async function practise(page: Page, tour?: string): Promise<number> {
   const startedAt = performance.now();
   const navigated = page.waitForEvent('framenavigated');
-  const refused = await page.evaluate(() => window.__ordTestPractise!());
+  const refused = await page.evaluate((id) => window.__ordTestPractise!(id), tour);
   expect(refused).toBeNull();
   await navigated;
   await reloaded(page);

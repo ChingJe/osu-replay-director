@@ -70,7 +70,7 @@ export class LibraryTabs {
     this.replaysTab = new ReplaysTab({
       replayMenu: (replay) => lib.actions.replayMenu(replay),
       lookup: lib.detail.online.lookup,
-      onSelect: (id) => lib.selection.selectReplay(id),
+      onSelect: (id) => lib.selection.chooseReplay(id),
       onPlay: (replay) => lib.selection.playReplay(replay),
       onOpenInStudio: (replay) => lib.selection.openReplayInStudio(replay),
       onSort: (replaySort) => {
