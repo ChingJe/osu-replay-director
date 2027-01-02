@@ -10,7 +10,7 @@ import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { closeOrKill } from './close-app.ts';
 import { displaySwitches, hostGpuEnvironment } from '../test-support/e2e-display.ts';
 import { desktopDir, electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
-import { setRenderSwitches } from './render-switches.ts';
+import { allowRenderSwitches, setRenderSwitches } from './render-switches.ts';
 
 export const screenshotDir = path.join(repoRoot, 'test-results', 'e2e');
 
@@ -274,6 +274,7 @@ async function start(
       cwd: repoRoot,
     }),
   );
+  allowRenderSwitches(app);
   // The preview draws at the display's rate up to 60; the tests compare its frames with the export's at
   // 60 fps, whatever the machine's display runs at.
   await page.addInitScript(() => {
