@@ -134,6 +134,20 @@ describe('a block of two plays', () => {
     expect(['card', 'text'].map((id) => clipOf(fitted, id)!.start)).toEqual([49_000, 56_000]);
   });
 
+  it('keeps what comes after it as far from the end of the play that ended last', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [[100, 1000, 15_000]],
+      [
+        [1000, 20_000],
+        [1000, 15_000],
+      ],
+    );
+    value.video.push(videoTrack('over', [element('text', 'text', 22_000, 2000)]));
+    const fitted = fitTimelineToPlay(value, to([1000, 18_000], [1000, 15_000]));
+    expect(clipOf(fitted, 'text')!.start).toBe(20_000);
+  });
+
   it('starts under a sound that ran past its start before, on a track of its own', () => {
     const value = soundRunsOn(4000);
     value.audio = [
