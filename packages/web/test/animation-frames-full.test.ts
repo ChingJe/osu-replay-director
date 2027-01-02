@@ -221,6 +221,36 @@ describe('animated pictures whose frames on screen fill the budget', () => {
     expect(redraws).toBeLessThan(5);
   });
 
+  it('redraw once for a change from outside while paused, with the redraws coming later', async () => {
+    const { media, decoded } = twoFrameMedia();
+    const picture = media.use(FILE);
+    const other = media.use(OTHER_FILE);
+    await Promise.all([picture.loaded, other.loaded]);
+    // Clip a shows frame 0 of one picture, clip c frame 0 of the other, filling the budget.
+    picture.textureAt(0, 'a');
+    other.textureAt(0, 'c');
+    await nextTurn();
+    expect([picture.textureAt(0, 'a')?.label, other.textureAt(0, 'c')?.label]).toEqual([
+      'frame 0',
+      'frame 0',
+    ]);
+    // Clip c asks for its frame 2, which has no room: it stays on frame 0.
+    const redraw = () => [picture.textureAt(0, 'a')?.label, other.textureAt(200, 'c')?.label];
+    expect(redraw()).toEqual(['frame 0', 'frame 0']);
+    await nextTurn();
+    expect(decoded).toEqual([0, 0, 2]);
+    expect(redraw()).toEqual(['frame 0', 'frame 0']);
+    let redraws = 0;
+    media.subscribe(() => {
+      redraws++;
+      if (redraws < 20) setTimeout(redraw, 0);
+    });
+    decoded.length = 0;
+    media.announce();
+    await quietFor(50);
+    expect([redraws, decoded.length]).toEqual([1, 0]);
+  });
+
   describe('beside a video', () => {
     const at = (clip: string, time: number): MediaNeed => ({
       clip,
@@ -234,7 +264,7 @@ describe('animated pictures whose frames on screen fill the budget', () => {
      * with room for `frames` frames in all, and clip a has asked for its frame 2 with no room.
      * `places` is where the video's clips are on each redraw.
      */
-    async function beside(places: () => MediaNeed[], frames: number) {
+    async function beside(places: () => MediaNeed[], frames: number, later = false) {
       const { media, decoded } = twoFrameMedia(() => frames * FRAME_BYTES, VIDEO_BACKEND);
       const picture = media.use(FILE);
       const video = media.useVideo(VIDEO, false);
@@ -260,7 +290,9 @@ describe('animated pictures whose frames on screen fill the budget', () => {
       let redraws = 0;
       media.subscribe(() => {
         redraws++;
-        if (redraws < 20) redraw();
+        if (redraws >= 20) return;
+        if (later) setTimeout(redraw, 0);
+        else redraw();
       });
       decoded.length = 0;
       time = 200;
@@ -268,7 +300,7 @@ describe('animated pictures whose frames on screen fill the budget', () => {
       await quietFor(20);
       expect(decoded).toEqual([2]);
       expect(redraws).toBe(0);
-      return { decoded, redraw, redraws: () => redraws };
+      return { media, decoded, redraw, redraws: () => redraws };
     }
 
     it('ask again when a clip of the video leaves the screen', async () => {
@@ -292,6 +324,14 @@ describe('animated pictures whose frames on screen fill the budget', () => {
       expect(decoded).toEqual([2, 2]);
       expect(redraw()?.label).toBe('frame 2');
       expect(redraws()).toBeLessThan(5);
+    });
+
+    it('redraw once for a change from outside while paused, with the redraws coming later', async () => {
+      const { media, decoded, redraws } = await beside(() => [at('v1', 0), at('v2', 320)], 3, true);
+      decoded.length = 0;
+      media.announce();
+      await quietFor(50);
+      expect([redraws(), decoded.length]).toEqual([1, 0]);
     });
   });
 
