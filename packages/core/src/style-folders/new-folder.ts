@@ -14,7 +14,7 @@ import { copyData } from '../field-checks.ts';
 import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultStyleId } from '../styles/registry.ts';
-import { isUnlisted } from '../styles/unlisted.ts';
+import { isForTwoPlays, saysItIsForTwoPlays } from '../styles/style-shape.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -83,10 +83,9 @@ function styleText(manifest: StylePackManifest, folder = '', name?: string): str
   return styleJsonText({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...own });
 }
 
-/** The built-in pack a new folder may start from: undefined for a native style, and for one that is offered nowhere. */
+/** The built-in pack a new folder may start from: undefined for a native style. */
 function builtinPack(id: string): StylePackManifest | undefined {
-  const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
-  return manifest === undefined || isUnlisted(manifest) ? undefined : manifest;
+  return BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
 }
 
 /** The files every folder has besides its styles. */
@@ -108,6 +107,12 @@ export function newFolder(from: string): NewFolder | { error: string } {
   const preset = BUILTIN_LAYOUT_PRESETS.find((candidate) => candidate.id === named);
   if (preset !== undefined) return newLook(from, preset);
   const manifest = builtinPack(from);
+  if (manifest !== undefined && isForTwoPlays(manifest) && !saysItIsForTwoPlays(manifest)) {
+    // A copy under the `mine` namespace would lose the built-in id that marks it as one of two plays.
+    return {
+      error: `"${from}" draws one of two plays beside the other and cannot start a folder; start from a style of one play, such as ${defaultStyleId(manifest.type)}.`,
+    };
+  }
   if (manifest !== undefined) {
     const files = guideFiles('style');
     // The style is the person's own from now on: under the built-in's name the style list would

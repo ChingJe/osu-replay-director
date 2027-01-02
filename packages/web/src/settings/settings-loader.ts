@@ -13,7 +13,12 @@ import type { SettingsContext, SettingsRequest } from './settings-context.ts';
 import { GREYED_ROWS } from './start-rows.ts';
 import { findFfmpeg, usesFfmpeg } from './video-rows.ts';
 
-const LAYOUT_PRESET_ROWS = ['start-layout-preset', 'start-vertical-layout-preset', ...GREYED_ROWS];
+const LAYOUT_PRESET_ROWS = [
+  'start-layout-preset',
+  'start-vertical-layout-preset',
+  'start-comparison-layout-preset',
+  ...GREYED_ROWS,
+];
 
 /**
  * Returns what asks for the data of a category (with `again`, also for what failed before);

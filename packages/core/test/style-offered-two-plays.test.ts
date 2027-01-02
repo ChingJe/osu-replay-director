@@ -6,9 +6,8 @@ import { videoKindOf } from '../src/edit/frame-shape.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
-import { isOfferedIn } from '../src/styles/style-shape.ts';
+import { isForTwoPlays, isOfferedIn } from '../src/styles/style-shape.ts';
 import type { FrameShape } from '../src/styles/reference-frame.ts';
-import { isForTwoPlays, isUnlisted } from '../src/styles/unlisted.ts';
 import { sideBySide, BOTH } from './two-plays-fixtures.ts';
 
 const cardStyle = (id: string, change: Partial<StyleDefinition>): StyleDefinition => ({
@@ -46,15 +45,24 @@ describe('the cards a project lists', () => {
     expect(listed(true, 'vertical')).not.toContain(TWO.id);
   });
 
-  it('do not change which elements are listed', () => {
-    for (const style of STYLES.stylesOf('accuracy')) {
-      const one = isOfferedIn(STYLES, style, { shape: 'horizontal', twoPlays: false });
-      expect(isOfferedIn(STYLES, style, { shape: 'horizontal', twoPlays: true }), style.id).toBe(
-        one,
+  it('list the styles of elements for two plays only in a video of two', () => {
+    const pairs = STYLES.stylesOf('accuracy').filter(isForTwoPlays);
+    expect(pairs.map(({ id }) => id)).toContain('builtin:accuracy.arc-pair');
+    for (const style of pairs) {
+      expect(isOfferedIn(STYLES, style, { shape: 'horizontal', twoPlays: false }), style.id).toBe(
+        false,
       );
     }
-    expect(isUnlisted(TWO)).toBe(false);
-    expect(isUnlisted({ id: 'builtin:accuracy.arc-pair' })).toBe(true);
+    expect(
+      isOfferedIn(STYLES, STYLES.get('builtin:accuracy.arc-pair')!, {
+        shape: 'horizontal',
+        twoPlays: true,
+      }),
+    ).toBe(true);
+    const single = STYLES.get('builtin:accuracy.arc')!;
+    expect(isOfferedIn(STYLES, single, { shape: 'horizontal', twoPlays: true })).toBe(
+      isOfferedIn(STYLES, single, { shape: 'horizontal', twoPlays: false }),
+    );
   });
 
   it('are asked for by the plays the time line has', () => {

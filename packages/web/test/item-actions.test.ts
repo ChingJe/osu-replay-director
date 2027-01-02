@@ -30,6 +30,7 @@ describe('deleting from the item menus', () => {
       openInStudio: () => {},
       verticalVersion: () => null,
       openVertical: () => {},
+      compare: () => {},
       onError: () => {},
     });
     actions.deleteSet('imported:Some Set');
@@ -55,6 +56,7 @@ describe('a replay’s menu', () => {
       openInStudio: (entry) => opened.push(entry.id),
       verticalVersion: () => null,
       openVertical: () => {},
+      compare: () => {},
       onError: () => {},
     });
     const [first] = actions.replayMenu(replay({}));
@@ -73,6 +75,7 @@ describe('a replay’s menu', () => {
       openInStudio: () => {},
       verticalVersion: () => null,
       openVertical: () => {},
+      compare: () => {},
       onError: () => {},
     });
     expect(actions.replayMenu(replay(null))[0]?.disabled).toBe(true);
@@ -89,6 +92,7 @@ describe('a replay’s menu', () => {
       openInStudio: () => {},
       verticalVersion: () => id,
       openVertical: (_, version) => asked.push(version),
+      compare: () => {},
       onError: () => {},
     });
     const item = (difficulty: object | null = {}) =>
@@ -100,5 +104,33 @@ describe('a replay’s menu', () => {
     item().run({} as MouseEvent);
     expect(asked).toEqual([null, 'tall']);
     expect(item(null).disabled).toBe(true);
+  });
+
+  it('compares the replay with another, after the versions and before the files', () => {
+    const compared: string[] = [];
+    const actions = new ItemActions({
+      confirmDelete: () => false,
+      stopConfirming: () => {},
+      findSet: () => undefined,
+      beforeDelete: () => {},
+      openInStudio: () => {},
+      verticalVersion: () => null,
+      openVertical: () => {},
+      compare: (entry) => compared.push(entry.id),
+      onError: () => {},
+    });
+    const menu = actions.replayMenu(replay({}));
+    expect(menu.map(({ name }) => name)).toEqual([
+      'open-in-studio',
+      'vertical-version',
+      'compare',
+      'show-in-folder',
+      'delete',
+    ]);
+    const compare = menu[2]!;
+    expect(compare).toMatchObject({ label: 'Compare with…', separated: true });
+    compare.run({} as MouseEvent);
+    expect(compared).toEqual(['imported:abc']);
+    expect(actions.replayMenu(replay(null))[2]?.disabled).toBe(true);
   });
 });

@@ -19,7 +19,7 @@ import type { TextMeasurer } from '../style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { AFTER_BREAK, TIME, board, middle } from '../style-packs/sample-play.ts';
 import { extremeFor } from './extreme-data.ts';
-import { isForTwoPlays } from '../styles/unlisted.ts';
+import { isForTwoPlays } from '../styles/style-shape.ts';
 
 export { TIME, middle };
 

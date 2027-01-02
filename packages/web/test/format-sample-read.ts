@@ -5,7 +5,8 @@ import { expect } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, withClipSkins } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
 import { PLAYER_DIM } from './project-fixtures.ts';
 

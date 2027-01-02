@@ -14,7 +14,7 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { verticalStyleOf } from '../src/styles/style-shape.ts';
-import { isUnlisted } from '../src/styles/unlisted.ts';
+import { isForTwoPlays } from '../src/styles/style-shape.ts';
 import { shapeBounds, strays } from '../src/style-folders/shape-bounds.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -31,7 +31,7 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   ({ orientation }) => orientation === 'vertical',
 );
 /** The styles for a project of one play. */
-const OF_ONE_PLAY = VERTICAL.filter((style) => !isUnlisted(style) && style.plays === undefined);
+const OF_ONE_PLAY = VERTICAL.filter((style) => !isForTwoPlays(style));
 const pack = (id: string): StylePackManifest =>
   VERTICAL.find((manifest) => manifest.id === `builtin:${id}`)!;
 

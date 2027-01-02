@@ -81,6 +81,40 @@ describe('the menu of the versions', () => {
   });
 });
 
+describe('comparing from the menu of the versions', () => {
+  async function items(compare?: () => void): Promise<string[]> {
+    const menu = new VersionMenu({
+      file: file(),
+      toast: () => {},
+      saveAs: () => {},
+      rename: () => {},
+      showInProjects: () => {},
+      ...(compare === undefined ? {} : { compare }),
+    });
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    menu.toggle(anchor);
+    await vi.waitFor(() => expect(allOf(FakeElement.body, '.version-menu')).toHaveLength(1));
+    const [shown] = allOf(FakeElement.body, '.version-menu');
+    return allOf(shown!, '[data-item]').map((item) => item.getAttribute('data-item')!);
+  }
+
+  it('asks for the other replay after Rename…, and is not there for Auto', async () => {
+    const compare = vi.fn();
+    expect(await items(compare)).toEqual([
+      'version',
+      'save-as',
+      'rename',
+      'compare',
+      'show-projects',
+    ]);
+    allOf(FakeElement.body, '[data-item="compare"]')[0]!.click();
+    expect(compare).toHaveBeenCalledOnce();
+    FakeElement.body.replaceChildren();
+    expect(await items()).not.toContain('compare');
+  });
+});
+
 describe('a dialog about the version shown', () => {
   it.each([
     ['Save as…', askSaveAs],

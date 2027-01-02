@@ -5,9 +5,9 @@
  * skin and gameplay look, its Auto cursor) are greyed while it is the one new projects start from.
  */
 
-import { BUILTIN_LAYOUT_PRESETS, kindOfLayoutPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, BUILTIN_TWO_PLAYS_PRESETS, kindOfLayoutPreset } from '@ord/core';
 import { sameKind } from '@ord/core/edit';
-import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
 import { startPresetIn } from '../layout-presets/start-thumbnail.ts';
 import {
@@ -17,7 +17,7 @@ import {
   selectedLayoutPreset,
   setFollowsAppliedLayoutPreset,
 } from '../prefs/prefs-store.ts';
-import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
+import type { SelectedLayoutPreset, StartKind } from '../prefs/prefs-store.ts';
 import { Select } from '../ui/select.ts';
 import type { SelectOption } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -31,7 +31,7 @@ interface StartList {
   readonly none: string;
 }
 
-const START_LISTS: Readonly<Record<FrameShape, StartList>> = {
+const START_LISTS: Readonly<Record<StartKind, StartList>> = {
   horizontal: {
     label: 'New projects start from',
     name: 'start-layout-preset',
@@ -42,7 +42,18 @@ const START_LISTS: Readonly<Record<FrameShape, StartList>> = {
     name: 'start-vertical-layout-preset',
     none: 'The look of the 16:9 project',
   },
+  comparison: {
+    label: 'New comparisons start from',
+    name: 'start-comparison-layout-preset',
+    none: 'The look of new projects',
+  },
 };
+
+const KINDS = {
+  horizontal: { shape: 'horizontal', plays: 1 },
+  vertical: { shape: 'vertical', plays: 1 },
+  comparison: { shape: 'horizontal', plays: 2 },
+} as const;
 
 export interface StartChoice {
   readonly options: readonly SelectOption<string>[];
@@ -56,13 +67,14 @@ export interface StartChoice {
 export function startChoiceOf(
   selected: SelectedLayoutPreset | null,
   presets: readonly StoredLayoutPreset[] | null,
-  shape: FrameShape = 'horizontal',
+  shape: StartKind = 'horizontal',
 ): StartChoice {
   const fits = (preset: Readonly<Pick<LayoutPreset, 'shape' | 'plays'>>): boolean =>
-    sameKind(kindOfLayoutPreset(preset), { shape, plays: 1 });
+    sameKind(kindOfLayoutPreset(preset), KINDS[shape]);
+  const builtin = [...BUILTIN_LAYOUT_PRESETS, ...BUILTIN_TWO_PLAYS_PRESETS].filter(fits);
   const options: SelectOption<string>[] = [
     { value: DEFAULT_VALUE, label: START_LISTS[shape].none },
-    ...BUILTIN_LAYOUT_PRESETS.filter(fits).map(({ id, name }) => ({ value: id, label: name })),
+    ...builtin.map(({ id, name }) => ({ value: id, label: name })),
   ];
   for (const stored of presets ?? []) {
     if (!fits(stored.layoutPreset)) continue;
@@ -171,14 +183,14 @@ export const GREYED_ROWS: readonly string[] = [
 export function chooseStart(
   options: readonly SelectOption<string>[],
   value: string,
-  shape: FrameShape = 'horizontal',
+  shape: StartKind = 'horizontal',
 ): void {
   const chosen = options.find((option) => option.value === value);
   if (value === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset(shape);
   else rememberLayoutPreset({ id: value, name: chosen.label }, shape);
 }
 
-export function startControlOf(ctx: SettingsContext, shape: FrameShape): HTMLElement {
+export function startControlOf(ctx: SettingsContext, shape: StartKind): HTMLElement {
   const { label, name } = START_LISTS[shape];
   const { options, value } = startChoiceOf(
     selectedLayoutPreset(shape),
@@ -192,7 +204,7 @@ export function startControlOf(ctx: SettingsContext, shape: FrameShape): HTMLEle
     value,
     onChange: (next) => {
       chooseStart(options, next, shape);
-      if (shape === 'vertical') return;
+      if (shape !== 'horizontal') return;
       // The rows the layout preset gives new projects values for may be greyed by the new choice.
       for (const id of GREYED_ROWS) ctx.refreshRow(id);
     },

@@ -12,6 +12,7 @@ import {
   versionNameProblem,
   versionNames,
   comparisonVersionName,
+  opponentChangedName,
   verticalVersionName,
   versionsOf,
 } from '../src/project/versions.ts';
@@ -499,6 +500,35 @@ describe('the name of a version that compares two plays', () => {
     }
   });
 
+  it('takes the place of who the version it is made from compares with, once', () => {
+    const from = comparisonVersionName('Copper Tide', 'Marlowick', []);
+    expect(comparisonVersionName(from, 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide (vs Fennisk)',
+    );
+    for (const name of [
+      'Copper Tide (vs Marlowick) 2',
+      'Copper Tide (VS MARLOWICK) (Vertical)',
+      'Copper Tide (vs Marlowick) (Vertical) 3',
+    ]) {
+      expect(comparisonVersionName(name, 'Fennisk', [], 'Marlowick'), name).toBe(
+        'Copper Tide (vs Fennisk)',
+      );
+    }
+    const long = comparisonVersionName('N'.repeat(80), 'P'.repeat(200), []);
+    expect(comparisonVersionName(long, 'Fennisk', [], 'P'.repeat(200))).toMatch(
+      /^N+ \(vs Fennisk\)$/,
+    );
+  });
+
+  it('keeps a name the user gave, and who it names when the version is not of them', () => {
+    expect(comparisonVersionName('Copper Tide vs rivals', 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide vs rivals (vs Fennisk)',
+    );
+    expect(comparisonVersionName('Copper Tide (vs Oaken)', 'Fennisk', [], 'Marlowick')).toBe(
+      'Copper Tide (vs Oaken) (vs Fennisk)',
+    );
+  });
+
   it('cuts the name, not who is compared, to a name a version may have', () => {
     const name = comparisonVersionName('N'.repeat(80), 'Marlowick · HDHR', []);
     expect(name).toMatch(/^N+ \(vs Marlowick · HDHR\)$/);
@@ -507,5 +537,43 @@ describe('the name of a version that compares two plays', () => {
     expect(both).toMatch(/^N{5,} \(vs P{20,}\)$/);
     expect(projectNameProblem(both)).toBeNull();
     expect(comparisonVersionName('N'.repeat(80), 'P'.repeat(200), [both])).toBe(`${both} 2`);
+  });
+});
+
+describe('the name of a comparison whose opponent changes', () => {
+  it('names the new opponent in place of the old, keeping (Vertical) and taking a free number', () => {
+    expect(opponentChangedName('Copper Tide (vs Marlowick)', 'Marlowick', 'Fennisk', [])).toBe(
+      'Copper Tide (vs Fennisk)',
+    );
+    for (const number of [2, 10, 999]) {
+      const name = `Copper Tide (vs Marlowick) ${number}`;
+      expect(opponentChangedName(name, 'Marlowick', 'Fennisk', []), name).toBe(
+        'Copper Tide (vs Fennisk)',
+      );
+    }
+    expect(
+      opponentChangedName('Copper Tide (vs Marlowick) (Vertical) 3', 'Marlowick', 'Fennisk', []),
+    ).toBe('Copper Tide (vs Fennisk) (Vertical)');
+    expect(
+      opponentChangedName('Copper Tide (vs Marlowick)', 'Marlowick', 'Fennisk', [
+        'copper tide (vs fennisk)',
+      ]),
+    ).toBe('Copper Tide (vs Fennisk) 2');
+    const long = comparisonVersionName('N'.repeat(80), 'P'.repeat(200), []);
+    expect(opponentChangedName(long, 'P'.repeat(200), 'Fennisk', [])).toMatch(
+      /^N+ \(vs Fennisk\)$/,
+    );
+  });
+
+  it('leaves a name the user gave', () => {
+    for (const name of [
+      'My best run',
+      'Copper Tide (vs Oaken)',
+      'Copper Tide (vs Marlowick) x',
+      'Finals (vs Marlowick) 2026',
+      'Finals (vs Marlowick) (Vertical) 2026',
+    ]) {
+      expect(opponentChangedName(name, 'Marlowick', 'Fennisk', []), name).toBeNull();
+    }
   });
 });

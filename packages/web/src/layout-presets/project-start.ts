@@ -196,6 +196,7 @@ export async function startNewProject(
   }
   const started = await startedFrom(opened, inputs, sources);
   let seed = playfieldSeed(inputs.prefs);
+  let secondSeed: OpenedProject['secondSeed'];
   let skipIntro = inputs.prefs.playback.skipIntro;
   let notice = started.notice;
   // The layout preset's skin part, when it has one, is what the clips start with (spec: the
@@ -212,6 +213,7 @@ export async function startNewProject(
     const given = await skinFromPartsOf({ skin: started.skin }, listSkins);
     if (given !== null) {
       seed = given.skin.seed;
+      secondSeed = given.skin.secondSeed;
       skipIntro = given.skin.skipIntro;
       for (const name of given.missingSkins) {
         notice = joinNotices([
@@ -278,6 +280,7 @@ export async function startNewProject(
     // Every playfield and game sound clip of the new time line starts with the preset's skin part
     // or, without one, the player's choices, each its own copy.
     seed,
+    ...(secondSeed === undefined ? {} : { secondSeed }),
   };
 }
 

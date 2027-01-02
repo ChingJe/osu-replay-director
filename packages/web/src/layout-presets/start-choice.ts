@@ -27,6 +27,7 @@ export async function readStart(
   selected: SelectedLayoutPreset,
   shape: FrameShape,
   source: LayoutPresetSource,
+  plays: 1 | 2 = 1,
 ): Promise<ReadStart> {
   const label = selected.name === '' ? selected.id : selected.name;
   const none = (gone: boolean, told: (instead: string) => string): ReadStart => ({
@@ -55,8 +56,9 @@ export async function readStart(
     return none(true, (instead) => `is not available (deleted or unreadable); ${instead}`);
   }
   const its = kindOfLayoutPreset(found.preset);
-  if (its.plays !== 1) {
-    return none(false, (instead) => `is for videos of two plays; ${instead}`);
+  if (its.plays !== plays) {
+    const of = its.plays === 1 ? 'one play' : 'two plays';
+    return none(false, (instead) => `is for videos of ${of}; ${instead}`);
   }
   if (its.shape !== shape) {
     return none(false, (instead) => `is for ${VIDEOS[its.shape]} videos; ${instead}`);

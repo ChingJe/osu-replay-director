@@ -8,7 +8,8 @@ import { DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
 import type { PlayfieldClip } from '@ord/core/edit';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   SWITCH_ROWS,

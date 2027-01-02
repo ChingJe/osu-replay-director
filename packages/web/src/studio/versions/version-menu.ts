@@ -21,6 +21,8 @@ export interface VersionMenuOptions {
   rename(): void;
   /** Leaves for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
+  /** Asks for a replay to compare the play with; absent: it cannot be compared (Auto's). */
+  readonly compare?: () => void;
 }
 
 /** The check mark of the open version (the menu's styles show it on the ticked row). */
@@ -61,7 +63,7 @@ export class VersionMenu {
   }
 
   private open(anchor: HTMLElement, versions: Awaited<ReturnType<VersionFile['versions']>>): void {
-    const { file } = this.o;
+    const { file, compare } = this.o;
     const current = file.id();
     const now = Date.now();
     const lifetime = new AbortController();
@@ -147,6 +149,16 @@ export class VersionMenu {
           [el('span', { class: 'menu__label', text: 'Rename…' }), this.key('studio.renameProject')],
           () => this.o.rename(),
         ),
+        ...(compare === undefined
+          ? []
+          : [
+              item(
+                'compare',
+                [el('span', { class: 'menu__label', text: 'Compare with…' })],
+                compare,
+              ),
+            ]),
+        el('div', { class: 'menu__sep' }),
         withTip(
           item(
             'show-projects',

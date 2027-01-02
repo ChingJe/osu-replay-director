@@ -12,7 +12,8 @@ import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from
 import { needsPlayback } from '../../core/src/edit/replay.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { openProject as openStored, projectOf } from '../src/project/project.ts';
+import { openProject as openStored } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';

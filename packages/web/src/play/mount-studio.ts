@@ -81,6 +81,7 @@ export interface StudioHost {
   readonly file: StudioConfig['file'];
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
+  readonly compare?: StudioConfig['compare'];
   /** Leaves the player for the library, which imports the files `tokens` name. */
   showInLibrary(tokens: readonly string[]): void;
   /** How the user sized the studio's panels, and the place to keep a new size. */
@@ -225,6 +226,7 @@ export function mountStudio(host: StudioHost): Studio {
     startSeed: host.startSeed,
     file: host.file,
     showInProjects: () => host.showInProjects(),
+    ...(host.compare === undefined ? {} : { compare: host.compare }),
     showInLibrary: (tokens) => host.showInLibrary(tokens),
     layout: host.layout,
     prefs: () => host.prefs(),
@@ -247,6 +249,7 @@ export function mountStudio(host: StudioHost): Studio {
   const title = top.querySelector('.playback-title');
   if (title === null) top.prepend(studio.saveStatus);
   else title.after(studio.saveStatus);
+  if (studio.compareButton !== null) top.insertBefore(studio.compareButton, controlsAnchor);
   top.insertBefore(studio.workspaces.element, controlsAnchor);
   top.insertBefore(studio.status, controlsAnchor);
   panel.insertControl(studio.inOutControls);

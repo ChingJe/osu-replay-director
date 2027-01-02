@@ -238,6 +238,51 @@ describe('the list of the layout preset new vertical versions start from', () =>
   });
 });
 
+describe('the list of the layout preset new comparisons start from', () => {
+  const PAIR = { ...MINE, id: '10', layoutPreset: samplePairPreset('Pair') };
+  const TALL_PAIR = {
+    ...PAIR,
+    id: '11',
+    layoutPreset: { ...samplePairPreset('Tall pair'), shape: 'vertical' as const },
+  };
+
+  it('has the look of new projects, the seven built-in ones of two plays and the user’s horizontal ones', () => {
+    const { options, value } = startChoiceOf(null, [MINE, PAIR, TALL_PAIR], 'comparison');
+    expect(labels(options)).toEqual([
+      'The look of new projects',
+      'Arc',
+      'Block',
+      'Hairline',
+      'Arcade',
+      'Riso',
+      'Visor',
+      'Facet',
+      'Pair',
+    ]);
+    expect(options.slice(1, 8).every(({ value: id }) => id.endsWith('-of-two'))).toBe(true);
+    expect(value).toBe('default');
+  });
+
+  it('is a row of its own, whose choice changes neither of the others', () => {
+    installFakeDom();
+    const ctx = { data: { layoutPresets: [PAIR] } } as unknown as SettingsContext;
+    const shown = (id: string): string =>
+      BUILDERS[id]!.build(ctx).querySelector('button')!.textContent;
+    expect(shown('start-comparison-layout-preset')).toBe('The look of new projects');
+    const { options } = startChoiceOf(null, [PAIR], 'comparison');
+    chooseStart(options, 'builtin:block-of-two', 'comparison');
+    expect(selectedLayoutPreset('comparison')).toEqual({
+      id: 'builtin:block-of-two',
+      name: 'Block',
+    });
+    expect(shown('start-comparison-layout-preset')).toBe('Block');
+    expect([selectedLayoutPreset(), selectedLayoutPreset('vertical')]).toEqual([null, null]);
+    chooseStart(options, 'default', 'comparison');
+    expect(selectedLayoutPreset('comparison')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('the rows of Video export that a layout preset’s own rules grey out', () => {
   it('are off for the user’s layout preset new projects start from, when it has rules of its own, and name it', () => {
     expect(ownRulesOf({ id: 'layoutPreset:7', name: 'Old name' }, [MINE])).toBe('Mine');

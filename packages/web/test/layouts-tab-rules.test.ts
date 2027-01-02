@@ -26,7 +26,7 @@ import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';

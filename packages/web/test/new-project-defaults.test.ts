@@ -18,7 +18,7 @@ import { gameSoundClips } from '../../../test-support/game-sound-clips.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { parsePrefs } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
-import { projectOf } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import { FACTS, editContext, openProject, projectMemory, PLAYER_DIM } from './project-fixtures.ts';
 
 const SCENES = builtinSceneLooks();

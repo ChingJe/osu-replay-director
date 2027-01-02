@@ -5,7 +5,6 @@ import type { StyledType } from './element-types.ts';
 import { REFERENCE_FRAMES } from './reference-frame.ts';
 import type { FrameShape, LayoutRect } from './reference-frame.ts';
 import type { StyleDefinition, StyleRegistry } from './registry.ts';
-import { isForTwoPlays, isUnlisted } from './unlisted.ts';
 import { styleDrawsSkin } from './skin-reads.ts';
 
 export function shapeOfStyle(style: Pick<StyleDefinition, 'orientation'>): FrameShape {
@@ -61,19 +60,36 @@ export interface VideoKind {
   readonly twoPlays: boolean;
 }
 
+const PLAY_OF_PAIR = /^builtin:[A-Za-z]+\.[a-z]+-pair(?:-vertical)?$/u;
+
+type PlaysOf = Pick<StyleDefinition, 'id' | 'type' | 'plays'>;
+
+/** A comparison and a card of two plays say it themselves; an element drawing one of two plays does not. */
+export function saysItIsForTwoPlays({ type, plays }: Omit<PlaysOf, 'id'>): boolean {
+  return plays === 2 || type === 'comparison';
+}
+
+export function isForTwoPlays(style: PlaysOf): boolean {
+  return saysItIsForTwoPlays(style) || PLAY_OF_PAIR.test(style.id);
+}
+
 /** A card has styles for one play and styles for two; an element's suit both. */
 export function suitsPlays(style: Readonly<StyleDefinition>, twoPlays: boolean): boolean {
   const isCard = (SCENE_KINDS as readonly string[]).includes(style.type);
   return !isCard || isForTwoPlays(style) === twoPlays;
 }
 
-/** Whether a project of `video` lists `style`. */
+/** Whether a project of `video` lists `style`: one of one play lists no style for two. */
 export function isOfferedIn(
   styles: StyleRegistry,
   style: Readonly<StyleDefinition>,
   { shape, twoPlays }: VideoKind,
 ): boolean {
-  return !isUnlisted(style) && suitsPlays(style, twoPlays) && suitsShape(styles, style, shape);
+  return (
+    (twoPlays || !isForTwoPlays(style)) &&
+    suitsPlays(style, twoPlays) &&
+    suitsShape(styles, style, shape)
+  );
 }
 
 /**

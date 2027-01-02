@@ -1659,7 +1659,7 @@
     "packages/web/src/project/look-plan.ts": 4,
     "packages/web/src/project/new-project-media.ts": 12,
     "packages/web/src/project/project-files.ts": 23,
-    "packages/web/src/project/project.ts": 27,
+    "packages/web/src/project/project.ts": 14,
     "packages/web/src/project/skin-selection.ts": 9,
     "packages/web/src/project/studio-state.ts": 8,
     "packages/web/src/project/style-folder-target.ts": 10,

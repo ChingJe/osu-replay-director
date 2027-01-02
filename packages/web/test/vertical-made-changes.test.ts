@@ -16,7 +16,8 @@ import {
 } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 import { LayoutsApply } from '../src/studio/layout-presets/layouts-apply.ts';

@@ -303,8 +303,6 @@ declare global {
     };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: names the play's scene data now made (another name when it was made again); null when it cannot be made. */
     __ordTestPlayScenes?: () => Promise<number | null>;
-    /** Only in builds made with `ORD_TEST_HOOKS=1`: asks for a replay to compare with the one of the open project or, in the library, with the replay `id`. */
-    __ordTestCompare?: (id?: string) => void;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: shows a notice as the application does. */

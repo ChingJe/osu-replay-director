@@ -374,3 +374,27 @@ it('takes a project made without a player for a new one the first time only', as
   await createNewProject(ID_C, { ...TWO, name: 'Made' }, both);
   expect([null, ID_B, ID_C, ID_C].map(openedFirst)).toEqual([false, false, true, false]);
 });
+
+it('makes a time line of two plays that cannot be used again with both, opened or switched to', async () => {
+  const broken = { ...both, timeline: { ...both.timeline, nobody: 1 } as EditTimeline };
+  await createProjectNow(ID_C, { ...TWO, name: 'Broken' }, broken);
+  for (const open of [
+    async () => {
+      host = newHost(ID_C);
+      await host.ready();
+    },
+    async () => {
+      host = newHost(ID_A);
+      await host.ready();
+      attach();
+      expect(await host.file.switchTo(ID_C)).toBe(true);
+      await host.ready();
+    },
+  ]) {
+    await open();
+    expect(host.others).toHaveLength(1);
+    attach();
+    expect(host.state!.timeline.others).toEqual([expect.objectContaining({ replay: REPLAY })]);
+    host.dispose();
+  }
+});

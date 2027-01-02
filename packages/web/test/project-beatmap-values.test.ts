@@ -4,7 +4,8 @@ import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { logToApp } from '../src/page-log.ts';
-import { openProject, projectOf } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project-of.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, PLAYER_DIM, loadProject } from './project-fixtures.ts';
 

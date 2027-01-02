@@ -1,11 +1,15 @@
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
-import { isUnlisted } from '../src/styles/unlisted.ts';
 import { copiedStyleName } from '../src/style-packs/copy-name.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { isOfferedIn } from '../src/styles/style-shape.ts';
+import type { StyleDefinition } from '../src/styles/registry.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import {
   guideText,
   minimalCard,
@@ -32,7 +36,7 @@ import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 const STYLE_SCHEMA = JSON.parse(STYLE_SCHEMA_TEXT) as Record<string, unknown>;
 const LAYOUT_SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
 
-const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !isUnlisted(manifest));
+const OFFERED = BUILTIN_PACKS.filter(({ manifest }) => !('error' in newFolder(manifest.id)));
 
 function text(files: Map<string, string>, name: string): string {
   const found = files.get(name);
@@ -128,14 +132,31 @@ describe('the folder a new look starts from', () => {
     expect(guideText('look')).toContain(`from a built-in look (${list})`);
   });
 
-  it('knows no style that is offered nowhere', () => {
-    const unlisted = BUILTIN_PACKS.map(({ manifest }) => manifest)
-      .filter(isUnlisted)
-      .map(({ id }) => id);
-    expect(unlisted).toContain('builtin:comparison.arc');
-    for (const id of unlisted) {
+  it('starts a folder from a style of two plays too', () => {
+    const made = newFolder('builtin:comparison.arc');
+    if ('error' in made) throw new Error(made.error);
+    expect(JSON.parse(text(made.files, 'style.json'))).toMatchObject({ type: 'comparison' });
+  });
+
+  it('gives no style that a video of one play lists from a style of two plays', () => {
+    const inOne = (style: StyleDefinition, twoPlays = false): boolean =>
+      isOfferedIn(BUILTIN_STYLES, style, { shape: style.orientation ?? 'horizontal', twoPlays });
+    const ofTwo = BUILTIN_PACKS.map(({ manifest }) => BUILTIN_STYLES.get(manifest.id)!).filter(
+      (style) => !inOne(style),
+    );
+    expect(ofTwo.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['builtin:accuracy.arc-pair', 'builtin:comparison.arc']),
+    );
+    for (const { id } of ofTwo) {
       const made = newFolder(id);
-      expect('error' in made && made.error).toContain(`"${id}" is not a built-in look`);
+      if ('error' in made) {
+        expect(made.error, id).toContain('draws one of two plays');
+        continue;
+      }
+      const own = JSON.parse(text(made.files, 'style.json')) as StylePackManifest;
+      const style = packStyleDefinition(own, [], 'copy');
+      expect(inOne(style), own.id).toBe(false);
+      expect(inOne(style, true), own.id).toBe(true);
     }
   });
 
