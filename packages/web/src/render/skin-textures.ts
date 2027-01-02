@@ -180,33 +180,53 @@ export function fitWithin(
   };
 }
 
+/** A picture decoded by {@link loadFittedBitmap}, and the size of the file's own picture. */
+interface FittedBitmap {
+  readonly bitmap: ImageBitmap;
+  readonly width: number;
+  readonly height: number;
+}
+
 /**
- * Fetches and decodes one image into a texture whose size is in skin pixels
- * (an `@2x` image gets resolution 2). One with a side over `maxSide` (the GPU's, or
- * `IMAGE_LIMITS.side` when the GPU cannot be asked) is scaled down to it, keeping that size. Rejects when the image cannot be loaded.
+ * Fetches and decodes the picture of a skin or a beatmap at `url`. One with a side over `maxSide`
+ * (the GPU's, or `IMAGE_LIMITS.side` when the GPU cannot be asked) is scaled down to it. Rejects
+ * when the picture cannot be loaded.
+ */
+export async function loadFittedBitmap(
+  url: string,
+  maxSide: number = askedTextureSide() ?? IMAGE_LIMITS.side,
+): Promise<FittedBitmap> {
+  const full = await fetchImageBitmap(url, SCALED_IMAGE_SIDE);
+  const { width, height } = full;
+  const fitted = fitWithin(width, height, maxSide);
+  if (fitted === null) return { bitmap: full, width, height };
+  try {
+    const bitmap = await createImageBitmap(full, {
+      resizeWidth: fitted.width,
+      resizeHeight: fitted.height,
+      resizeQuality: 'high',
+    });
+    return { bitmap, width, height };
+  } finally {
+    full.close();
+  }
+}
+
+/**
+ * Loads one image ({@link loadFittedBitmap}) into a texture whose size is in skin pixels (an
+ * `@2x` image gets resolution 2), also when it was scaled down.
  */
 export async function loadImageTexture(
   url: string,
   scale: number,
-  maxSide: number = askedTextureSide() ?? IMAGE_LIMITS.side,
+  maxSide?: number,
 ): Promise<Texture> {
-  let bitmap = await fetchImageBitmap(url, SCALED_IMAGE_SIDE);
-  let drawn: Rectangle | undefined;
-  const fitted = fitWithin(bitmap.width, bitmap.height, maxSide);
-  if (fitted !== null) {
-    const full = bitmap;
-    // Not by a lower resolution: a short side rounded to whole pixels would be drawn too large.
-    drawn = new Rectangle(0, 0, full.width / scale, full.height / scale);
-    try {
-      bitmap = await createImageBitmap(full, {
-        resizeWidth: fitted.width,
-        resizeHeight: fitted.height,
-        resizeQuality: 'high',
-      });
-    } finally {
-      full.close();
-    }
-  }
+  const { bitmap, width, height } = await loadFittedBitmap(url, maxSide);
+  // Not by a lower resolution: a short side rounded to whole pixels would be drawn too large.
+  const drawn =
+    bitmap.width === width && bitmap.height === height
+      ? undefined
+      : new Rectangle(0, 0, width / scale, height / scale);
   const source = new ImageSource({
     resource: bitmap,
     resolution: scale,
