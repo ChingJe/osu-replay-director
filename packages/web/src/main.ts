@@ -104,6 +104,13 @@ import { askUnsaved } from './shell/projects/unsaved-dialog.ts';
 import { el } from './dom.ts';
 import { confirmDialog } from './ui/confirm-dialog.ts';
 import { showToast } from './ui/toast.ts';
+import {
+  mountPracticeBar,
+  readPractising,
+  startPractice,
+  takeReturnPlace,
+} from './shell/practice.ts';
+import type { Resume } from './play/playback-types.ts';
 import { installTooltips } from './ui/tooltip.ts';
 import { mountVolumeOverlay } from './ui/volume-overlay.ts';
 
@@ -128,6 +135,7 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
+  window.__ordTestPractise = () => practise();
 }
 
 // Ctrl+Alt+Shift+D writes the audio capture to a folder of the application's logs and shows where.
@@ -318,6 +326,18 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
   screen = { kind: 'library', view };
 }
 
+interface PlaybackPlace {
+  readonly setId: string;
+  readonly filename: string;
+  readonly title: string;
+  readonly beatmapMd5: string;
+  readonly projectId: string | undefined;
+  readonly replay: ReplayInfo | null;
+  readonly resume?: Resume;
+}
+
+let shownPlayback: PlaybackPlace | null = null;
+
 function showPlayback(
   setId: string,
   filename: string,
@@ -327,8 +347,10 @@ function showPlayback(
   replay: ReplayInfo | null,
   openStudio: boolean,
   newVertical: boolean,
+  resume?: Resume,
 ): void {
   dispose();
+  shownPlayback = { setId, filename, title, beatmapMd5, projectId, replay };
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
   const view = mountPlayback(app, {
@@ -339,6 +361,7 @@ function showPlayback(
     projectId,
     openStudio,
     newVertical,
+    resume,
     auto: prefs.auto,
     showHit300: prefs.showHit300,
     playback: prefs.playback,
@@ -397,6 +420,40 @@ setSettingsHost({
   },
 });
 
+/** Where the page is, to come back to from a practice; the studio's view is not kept. */
+function placeNow(): PlaybackPlace | null {
+  if (screen?.kind !== 'playback' || shownPlayback === null) return null;
+  const { projectId, resume } = screen.view.place();
+  const { view: _view, ...kept } = resume;
+  return { ...shownPlayback, projectId: projectId ?? shownPlayback.projectId, resume: kept };
+}
+
+/** Starts a practice, with what the page holds written first; resolves with why it did not. */
+async function practise(): Promise<string | null> {
+  if (!(await settleSaves()))
+    return 'The open project could not be saved, so the practice did not start.';
+  const place = placeNow();
+  if (place === null) dispose();
+  await Promise.all([flushProjects(), flushPrefs()]);
+  const refused = await startPractice(place);
+  if (refused !== null) {
+    if (place === null) showLibrary();
+    showToast(refused, 'error');
+  }
+  return refused;
+}
+
+function showStart(): void {
+  const place = takeReturnPlace() as PlaybackPlace | null;
+  if (place === null) {
+    showLibrary();
+    return;
+  }
+  const { setId, filename, title, beatmapMd5, projectId, replay, resume } = place;
+  const studio = resume?.studio === true;
+  showPlayback(setId, filename, title, beatmapMd5, projectId, replay, studio, false, resume);
+}
+
 /**
  * Reads the settings, then shows the library: the loading page (see `boot-screen.ts`) covers the
  * window until the library has drawn, so that nothing is seen in the defaults first.
@@ -405,6 +462,7 @@ async function start(): Promise<void> {
   // The first thing asked of the main process waits for the library to open there.
   setBootStep(document, libraryStep(null));
   onEvent(window.ord, 'library.linkWait', ({ wait }) => setBootStep(document, libraryStep(wait)));
+  const practising = await readPractising();
   const notices = await initPrefs();
   prefs = loadPrefs();
   applyMemoryLimit(prefs.performance);
@@ -439,7 +497,12 @@ async function start(): Promise<void> {
   onEvent(window.ord, 'export.changed', (state) => queueFailures.changed(state));
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
-  showLibrary();
+  if (practising) {
+    mountPracticeBar(settleSaves);
+    showLibrary();
+  } else {
+    showStart();
+  }
   for (const notice of notices) showToast(notice, 'error');
   // After everything else, so that the notice never delays the library.
   void announceUpdate();

@@ -17,6 +17,7 @@ import { queryWords } from '../help/search.ts';
 import { el } from '../dom.ts';
 import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
+import { NOT_WHILE_PRACTISING, isPractising } from '../ui/practice-lock.ts';
 import { showToast } from '../ui/toast.ts';
 import type { SettingsCategory } from './setting-rows.ts';
 import type {
@@ -46,6 +47,10 @@ let lastCategory: SettingsCategory = 'general';
 
 /** Opens the settings at `category` (where they were last when absent); closing returns to where the user was. */
 export function openSettings(category?: SettingsCategory): void {
+  if (isPractising()) {
+    showToast(NOT_WHILE_PRACTISING, 'info');
+    return;
+  }
   if (open !== null) {
     open.show(category ?? lastCategory);
     return;

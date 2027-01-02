@@ -10,6 +10,7 @@
 import type { IpcEvents, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
+import { lockWhilePractising } from '../../ui/practice-lock.ts';
 import { helpButton } from '../../help/help-button.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -68,7 +69,7 @@ export class SourcesBar {
     );
     this.rescanButton.addEventListener('click', () => this.rescan());
     this.rescanGroup = el('span', { class: 'btn-with-help' }, [
-      this.rescanButton,
+      lockWhilePractising(this.rescanButton),
       helpButton(
         'rescan',
         'Rescan',

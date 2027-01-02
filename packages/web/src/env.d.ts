@@ -305,6 +305,8 @@ declare global {
     __ordTestPlayScenes?: () => Promise<number | null>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: starts a practice; resolves with why it did not (the page loads again when it did). */
+    __ordTestPractise?: () => Promise<string | null>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: shows a notice as the application does. */
     __ordTestToast?: (
       message: string,
