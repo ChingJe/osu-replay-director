@@ -139,10 +139,14 @@ export interface ProjectChannels {
    */
   'projects.rename': { request: { id: string; name: string }; response: ProjectSummary };
   /**
-   * Copies the project `id` as a new project called `name`: a new id and creation time, the same
-   * project. Resolves to the copy as listed. The errors of `projects.rename`.
+   * Copies the project `id` as the new project `copyId` called `name`: a new creation time, the
+   * same project. Resolves to the copy as listed. The errors of `projects.rename`, and CONFLICT
+   * when `copyId` is taken, unless by a copy under it that was told as failed, which is made again.
    */
-  'projects.duplicate': { request: { id: string; name: string }; response: ProjectSummary };
+  'projects.duplicate': {
+    request: { id: string; name: string; copyId: string };
+    response: ProjectSummary;
+  };
   /**
    * Copies the website picture at each of `urls` (at most `MAX_PICTURES_PER_REQUEST`) into the
    * library, for the projects that keep them; answered as `osuApi.pictures`. WRITE_FAILED (or

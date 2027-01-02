@@ -10,7 +10,6 @@ import {
   MAX_PROJECT_BYTES,
   foldName,
   madeByNewer,
-  newProjectId,
   playsOfProject,
   projectIdOfFile,
   samePlays,
@@ -293,15 +292,6 @@ export class ProjectStore {
     });
   }
 
-  async #exists(id: string): Promise<boolean> {
-    try {
-      return (await stat(this.#file(id))).isFile();
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
-      throw error;
-    }
-  }
-
   /**
    * Writes the project `id`. With `create` it is new: CONFLICT when its id is taken (by more than a
    * failed try's file) or its play has a version of that name. Without it the file keeps its name,
@@ -564,24 +554,30 @@ export class ProjectStore {
   }
 
   /**
-   * Copies the project `id` as a new project called `name`, made now (its id, name and creation
-   * time are new; the project itself is the same bytes). The errors of {@link rename}.
+   * Copies the project `id` as the new project `copyId` called `name`, made now (the same bytes of
+   * project). `copyId` is checked as a new project's in {@link save}; the errors of {@link rename}.
    */
-  async duplicate(id: string, name: string): Promise<ProjectSummary> {
+  async duplicate(id: string, name: string, copyId: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
-    const copy = await this.#serial(async () => {
+    if (copyId === id) throw new OrdError('BAD_REQUEST', 'A copy needs an id of its own.');
+    await this.#serial(async () => {
       const { meta, version, shape, rest } = await this.#readForCopy(id);
-      await this.#requireFreeName(meta.plays[0]!, wanted, null);
-      let copyId = newProjectId();
-      while (await this.#exists(copyId)) copyId = newProjectId();
+      const opened = await this.#openUnchanged(copyId);
+      this.#requireNoOther(copyId, opened);
+      await this.#requireFreeName(meta.plays[0]!, wanted, copyId);
       const written = await this.#write(
         copyId,
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
+        {
+          lastLook: async (next) => {
+            await this.#requireStill(copyId, opened?.found ?? null);
+            this.#seen.tries(copyId, next.bodyHash);
+          },
+        },
       );
       this.#seen.written(copyId, written);
-      return copyId;
     });
-    return this.#summaryOf(copy);
+    return this.#summaryOf(copyId);
   }
 
   /**

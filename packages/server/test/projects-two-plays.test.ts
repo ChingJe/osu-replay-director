@@ -76,7 +76,7 @@ describe('a project with a second play', () => {
     expect(await written()).toMatchObject({ meta: { plays: [FIRST, SECOND] } });
     await store.rename(ID, 'Renamed');
     expect(await written()).toMatchObject({ version: 3, meta: { name: 'Renamed' } });
-    const copy = await store.duplicate(ID, 'Copy');
+    const copy = await store.duplicate(ID, 'Copy', 'cccccccccccc');
     expect(await written(copy.id)).toMatchObject({
       version: 3,
       meta: { name: 'Copy', plays: [FIRST, SECOND] },

@@ -1,6 +1,6 @@
 /** Edits made before the time line is made again, when other rare things happen at the same moment. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import { flushProjects } from '../src/project/project-files.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -77,7 +77,7 @@ it.each([
     const before = projects.id!;
     const write = held();
     main.saveGate = write.gate;
-    const saving = projects.file.saveAs(name);
+    const saving = projects.file.saveAs(name, newProjectId());
     await vi.advanceTimersByTimeAsync(5);
     expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
     expect(projects.attach(SLOWER, context, LOAD_LOOK).origin).toBe('rebuilt');

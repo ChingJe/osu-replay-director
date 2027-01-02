@@ -69,9 +69,9 @@ export class ProjectService {
     return renamed;
   }
 
-  /** Copies the project `id` under `name` (see `projects.duplicate`); the project list is told. */
-  async duplicate(id: string, name: string): Promise<ProjectSummary> {
-    const copy = await this.#store.duplicate(checkedId(id), name);
+  /** Copies the project `id` as `copyId` under `name` (see `projects.duplicate`); the project list is told. */
+  async duplicate(id: string, name: string, copyId: string): Promise<ProjectSummary> {
+    const copy = await this.#store.duplicate(checkedId(id), name, checkedId(copyId));
     this.#options.onChange();
     return copy;
   }

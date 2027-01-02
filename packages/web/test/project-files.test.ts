@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
 import {
   flushProjects,
@@ -666,7 +666,7 @@ describe('a project host', () => {
     projects.attach(FACTS, context, LOAD_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     const first = projects.id!;
-    await projects.file.saveAs('  Song 2 ');
+    await projects.file.saveAs('  Song 2 ', newProjectId());
     const second = projects.id!;
     expect(second).not.toBe(first);
     expect(projects.name).toBe('Song 2');
@@ -696,7 +696,9 @@ describe('a project host', () => {
     await projects.ready();
     projects.attach(FACTS, context, LOAD_LOOK);
     const before = projects.id;
-    await expect(projects.file.saveAs('Taken')).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(projects.file.saveAs('Taken', newProjectId())).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
     expect(projects.id).toBe(before);
     expect(projects.name).toBe('Taken');
     expect(files.size).toBe(1);
@@ -711,7 +713,7 @@ describe('a project host', () => {
     const projects = host();
     await projects.ready();
     projects.attach(FACTS, context, LOAD_LOOK);
-    await projects.file.saveAs('My cut');
+    await projects.file.saveAs('My cut', newProjectId());
     expect(files.size).toBe(1);
     expect([...metas.values()].map((meta) => meta.name)).toEqual(['My cut']);
     expect(projects.name).toBe('My cut');
@@ -725,7 +727,7 @@ describe('a project host', () => {
     projects.attach(FACTS, context, LOAD_LOOK);
     let release!: () => void;
     state.saveGate = new Promise<void>((resolve) => (release = resolve));
-    const saving = projects.file.saveAs('Copy');
+    const saving = projects.file.saveAs('Copy', newProjectId());
     await vi.advanceTimersByTimeAsync(10);
     projects.state!.commit({ layoutPresetId: 'meanwhile' }, 'Edit');
     release();

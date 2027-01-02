@@ -154,7 +154,9 @@ describe('a project of the library that a newer version wrote', () => {
     });
     await expect(projects.setAside(ID)).rejects.toMatchObject({ message });
     await expect(projects.rename(ID, 'Other')).rejects.toMatchObject({ message });
-    await expect(projects.duplicate(ID, 'Other')).rejects.toMatchObject({ message });
+    await expect(projects.duplicate(ID, 'Other', 'cccccccccccc')).rejects.toMatchObject({
+      message,
+    });
     await untouched();
   });
 

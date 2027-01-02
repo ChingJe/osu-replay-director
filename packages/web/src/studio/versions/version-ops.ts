@@ -178,10 +178,10 @@ export class VersionOps {
   /**
    * Saves the project as a new version called `name` (the user's choice, checked against the
    * play's other versions; a refusal rejects and leaves things as they were): the waiting
-   * writes of this version are written first, then the project as it is now is written under a
-   * new id, and the studio goes on with that version. Its undo history is kept.
+   * writes of this version are written first, then the project as it is now is written under
+   * `id`, and the studio goes on with that version. Its undo history is kept.
    */
-  async saveAs(name: string): Promise<void> {
+  async saveAs(name: string, id: string): Promise<void> {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
@@ -190,7 +190,6 @@ export class VersionOps {
     const ended = beginFileOperation();
     try {
       await flushProjects();
-      const id = newProjectId();
       const project = state.committed;
       const meta = { ...this.h.metaOf(project), name: name.trim(), createdAt: Date.now() };
       await createProjectNow(id, meta, project);

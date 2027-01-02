@@ -187,7 +187,7 @@ export class ProjectHost {
     onChange: (listener) => this.onChange(listener),
     save: () => this.keep(),
     versions: () => this.ops.versions(),
-    saveAs: (name) => this.ops.saveAs(name),
+    saveAs: (name, id) => this.ops.saveAs(name, id),
     rename: (name) => this.ops.rename(name),
     ask: () => this.ops.ask(),
     switchTo: (id, asked) => this.ops.switchTo(id, asked),

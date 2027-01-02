@@ -2,6 +2,7 @@
 // computer with an empty library and no website is the same; unticked, the file has no player of
 // a leaderboard in it.
 import path from 'node:path';
+import { newProjectId } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -161,7 +162,11 @@ describeWithFfmpeg('the website data of a project, in its file', () => {
   it('is one row for all when several projects are exported', async () => {
     const { page } = first;
     const [project] = await invoke(page, 'projects.list', {});
-    await invoke(page, 'projects.duplicate', { id: project!.id, name: 'Second cut' });
+    await invoke(page, 'projects.duplicate', {
+      id: project!.id,
+      name: 'Second cut',
+      copyId: newProjectId(),
+    });
     await page.waitForSelector(`${LIST}[data-count="2"]`);
     await page.click('input[data-project-all]');
     await page.click('[data-action="export-selected"]');

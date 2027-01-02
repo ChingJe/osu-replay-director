@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
@@ -362,7 +362,7 @@ describe('asking more than once', () => {
 
   it.each([
     ['renamed', () => host.file.rename('Final')],
-    ['saved as another', () => host.file.saveAs('Copy')],
+    ['saved as another', () => host.file.saveAs('Copy', newProjectId())],
   ])('makes nothing when the project is %s meanwhile', async (_, act) => {
     await openSaved();
     const { opened, open: release } = gate();
