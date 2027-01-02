@@ -25,7 +25,7 @@ import { newElementSkin } from '../clip-skins.ts';
 import { keptBoxOf, withKeptBox } from '../kept-box.ts';
 import type { StyleDefinition } from '../../styles/registry.ts';
 import { linkedSoundsOf } from '../element-look.ts';
-import { frameOfTimeline } from '../frame-shape.ts';
+import { frameOfTimeline, shapeOf } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../edit-timeline.ts';
 import { playOf } from '../plays.ts';
@@ -34,6 +34,7 @@ import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
+import { styledOwnerOf } from '../styled-owner.ts';
 
 type SetLook = Extract<TimelineEdit, { op: 'setLook' }>;
 
@@ -133,7 +134,9 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
           ? null
           : resizedInPlace(rect, box, frameOfTimeline(draft.tl));
   }
-  const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
+  const drewSkin =
+    clip.kind === 'element' &&
+    clipDrawsSkin(draft.ctx.styles, styledOwnerOf(clip, shapeOf(draft.tl)));
   clip.options = freshOptions(draft, clip, styleId);
   const changed = clip.styleId !== styleId;
   clip.styleId = styleId;

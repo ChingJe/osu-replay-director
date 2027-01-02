@@ -175,11 +175,18 @@ export interface StyleWarning {
   fallback: string | null;
 }
 
-/** What a clip stores besides its style, as far as it decides what it is drawn in without it. */
+/**
+ * What a clip stores besides its style, as far as it decides what it is drawn in without it: its
+ * options say whether it is of two plays, and `shape` is the shape of the video it is in.
+ */
 export interface StyleOwner {
-  readonly options?: unknown;
-  /** The video it is in: a horizontal one when left out. */
-  readonly shape?: FrameShape;
+  readonly options: unknown;
+  readonly shape: FrameShape;
+}
+
+export interface StyledOwner extends StyleOwner {
+  readonly type: StyledType;
+  readonly styleId: string;
 }
 
 /** The style of a clip whose own is not there: the type's default, or for a card of two plays the one of two. */
@@ -193,6 +200,16 @@ function standIn(
   return (ofTwo ? registry.get(pair) : undefined) ?? registry.defaultOf(type);
 }
 
+/** The style `styleId` when `registry` has it as a style of `type`; null when a stand-in would be drawn. */
+export function registeredStyle(
+  registry: StyleRegistry,
+  type: StyledType,
+  styleId: string,
+): StyleDefinition | null {
+  const style = registry.get(styleId);
+  return style !== undefined && style.type === type ? style : null;
+}
+
 /**
  * The style an element of `type` stored as `styleId` is drawn in, and why if it is another.
  * Resolving stored element clips (`resolveClipLooks`) resolves against every style this version has; the
@@ -202,15 +219,15 @@ export function resolveStyle(
   registry: StyleRegistry,
   type: StyledType,
   styleId: string,
-  owner: StyleOwner = {},
+  owner: StyleOwner,
 ): { style: StyleDefinition | null; warning: StyleWarning | null } {
-  const style = registry.get(styleId);
-  if (style !== undefined && style.type === type) return { style, warning: null };
+  const style = registeredStyle(registry, type, styleId);
+  if (style !== null) return { style, warning: null };
   const fallback = standIn(registry, type, owner);
   return {
     style: fallback,
     warning: {
-      problem: style === undefined ? 'unknown' : 'wrongType',
+      problem: registry.get(styleId) === undefined ? 'unknown' : 'wrongType',
       styleId,
       type,
       fallback: fallback?.id ?? null,

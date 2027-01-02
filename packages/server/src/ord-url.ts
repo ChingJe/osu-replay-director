@@ -40,6 +40,11 @@ export interface OrdRoots {
   replays: string;
   builtinSkins: string;
   /**
+   * The pictures of the application's own styles, `<style>/images/<name>` each; null or absent
+   * when they are not served.
+   */
+  builtinStyles?: string | null;
+  /**
    * The library's asset folder: the files of the elements the user adds, each named by its
    * SHA-256 (`<sha256>.<ext>`), served by the hash alone under `ord://asset/`.
    */
@@ -197,6 +202,9 @@ export async function resolveOrdUrl(
     }
     return roots.local.resolve(host, kind, rest);
   }
+  if (host === 'builtin' && segments[0] === 'styles') {
+    return resolveBuiltinStyleFile(segments.slice(1), roots.builtinStyles ?? null, listings);
+  }
   const root = libraryRoot(host, segments[0], roots);
   // The item id and at least one path segment must follow the kind.
   if (root === null || segments.length < 3) return fail(404, 'unknown library path');
@@ -239,6 +247,22 @@ async function resolveByHash(
   return fail(404, 'not found');
 }
 
+/** The name of a picture or font of a style. */
+const STYLE_FILE = /^[a-z0-9-]+\.[a-z0-9]+$/;
+
+/** The picture of a style of the application itself: `<style>/images/<name>`. */
+async function resolveBuiltinStyleFile(
+  segments: readonly string[],
+  folder: string | null,
+  listings: DirectoryListings,
+): Promise<OrdResolution> {
+  const [, kind, name] = segments;
+  if (folder === null || segments.length !== 3 || kind !== 'images' || !STYLE_FILE.test(name!)) {
+    return fail(404, 'unknown style path');
+  }
+  return resolveBelow(folder, segments, listings);
+}
+
 /**
  * The picture or font of a style pack: `<sha256>/images|fonts/<name>`, or its preview. The
  * pack is looked for in each of `folders` in turn (the installed ones, then the drafts).
@@ -253,7 +277,7 @@ async function resolveStyleFile(
   if (sha256 === undefined || !SHA256_HEX.test(sha256) || !(isPreview || isFile)) {
     return fail(404, 'unknown style path');
   }
-  if (isFile && !/^[a-z0-9-]+\.[a-z0-9]+$/.test(name ?? '')) return fail(404, 'unknown style path');
+  if (isFile && !STYLE_FILE.test(name ?? '')) return fail(404, 'unknown style path');
   // Looked up afresh: packs are installed, and drafts made, at any time.
   let missing: OrdResolution = fail(404, 'unknown style path');
   for (const folder of folders) {

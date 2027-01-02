@@ -1,4 +1,5 @@
 import { CLASSIC_THEME, defaultPresetTracks } from '@ord/core';
+import type { FrameShape } from '@ord/core';
 import {
   buildEditTimeline,
   buildTwoPlaysTimeline,
@@ -90,10 +91,14 @@ function usableTimeline(stored: EditTimeline): EditTimeline {
 }
 
 /** The background clips of a new time line start as the cards' styles and the player's dimming say. */
-function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
+function backgroundsOf(
+  scenes: ProjectScenes,
+  gameplayDim: number,
+  shape: FrameShape,
+): BackgroundDefaults {
   return {
     gameplay: { dim: gameplayDim, blur: 0, colour: null },
-    cards: cardBackgroundLooks(scenes),
+    cards: cardBackgroundLooks(scenes, shape),
   };
 }
 
@@ -139,7 +144,7 @@ export function projectOf(
           tracks,
           facts,
           seed: opened.seed,
-          backgrounds: backgroundsOf(scenes, gameplayDim),
+          backgrounds: backgroundsOf(scenes, gameplayDim, shape),
           styles: currentStyles(),
           shape,
         },
@@ -156,7 +161,7 @@ export function projectOf(
         shape,
         seed: opened.seed,
         cards: firstLooksOf(scenes),
-        backgrounds: backgroundsOf(scenes, gameplayDim),
+        backgrounds: backgroundsOf(scenes, gameplayDim, shape),
       });
     try {
       let timeline: EditTimeline;

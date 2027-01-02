@@ -26,7 +26,8 @@ const { ExportOnLoad, exportVideoOf } = await import('../src/play/export-video.t
 type Ctx = Parameters<typeof exportVideoOf>[0];
 
 const FEED = {};
-const LATER = { ask: vi.fn() };
+const PRESS = {};
+const LATER = { pressed: () => PRESS, ask: vi.fn() };
 const TOLD = { online: { boards: [] }, local: null, drawsPlace: () => false, lacks: [] };
 
 function contextOf(timeline = newTimeline(), others: readonly object[] = []) {
@@ -235,7 +236,7 @@ describe('the export of the playback on screen', () => {
       Object.assign(ctx, { loaded: null });
       Object.assign(ctx.project.state!, { lineage });
       await exportVideoOf(ctx, LATER)();
-      expect(LATER.ask.mock.calls).toEqual([[lineage]]);
+      expect(LATER.ask.mock.calls).toEqual([[lineage, PRESS]]);
       expect(calls.previewJobOnline).not.toHaveBeenCalled();
       expect(calls.openProjectExport).not.toHaveBeenCalled();
       expect(calls.toast).not.toHaveBeenCalled();
@@ -250,7 +251,7 @@ describe('the export of the playback on screen', () => {
         return (open as () => boolean)() ? TOLD : 'closed';
       });
       await exportVideoOf(ctx, LATER)();
-      expect(LATER.ask.mock.calls).toEqual([[lineage]]);
+      expect(LATER.ask.mock.calls).toEqual([[lineage, PRESS]]);
       expect(calls.openProjectExport).not.toHaveBeenCalled();
     });
 
@@ -283,14 +284,17 @@ describe('the export of the playback on screen', () => {
 describe('the export asked of the next playback that loads', () => {
   const setUp = () => {
     let lineage: object | undefined = {};
-    const pending = new ExportOnLoad(() => lineage);
+    const pending = new ExportOnLoad(
+      () => lineage,
+      () => false,
+    );
     return { pending, lineage: () => lineage, other: () => (lineage = {}) };
   };
 
   it('opens once, when a playback of the same version has loaded', () => {
     const { pending, lineage } = setUp();
     const run = vi.fn();
-    pending.ask(lineage());
+    pending.ask(lineage(), pending.pressed());
     expect(run).not.toHaveBeenCalled();
     pending.loaded(run);
     pending.loaded(run);
@@ -301,25 +305,25 @@ describe('the export asked of the next playback that loads', () => {
     const { pending, lineage } = setUp();
     const run = vi.fn();
     pending.loaded(run);
-    pending.ask(lineage());
+    pending.ask(lineage(), pending.pressed());
     expect(run).toHaveBeenCalledOnce();
   });
 
   it('does not open after a load that failed, for another version, or once the user has left', () => {
     const failed = setUp();
     const run = vi.fn();
-    failed.pending.ask(failed.lineage());
+    failed.pending.ask(failed.lineage(), failed.pending.pressed());
     failed.pending.failed();
     failed.pending.loaded(run);
     const other = setUp();
-    other.pending.ask(other.lineage());
+    other.pending.ask(other.lineage(), other.pending.pressed());
     other.other();
     other.pending.loaded(run);
     const left = setUp();
-    left.pending.ask(left.lineage());
+    left.pending.ask(left.lineage(), left.pending.pressed());
     left.pending.dispose();
     left.pending.loaded(run);
-    left.pending.ask(left.lineage());
+    left.pending.ask(left.lineage(), left.pending.pressed());
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -329,11 +333,76 @@ describe('the export asked of the next playback that loads', () => {
     const next = vi.fn();
     pending.loaded(gone);
     pending.unloaded(gone);
-    pending.ask(lineage());
+    pending.ask(lineage(), pending.pressed());
     pending.loaded(next);
     pending.unloaded(gone);
-    pending.ask(lineage());
+    pending.ask(lineage(), pending.pressed());
     expect(gone).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('an export asked while the website is waited for, with the skin changed meanwhile', () => {
+  const lineage = {};
+  const mountOf = () => {
+    const ctx = contextOf();
+    Object.assign(ctx.project.state!, { lineage });
+    return ctx;
+  };
+  /** Presses export on `ctx` and leaves it waiting for the website until the answer is given. */
+  async function waiting(ctx: Ctx, pending: InstanceType<typeof ExportOnLoad>) {
+    let answer!: (told: unknown) => void;
+    calls.previewJobOnline.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const asked = exportVideoOf(ctx, pending)();
+    await vi.waitFor(() => expect(calls.previewJobOnline).toHaveBeenCalled());
+    Object.assign(ctx, { disposed: true });
+    return async (told: unknown) => {
+      answer(told);
+      await asked;
+    };
+  }
+
+  it('does not open once a load after it failed, when the next one loads', async () => {
+    const pending = new ExportOnLoad(
+      () => lineage,
+      () => false,
+    );
+    const answer = await waiting(mountOf(), pending);
+    pending.failed();
+    await answer('closed');
+    const run = vi.fn();
+    pending.loaded(run);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('does not open again after export was pressed on the playback that loaded meanwhile', async () => {
+    const pending = new ExportOnLoad(
+      () => lineage,
+      () => false,
+    );
+    const answer = await waiting(mountOf(), pending);
+    const exportNext = exportVideoOf(mountOf(), pending);
+    const run = vi.fn(() => void exportNext());
+    pending.loaded(run);
+    await exportNext();
+    expect(calls.openProjectExport).toHaveBeenCalledOnce();
+    await answer('closed');
+    expect(run).not.toHaveBeenCalled();
+    expect(calls.openProjectExport).toHaveBeenCalledOnce();
+  });
+
+  it('does not open over another dialog that is open when the playback loads', async () => {
+    const pending = new ExportOnLoad(
+      () => lineage,
+      () => true,
+    );
+    const ctx = mountOf();
+    Object.assign(ctx, { loaded: null });
+    await exportVideoOf(ctx, pending)();
+    const run = vi.fn();
+    pending.loaded(run);
+    expect(run).not.toHaveBeenCalled();
   });
 });

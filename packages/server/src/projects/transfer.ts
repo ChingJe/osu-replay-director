@@ -1,17 +1,5 @@
-/**
- * Taking a project to another computer: writing a project as a `.ordproject` file and importing
- * one (see core's `project/archive.ts` for what the file holds).
- *
- * Exporting packs the project, its asset files and, when asked, its replays, beatmap set and
- * website data, all read from the library and the osu! folders; nothing is written but the file.
- *
- * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
- * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
- * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
- * asset files (in one turn of the asset folder, so that no removal of unused files comes between),
- * the replays and the beatmap set (through the importer's own checks), and the project. The beatmap
- * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
- */
+// Taking a project to another computer as a `.ordproject` file. Exporting writes nothing but the
+// file; importing checks the whole file for a preview, again for the import, and only then writes.
 
 import { mkdtempSync } from 'node:fs';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
@@ -311,10 +299,9 @@ export class ProjectTransfer {
   }
 
   /**
-   * Writes the project file `id` as the `.ordproject` file `file` with what `pack` chooses. The
-   * choice is checked here, not trusted: a file that is not the project's, or that cannot be
-   * packed within the limits, is refused. What cannot be included (a replay that cannot be read,
-   * a beatmap set the library does not have) is left out and told in the result's notices.
+   * Writes the project file `id` as `file` with what `pack` chooses, which is checked, not trusted:
+   * a file that is not the project's, or past the limits, is refused. What cannot be included (an
+   * unreadable replay, a set the library lacks) is left out and told in the result's notices.
    */
   async exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
     const { assets } = this.#options;
@@ -537,10 +524,9 @@ export class ProjectTransfer {
   }
 
   /**
-   * Reads and checks `file` again, then writes what it holds, as a new version of its play (its
-   * name is the file's, or the next free one when the play has a version of that name).
-   * BAD_REQUEST, writing nothing, when the file's SHA-256 is no longer `sha256` (the one its
-   * preview gave).
+   * Reads and checks `file` again, then writes it as a new version of its play, named as the file
+   * or by the next free name. BAD_REQUEST, writing nothing, when the file's SHA-256 is no longer
+   * `sha256` (the one its preview gave).
    */
   async import(file: string, sha256: string): Promise<ProjectImportResult> {
     const { assets, library } = this.#options;
@@ -617,9 +603,7 @@ export class ProjectTransfer {
           }
         }
         // A project of an earlier format is kept as it came: the page upgrades it the first time
-        // it opens it, as it does a project of the library (the styles of the packs installed
-        // here, the accent chosen in the export settings and the Auto play of the settings are
-        // the page's to know).
+        // it opens it, since the styles installed here and the settings are the page's to know.
         const { id, name } = await this.#addVersion(archive.meta, archive.project, archive.version);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;

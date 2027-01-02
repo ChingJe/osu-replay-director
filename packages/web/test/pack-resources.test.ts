@@ -4,8 +4,10 @@ import type { InstalledStylePack } from '@ord/core';
 import {
   PackResources,
   packResources,
+  preparePacks,
   retainPackResources,
 } from '../src/render/pack/pack-resources.ts';
+import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import { packFontFamily } from '../src/render/pack/pack-text.ts';
 
 const PACK = {
@@ -40,6 +42,7 @@ class FakeFace {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   added.length = 0;
   deleted.length = 0;
 });
@@ -96,25 +99,71 @@ describe('the fonts and pictures of a pack', () => {
     expect(packFontFamily('outfit', CLASSIC_THEME, resources)[0]).toBe('Outfit');
   });
 
-  it('frees the fonts of a pack that is no longer installed, once no element draws from it', async () => {
+  it('frees the fonts of a pack that is not kept a while after the last element, not at once', async () => {
     stubPage();
+    vi.useFakeTimers();
     const pack = { ...PACK, sha256: 'e'.repeat(64) } as InstalledStylePack;
     const resources = packResources(pack);
-    resources.acquire();
     await resources.ready;
+    resources.acquire();
     retainPackResources(new Set());
+    await vi.advanceTimersByTimeAsync(60_000);
     // Still drawn from: kept.
     expect(deleted).toHaveLength(0);
     expect(packResources(pack)).toBe(resources);
-    // Installed again meanwhile: kept after the element goes.
+    // An element made again at once finds all of it there.
+    resources.release();
+    await vi.advanceTimersByTimeAsync(1000);
+    resources.acquire();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(deleted).toHaveLength(0);
+    // Installed: kept after the element goes, until it is installed no more.
     retainPackResources(new Set([pack.sha256]));
     resources.release();
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(deleted).toHaveLength(0);
-    // Gone and unused: freed, and the entry forgotten.
-    resources.acquire();
     retainPackResources(new Set());
-    resources.release();
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(deleted).toHaveLength(1);
-    expect(packResources(pack)).not.toBe(resources);
+    const again = packResources(pack);
+    expect(again).not.toBe(resources);
+    await again.ready;
+    again.dispose();
+  });
+
+  it('keeps what an export prepared until it is released', async () => {
+    stubPage();
+    vi.useFakeTimers();
+    retainPackResources(new Set());
+    const pack = { ...PACK, sha256: 'd'.repeat(64) } as InstalledStylePack;
+    const prepared = await preparePacks([pack]);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(deleted).toHaveLength(0);
+    expect(prepared.missing).toContain('test:score.fonts: images/frame.png');
+    expect(prepared.missing).toContain('Install the pack again');
+    prepared.release();
+    prepared.release();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(deleted).toHaveLength(1);
+  });
+
+  it('reads the files of a built-in style from the application, and tells when they are missing', async () => {
+    stubPage();
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+    const manifest = {
+      id: 'builtin:character.made-up',
+      type: 'character',
+      assets: { face: { file: 'images/face.png' } },
+    };
+    const source = { sha256: null, manifest } as unknown as PackSource;
+    const prepared = await preparePacks([source]);
+    expect(asked).toEqual(['ord://builtin/styles/character.made-up/images/face.png']);
+    expect(prepared.missing).toContain('builtin:character.made-up: images/face.png');
+    expect(prepared.missing).toContain('Install the application again');
+    prepared.release();
   });
 });

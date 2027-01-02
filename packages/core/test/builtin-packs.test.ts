@@ -28,6 +28,7 @@ import { formatStylePackError, validateStylePack } from '../src/style-packs/vali
 import { schemaProblem } from '../src/styles/option-schema.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
+import { filesOfPack } from './style-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
 const pack = (id: string) => BUILTIN_PACKS.find((entry) => entry.manifest.id === id)!;
@@ -79,13 +80,14 @@ describe('the built-in style packs', () => {
       ...THUMBNAIL_MANIFESTS.map((manifest) => manifest.id),
       // And the characters.
       'builtin:character.ink',
+      'builtin:character.horns',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
-      const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
+      const result = validateStylePack(manifest, filesOfPack(manifest), { allowBuiltin: true });
       const lines = result.ok ? [] : result.errors.map(formatStylePackError);
       expect(lines, manifest.id).toEqual([]);
       // A user's pack may not take the namespace.
-      expect(validateStylePack(manifest, ['style.json']).ok, manifest.id).toBe(false);
+      expect(validateStylePack(manifest, filesOfPack(manifest)).ok, manifest.id).toBe(false);
     }
   });
 

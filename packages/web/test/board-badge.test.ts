@@ -9,27 +9,27 @@ describe('the board mark of a clip', () => {
 
   it('names the scores and the order a leaderboard ranks by', () => {
     const clip = board();
-    expect(boardBadgeText(clip)).toBe('Global · PP');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Global · PP');
     clip.options = { ...clip.options, order: 'score', modsMode: 'replay' };
-    expect(boardBadgeText(clip)).toBe('Replay mods · Score');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Replay mods · Score');
     clip.options = { ...clip.options, modsMode: 'custom', modsCombos: 'HR,DT' };
-    expect(boardBadgeText(clip)).toBe('HR+DT · Score');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('HR+DT · Score');
   });
 
   it('says where the scores come from when it is not the website', () => {
     const clip = board();
     clip.options = { ...clip.options, scoresFrom: 'local', order: 'score' };
-    expect(boardBadgeText(clip)).toBe('Local · Score');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Local · Score');
     clip.options = { ...clip.options, scoresFrom: 'both', order: 'pp' };
-    expect(boardBadgeText(clip)).toBe('Global + local · PP');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Global + local · PP');
     clip.options = { ...clip.options, scoresFrom: 'local', modsMode: 'replay' };
-    expect(boardBadgeText(clip)).toBe('Replay mods local · PP');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Replay mods local · PP');
     clip.options = { ...clip.options, scoresFrom: 'osuWebsite' };
-    expect(boardBadgeText(clip)).toBe('Replay mods · PP');
+    expect(boardBadgeText(clip, 'horizontal')).toBe('Replay mods · PP');
   });
 
   it('is none for a clip that shows no place', () => {
     const pp = elementClipsOf(newTimeline()).find((clip) => clip.type === 'pp')!;
-    expect(boardBadgeText(pp)).toBeNull();
+    expect(boardBadgeText(pp, 'horizontal')).toBeNull();
   });
 });

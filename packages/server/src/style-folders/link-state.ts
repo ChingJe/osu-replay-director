@@ -1,33 +1,5 @@
-/**
- * What a watched folder of styles is, at any moment: its versions, the one shown, what is wrong
- * with it, and what to do next to keep up with it. Nothing here touches the file system or asks
- * the time: the machine is told what was seen and when, and says what to do next, so that the
- * rules can be tested against any order in which things happen.
- *
- * The rules, which the model test checks after any order of events:
- *
- * - A version is the id of the draft kept for a usable folder (for a whole look, an id made of
- *   the drafts of its places and the hash of its `layout.json`: it is the same when, and only
- *   when, none of those changed). Numbers start at 1 and only rise;
- *   a version is made only when the folder's content differs from the newest version's; at most
- *   {@link MAX_VERSIONS} are listed, the oldest dropped first.
- * - What is shown is the newest version, until a person looks at another (`show`); a version
- *   that arrives then is shown at once. So after the folder has been quiet for long enough, what
- *   is shown is what the folder holds, unless a person chose to look at an older version.
- * - A folder that cannot be used changes no version: its problems are listed, and the newest
- *   usable version stays.
- * - A folder is read only after it stopped changing (two listings alike, half a second apart),
- *   and what was read counts only when the listing after the read is the one before it. It is
- *   read once more a few seconds after each change: a disk that keeps time in whole seconds
- *   cannot tell two saves in the same second apart.
- * - Putting a version back into the folder (`beginUse` … `wrote`) pauses all of this: what is in
- *   the folder then is read afresh, a folder with changes that are in no version is not written
- *   over unless the person says so, and what a failed or interrupted write leaves is read like
- *   any other change.
- * - An answer to something asked before the machine was paused, stopped or sent to put a version
- *   back is ignored (it carries the epoch it was asked in): the machine never acts on what was
- *   seen under other rules.
- */
+// What a watched folder of styles is at any moment, and what to do next to keep up with it. Nothing
+// here touches the file system or asks the time, so the rules can be tested in any order of events.
 
 import type { StyledType } from '@ord/core';
 import type { AppliedLook } from './applied-store.ts';
@@ -38,7 +10,10 @@ export const LINK_TIMING = Object.freeze({
   pollMs: 500,
   /** Between two looks at a folder that is not there. */
   missingPollMs: 2000,
-  /** After a read, until the folder is read once more. */
+  /**
+   * After a read, until the folder is read once more: some disks keep file times only to 2 s, so a
+   * save soon after a read can list just as before.
+   */
   rereadMs: 3000,
   /** How long a folder that cannot be read is waited for before it is listed as an error. */
   unreadableMs: 5000,
@@ -54,12 +29,10 @@ export const LINK_TIMING = Object.freeze({
 /** How many times the fresh read before a put-back is tried again when the folder cannot be read. */
 const REREAD_TRIES = 4;
 
-/** The versions listed. */
 export const MAX_VERSIONS = 20;
 /** The problems of the folder listed; the rest is counted. */
 export const MAX_PROBLEM_LINES = 20;
 
-/** What listing the folder's files showed. */
 export type Listing =
   /** `print` says what the files are now (names, kinds, sizes and times): alike when nothing changed. */
   | { kind: 'found'; print: string }
@@ -68,7 +41,6 @@ export type Listing =
   /** The files could not be listed (a lock, a permission). */
   | { kind: 'failed'; message: string };
 
-/** The `layout.json` of a look as written: its SHA-256 and its text. */
 export interface LookLayout {
   sha256: string;
   text: string;
@@ -80,7 +52,6 @@ export interface VersionContent {
   layout: LookLayout | null;
 }
 
-/** What reading the folder gave. */
 export type ReadOutcome =
   /**
    * The folder holds a style that passed every check: its draft id, and its type. A look has no
@@ -99,13 +70,11 @@ export type ReadOutcome =
   /** A file could not be read: it may be locked by whoever is writing it. */
   | { kind: 'unreadable'; message: string };
 
-/** The outcome of keeping a version. */
 export type KeepResult =
   | { ok: true }
   /** `permanent`: the same content will fail again, so it is not tried again until the content changes. */
   | { ok: false; message: string; permanent?: boolean };
 
-/** What to do next. */
 export type Task =
   /** Nothing to do before `until`. */
   | { kind: 'wait'; until: number }
@@ -135,7 +104,6 @@ export interface LinkSnapshot {
   applied: AppliedLook | null;
 }
 
-/** A version listed. */
 interface Version extends VersionContent {
   number: number;
   id: string;
@@ -155,13 +123,11 @@ function noted(previous: Failure | null, now: number, message: string): Failure 
   return { since, message, listed: now - since >= LINK_TIMING.unreadableMs };
 }
 
-/** What `beginUse` and `beginSave` said. */
 export type UseStart =
   | { kind: 'reread'; epoch: number }
   /** There is no such version listed, or the machine is not free to put one back (paused, stopped, or at it already). */
   | { kind: 'refused'; reason: 'no such version' | 'busy' };
 
-/** What the fresh read before writing a version said. */
 export type UseCheck =
   /** Write the version `number` (draft `id`). */
   | { kind: 'write'; epoch: number; number: number; id: string }
@@ -185,6 +151,7 @@ export class LinkModel {
   #families: Record<string, string[]> = {};
   /** The version of a look the page applied last. */
   #applied: AppliedLook | null = null;
+  /** Rises when the folder is paused, stopped or written to: older answers are ignored. */
   #epoch = 0;
   #mode: Mode = 'watching';
   /** Not before this time is the next listing made. */
@@ -235,14 +202,11 @@ export class LinkModel {
     this.#addVersion(firstId, first ?? { styles: { '': firstId }, layout: null });
   }
 
-  // -- reading ---------------------------------------------------------------------------------
-
   /** Whether `epoch` is the one of the put-back that is under way: false once it was paused, stopped or ended. */
   usingEpoch(epoch: number): boolean {
     return epoch === this.#epoch && this.#mode === 'using';
   }
 
-  /** The draft ids of the versions listed. */
   versionIds(): string[] {
     return this.#versions.map((version) => version.id);
   }
@@ -252,19 +216,16 @@ export class LinkModel {
     return this.#versions.find((version) => version.number === number)?.id;
   }
 
-  /** What is shown now: the number of the version and its id. */
   get shown(): { number: number; id: string } {
     const { number, id } = this.#versions.find((entry) => entry.number === this.#shown)!;
     return { number, id };
   }
 
-  /** The content of the version shown. */
   get shownContent(): VersionContent {
     const { styles, layout } = this.#versions.find((entry) => entry.number === this.#shown)!;
     return { styles: { ...styles }, layout };
   }
 
-  /** The newest version. */
   get latest(): { number: number; id: string } {
     const { number, id } = this.#versions[this.#versions.length - 1]!;
     return { number, id };
@@ -345,8 +306,6 @@ export class LinkModel {
     return result;
   }
 
-  // -- what to do next -------------------------------------------------------------------------
-
   /** What to do at `now`. The same answer is given until something is applied. */
   task(now: number): Task {
     if (this.#mode === 'paused' || this.#mode === 'stopped') return { kind: 'halt' };
@@ -377,8 +336,6 @@ export class LinkModel {
     }
     return { kind: 'list', epoch: this.#epoch };
   }
-
-  // -- what was seen ---------------------------------------------------------------------------
 
   /** A listing of the folder, asked for by a `list` task. */
   listed(epoch: number, now: number, listing: Listing): void {
@@ -501,7 +458,6 @@ export class LinkModel {
     }
   }
 
-  /** The outcome of a `keep` task. */
   kept(epoch: number, now: number, id: string, result: KeepResult): void {
     if (epoch !== this.#epoch || this.#mode !== 'watching' || this.#pending !== id) return;
     this.#commit(() => {
@@ -542,8 +498,6 @@ export class LinkModel {
     }
     this.#shown = number;
   }
-
-  // -- what a person asks ----------------------------------------------------------------------
 
   /** Shows the version `number`; false when there is none of that number. */
   show(number: number): boolean {
@@ -660,8 +614,6 @@ export class LinkModel {
     this.#due = now;
   }
 
-  // -- life ------------------------------------------------------------------------------------
-
   /** Stops looking (another project is open): what was asked is forgotten. */
   pause(): void {
     if (this.#mode === 'stopped') return;
@@ -689,13 +641,10 @@ export class LinkModel {
     this.#mode = 'stopped';
   }
 
-  // -- what the page applied -------------------------------------------------------------------
-
   /**
-   * The page applied the version `number` of a look: it is what later versions are merged
-   * against, and is kept (with its `layout.json`) whether or not it is listed later. With
-   * `sha256` (of that file) it can be one that a change of shape replaced, listed or not. Null when
-   * there is no such version or the link is one of a style.
+   * The page applied the version `number` of a look: later versions are merged against it, and it
+   * is kept whether or not it is listed later; with `sha256`, also one a change of shape replaced.
+   * Null when there is no such version or the link is one of a style.
    */
   markApplied(number: number, given: readonly string[], sha256?: string): AppliedLook | null {
     const listed = this.#versions.find((entry) => entry.number === number);

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { StyleFolderState } from '@ord/core';
@@ -158,6 +158,7 @@ function setup(overrides: Partial<StyleFolderHandlerContext> = {}) {
     layoutPresets: { save: saved, get: vi.fn() } as unknown as LayoutPresetService,
     folderStarter: async () => newFolder,
     lookStarter: async () => newFolderFromPreset,
+    builtinStyles: path.join(root, 'builtin-styles'),
     showOpenDialog,
     showSaveDialog,
     warn: () => {},
@@ -328,6 +329,31 @@ describe('the style folder handlers', () => {
     expect(service.open).toHaveBeenCalledWith(target, 'score');
   });
 });
+
+describe.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+  'a place nothing can be written in',
+  () => {
+    it('is told, for a style and a look, and no folder is made', async () => {
+      const { handlers, showSaveDialog, service } = setup();
+      const locked = path.join(root, 'locked');
+      await mkdir(locked);
+      await chmod(locked, 0o555);
+      showSaveDialog.mockResolvedValue(path.join(locked, 'mine'));
+      const told = {
+        code: 'WRITE_FAILED',
+        message: expect.stringContaining('no folder was made') as string,
+      };
+      await expect(
+        handlers['styleFolders.create']({ from: 'builtin:combo.arc' }),
+      ).rejects.toMatchObject(told);
+      await expect(
+        handlers['styleFolders.createLook']({ from: { kind: 'builtin', id: 'arc' } }),
+      ).rejects.toMatchObject(told);
+      expect(await readdir(locked)).toEqual([]);
+      expect(service.open).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe('the handlers of a whole look', () => {
   it('say what a look folder cannot hold without asking or writing anything', async () => {

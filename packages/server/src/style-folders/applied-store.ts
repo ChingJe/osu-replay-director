@@ -1,15 +1,5 @@
-/**
- * What the page applied last of a look, for each folder and project, kept beside the drafts
- * (`style-drafts/applied/`) so that, after the program was closed, the same folder opened in the
- * same project names it again: the page merges a new version of the look against the version it
- * applied last, and that version's `layout.json` is nowhere else once the program is closed.
- *
- * A record is small (a `layout.json` is at most 256 KB, and is a few KB in practice) and holds no
- * path: its file is named by a hash of the folder's real path and the project's id. It moves
- * with the library because it is a file of the library, and it is cleaned with the drafts (see
- * `draft-sweep.ts`): when the project is gone, or names none of the drafts the record
- * was made for, for seven days.
- */
+// What the page applied last of a look, for each folder and project, kept in the drafts' `applied/`
+// so that after a restart a new version is merged against it. A record holds no path.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
@@ -17,7 +7,6 @@ import path from 'node:path';
 import { draftHashOf, isProjectId } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 
-/** The folder of the records, inside the folder of drafts. */
 const APPLIED_FOLDER = 'applied';
 
 /**
@@ -59,7 +48,6 @@ export function appliedFileParts(name: string): { folder: string; project: strin
 const isPlace = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 64 && !/[\\:]/.test(value);
 
-/** Whether `value` is the id of a draft. */
 const isDraftId = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 128 && draftHashOf(value) !== null;
 
@@ -113,7 +101,6 @@ export class AppliedStore {
     this.#options = options;
   }
 
-  /** The folder the records are in. */
   get folder(): string {
     return path.join(this.#options.folder(), APPLIED_FOLDER);
   }
@@ -157,7 +144,6 @@ export class AppliedStore {
     }
   }
 
-  /** Removes the record file `name`. */
   async remove(name: string): Promise<void> {
     await rm(path.join(this.folder, name), { force: true });
   }

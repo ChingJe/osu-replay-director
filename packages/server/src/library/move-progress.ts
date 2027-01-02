@@ -37,7 +37,6 @@ export class PhaseReporter {
     this.#send();
   }
 
-  /** The phase ended. */
   end(): void {
     if (this.#done === this.#total && this.#total > 0) return;
     this.#send();

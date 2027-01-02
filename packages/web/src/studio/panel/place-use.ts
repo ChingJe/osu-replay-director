@@ -15,7 +15,7 @@
  */
 
 import { PLAYER_FIELDS } from '@ord/core';
-import type { PlayerField, SceneData } from '@ord/core';
+import type { FrameShape, PlayerField, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { drawsPlace } from '../../scenes/card-places.ts';
 
@@ -34,13 +34,14 @@ const FAILED_TIP = 'A failed play has no place on the map.';
 export function dataOffTip(
   clips: readonly (ElementClip | SceneClip)[],
   data: SceneData | null,
+  shape: FrameShape,
 ): string | null {
   if (clips.length === 0) return null;
   const failed = data?.play.failed != null;
   let onlyFailed = true;
   for (const clip of clips) {
     if (clip.kind !== 'scene') return null;
-    if (!drawsPlace(clip, data)) onlyFailed = false;
+    if (!drawsPlace(clip, data, shape)) onlyFailed = false;
     else if (!failed) return null;
   }
   return onlyFailed ? FAILED_TIP : NO_PLACE_TIP;
@@ -53,8 +54,9 @@ export function dataOffTip(
 export function placeOffTip(
   clips: readonly (ElementClip | SceneClip)[],
   data: SceneData | null,
+  shape: FrameShape,
 ): string | null {
-  return clips.some((clip) => drawsPlace(clip, data)) ? null : NO_PLACE_TIP;
+  return clips.some((clip) => drawsPlace(clip, data, shape)) ? null : NO_PLACE_TIP;
 }
 
 /**
@@ -65,8 +67,9 @@ export function placeOffTip(
 export function fieldsToReset(
   withPlace: readonly (ElementClip | SceneClip)[],
   data: SceneData | null,
+  shape: FrameShape,
 ): PlayerField[] {
-  return withPlace.length > 0 && placeOffTip(withPlace, data) !== null
+  return withPlace.length > 0 && placeOffTip(withPlace, data, shape) !== null
     ? PLAYER_FIELDS.filter((field) => field !== 'place')
     : [...PLAYER_FIELDS];
 }

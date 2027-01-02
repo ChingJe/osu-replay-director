@@ -139,7 +139,7 @@ function texts(node: Container): string[] {
 }
 
 function made(element: Look, theme: ComponentTheme = CLASSIC_THEME) {
-  const resolved = resolveHudStyle(element);
+  const resolved = resolveHudStyle(element, 'horizontal');
   if (!('style' in resolved) || resolved.style.placement === 'anchored')
     throw new Error(element.id);
   expect(resolved.warning).toBeNull();
@@ -238,7 +238,7 @@ describe('the overlay styles', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       for (const element of looksOf(applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).tracks)) {
         if (element.rect === null) continue;
-        const resolved = resolveHudStyle(element);
+        const resolved = resolveHudStyle(element, 'horizontal');
         if (!('style' in resolved) || resolved.style.placement !== 'box') continue;
         const { width, height } = resolved.style.defaultBox;
         // Documented deviation: Stable+ draws the classic hit error bar (400 x 44) flatter.

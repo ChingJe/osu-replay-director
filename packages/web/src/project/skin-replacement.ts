@@ -4,8 +4,8 @@
  */
 
 import { DEFAULT_SKIN_ID, clipDrawsSkin, withThumbnailSkin } from '@ord/core';
-import type { SceneChoice, StyleRegistry } from '@ord/core';
-import { clipSkinOf, skinClipsOf } from '@ord/core/edit';
+import type { FrameShape, SceneChoice, StyleRegistry } from '@ord/core';
+import { clipSkinOf, shapeOf, skinClipsOf, styledOwnerOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { StudioProject } from './project.ts';
 
@@ -15,17 +15,26 @@ type Clip = EditTimeline['video'][number]['clips'][number];
 type SoundClip = EditTimeline['audio'][number]['clips'][number];
 
 /** The skin `clip` takes its mod icons from; undefined on text badges and for any other clip. */
-function modIconSkin(clip: Readonly<Clip>, styles: StyleRegistry): string | undefined {
+function modIconSkin(
+  clip: Readonly<Clip>,
+  styles: StyleRegistry,
+  shape: FrameShape,
+): string | undefined {
   if (clip.kind !== 'element' && clip.kind !== 'scene') return;
-  return clip.kind === 'element' && clipDrawsSkin(styles, clip) ? undefined : clip.skinId;
+  return clip.kind === 'element' && clipDrawsSkin(styles, styledOwnerOf(clip, shape))
+    ? undefined
+    : clip.skinId;
 }
 
 /** The skins the clips of `timeline` name, for what they draw and play and for their mod icons. */
 function clipSkinsNamed(timeline: Readonly<EditTimeline>, styles: StyleRegistry): string[] {
+  const shape = shapeOf(timeline);
   return [
-    ...skinClipsOf(timeline, styles).flatMap((clip) => clipSkinOf(clip, styles)?.skinId ?? []),
+    ...skinClipsOf(timeline, styles).flatMap(
+      (clip) => clipSkinOf(clip, shape, styles)?.skinId ?? [],
+    ),
     ...timeline.video.flatMap((track) =>
-      track.clips.flatMap((clip) => modIconSkin(clip, styles) ?? []),
+      track.clips.flatMap((clip) => modIconSkin(clip, styles, shape) ?? []),
     ),
   ];
 }
@@ -72,8 +81,9 @@ export function skinsOfVideo(
 
 /** The skins the sounds of `timeline` are taken from. */
 export function soundSkinsOf(timeline: Readonly<EditTimeline>): string[] {
+  const shape = shapeOf(timeline);
   return timeline.audio.flatMap((track) =>
-    track.clips.flatMap((clip) => clipSkinOf(clip)?.skinId ?? []),
+    track.clips.flatMap((clip) => clipSkinOf(clip, shape)?.skinId ?? []),
   );
 }
 
@@ -110,14 +120,15 @@ export function withoutSkins(
   const { timeline, thumbnail, scenes } = project;
   let skinClips = 0;
   let iconClips = 0;
+  const shape = shapeOf(timeline);
   const own = <C extends Clip | SoundClip>(clip: C): C => {
-    const skinId = clipSkinOf(clip, styles)?.skinId;
+    const skinId = clipSkinOf(clip, shape, styles)?.skinId;
     if (skinId === undefined || !lost.has(skinId)) return clip;
     skinClips++;
     return withDefaultSkin(clip);
   };
   const icons = (clip: Clip): Clip => {
-    const skinId = modIconSkin(clip, styles);
+    const skinId = modIconSkin(clip, styles, shape);
     if (skinId === undefined || !lost.has(skinId)) return clip;
     iconClips++;
     return withoutSkin(clip as Extract<Clip, { kind: 'element' | 'scene' }>);

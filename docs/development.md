@@ -23,7 +23,7 @@ npm run test:unit   # the same without the slow real-data suites (*-real.test.ts
 npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check all packages
-npm run build       # build the renderer, the main process and the helper
+npm run build       # build the renderer, the main process, the pictures of built-in styles, the helper
 npm run site:dev    # the user manual site, with hot reload
 npm run site:build  # build the manual site (fails on broken links)
 npm run site:shots  # take the manual's pictures (not versioned); needs the site maps folder (below)
@@ -215,22 +215,23 @@ locally: `npm run dist`, extract the archive, then `node scripts/smoke-package.m
 the app reports that version).
 
 The smoke test checks that the files the app reads (every file of the repository's built-in skins
-too) are in place, that the helper answers, and that the app opens its window, loads its library
-screen, answers the page's first IPC call and lists the built-in skins. Then it does what a user
-does: it imports a made-up beatmap set, which the app rates with its helper, plays it with Auto,
-opens the studio and leaves it, and exports three seconds of video with the built-in encoder and
-with ffmpeg (when installed), checking each file's frames; last, it gives the thumbnail a country
-and looks for the flag on it. The windows' consoles are watched: any error fails the run. The app
-gets its own library, cache, settings and video folders (`ORD_DATA_DIR`, `ORD_CACHE_DIR`,
-Chromium's `--user-data-dir`, which Electron takes for the settings, logs and single-instance lock
-alike, and an output folder saved in its settings); none of the user's own is touched, and the run
-proves it (its start-up lines in the log under that folder, a second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
-`ORD_FFPROBE_PATH` name others); without ffmpeg the ffmpeg export is skipped and the run says so.
-No process of the package may be left running after the style commands or after the app is
-stopped. `ORD_SMOKE_ARGS` adds command-line switches for the app, for CI only: a hosted Linux
-runner may not allow the app's sandbox (`--no-sandbox`); on a computer, set the sandbox up as the
-README's Download section says. Audio is muted; on Linux the app gets a virtual display (`xvfb-run`
-is needed) so that no window opens on the desktop.
+and every picture built for the built-in styles too) are in place, that the helper answers, and that
+the app opens its window, loads its library screen, answers the page's first IPC call and lists the
+built-in skins. Then it does what a user does: it imports a made-up beatmap set, which the app rates
+with its helper, plays it with Auto, opens the studio and leaves it, and exports three seconds of
+video with the built-in encoder and with ffmpeg (when installed), checking each file's frames; last,
+it gives the thumbnail a country and looks for the flag on it. The windows' consoles are watched:
+any error fails the run. The app gets its own library, cache, settings and video folders
+(`ORD_DATA_DIR`, `ORD_CACHE_DIR`, Chromium's `--user-data-dir`, which Electron takes for the
+settings, logs and single-instance lock alike, and an output folder saved in its settings); none of
+the user's own is touched, and the run proves it (its start-up lines in the log under that folder, a
+second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
+`ORD_FFPROBE_PATH` name others); without ffmpeg the ffmpeg export is skipped and the run says so. No
+process of the package may be left running after the style commands or after the app is stopped.
+`ORD_SMOKE_ARGS` adds command-line switches for the app, for CI only: a hosted Linux runner may not
+allow the app's sandbox (`--no-sandbox`); on a computer, set the sandbox up as the README's Download
+section says. Audio is muted; on Linux the app gets a virtual display (`xvfb-run` is needed) so that
+no window opens on the desktop.
 
 ### Repeated tests
 
@@ -257,7 +258,7 @@ The layering of the packages and of the folders inside them, which `npm run lint
 | `packages/server`       | Node-only logic: the library and imports, the local osu! installations, media assets, the helper client, star ratings and pp, the export queue and FFmpeg, the osu! API client, settings     |
 | `packages/desktop`      | Electron main process, preload script, validation of every request a page sends, the hidden render window and the command line                                                               |
 | `packages/web`          | The renderer (Vite, TypeScript, PixiJS): library, playback screen, studio, thumbnail workspace, export dialog, settings and the in-app manual; it also draws and encodes the exported videos |
-| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                             |
+| `packages/builtin-skin` | The skins that ship with the app, and what draws the pictures of built-in styles                                                                                                             |
 | `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                |
 | `test-support`          | Helpers shared by the tests                                                                                                                                                                  |
 | `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                               |

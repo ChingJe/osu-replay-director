@@ -28,6 +28,7 @@ import type { FrameShape } from '../src/styles/reference-frame.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { element, FACTS, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { shapeOf } from '../src/edit/frame-shape.ts';
 
 /** A player card, two results cards and a pp counter. */
 const scenario = (): EditTimeline =>
@@ -228,7 +229,12 @@ describe('the look of a card', () => {
   it('is compared as a change of the look, where both say', () => {
     const made = built();
     made.video[0]!.clips = made.video[0]!.clips.filter(({ id }) => id !== ownOf(made).id);
-    const structure = { structure: timelineStructure(made), frameMs: 20, timeline: made };
+    const structure = {
+      structure: timelineStructure(made),
+      frameMs: 20,
+      timeline: made,
+      shape: shapeOf(made),
+    };
     const saved = { scenes: cardLooksOf(made, builtinSceneLooks()) };
     expect(saved.scenes.results[0]!.behind).toEqual(OFF);
     card(made, 'results').behind = { ...behind };
@@ -251,8 +257,15 @@ describe('the look of a card', () => {
     expect(() => checkStoredScenes(scenes(behind), 'scenes', BUILTIN_STYLES)).not.toThrow();
     expect(() => checkStoredScenes(scenes({ dim: 2, blur: 0 }), 'scenes')).toThrow(/behind\.dim/);
     const look = scenes(behind).results[0] as Parameters<typeof resolveSceneChoice>[1];
-    expect(resolveSceneChoice('results', look, BUILTIN_STYLES).choice.behind).toEqual(behind);
-    const off = resolveSceneChoice('results', { ...look, behind: OFF }, BUILTIN_STYLES);
+    expect(resolveSceneChoice('results', look, BUILTIN_STYLES, 'horizontal').choice.behind).toEqual(
+      behind,
+    );
+    const off = resolveSceneChoice(
+      'results',
+      { ...look, behind: OFF },
+      BUILTIN_STYLES,
+      'horizontal',
+    );
     expect(off.choice.behind).toEqual(OFF);
   });
 });

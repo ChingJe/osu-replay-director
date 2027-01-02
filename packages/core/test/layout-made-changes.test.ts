@@ -5,7 +5,7 @@ import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout
 import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import { digestOf, readMadeChanges } from '../src/layout-presets/made-changes.ts';
 
-const CONTEXT = { structure: {} as never, frameMs: 1000 / 60 };
+const CONTEXT = { structure: {} as never, frameMs: 1000 / 60, shape: 'horizontal' as const };
 
 const thumbnail = (ids: readonly string[], x = 0): LayoutPresetParts =>
   ({

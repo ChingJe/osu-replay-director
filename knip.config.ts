@@ -28,7 +28,7 @@ const config: KnipConfig = {
       includeEntryExports: true,
     },
     'packages/builtin-skin': {
-      entry: ['src/generate.ts!'],
+      entry: ['src/generate.ts!', 'src/build-styles.ts!', 'test/record-horns.ts'],
       includeEntryExports: true,
     },
   },

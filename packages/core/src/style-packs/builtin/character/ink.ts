@@ -3,9 +3,9 @@
  * the pieces filled, so that head, trunk and front legs show one outline with no seams.
  */
 
-import type { StyleNode, StyleParam } from '../../types.ts';
+import type { StyleNode } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
-import { AREA_COLOUR, DESK_VARS, backEdgeLine, deskNodes, hitMarks } from './desk.ts';
+import { DESK_VARS, backEdgeLine, deskNodes, hitMarks } from './desk.ts';
 import {
   EYES,
   HEAD,
@@ -17,11 +17,15 @@ import {
   pupilShape,
   shutLine,
 } from './ink-shapes.ts';
+import { INK_DESK } from './ink-desk.ts';
 import { INK_VARS, PEN_HOLD } from './ink-motion.ts';
 import { PAW_HALF, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
 import type { Point } from './projection.ts';
 import { written } from './projection.ts';
-import { apart, contrast, line, shade } from './tones.ts';
+import { DESK_ROWS, colourRow } from './params.ts';
+import { penNode, placed } from './pen.ts';
+import { EYES_SHUT } from './stance.ts';
+import { apart, contrast, shade } from './tones.ts';
 
 /** The part of the drawing the element shows, in drawing units. */
 const VIEW = { x: 232, y: 318, width: 1402, height: 1216 } as const;
@@ -66,15 +70,9 @@ const BODY = 'var(--body)';
 const OUTLINE = 'var(--outline)';
 const EYE = 'var(--eyes)';
 const PAWS = 'var(--paws)';
-const PEN = 'var(--pen)';
+const PEN = { length: 250, width: 27, line: 4 } as const;
 
 const v = (name: string) => `var(--${name})`;
-
-function placed(id: string, points: readonly Point[], fill: string): StyleNode {
-  const left = Math.floor(Math.min(...points.map((p) => p[0])));
-  const top = Math.floor(Math.min(...points.map((p) => p[1])));
-  return { type: 'polygon', id, x: left, y: top, points: written(points, [left, top]), fill };
-}
 
 const LEAN = {
   type: 'group',
@@ -166,7 +164,6 @@ function eye(side: 'left' | 'right'): StyleNode {
     [width * 0.5, -height * 0.7],
     [-width * 0.5, -height * 0.7],
   ];
-  const shut = `mod(time, 2700) >= ${v('blinkAt')} and mod(time, 2700) < ${v('blinkAt')} + 120`;
   return {
     type: 'group',
     id: `${side}-eye`,
@@ -178,7 +175,7 @@ function eye(side: 'left' | 'right'): StyleNode {
       {
         type: 'group',
         id: `${side}-eye-open`,
-        visible: `not (${shut})`,
+        visible: `not (${EYES_SHUT})`,
         children: [
           placed(`${side}-eye-white`, outline, EYE),
           placed(`${side}-eye-lid`, lidBand(width, height), shade(EYE, 0.28)),
@@ -206,86 +203,13 @@ function eye(side: 'left' | 'right'): StyleNode {
       {
         type: 'polygon',
         id: `${side}-eye-shut`,
-        visible: shut,
+        visible: EYES_SHUT,
         x: -width / 2 - 10,
         y: -10,
         points: written(shutLine(width), [-width / 2 - 10, -10]),
         fill: EYE,
         stroke: { width: 2, colour: EYE, join: 'round' },
       },
-    ],
-  };
-}
-
-function pen(): StyleNode {
-  const w = 27;
-  const h = w / 2;
-  const length = 250;
-  const r = h * 0.7;
-  const body: Point[] = [
-    [w * 1.5, h * 0.86],
-    [w * 2.6, h],
-    [length - r, h],
-    [length - r * 0.3, h - r * 0.3],
-    [length, h - r],
-    [length, -h + r],
-    [length - r * 0.3, -h + r * 0.3],
-    [length - r, -h],
-    [w * 2.6, -h],
-    [w * 1.5, -h * 0.86],
-  ];
-  const nib: Point[] = [
-    [0, 0],
-    [w * 1.5, h * 0.86],
-    [w * 1.5, -h * 0.86],
-  ];
-  const penLine = line(PEN);
-  const penShade = shade(PEN, 0.26);
-  const edged = (id: string, points: Point[]): StyleNode => ({
-    ...placed(id, points, penLine),
-    stroke: { width: 8, colour: penLine, join: 'round' },
-  });
-  return {
-    type: 'group',
-    id: 'pen',
-    x: `${v('pHx')} + ${PEN_HOLD}`,
-    y: `${v('pHy')} + ${PEN_HOLD}`,
-    rotate: -102,
-    origin: [0, 0],
-    children: [
-      edged('pen-edge', body),
-      edged('pen-nib-edge', nib),
-      placed('pen-body', body, PEN),
-      placed(
-        'pen-shade',
-        [
-          [w * 2.6, -h],
-          [length - r, -h],
-          [length - r, -h * 0.25],
-          [w * 2.6, -h * 0.25],
-        ],
-        penShade,
-      ),
-      placed('pen-nib', nib, penShade),
-      placed(
-        'pen-point',
-        [
-          [0, 0],
-          [w * 0.62, h * 0.36],
-          [w * 0.62, -h * 0.36],
-        ],
-        `luma(${AREA_COLOUR}) < 0.18 ? mix(${PEN}, #ffffff, 0.82) : mix(${PEN}, #14121c, 0.9)`,
-      ),
-      placed(
-        'pen-band',
-        [
-          [length * 0.82, -h],
-          [length * 0.86, -h],
-          [length * 0.86, h],
-          [length * 0.82, h],
-        ],
-        penLine,
-      ),
     ],
   };
 }
@@ -300,30 +224,24 @@ function drawing(): StyleNode[] {
     head('head-rim', RIMMED),
     trunk('trunk-rim', true, RIMMED),
     head('head', FILLED),
-    ...deskNodes(),
+    ...deskNodes(INK_DESK),
     leg('p', 'shadow'),
     leg('k', 'shadow'),
-    hitMarks(),
+    hitMarks(INK_DESK),
     leg('p', 'rim'),
     leg('k', 'rim'),
     trunk('trunk', false, FILLED),
-    onDeskEdge('desk-edge', [backEdgeLine('desk-edge-line', legAtEdge('p'), legAtEdge('k'))]),
+    onDeskEdge('desk-edge', [
+      backEdgeLine(INK_DESK, 'desk-edge-line', legAtEdge('p'), legAtEdge('k')),
+    ]),
     leg('p', 'fill'),
     leg('k', 'fill'),
     leg('k', 'sock'),
     leg('p', 'sock'),
     { ...LEAN, id: 'eyes', children: [eye('left'), eye('right')] },
-    pen(),
+    penNode(`${v('pHx')} + ${PEN_HOLD}`, `${v('pHy')} + ${PEN_HOLD}`, PEN),
   ];
 }
-
-const colour = (key: string, label: string, fallback: string, group: string): StyleParam => ({
-  key,
-  kind: 'colour',
-  label,
-  default: fallback,
-  group,
-});
 
 export const CHARACTER_INK = builtinManifest({
   styleId: 'character.ink',
@@ -333,15 +251,11 @@ export const CHARACTER_INK = builtinManifest({
   box: BOX,
   place: { x: 1520, y: 520 },
   params: [
-    colour('body', 'Body', '#16171c', 'Cat'),
-    colour('outline', 'Outline', '#a9b6c4', 'Cat'),
-    colour('eyes', 'Eyes', '#f5c542', 'Cat'),
-    colour('paws', 'Paws', '#dfe6ee', 'Cat'),
-    colour('desk', 'Desk', '#465163', 'Desk'),
-    colour('tablet', 'Tablet', '#222833', 'Desk'),
-    colour('keys', 'Keys', '#c4ced9', 'Desk'),
-    colour('pressed', 'Pressed key', '#ff7a3d', 'Desk'),
-    colour('pen', 'Pen', '#ff7a3d', 'Desk'),
+    colourRow('body', 'Body', '#16171c', 'Cat'),
+    colourRow('outline', 'Outline', '#a9b6c4', 'Cat'),
+    colourRow('eyes', 'Eyes', '#f5c542', 'Cat'),
+    colourRow('paws', 'Paws', '#dfe6ee', 'Cat'),
+    ...DESK_ROWS,
   ],
   vars: {
     ...INK_VARS,

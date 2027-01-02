@@ -12,6 +12,7 @@
 import type {
   Anchor,
   BaseResult,
+  FrameShape,
   HitBin,
   HitCounts,
   HitRecord,
@@ -468,6 +469,7 @@ export interface RendererConfig {
 /** One look the video's element clips have: what a part is made of. `key` is the part's key. */
 export interface PartLook extends ElementLook {
   readonly key: string;
+  readonly shape: FrameShape;
   /** The play whose data it shows; absent: the first. */
   readonly play?: OtherPlay;
   /**

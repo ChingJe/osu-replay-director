@@ -494,7 +494,15 @@ type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'bo
   Partial<
     Pick<
       StylePackManifest,
-      'orientation' | 'plays' | 'params' | 'vars' | 'notice' | 'keyframes' | 'scene' | 'follow'
+      | 'orientation'
+      | 'plays'
+      | 'params'
+      | 'assets'
+      | 'vars'
+      | 'notice'
+      | 'keyframes'
+      | 'scene'
+      | 'follow'
     >
   > & {
     /** The style's id without the namespace (`score.classic`). */

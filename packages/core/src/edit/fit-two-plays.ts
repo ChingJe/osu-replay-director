@@ -1,7 +1,7 @@
 // Fitting the clips of two plays: those in step with each other move as a whole, so they stay in
 // step whatever becomes of their ranges.
 
-import { blocksOf, bodiesOf, hostsOf, moveBodies, moveOfOff } from './fit-blocks.ts';
+import { blocksOf, bodiesOf, hostsOf, moveBlocks, moveOfOff } from './fit-blocks.ts';
 import { leadersOf, rankOf, TimeMap } from './fit-map.ts';
 import type { Rates, Reader, Refit } from './fit-map.ts';
 import { placeOf, settleReaders } from './fit-room.ts';
@@ -48,10 +48,10 @@ export function placeInStep(
   // The bodies hold the same readers, so what is left of the song counts where they go.
   for (const reader of on) reader.range = song.get(reader.clip.id) ?? reader.range;
 
-  const leading = bodies.filter(({ host }) => host === null);
-  const map = moveBodies(leading, rates);
+  const map = moveBlocks(bodies, blocks, rates);
   const moveOf = (reader: Reader): number =>
     blocks.get(reader)?.move ?? moveOfOff(reader, bodies, map, rates);
+  const leading = bodies.filter(({ host }) => host === null);
   const lead = new Set(leading.flatMap((body) => body.readers));
   const claim = (reader: Reader): number => (lead.has(reader) ? 0 : 3) + rankOf(reader.clip);
   const spots = new Map<string, Spot>();

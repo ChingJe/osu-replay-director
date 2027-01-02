@@ -68,8 +68,8 @@ export interface ScoreSnapshot {
   /** When the judgement happened (ms of beatmap time). Snapshots are in time order (equal times allowed). */
   time: number;
   /**
-   * How many hit objects have been fully judged (1 after the first): the difficulty of the
-   * beatmap cut after that many objects is what the pp at this point is computed against.
+   * How many hit objects have been fully judged (1 after the first): the pp at this point is
+   * computed against osu!'s timed difficulty after that many objects (see `timedStars`).
    */
   objects: number;
   /** The highest combo reached so far (not the current combo). */
@@ -117,8 +117,9 @@ export interface DifficultyPerformance {
   /** pp of an SS (every object a 300, full combo) under the mods. */
   ssPp: number;
   /**
-   * Star rating of the beatmap cut after each hit object, in object order (`time` is the
-   * object's start time): how the difficulty builds up while it is played.
+   * osu!'s timed star rating after each hit object, in object order (`time` is the object's start
+   * time): the whole beatmap's difficulty as it builds up, where an object already sees the few
+   * after it, as in lazer's pp counter.
    */
   timedStars: TimedValue[];
   strains: StrainPeaks;
@@ -130,9 +131,9 @@ export interface DifficultyPerformance {
 export interface PlayPerformancePoint {
   /** The snapshot's time. */
   time: number;
-  /** Star rating of the beatmap cut after `objects` hit objects. */
+  /** osu!'s timed star rating after `objects` hit objects. */
   starRating: number;
-  /** pp of the play so far, against that cut beatmap. */
+  /** pp of the play so far, against that timed difficulty. */
   pp: number;
   /**
    * pp the play would get if it were a full combo from here on, against the whole beatmap: the
@@ -151,14 +152,14 @@ export interface PlayPerformance {
   /**
    * The last point's `pp` (0 when there are no snapshots). For a play that judged every object
    * this is the play's pp. For a failed or unfinished play it is the pp of the part played,
-   * against the beatmap cut there; osu! itself gives failed plays no pp, so screens label it.
-   * It can differ from the list's `ReplayInfo.pp` (see `ScoreStatistics`).
+   * against osu!'s timed difficulty where it ended; osu! itself gives failed plays no pp, so
+   * screens label it. It can differ from the list's `ReplayInfo.pp` (see `ScoreStatistics`).
    */
   finalPp: number;
   /**
    * pp the play would get with full combo: its misses (and slider breaks) turned into 300s, the
-   * 100s and 50s kept (osu!'s usual "if FC" figure), against the same beatmap as `finalPp` (cut
-   * where a failed play ended).
+   * 100s and 50s kept (osu!'s usual "if FC" figure), against the same difficulty as `finalPp`
+   * (the timed difficulty where a failed play ended).
    */
   fcPp: number;
   /** pp of an SS under the same mods. */

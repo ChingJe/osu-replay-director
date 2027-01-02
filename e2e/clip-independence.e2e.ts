@@ -9,7 +9,14 @@
 //  - every control of the inspector is in a row that names the setting it changes (`data-prop`),
 //    that is in the catalogue (or is a project edit), and every setting a clip has a row for it.
 import { BUILTIN_STYLES, isBoardDataKey, readsBoard } from '@ord/core';
-import { PROJECT_EDITS, PROPERTY_OWNERS, applyEdit, clipProperties } from '@ord/core/edit';
+import {
+  PROJECT_EDITS,
+  PROPERTY_OWNERS,
+  applyEdit,
+  clipProperties,
+  shapeOf,
+  styledOwnerOf,
+} from '@ord/core/edit';
 import type {
   AnyClip,
   AudioSchedule,
@@ -363,17 +370,13 @@ describe('the inspector', () => {
       }
       for (const property of properties) {
         if (!property.owners.includes(owner) || property.row === null) continue;
-        if (!property.applies(a, BUILTIN_STYLES)) continue;
+        if (!property.applies(a, BUILTIN_STYLES, shapeOf(timeline))) continue;
         // The board data of a clip that shows no place (a text without `{rank}`) has no section.
         if (
           property.row.startsWith('option:') &&
           isBoardDataKey(property.row.slice('option:'.length)) &&
           (a.kind === 'element' || a.kind === 'scene') &&
-          !readsBoard(BUILTIN_STYLES, {
-            type: a.kind === 'scene' ? a.scene : a.type,
-            styleId: a.styleId,
-            options: a.options,
-          })
+          !readsBoard(BUILTIN_STYLES, styledOwnerOf(a, shapeOf(timeline)))
         ) {
           continue;
         }
@@ -398,7 +401,7 @@ async function editsOfA(owner: PropertyOwner): Promise<TimelineEdit[]> {
   for (const property of properties) {
     if (!property.owners.includes(owner) || known.has(`${property.id} @ ${owner}`)) continue;
     const a = clipOf(timeline, id);
-    if (!property.applies(a, BUILTIN_STYLES)) continue;
+    if (!property.applies(a, BUILTIN_STYLES, shapeOf(timeline))) continue;
     const sample = property.samples(a, BUILTIN_STYLES)[0];
     if (sample === undefined) continue;
     const track = [...timeline.video, ...timeline.audio].find((entry) =>

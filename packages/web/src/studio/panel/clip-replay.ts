@@ -14,6 +14,8 @@ import {
   replayInPoint,
   startsBeforePlayIsOver,
   stepOfClip,
+  shapeOf,
+  styledOwnerOf,
 } from '@ord/core/edit';
 import type { ClipPlace, ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { readsFinalTag } from '@ord/core';
@@ -235,7 +237,7 @@ export function sourceRows(
     (clip): clip is SceneClip =>
       clip.kind === 'scene' &&
       !readsReplay(clip) &&
-      readsFinalTag(currentStyles(), { type: clip.scene, styleId: clip.styleId }),
+      readsFinalTag(currentStyles(), styledOwnerOf(clip, shapeOf(ctx.state.timeline))),
   );
   if (tagged.length > 0) rows.push(tagRow(ctx, tagged));
   return rows;

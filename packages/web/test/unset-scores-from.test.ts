@@ -96,9 +96,16 @@ async function playOn(state: OsuApiState, kept?: KeptWebsite) {
 
 function board(options: Record<string, unknown> = {}, rows?: BoardRows): BoardQuery {
   const styleId = 'builtin:leaderboard.classic';
-  return boardQueryOf(BUILTIN_STYLES, { type: 'leaderboard', styleId, options, rows });
+  return boardQueryOf(BUILTIN_STYLES, {
+    shape: 'horizontal',
+    type: 'leaderboard',
+    styleId,
+    options,
+    rows,
+  });
 }
 const CARD: BoardQuery = boardQueryOf(BUILTIN_STYLES, {
+  shape: 'horizontal',
   type: 'results',
   styleId: builtinSceneLooks().results[0]!.styleId,
   options: {},
@@ -294,8 +301,12 @@ describe('the Data of a leaderboard', () => {
     expect(clipOf(state, a).options).not.toHaveProperty('scoresFrom');
     expect(shownSource(dataOf(state, [a], 'local'))).toBe('local');
     expect(shownSource(dataOf(state, [a], 'osuWebsite'))).toBe('osuWebsite');
-    expect(boardBadgeText(clipOf(state, a), [], undefined, 'local')).toContain('Local');
-    expect(boardBadgeText(clipOf(state, a), [], undefined, 'osuWebsite')).toContain('Global');
+    expect(boardBadgeText(clipOf(state, a), 'horizontal', [], undefined, 'local')).toContain(
+      'Local',
+    );
+    expect(boardBadgeText(clipOf(state, a), 'horizontal', [], undefined, 'osuWebsite')).toContain(
+      'Global',
+    );
     expect(resetOf(dataOf(state, [a], 'local')).style.visibility).toBe('hidden');
   });
 

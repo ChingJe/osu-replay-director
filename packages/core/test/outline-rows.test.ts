@@ -156,7 +156,7 @@ describe('the outline rows of every built-in style', () => {
     expect(styleTexts(style, {}, theme).some((t) => hex(t.outline!.colour) !== surface)).toBe(true);
     const clip = scene('a', 0, 1000, { scene: 'results', styleId: style.id, theme });
     const item = themeItemOf('textOutlineColour')!;
-    expect(isRedundantLetterItem(clip, BUILTIN_STYLES, item, surface)).toBe(false);
+    expect(isRedundantLetterItem(clip, BUILTIN_STYLES, item, surface, 'horizontal')).toBe(false);
   });
 
   it('keep each letter’s group and edge while the animations of a break run', () => {
@@ -191,7 +191,9 @@ describe('writing what a row shows', () => {
     const clip = element('a', 'score', 0, 1000, { styleId: style.id, theme: BUILTIN_THEMES.arc });
     expect(rows(style, BUILTIN_THEMES.arc).width).toBe(0);
     const item = themeItemOf('textOutline')!;
-    expect(isRedundantLetterItem(clip, createStyleRegistry([style]), item, 0)).toBe(false);
+    expect(isRedundantLetterItem(clip, createStyleRegistry([style]), item, 0, 'horizontal')).toBe(
+      false,
+    );
   });
 
   const pack = (size: number, colour = '#ffffff') =>
@@ -214,6 +216,7 @@ describe('writing what a row shows', () => {
       createStyleRegistry([style]),
       themeItemOf(item)!,
       value,
+      'horizontal',
     );
 
   it('stores nothing only where the picture is the same without it', () => {

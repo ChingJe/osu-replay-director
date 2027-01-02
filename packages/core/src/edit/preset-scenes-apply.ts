@@ -13,6 +13,7 @@ import { orderedCardsOf } from './card-look.ts';
 import { comparesPlays, sidesOf, withLeftPlay } from './plays.ts';
 import { leftPlayOf } from './two-plays-sides.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { shapeOf } from './frame-shape.ts';
 import { structureTracks } from './structure-tracks.ts';
 
@@ -39,7 +40,11 @@ export type PresetSceneLookOf = (clip: Readonly<VideoClip>) => VideoClip | null;
 export function presetScenesLookOf(
   timeline: Readonly<EditTimeline>,
   scenes: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
-  backgroundOf: (scene: SceneKind, choice: Readonly<SceneChoice>) => Readonly<BackgroundLook>,
+  backgroundOf: (
+    scene: SceneKind,
+    choice: Readonly<SceneChoice>,
+    shape: FrameShape,
+  ) => Readonly<BackgroundLook>,
 ): PresetSceneLookOf {
   const twins = backgroundsOfCards(timeline);
   const darkening = darkeningBackgrounds(timeline);
@@ -64,7 +69,7 @@ export function presetScenesLookOf(
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
       const under = { own: twin, darkens: darkening.has(card.id), shape: shapeOf(timeline) };
-      layBehind(card, under, choice.behind, () => backgroundOf(kind, choice));
+      layBehind(card, under, choice.behind, () => backgroundOf(kind, choice, under.shape));
       if (twin !== undefined) changed.set(twin.id, twin);
     }
   }
@@ -81,7 +86,11 @@ export function presetScenesLookOf(
 export function applyLayoutPresetScenes(
   timeline: Readonly<EditTimeline>,
   scenes: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
-  backgroundOf: (scene: SceneKind, choice: Readonly<SceneChoice>) => Readonly<BackgroundLook>,
+  backgroundOf: (
+    scene: SceneKind,
+    choice: Readonly<SceneChoice>,
+    shape: FrameShape,
+  ) => Readonly<BackgroundLook>,
 ): EditTimeline {
   const lookOf = presetScenesLookOf(timeline, scenes, backgroundOf);
   const result = copyData(timeline) as EditTimeline;

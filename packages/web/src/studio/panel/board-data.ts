@@ -49,11 +49,11 @@ import type {
   ScoresFrom,
   UnsetScoresFrom,
 } from '@ord/core';
+import { shapeOf, styledOwnerOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { ownerOf as owner } from '../../project/website-needs.ts';
 import { icon } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -645,6 +645,8 @@ export function clipBoardDataRows(
   unset: UnsetScoresFrom,
 ): HTMLElement[] {
   const styles = currentStyles();
+  const shape = shapeOf(state.timeline);
+  const owner = (clip: ElementClip | SceneClip) => styledOwnerOf(clip, shape);
   const styleOf = (clip: ElementClip | SceneClip) => styles.get(clip.styleId);
   const targets = clips.filter(
     (clip) =>
@@ -652,7 +654,7 @@ export function clipBoardDataRows(
       readsBoard(styles, owner(clip)),
   );
   if (targets.length === 0) return [];
-  const off = dataOffTip(targets, data);
+  const off = dataOffTip(targets, data, shape);
   const queryOf = (clip: ElementClip | SceneClip) => boardQueryOf(styles, owner(clip));
   return boardDataRows({
     targets: targets.map((clip) => ({

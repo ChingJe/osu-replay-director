@@ -60,3 +60,29 @@ leaves an image untouched when its pixels have not changed. The tests
 regenerate every style and compare the result with the manifest and the
 committed files, and validate each skin folder (required elements, image
 sizes, WAV headers, `skin.ini`).
+
+## Pictures of built-in styles
+
+A built-in style is a file of the application's core; the pictures one is made of are drawn here,
+by the code in `src/characters/`, and are not kept in the repository:
+
+```sh
+npm run build -w @ord/builtin-skin   # also a part of `npm run build`
+```
+
+It writes them to `dist/styles/<style>/images/`, and does nothing when they are there and neither
+the code in `src/characters/` nor `src/png.ts` has changed since.
+
+- `src/characters/drawing/` paints shapes made of curves, with gradients, clipping and blurs, each
+  coloured by shares of named channels.
+- `src/characters/horns/` is the drawing of Horns, a file per part.
+- `src/characters/separate.ts` takes the drawing apart into one picture per channel. All are of one
+  size, are white where the style tints them, and give the drawing back when they are laid over
+  each other in the order `horns/pictures.ts` lists the channels.
+
+`test/horns-pictures.json` records a SHA-256 of the pixels of every picture at a quarter of its
+size, so that the pictures are the same on every system. After a change to the drawing:
+
+```sh
+node packages/builtin-skin/test/record-horns.ts
+```

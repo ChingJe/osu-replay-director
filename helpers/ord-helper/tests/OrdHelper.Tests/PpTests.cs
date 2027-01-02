@@ -356,7 +356,7 @@ public sealed class PpTests : IDisposable
         Assert.Equal(points[^1].GetProperty("pp").GetDouble(), play.GetProperty("finalPp").GetDouble());
 
         // A failed play ending after 9 objects (two groups and a circle) with a miss: its final pp
-        // is against the cut beatmap; its FC pp turns the miss into a 300 on the same cut.
+        // is against the timed difficulty there; its FC pp turns the miss into a 300 against it.
         var failed = Result("pp.play", new
         {
             path,
@@ -513,7 +513,7 @@ public sealed class PpTests : IDisposable
     public void ProjectsAFailedPlayOverTheWholeBeatmap()
     {
         // A play that failed after 9 objects: the FC pp of its last point is still the whole
-        // beatmap's (the SS pp when only 300s were hit), while its `fcPp` is the cut beatmap's.
+        // beatmap's (the SS pp when only 300s were hit), while its `fcPp` is the timed one's.
         var jumps = new JumpsPlays(this);
         var failed = jumps.Play(JumpsSnapshots(jumps.TimedStars, 9, _ => Hit.Great));
         Assert.Equal(jumps.SsPp, FcNow(failed)[^1], 6);

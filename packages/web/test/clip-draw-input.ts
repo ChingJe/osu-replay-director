@@ -16,13 +16,14 @@ import type {
   BoardOwner,
   BoardQuery,
   ComponentTheme,
+  FrameShape,
   PlayerOverrides,
   StyledType,
   StyleRegistry,
   ThumbnailDesign,
   TopPlays,
 } from '@ord/core';
-import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
+import { clipHasSkin, clipLayers, framePlanAt, ownerOf, styledOwnerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
@@ -102,8 +103,12 @@ function lookOf(
   styles: StyleRegistry,
   type: StyledType,
   clip: Readonly<{ styleId: string; options: Readonly<Record<string, unknown>> }>,
+  shape: FrameShape,
 ): NonNullable<ClipDrawInput['look']> | null {
-  const { style, warning } = resolveStyle(styles, type, clip.styleId);
+  const { style, warning } = resolveStyle(styles, type, clip.styleId, {
+    options: clip.options,
+    shape,
+  });
   if (style === null) return null;
   const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
   return { styleId: style.id, options };
@@ -115,17 +120,18 @@ function lookOf(
  */
 export function clipDrawInputs(
   clip: Readonly<AnyClip>,
+  shape: FrameShape,
   frames: readonly (readonly ClipLayer[])[],
   sources: DrawSources,
 ): ClipDrawInput[] {
   let look: ReturnType<typeof lookOf> = null;
   let owner: BoardOwner | null = null;
   if (clip.kind === 'element') {
-    look = lookOf(sources.styles, clip.type, clip);
-    owner = { type: clip.type, styleId: clip.styleId, options: clip.options, rows: clip.rows };
+    look = lookOf(sources.styles, clip.type, clip, shape);
+    owner = { ...styledOwnerOf(clip, shape), rows: clip.rows };
   } else if (clip.kind === 'scene') {
-    look = lookOf(sources.styles, clip.scene, clip);
-    owner = { type: clip.scene, styleId: clip.styleId, options: clip.options };
+    look = lookOf(sources.styles, clip.scene, clip, shape);
+    owner = styledOwnerOf(clip, shape);
   }
   const isSound =
     clip.kind === 'gameplayAudio' ||
@@ -140,7 +146,7 @@ export function clipDrawInputs(
     skin:
       clip.kind === 'gameplayAudio' || clip.kind === 'storyboardAudio'
         ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: null }
-        : clip.kind === 'element' && clipHasSkin(clip, sources.styles)
+        : clip.kind === 'element' && clipHasSkin(clip, shape, sources.styles)
           ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? null }
           : null,
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
@@ -177,6 +183,7 @@ export function thumbnailDrawInput(
   return {
     design: design as ThumbnailDesign,
     board: boardQueryOf(sources.styles, {
+      shape: 'horizontal',
       type: 'thumbnail',
       styleId: design.styleId,
       options: design.options,

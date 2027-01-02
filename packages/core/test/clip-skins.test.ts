@@ -76,11 +76,11 @@ describe('the clips that have a skin', () => {
     const skinStyle = element('a', 'score', 0, 1000, { styleId: 'builtin:score.skin' });
     const missing = element('b', 'score', 0, 1000, { styleId: 'pack:score.gone' });
     const text = element('c', 'text', 0, 1000);
-    expect(clipHasSkin(skinStyle, BUILTIN_STYLES)).toBe(true);
-    expect(clipHasSkin(missing, BUILTIN_STYLES)).toBe(
+    expect(clipHasSkin(skinStyle, 'horizontal', BUILTIN_STYLES)).toBe(true);
+    expect(clipHasSkin(missing, 'horizontal', BUILTIN_STYLES)).toBe(
       styleDrawsSkin(BUILTIN_STYLES.defaultOf('score')!),
     );
-    expect(clipHasSkin(text, BUILTIN_STYLES)).toBe(false);
+    expect(clipHasSkin(text, 'horizontal', BUILTIN_STYLES)).toBe(false);
   });
 });
 

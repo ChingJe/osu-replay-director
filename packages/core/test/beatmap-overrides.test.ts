@@ -70,9 +70,10 @@ describe('the cards with beatmap values', () => {
       BUILTIN_STYLES.stylesOf(kind),
     )) {
       const offers = type === 'beatmapCard' && orientation === undefined && plays === undefined;
-      expect(beatmapFieldsOf(BUILTIN_STYLES, { type, styleId: id, options: {} }), id).toEqual(
-        offers ? BEATMAP_FIELDS : [],
-      );
+      expect(
+        beatmapFieldsOf(BUILTIN_STYLES, { shape: 'horizontal', type, styleId: id, options: {} }),
+        id,
+      ).toEqual(offers ? BEATMAP_FIELDS : []);
     }
   });
 
@@ -90,9 +91,14 @@ describe('the cards with beatmap values', () => {
     expect(reads('mybeatmap.status beatmap.statusOf x.beatmap.status')).toEqual([]);
     const own = packStyleDefinition(manifest({ text: '{beatmap.favourites.text}' }), [], 'a');
     const styles = registryWithPacks(BUILTIN_STYLES, [own]);
-    expect(beatmapFieldsOf(styles, { type: 'results', styleId: own.id, options: {} })).toEqual([
-      'favourites',
-    ]);
+    expect(
+      beatmapFieldsOf(styles, {
+        shape: 'horizontal',
+        type: 'results',
+        styleId: own.id,
+        options: {},
+      }),
+    ).toEqual(['favourites']);
   });
 });
 

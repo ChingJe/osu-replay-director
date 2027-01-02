@@ -12,8 +12,12 @@
 
 import { BUILTIN_PACKS, BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
 import type { InstalledStylePack, StyleRegistry } from '@ord/core';
-import { retainPackResources } from './pack-resources.ts';
+import { packKey, retainPackResources } from './pack-resources.ts';
 import type { PackSource } from './pack-resources.ts';
+
+const BUILTIN_SOURCES: ReadonlyMap<string, PackSource> = new Map(
+  BUILTIN_PACKS.map(({ manifest }) => [manifest.id, { sha256: null, manifest }]),
+);
 
 let installed: readonly InstalledStylePack[] = [];
 let drafts: readonly InstalledStylePack[] = [];
@@ -30,8 +34,8 @@ function rebuild(): void {
   packs = [...installed, ...drafts.filter((pack) => !taken.has(pack.manifest.id))];
   retainPackResources(
     new Set([
-      ...installed.map((pack) => pack.sha256),
-      ...drafts.filter((pack) => held.has(pack.manifest.id)).map((pack) => pack.sha256),
+      ...installed.map(packKey),
+      ...drafts.filter((pack) => held.has(pack.manifest.id)).map(packKey),
     ]),
   );
   registry = registryWithPacks(
@@ -136,6 +140,11 @@ export function currentStyles(): StyleRegistry {
 export function packSourceOf(styleId: string): PackSource | undefined {
   const known = installedPack(styleId);
   if (known !== undefined) return { sha256: known.sha256, manifest: known.manifest };
-  const builtin = BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
-  return builtin === undefined ? undefined : { sha256: null, manifest: builtin.manifest };
+  return BUILTIN_SOURCES.get(styleId);
+}
+
+/** The packs that draw `clips`, each once: what has to be loaded before a frame of them is right. */
+export function packSourcesOf(clips: readonly { readonly styleId: string }[]): PackSource[] {
+  const ids = new Set(clips.map((clip) => clip.styleId));
+  return [...ids].map(packSourceOf).filter((source) => source !== undefined);
 }

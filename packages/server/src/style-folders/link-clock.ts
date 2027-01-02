@@ -1,4 +1,3 @@
-/** What a clock gives the links: the time, and a wait that can be cut short. */
 export interface LinkClock {
   now(): number;
   /** Resolves after `ms`; `cancel` resolves it at once. */

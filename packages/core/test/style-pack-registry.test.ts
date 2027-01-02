@@ -88,7 +88,10 @@ describe('a pack as a style of the registry', () => {
   });
 
   it('falls back to the default style when a pack is not installed', () => {
-    const { style, warning } = resolveStyle(BUILTIN_STYLES, 'combo', 'example:combo.pop');
+    const { style, warning } = resolveStyle(BUILTIN_STYLES, 'combo', 'example:combo.pop', {
+      options: {},
+      shape: 'horizontal',
+    });
     expect(style?.id).toBe('builtin:combo.classic');
     expect(warning).toMatchObject({ problem: 'unknown', styleId: 'example:combo.pop' });
   });

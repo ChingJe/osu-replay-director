@@ -16,8 +16,15 @@ import {
   boardQueryOf,
   boardRowFieldsOf,
 } from '@ord/core';
-import type { AddedRow, BoardQuery, FramedPicture, LeaderboardRow, RowEdit } from '@ord/core';
-import { playOf } from '@ord/core/edit';
+import type {
+  AddedRow,
+  BoardQuery,
+  FramedPicture,
+  LeaderboardRow,
+  RowEdit,
+  FrameShape,
+} from '@ord/core';
+import { playOf, shapeOf, styledOwnerOf } from '@ord/core/edit';
 import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { pictureControl } from '../../ui/player-controls.ts';
@@ -149,13 +156,8 @@ const ROW_FIELDS: readonly ListField<LeaderboardRow>[] = ROW_VALUE_FIELDS.map((k
 });
 
 /** The clip's query of its board: what it asks for, and the rows it changed. */
-export function boardQueryOfClip(clip: Readonly<ElementClip>): BoardQuery {
-  return boardQueryOf(currentStyles(), {
-    type: 'leaderboard',
-    styleId: clip.styleId,
-    options: clip.options,
-    rows: clip.rows,
-  });
+export function boardQueryOfClip(clip: Readonly<ElementClip>, shape: FrameShape): BoardQuery {
+  return boardQueryOf(currentStyles(), { ...styledOwnerOf(clip, shape), rows: clip.rows });
 }
 
 /** What the Rows list says of itself and how it edits a leaderboard. */
@@ -185,7 +187,9 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
   typable: (view) => boardRowFieldsOf(currentStyles(), view.clip.styleId, view.order),
   playPlace: (ctx, id) => {
     const clip = elementClipOf(ctx.state.timeline, id);
-    return clip === undefined ? null : ctx.playEndPlace(boardQueryOfClip(clip), playOf(clip));
+    return clip === undefined
+      ? null
+      : ctx.playEndPlace(boardQueryOfClip(clip, shapeOf(ctx.state.timeline)), playOf(clip));
   },
   added: {
     place: 'The player’s place at the end',

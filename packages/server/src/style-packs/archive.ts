@@ -1,19 +1,5 @@
-/**
- * Reading a `.ordstyle` file (a zip archive of a style pack, see core's `style-packs/archive.ts`).
- * A file to read comes from anyone, so it is read strictly: the directory is checked before
- * anything is unpacked (only the names a pack may have, plain files, no name twice, sizes and
- * compression ratios within the limits), every entry is unpacked counting the bytes it
- * actually gives (an entry that gives more or fewer than its header claims fails), and
- * `style.json` is checked as a whole by core's validator. Each picture must then pass the check
- * the library's pictures pass (its structure and limits, no animation) and be of the kind its
- * name says, within the size a pack's picture may have; each font must start with the bytes of
- * its kind. Nothing is trusted until all of this passed; with a staging folder the files are
- * also written there as they are read (the installer keeps the folder only for a sound pack).
- *
- * Every problem of a pack is listed with where it is (a JSON path in `style.json`, or the
- * entry's name); problems of the archive itself (not a zip, a name a pack may not have, a
- * file too large) refuse it with one.
- */
+// Reading a `.ordstyle` file strictly: nothing is trusted until the directory, every entry's real
+// size and every file passed. With a staging folder the files are also written there as read.
 
 import { mkdir, open, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -42,16 +28,13 @@ import { isRecord } from '../fs/json-guards.ts';
 import { existingFile, openZip, readDirectory, readEntryBytes, streamEntry } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
-/** What reading a `.ordstyle` file gave. */
 export type StyleArchiveRead =
   | {
       ok: true;
       /** The SHA-256 of the whole file, hex. */
       sha256: string;
-      /** The file's size, bytes. */
       bytes: number;
       pack: ValidatedStylePack;
-      /** The names of its files, as stored. */
       fileNames: string[];
     }
   | { ok: false; errors: StylePackError[]; omitted: number };
@@ -67,9 +50,8 @@ function archiveError(problem: string): StyleArchiveRead {
 }
 
 /**
- * Reads and checks the `.ordstyle` file `file`. NOT_FOUND when there is no such file; every other
- * problem is in the answer (`ok: false`), at most `maxErrors` of them (an install lists 20). With `stage`, each file of the archive is also written
- * under that folder (which must exist; entries keep their names) as it is read.
+ * NOT_FOUND when there is no such file; every other problem is in the answer, at most `maxErrors`.
+ * With `stage` (an existing folder), each file is also written under it as it is read.
  */
 export async function readStylePackArchive(
   file: string,
@@ -77,7 +59,6 @@ export async function readStylePackArchive(
   maxErrors: number = STYLE_PACK_LIMITS.errors,
 ): Promise<StyleArchiveRead> {
   await existingFile(file, MISSING, 'the style pack file was not opened');
-  // Reading for a preview writes nothing; only the install stages files.
   const [notDone, access]: [string, FileAccess] =
     stage === null
       ? ['the style pack was not previewed', 'read']
@@ -165,7 +146,6 @@ async function readOpened(
   return checkPackFiles(files, maxErrors);
 }
 
-/** The value of the `style.json` in `entry`; undefined when there is none that can be read. */
 async function jsonIfReadable(
   zip: yauzl.ZipFile,
   entry: yauzl.Entry | undefined,
@@ -178,10 +158,7 @@ async function jsonIfReadable(
   }
 }
 
-/**
- * What a pack of a later format is refused with, before its files are held to the rules of this one;
- * null for any other pack.
- */
+/** Null for a pack that is not of a later format. */
 function newerPack(json: unknown): PackFilesChecked | null {
   if (!isRecord(json) || !isLaterVersion(json.formatVersion, STYLE_PACK_FORMAT_VERSION))
     return null;

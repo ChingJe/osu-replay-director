@@ -92,7 +92,8 @@ describe('a scene chosen in an installed pack', () => {
   it('is kept with its options when the pack is installed, and falls back to the default when it is not', () => {
     const scenes = { ...builtinSceneChoices(), playerCard: CHOICE };
     setInstalledPacks([installed('playerCard')]);
-    const drawn = () => resolveSceneChoice('playerCard', scenes.playerCard, currentStyles()).choice;
+    const drawn = () =>
+      resolveSceneChoice('playerCard', scenes.playerCard, currentStyles(), 'horizontal').choice;
     expect(drawn()).toEqual({
       styleId: 'example:playerCard.plain',
       // Completed with the pack's defaults.
@@ -240,19 +241,19 @@ describe('the background clip under a card', () => {
     const background = { blur: 6, dim: 0.25, colour: '#102030' };
     setInstalledPacks([installed('playerCard', { background })]);
     const scenes = { ...builtinSceneChoices(), playerCard: CHOICE };
-    const looks = cardBackgroundLooks(asLooks(scenes));
+    const looks = cardBackgroundLooks(asLooks(scenes), 'horizontal');
     expect(looks.playerCard).toEqual(background);
     expect(looks.beatmapCard).toEqual({ blur: 28, dim: 0.7, colour: '#0c1220' });
     // A pack that says nothing starts with the card defaults.
     setInstalledPacks([installed('playerCard')]);
-    expect(cardBackgroundLooks(asLooks(scenes)).playerCard).toEqual({
+    expect(cardBackgroundLooks(asLooks(scenes), 'horizontal').playerCard).toEqual({
       blur: 28,
       dim: 0.7,
       colour: '#0c1220',
     });
     // The pack removed: the default card's template.
     setInstalledPacks([]);
-    expect(cardBackgroundLooks(asLooks(scenes)).playerCard).toEqual({
+    expect(cardBackgroundLooks(asLooks(scenes), 'horizontal').playerCard).toEqual({
       blur: 28,
       dim: 0.7,
       colour: '#0c1220',

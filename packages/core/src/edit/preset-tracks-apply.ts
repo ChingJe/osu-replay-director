@@ -50,6 +50,7 @@ import { replaceableTrack, structureTracks } from './structure-tracks.ts';
 import { arrangementOf, isShared } from './two-plays-sides.ts';
 import { withPlayerNames } from './two-plays-names.ts';
 import type { PlayNames } from './two-plays-names.ts';
+import { shapeOf } from './frame-shape.ts';
 
 export interface TwoPlaysContext {
   players: PlayNames;
@@ -241,6 +242,7 @@ function prepared(
   const skinned = withSkinFallback(
     named,
     context.skinFallback ?? fallbackOf(1),
+    shapeOf(timeline),
     context.styles,
     context.two?.skinFallback ?? second,
   );

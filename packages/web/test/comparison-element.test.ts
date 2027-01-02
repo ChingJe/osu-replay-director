@@ -63,7 +63,7 @@ function numbers(element: PackElement): number[] {
 describe('a comparison', () => {
   beforeAll(() => preparePacks([VERSUS, PP]));
   afterAll(() => {
-    for (const source of [VERSUS, PP]) packResources(source).retire(true);
+    for (const source of [VERSUS, PP]) packResources(source).dispose();
   });
 
   it('writes what the pp of each play alone writes at that moment, and their difference', () => {
@@ -143,7 +143,7 @@ describe('the score of each side of a comparison', () => {
     '{round(transition(right.score, 400ms, linear))}',
   ]);
   beforeAll(() => preparePacks([SIDES]));
-  afterAll(() => packResources(SIDES).retire(true));
+  afterAll(() => packResources(SIDES).dispose());
 
   it('is its play’s score out of a million, gliding by the history of that score', () => {
     const sides = elementOf(SIDES);
@@ -187,7 +187,7 @@ describe('the time a play failed at', () => {
   const SIDES = writing('comparison', ['{left.failed.time ?? -1}', '{right.failed.time ?? -2}']);
   beforeAll(() => preparePacks([OWN, SIDES]));
   afterAll(() => {
-    for (const source of [OWN, SIDES]) packResources(source).retire(true);
+    for (const source of [OWN, SIDES]) packResources(source).dispose();
   });
 
   it('is written from the moment the play stops, and not for one that goes on', () => {

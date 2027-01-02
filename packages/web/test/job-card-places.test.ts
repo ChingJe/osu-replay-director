@@ -52,7 +52,7 @@ const boardsAsked = () =>
 describe('the judgement a command-line export makes of its cards', () => {
   it('says a card of a play of a known player draws its place, whose board is asked for', async () => {
     const { drawsPlace } = await jobOf(CARDS_ONLY);
-    expect(drawsPlace?.(CARD)).toBe(true);
+    expect(drawsPlace?.(CARD, 'horizontal')).toBe(true);
     expect(boardsAsked()).toHaveLength(1);
   });
 
@@ -60,7 +60,7 @@ describe('the judgement a command-line export makes of its cards', () => {
     const { play, ...rest } = exportPlay();
     const auto = { ...rest, play: { ...play, replay: null }, replayInfo: { playerName: 'Auto' } };
     const { drawsPlace } = await jobOf(CARDS_ONLY, auto as unknown as ExportPlay);
-    expect(drawsPlace?.(CARD)).toBe(false);
+    expect(drawsPlace?.(CARD, 'horizontal')).toBe(false);
     expect(boardsAsked()).toEqual([]);
   });
 

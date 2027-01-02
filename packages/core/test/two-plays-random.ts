@@ -74,8 +74,11 @@ const factsOf = (rate: number, ranges: readonly (readonly [number, number])[]): 
   return twoPlays(first!, other!);
 };
 
-/** A time line of two plays in step, cut at random, and the facts it is to be fitted to. */
-export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
+/**
+ * A time line of two plays in step, cut at random, and the facts it is to be fitted to; with
+ * `apart`, every clip of the second play is that many ms of video later.
+ */
+export function randomRound(r: Rng, apart = 0): { value: EditTimeline; now: PlaysFacts } {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(r() * list.length)]!;
   const half = (from: number, count: number): number => from + Math.floor(r() * count) * 500;
   const starts = [half(5000, 9)];
@@ -99,6 +102,7 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
   const songStart = r() < 0.7 ? Math.min(...starts) : starts[0]!;
   const sides = ([1, 2] as const).map((play) => {
     const own = play === 1 ? <C>(clip: C): C => clip : ofSecond;
+    const later = play === 1 ? 0 : apart;
     const pieces = <C>(
       start: number,
       end: number,
@@ -108,7 +112,7 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
         const from = Math.max(block.from, start);
         const to = Math.min(block.end, end);
         if (to - from < 1000 || (holes && r() < 0.2)) return [];
-        const clip = make(from - block.origin, from, to, n);
+        const clip = make(from - block.origin + later, from, to, n);
         return [holes && r() < 0.15 ? { ...clip, disabled: true } : clip];
       });
     const [start, end] = [starts[play - 1]!, ends[play - 1]!];
@@ -129,7 +133,7 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
       ),
     };
   });
-  const last = longest - blocks.at(-1)!.origin;
+  const last = longest - blocks.at(-1)!.origin + apart;
   const fields = sides.map(({ field }) => field);
   if (r() < 0.5) fields.reverse();
   const text = (id: string) =>
@@ -301,6 +305,56 @@ function momentIn(before: readonly Shown[], after: readonly Shown[], rate: numbe
     if (inside(now, at)) return at;
   }
   return null;
+}
+
+/**
+ * Where the song was heard once at the moment a playfield of the first play shows, for a second on
+ * either side, and that moment is still shown and in the song's range after the fit: whether the
+ * song is heard there once, at that moment.
+ */
+export function songOffItsPlay(
+  before: readonly Shown[],
+  after: readonly Shown[],
+  rates: { from: number; to: number },
+  within: { start: number; end: number },
+): string[] {
+  const songsAt = (clips: readonly Shown[], t: number): Shown[] =>
+    clips.filter(({ song, start, end }) => song && t > start + 0.01 && t < end - 0.01);
+  const lost: string[] = [];
+  for (const field of after.filter(({ playfield, play }) => playfield && play === 1)) {
+    const was = before.find(({ id }) => id === field.id)!;
+    for (let t = field.start + 25; t < field.end - 25; t += 50) {
+      const moment = field.origin + t * rates.to;
+      const then = (moment - was.origin) / rates.from;
+      if (moment < within.start + 1000 || moment > within.end - 1000) continue;
+      if (then < was.start + 25 || then > was.end - 25) continue;
+      const old = songsAt(before, then);
+      if (old.length !== 1 || !inStep(old[0]!, was)) continue;
+      if (then - old[0]!.start < 1000 || old[0]!.end - then < 1000) continue;
+      const now = songsAt(after, t);
+      if (now.length !== 1 || !inStep(now[0]!, field)) {
+        lost.push(`${field.id} at ${t} has ${now.length} songs, none of its moment`);
+        break;
+      }
+    }
+  }
+  return lost;
+}
+
+/** Playfields of the two plays that came to lie further on each other, at another distance. */
+export function fieldsOnOthers(before: readonly Shown[], after: readonly Shown[]): string[] {
+  const together = (a: Shown, b: Shown): number =>
+    Math.min(a.end, b.end) - Math.max(a.start, b.start);
+  const fields = after.filter(({ playfield }) => playfield);
+  return fields.flatMap((a) =>
+    fields.flatMap((b) => {
+      if (a.play !== 1 || b.play !== 2 || together(a, b) <= 0.01) return [];
+      const [was, other] = [a, b].map(({ id }) => before.find((one) => one.id === id)!);
+      if (together(a, b) <= together(was!, other!) + 1) return [];
+      if (Math.abs(a.origin - b.origin - (was!.origin - other!.origin)) < 0.01) return [];
+      return [`${a.id} lies ${together(a, b)} ms on ${b.id}`];
+    }),
+  );
 }
 
 /**

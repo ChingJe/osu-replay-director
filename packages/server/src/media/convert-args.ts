@@ -1,23 +1,5 @@
-/**
- * The ffmpeg arguments that convert a file the application cannot read as it is into one it can
- * (a pure function, so that every case is checked by comparing the arguments):
- *
- * - Video: H.264 in an MP4 (`libx264`, else a hardware encoder that was tried and works, else
- *   `libopenh264`), 8-bit 4:2:0, one key frame a second so that jumps in a long recording are
- *   quick, constant frame rate when the source's varies or is above 240 fps, deinterlaced when
- *   interlaced, scaled down to 3,840 pixels a side (or halved on request), HDR tone mapped to
- *   standard range when the build has `zscale` and `tonemap` (without them the colors come out
- *   washed, and the stream is still tagged as standard range so that the result is read as it
- *   is). A rotation tag is applied by ffmpeg while it decodes, so the picture is stored upright.
- * - Sound: each kept track as AAC at 192 kb/s and 48 kHz, more than two channels mixed down to
- *   stereo; the user's choice of tracks (each its own, one, all mixed into one, none).
- * - Pictures of the HEIF family become PNG (one frame, scaled into the limits of pictures, the
- *   colors in sRGB); animated ones become a video.
- * - Nothing of the original's metadata (a phone's GPS position) is carried over.
- *
- * What is not known about the picture of a file ffmpeg alone can read (AVI and the like) is
- * dealt with by expressions ffmpeg evaluates on the frames themselves.
- */
+// The ffmpeg arguments that convert a file the application cannot read as it is into one it can:
+// a pure function, so that every case is checked by comparing the arguments.
 
 import { BITS_PER_PIXEL, IMAGE_LIMITS, MEDIA_LIMITS, isHdrVideo } from '@ord/core';
 import type {
@@ -61,7 +43,6 @@ export function hasFpsMode(version: string | null | undefined): boolean {
   return major > 5 || (major === 5 && minor >= 1);
 }
 
-/** What a conversion writes: a video MP4, an M4A sound file or a PNG picture. */
 export type ConvertedKind = 'mp4' | 'm4a' | 'png';
 
 /** The frame rates a variable rate is rounded to when it is close to one of them. */
@@ -162,7 +143,6 @@ function bitrateFor(video: VideoFacts | null, fps: number, options: ConvertOptio
   return Math.round(size.width * size.height * fps * BITS_PER_PIXEL[options.quality]);
 }
 
-/** The arguments of the encoder `encoder` at the quality asked for. */
 function encoderArgs(
   encoder: ConversionEncoder,
   options: ConvertOptions,
@@ -281,7 +261,6 @@ function audioEncode(mono: readonly number[]): string[] {
 }
 const MP4_OUTPUT = ['-movflags', '+faststart', '-map_metadata', '-1'];
 
-/** What converting `facts` writes. */
 export function convertedKind(facts: MediaFacts): ConvertedKind {
   if (facts.kind === 'image' && facts.image !== null && !facts.image.sequence) return 'png';
   if (
@@ -366,11 +345,9 @@ export function hasOwnClock(facts: MediaFacts): boolean {
 }
 
 /**
- * The ffmpeg demuxer to read the file with, for a file only ffmpeg recognised (`other`): the one
- * it was recognised as, so that ffmpeg does not choose again, and never reads a file that looks
- * like media as a playlist. Files the application reads itself are left to ffmpeg's detection,
- * since the names this application gives their containers (`m4v`, `heif`...) are not all names of
- * demuxers.
+ * The ffmpeg demuxer for a file only ffmpeg recognised (`other`): the one it was recognised as, so
+ * that ffmpeg does not choose again, and never reads a file that looks like media as a playlist.
+ * Null for the files the application reads: its names of their containers are not all demuxers.
  */
 export function demuxerOf(facts: MediaFacts): string | null {
   if (facts.kind !== 'other') return null;
@@ -451,7 +428,7 @@ export function copyMark(facts: MediaFacts, start: number | null | undefined): s
   return convertedKind(facts) === 'mp4' && changing ? '|frames' : '';
 }
 
-/** The conversion of `request.facts` with ffmpeg (see the module's notes). */
+/** The conversion of `request.facts`: an H.264 MP4, an AAC M4A or a PNG, with no metadata kept. */
 export function convertArguments(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
   const kind = convertedKind(facts);

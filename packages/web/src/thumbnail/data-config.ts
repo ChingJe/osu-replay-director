@@ -8,7 +8,7 @@ import { keptPlayerOf } from '../playback/kept-website.ts';
 import type { SectionNeeds } from '../project/website-hint.ts';
 import { boardNeeds } from '../project/website-needs.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { boardQueryOf } from '@ord/core';
+import { boardQueryOf, thumbnailOwnerOf } from '@ord/core';
 import type { DataPanelConfig } from './data-panel.ts';
 import type { ThumbnailScene } from './render.ts';
 import { thumbnailBoardInput, thumbnailCountryRows } from './style-input.ts';
@@ -28,8 +28,7 @@ export interface DataTabParts {
 
 /** What the Data tab's fields draw of the website; the place is among no board once it is typed. */
 function websiteNeeds(design: Readonly<ThumbnailDesign>): SectionNeeds[] {
-  const { styleId, options } = design;
-  const query = boardQueryOf(currentStyles(), { type: 'thumbnail', styleId, options });
+  const query = boardQueryOf(currentStyles(), thumbnailOwnerOf(design));
   const boards = design.fields.rank?.kind === 'manual' ? [] : [query];
   return [
     { section: 'board', needs: boardNeeds(boards) },

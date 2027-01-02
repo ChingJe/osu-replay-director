@@ -192,6 +192,7 @@ describe('the rows a leaderboard element reads from the library', () => {
       type: 'leaderboard' as const,
       styleId: 'builtin:leaderboard.arc',
       options: stored,
+      shape: 'horizontal' as const,
     });
     const old = boardQueryOf(BUILTIN_STYLES, owner(options));
     const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'osuWebsite' }));

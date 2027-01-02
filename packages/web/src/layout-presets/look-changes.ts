@@ -9,6 +9,7 @@ import {
   DEFAULT_PLAYFIELD_SEED,
   newPlayfieldSeed,
   onSidesAsApplied,
+  shapeOf,
   timelineStructure,
 } from '@ord/core/edit';
 import type { EditContext, PlayNumber } from '@ord/core/edit';
@@ -87,6 +88,7 @@ function comparison(saved: LayoutPresetParts, look: ComparedLookSource) {
       structure: timelineStructure(timeline),
       frameMs: context.frameMs,
       timeline,
+      shape: shapeOf(timeline),
       skinFallback,
       secondSkinFallback,
       styles: context.styles,

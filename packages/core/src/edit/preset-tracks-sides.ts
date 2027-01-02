@@ -12,6 +12,7 @@ import type {
 } from './preset-tracks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { leftPlayOf } from './two-plays-sides.ts';
+import { shapeOf } from './frame-shape.ts';
 
 const playfieldOf = ({ play, transform }: Readonly<LayoutPresetTrackPlace>) =>
   ({ kind: 'playfield', ...(play === undefined ? {} : { play }), transform }) as PlayfieldClip;
@@ -80,8 +81,9 @@ export function onSidesAsApplied(
   boxes: DrawnBoxes,
   { skinIdOf, skinFallback, secondSkinFallback, styles }: SkinsGiven,
 ): Readonly<LayoutPresetTracks> {
-  const named = withSkinIds(tracks, skinIdOf, styles).tracks;
-  const given = withSkinFallback(named, skinFallback, styles, secondSkinFallback);
+  const shape = shapeOf(timeline);
+  const named = withSkinIds(tracks, skinIdOf, shape, styles).tracks;
+  const given = withSkinFallback(named, skinFallback, shape, styles, secondSkinFallback);
   const byId = new Map(savedElementClips(given).map((clip) => [clip.id, clip]));
   const element = (clip: Readonly<ElementClip>) =>
     boxes.element((byId.get(clip.id) ?? clip) as unknown as ElementClip);

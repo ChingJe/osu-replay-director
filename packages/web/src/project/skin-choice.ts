@@ -8,7 +8,7 @@
 
 import { clipReadsModIcons, withThumbnailSkin } from '@ord/core';
 import type { StyleRegistry } from '@ord/core';
-import { clipHasSkin, primaryPlayfieldLook } from '@ord/core/edit';
+import { clipHasSkin, primaryPlayfieldLook, shapeOf, styledOwnerOf } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from './project.ts';
 import { sharedValue } from './skin-gameplay.ts';
@@ -40,7 +40,7 @@ export interface SkinChoicePatch {
 
 /** What the menu shows of `timeline`; `styles` tells which elements draw the skin or the mod icons. */
 export function skinChoiceOf(
-  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  timeline: Pick<EditTimeline, 'video' | 'audio' | 'shape'>,
   styles: StyleRegistry,
 ): SkinChoice {
   const all = timeline.video.flatMap((track) =>
@@ -49,11 +49,13 @@ export function skinChoiceOf(
   const open = all.filter(({ track }) => !track.locked).map(({ clip }) => clip);
   const unlocked = [...timeline.video, ...timeline.audio].filter((track) => !track.locked);
   const clips = unlocked.flatMap((track) => track.clips as readonly (typeof track.clips)[number][]);
-  const skinClips = clips.filter((clip) => clipHasSkin(clip, styles)).map((clip) => clip.id);
+  const shape = shapeOf(timeline);
+  const skinClips = clips.filter((clip) => clipHasSkin(clip, shape, styles)).map((clip) => clip.id);
   const skinned = new Set(skinClips);
   // The skin shown is the gameplay clips'; the switch is shown over every clip that is written and has it.
   const switches = selectionSkinOf(
     clips.filter((clip) => skinned.has(clip.id)),
+    shape,
     styles,
     primaryPlayfieldLook(timeline),
   )?.ignoreBeatmapSkin;
@@ -66,10 +68,7 @@ export function skinChoiceOf(
           (clip.kind === 'element' || clip.kind === 'scene') &&
           clip.skinId !== undefined &&
           !skinned.has(clip.id) &&
-          clipReadsModIcons(styles, {
-            type: clip.kind === 'scene' ? clip.scene : clip.type,
-            styleId: clip.styleId,
-          }),
+          clipReadsModIcons(styles, styledOwnerOf(clip, shape)),
       )
       .map((clip) => clip.id),
     locked: all.length > 0 && open.length === 0,

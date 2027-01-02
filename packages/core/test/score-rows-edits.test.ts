@@ -501,7 +501,7 @@ describe('the catalogue of properties', () => {
     for (const property of ofLists()) {
       const id = property.id.startsWith('rows:') ? 'a' : 'c';
       const other = id === 'a' ? 'b' : 'd';
-      if (!property.applies(clipOf(now, id)!, BUILTIN_STYLES)) continue;
+      if (!property.applies(clipOf(now, id)!, BUILTIN_STYLES, 'horizontal')) continue;
       for (const value of property.samples(clipOf(now, id)!, BUILTIN_STYLES)) {
         const before = JSON.stringify(clipOf(now, id));
         const edit = property.edit({ clip: clipOf(now, id)!, track: tracks[id] }, value);
@@ -520,9 +520,8 @@ describe('the catalogue of properties', () => {
     expect(rows.added).toHaveLength(1);
     // A clip with no row of its own has no value to type for one.
     const typedOwn = ofLists().filter((property) => property.id.endsWith(':addedValues'));
-    expect(typedOwn.map((property) => property.applies(clipOf(tl, 'a')!, BUILTIN_STYLES))).toEqual([
-      false,
-      false,
-    ]);
+    expect(
+      typedOwn.map((property) => property.applies(clipOf(tl, 'a')!, BUILTIN_STYLES, 'horizontal')),
+    ).toEqual([false, false]);
   });
 });

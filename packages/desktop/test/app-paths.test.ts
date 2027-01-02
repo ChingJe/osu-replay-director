@@ -22,6 +22,7 @@ describe('resolveAppPaths', () => {
     expect(resolveAppPaths({ isPackaged: true, resourcesPath, repoRoot, ...linux })).toEqual({
       webDist: path.join(resourcesPath, 'web'),
       builtinSkins: path.join(resourcesPath, 'builtin-skins'),
+      builtinStyles: path.join(resourcesPath, 'builtin-styles'),
       helper: path.join(resourcesPath, 'helper', 'ord-helper'),
       icon: path.join(resourcesPath, 'icons', 'png', 'icon-256.png'),
     });
@@ -31,6 +32,7 @@ describe('resolveAppPaths', () => {
     expect(resolveAppPaths({ isPackaged: false, resourcesPath, repoRoot, ...linux })).toEqual({
       webDist: path.join(repoRoot, 'packages', 'web', 'dist'),
       builtinSkins: path.join(repoRoot, 'packages', 'builtin-skin', 'skins'),
+      builtinStyles: path.join(repoRoot, 'packages', 'builtin-skin', 'dist', 'styles'),
       helper: path.join(repoRoot, 'helpers', 'ord-helper', 'dist', 'linux-x64', 'ord-helper'),
       icon: path.join(repoRoot, 'packages', 'desktop', 'assets', 'png', 'icon-256.png'),
     });

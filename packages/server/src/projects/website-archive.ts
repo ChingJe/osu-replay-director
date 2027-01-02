@@ -10,7 +10,6 @@ import { streamEntry } from '../fs/zip.ts';
 import type { Refuse } from '../fs/zip.ts';
 import type { WebsitePictures } from './website-pictures.ts';
 
-/** A website picture and where its bytes are. */
 export type PictureFile = ArchivedPicture & { file: string };
 
 /** `project` as a file to share has it without the website data it keeps. */
@@ -27,19 +26,16 @@ export function websiteDataOf(project: unknown): KeptWebsite | null {
   return website === undefined ? null : readKeptWebsite(website);
 }
 
-/** Whether `project` keeps website data that cannot be read. */
 export function hasUnreadableWebsiteData(project: unknown): boolean {
   if (typeof project !== 'object' || project === null) return false;
   const { website } = project as Record<string, unknown>;
   return website !== undefined && readKeptWebsite(website) === null;
 }
 
-/** The hashes of the pictures `kept` names, each once. */
 function pictureHashes(kept: KeptWebsite): Set<string> {
   return new Set([...kept.avatars, ...kept.pictures].map((picture) => picture.sha256));
 }
 
-/** Those of `pictures` the website data of `project` names. */
 export function namedPictures(project: unknown, pictures: readonly PictureFile[]): PictureFile[] {
   const kept = websiteDataOf(project);
   if (kept === null) return [];
@@ -80,7 +76,6 @@ export function picturesSize(pictures: readonly ArchivedPicture[]): number {
   return pictures.reduce((sum, picture) => sum + picture.bytes, 0);
 }
 
-/** What an export can tell of the data `kept`. */
 export async function websitePlan(
   kept: KeptWebsite,
   pictures: Pick<WebsitePictures, 'bytes'>,

@@ -6,13 +6,14 @@
  * are left out; the skin of mod icons is not part of it. Pure.
  */
 
-import type { StyleRegistry } from '@ord/core';
+import type { FrameShape, StyleRegistry } from '@ord/core';
 import {
   DEFAULT_PLAYFIELD_LOOK,
   clipHasSkin,
   clipPlaces,
   clipSkinOrFallback,
   isWholeLink,
+  shapeOf,
 } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, PlayfieldLook, SkinClip, VideoClip } from '@ord/core/edit';
 import { sharedValue } from './skin-gameplay.ts';
@@ -35,12 +36,16 @@ export interface SelectionSkin {
  */
 export function selectionSkinOf(
   clips: readonly (VideoClip | AudioClip)[],
+  shape: FrameShape,
   styles?: StyleRegistry,
   fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
 ): SelectionSkin | null {
-  const skinned = clips.filter((clip): clip is SkinClip => clipHasSkin(clip, styles));
+  const skinned = clips.filter((clip): clip is SkinClip => clipHasSkin(clip, shape, styles));
   if (skinned.length === 0) return null;
-  const skins = skinned.map((clip) => ({ clip, ...clipSkinOrFallback(clip, fallback, styles) }));
+  const skins = skinned.map((clip) => ({
+    clip,
+    ...clipSkinOrFallback(clip, fallback, shape, styles),
+  }));
   const switched = skins.flatMap(({ clip, ignoreBeatmapSkin }) =>
     ignoreBeatmapSkin === null ? [] : [{ id: clip.id, value: ignoreBeatmapSkin }],
   );
@@ -65,6 +70,7 @@ export function selectionSkinOf(
  */
 export function acrossSkinOf(
   clips: readonly (VideoClip | AudioClip)[],
+  shape: FrameShape,
   styles: StyleRegistry | undefined,
   styled: boolean,
   fallback?: Readonly<PlayfieldLook>,
@@ -74,7 +80,7 @@ export function acrossSkinOf(
     [...kinds].every((kind) => kind === 'playfield' || kind === 'fail') ||
     (kinds.size === 1 && kinds.has('gameplayAudio')) ||
     (styled && kinds.size === 1 && kinds.has('element'));
-  return own ? null : selectionSkinOf(clips, styles, fallback);
+  return own ? null : selectionSkinOf(clips, shape, styles, fallback);
 }
 
 /** What the `Skin` and `Ignore beatmap skin` rows of a panel show and write (see `panelSkinOf`). */
@@ -128,12 +134,16 @@ export function panelSkinOf(
   fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
 ): PanelSkin {
   const places = clipPlaces(timeline);
-  const targets = panelTargetsOf(timeline, selected, own, (clip) => clipHasSkin(clip, styles));
+  const shape = shapeOf(timeline);
+  const targets = panelTargetsOf(timeline, selected, own, (clip) =>
+    clipHasSkin(clip, shape, styles),
+  );
   const view = selectionSkinOf(
     targets.flatMap((id) => {
       const place = places.get(id);
       return place === undefined ? [] : [place.clip];
     }),
+    shape,
     styles,
     fallback,
   );

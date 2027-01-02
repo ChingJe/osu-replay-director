@@ -188,7 +188,8 @@ function inSavedLook(
 ): VerticalMade {
   const { tracks, scenes, skin } = parts;
   // The version stays in the skin of the play, and so do the elements that were in the saved one.
-  const own = tracks && skin ? withoutSkin(tracks, skin.name, on.context.styles) : tracks;
+  const own =
+    tracks && skin ? withoutSkin(tracks, skin.name, 'vertical', on.context.styles) : tracks;
   const given = { ...(own && { tracks: own }), ...(scenes && { scenes }) };
   const notes = tracks === undefined ? [...usual.notes] : [];
   const warn = (note: string): void => void notes.push(note);

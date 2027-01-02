@@ -24,7 +24,11 @@ vi.mock('../src/export/job.ts', async (importOriginal) => {
   };
 });
 
-const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
+const CONTEXT = {
+  structure: { gameplay: null, scenes: {}, videoEnd: 0 },
+  frameMs: 1000 / 60,
+  shape: 'horizontal' as const,
+};
 
 const parts = (seed: number, streamJitter: number, made: boolean): LayoutPresetParts =>
   ({

@@ -8,7 +8,13 @@ import {
   builtinAsLayoutPreset,
 } from '@ord/core';
 import type { LayoutPreset, LookSource, StyleFolderChannels } from '@ord/core';
-import { OrdError, prepareLookFolder, prepareStyleFolder, writeStyleFolder } from '@ord/server';
+import {
+  OrdError,
+  filesystemFailure,
+  prepareLookFolder,
+  prepareStyleFolder,
+  writeStyleFolder,
+} from '@ord/server';
 import type {
   DraftStore,
   LayoutPresetService,
@@ -38,6 +44,8 @@ export interface StyleFolderHandlerContext {
   folderStarter(): Promise<(from: string) => StarterFolder>;
   /** Core's `newFolderFromPreset`, loaded when a look folder is made, as {@link folderStarter} is. */
   lookStarter(): Promise<LookStarterSource['newLook']>;
+  /** The folder of the built-in styles' pictures, which a new folder gets copies of. */
+  builtinStyles: string;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
@@ -92,6 +100,7 @@ async function prepareLook(context: StyleFolderHandlerContext, from: LookSource)
   const preset = await lookPresetOf(context, from);
   return prepareLookFolder(preset, {
     newLook: await context.lookStarter(),
+    builtinStyles: context.builtinStyles,
     async find(id) {
       const sha256 = await stylePacks.installedHash(id);
       if (sha256 !== null) {
@@ -102,6 +111,20 @@ async function prepareLook(context: StyleFolderHandlerContext, from: LookSource)
       return draft === null ? null : { ...draft.pack, directory: draft.directory };
     },
   });
+}
+
+async function writeNew(
+  context: StyleFolderHandlerContext,
+  folder: string,
+  prepared: Parameters<typeof writeStyleFolder>[1],
+): Promise<void> {
+  const written = await writeStyleFolder(folder, prepared).catch((error: unknown) => {
+    throw filesystemFailure(error, 'no folder was made', 'write') ?? error;
+  });
+  if (written.problems.length > 0) {
+    context.warn('A new style folder did not pass its own check.', written.problems);
+    throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
+  }
 }
 
 export function createStyleFolderHandlers(
@@ -115,6 +138,7 @@ export function createStyleFolderHandlers(
       const newFolder = await context.folderStarter();
       const prepared = await prepareStyleFolder(from, {
         newFolder,
+        builtinStyles: context.builtinStyles,
         find: (id) => findStarter(context, id),
       });
       const chosen = await context.showSaveDialog(
@@ -128,11 +152,7 @@ export function createStyleFolderHandlers(
         'style-folder',
       );
       if (chosen === null) return { status: 'cancelled' };
-      const written = await writeStyleFolder(chosen, prepared);
-      if (written.problems.length > 0) {
-        context.warn('A new style folder did not pass its own check.', written.problems);
-        throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
-      }
+      await writeNew(context, chosen, prepared);
       const outcome = await styleFolders.open(chosen, prepared.type);
       if (outcome.status === 'cancelled') return outcome;
       if (outcome.status !== 'linked') {
@@ -160,11 +180,7 @@ export function createStyleFolderHandlers(
         'style-folder',
       );
       if (chosen === null) return { status: 'cancelled' };
-      const written = await writeStyleFolder(chosen, prepared);
-      if (written.problems.length > 0) {
-        context.warn('A new look folder did not pass its own check.', written.problems);
-        throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
-      }
+      await writeNew(context, chosen, prepared);
       const outcome = await styleFolders.open(chosen, 'look');
       if (outcome.status === 'cancelled') return outcome;
       if (outcome.status !== 'linked') {

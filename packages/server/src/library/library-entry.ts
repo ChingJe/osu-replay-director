@@ -149,19 +149,9 @@ async function isThere(folder: string, { settingsFile, warn }: EntryOptions): Pr
 }
 
 /**
- * The library folder to open: the fixed one, the one the settings name, or the default. `open` is
- * the one open now.
- *
- * A folder the settings name (or the default one) that is missing while a move's renamed-aside
- * copy of it is beside it (the application ended while a failed move was being undone) is
- * renamed back first, also in place of the empty folders a library makes when it opens; not one
- * that holds only a part of a library.
- *
- * The folder the settings name is passed over for the default one, with the setting kept, when it
- * is not there (a drive that is not connected, say; it is not created) and when it is closed (see
- * {@link enterLibrary}). Nothing stands in for the default folder and the fixed one: this throws
- * when they are closed, CANCELLED after a no. A settings file that is damaged, of
- * a newer version or cannot be read is logged, and the default folder is used.
+ * The library folder to open: the fixed one, the one the settings name, or the default (`open` is
+ * the one open now); a move's folder renamed aside is renamed back first. Throws when the default
+ * or fixed folder is closed, CANCELLED after a no. A damaged or newer settings file is logged.
  */
 export async function resolveLibraryDir(options: EntryOptions, open?: string): Promise<string> {
   const { defaultDir, fixed, memory, warn } = options;

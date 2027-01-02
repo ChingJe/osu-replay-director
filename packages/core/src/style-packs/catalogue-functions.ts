@@ -184,7 +184,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   },
   since: {
     description:
-      '`since(event)`: milliseconds since the event last happened; no value if it has not.',
+      '`since(event)`: milliseconds since the event last happened; no value if it has not. It goes on counting once the play has stopped, on a fail or past its end.',
     args: ['text'],
     result: 'number',
   },

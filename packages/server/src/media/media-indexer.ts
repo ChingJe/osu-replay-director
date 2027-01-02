@@ -1,9 +1,5 @@
-/**
- * The media indexes of the files of the asset folder, kept in the cache folder
- * (`<cache>/media-index/<key>.ordidx`, see core's `media/index-file/format.ts`): made in a worker
- * thread when a window first asks for one, never twice at once for a file, and found again by
- * the next window. An index is a cache: deleting it only means it is made again.
- */
+// The media indexes of the files of the asset folder, kept in the cache folder: made in a worker
+// thread when a window first asks for one, never twice at once for a file.
 
 import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
@@ -27,7 +23,6 @@ export interface IndexRequest {
 export type IndexReply =
   { id: number; ok: true } | { id: number; ok: false; code: ApiErrorCode; message: string };
 
-/** The folder of the indexes inside the cache folder. */
 export function mediaIndexDir(cacheDir: string): string {
   return path.join(cacheDir, 'media-index');
 }
@@ -41,7 +36,6 @@ export function indexTimeoutMs(bytes: number): number {
 }
 
 export interface MediaIndexerOptions {
-  /** The cache folder's `media-index` folder (`mediaIndexDir`). */
   folder: string;
   /** The media file of a library key, or null when the library has none. */
   resolveFile(key: string): Promise<string | null>;
@@ -53,15 +47,13 @@ export interface MediaIndexerOptions {
 
 export interface MediaIndexer {
   /**
-   * Makes the index of `key` when there is none (or the one there is of another version, or of
-   * another file, or damaged); resolves when it is in the folder. `file` is the file when the
-   * library does not have it yet (while it is added); otherwise the library's file is read.
+   * Makes the index of `key` when there is no current one (none, of another version or file, or
+   * damaged); resolves when it is in the folder. `file` is read while the library has none yet.
    * NOT_FOUND when there is no such file, UNSUPPORTED_TYPE when it cannot be indexed.
    */
   ensure(key: string, file?: string): Promise<void>;
   /** Builds the index of `file` and throws it away: UNSUPPORTED_TYPE, with what is wrong, when the file cannot be indexed. */
   verify(file: string): Promise<void>;
-  /** Where the index of `key` is, or will be. */
   fileOf(key: string): string;
   /** Removes the index of `key` (the file behind it changed): it is made again when it is asked for. */
   forget(key: string): Promise<void>;

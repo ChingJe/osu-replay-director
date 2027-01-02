@@ -1,11 +1,5 @@
-/**
- * Checking what a person made, without installing it: a folder of styles, a `.ordstyle` file or a
- * `.ordlayout` file. The checks are the installer's (`readStylePackArchive`, the layout preset
- * reader, `readStyleFolder`), so what is refused here is refused there, in the same words; every
- * problem is listed, each with its file. Nothing is written to the library, the settings or the
- * folder checked (the files of a `.ordstyle` or `.ordlayout` are unpacked to a temporary folder
- * that is removed).
- */
+// Checking a style folder, `.ordstyle` or `.ordlayout` without installing it, with the installer's
+// checks and words. Nothing is written but a temporary folder that is removed.
 
 import type { Stats } from 'node:fs';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
@@ -26,7 +20,6 @@ import { readStylePackArchive } from '../style-packs/archive.ts';
 import { readStyleFolder } from '../style-packs/folder.ts';
 import type { FolderPack, FolderProblem, FolderRead } from '../style-packs/folder.ts';
 
-/** A style that passed, as the report lists it. */
 export interface CheckedStyle {
   /** Where it is (its folder, or the file). */
   where: string;

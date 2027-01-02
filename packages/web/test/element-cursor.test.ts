@@ -110,7 +110,7 @@ function cursorPack(): StylePackManifest {
 describe('the cursor of an element', () => {
   const source = { manifest: cursorPack(), sha256: null } as const;
   beforeAll(() => preparePacks([source]));
-  afterAll(() => packResources(source).retire(true));
+  afterAll(() => packResources(source).dispose());
 
   it('is what a style reads as cursor.x, cursor.y and cursorSmooth, and no value without one', () => {
     const part = new PackElement({
@@ -156,7 +156,7 @@ describe('the cursor of an element', () => {
     } finally {
       hud.destroy();
       setInstalledPacks([]);
-      packResources(installed).retire(true);
+      packResources(installed).dispose();
     }
   });
 

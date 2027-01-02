@@ -25,6 +25,7 @@ import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
+import { shapeOf } from '../frame-shape.ts';
 
 type SetThemeItem = Extract<TimelineEdit, { op: 'setThemeItem' }>;
 type SetThemeBase = Extract<TimelineEdit, { op: 'setThemeBase' }>;
@@ -64,7 +65,9 @@ function stored(
   value: ThemeItemValue,
 ): ThemeItemValue {
   if (item.optional !== true || value === AUTO_ITEM) return value;
-  return isRedundantLetterItem(clip, draft.ctx.styles, item, value) ? AUTO_ITEM : value;
+  return isRedundantLetterItem(clip, draft.ctx.styles, item, value, shapeOf(draft.tl))
+    ? AUTO_ITEM
+    : value;
 }
 
 export function setThemeItem(draft: Draft, edit: SetThemeItem): Outcome {

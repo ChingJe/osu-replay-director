@@ -6,7 +6,13 @@
  */
 
 import { isBoardDataKey } from '@ord/core';
-import { clipHasSkin, comparesPlays, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import {
+  clipHasSkin,
+  comparesPlays,
+  letterFactsOfClip,
+  shapeOf,
+  themeItemsUsedByAny,
+} from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -54,8 +60,9 @@ export function styleRows(
   const look = commonLook(elements, drawnValuesIn(styles));
   const single = elements.length === 1 ? first : null;
   const clips = elements.map((clip) => clip.id);
+  const shape = shapeOf(state.timeline);
   // The clips that draw the skin's images have a skin of their own (the HUD's, not the mod icons').
-  const skinned = elements.filter((clip) => clipHasSkin(clip, currentStyles()));
+  const skinned = elements.filter((clip) => clipHasSkin(clip, shape, currentStyles()));
   const rows = styleSection({
     state,
     type,
@@ -70,8 +77,8 @@ export function styleRows(
     theme: first.theme,
     themeSection: {
       themes: elements.map((clip) => clip.theme),
-      used: themeItemsUsedByAny(elements, currentStyles()),
-      letters: elements.map((clip) => letterFactsOfClip(clip, currentStyles())),
+      used: themeItemsUsedByAny(elements, currentStyles(), shape),
+      letters: elements.map((clip) => letterFactsOfClip(clip, currentStyles(), shape)),
       edits: themeEdits(state, elements),
     },
     ...lookEdits(state, clips, type),
@@ -79,7 +86,7 @@ export function styleRows(
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
-      shownUnderCountry(spec, first) ||
+      shownUnderCountry(spec, first, shape) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     named: (spec) => (comparesPlays(first) ? namedSide(ctx, spec) : spec),

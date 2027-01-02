@@ -35,6 +35,7 @@ describe('a layout preset and the scores a leaderboard lists', () => {
     const applied = boardOf(after.timeline);
     expect(applied.options.scoresFrom).toBe('both');
     const query = boardQueryOf(BUILTIN_STYLES, {
+      shape: 'horizontal',
       type: 'leaderboard',
       styleId: applied.styleId,
       options: applied.options,
@@ -56,6 +57,7 @@ describe('a layout preset and the scores a leaderboard lists', () => {
     savedBoard.options = older;
     const applied = boardOf(applyLayoutPresetTracks(chosen, saved, { appears: {} }).timeline);
     const query = boardQueryOf(BUILTIN_STYLES, {
+      shape: 'horizontal',
       type: 'leaderboard',
       styleId: applied.styleId,
       options: applied.options,

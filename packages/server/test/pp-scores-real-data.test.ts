@@ -7,7 +7,7 @@
  * header's values, lazer replays by osu-tools' replay flow.
  *
  * Failed plays are left out: the list gives them no pp (osu! gives none), and what the manifest
- * holds for them is the pp of the beatmap cut where they ended, which the player computes.
+ * holds for them is osu-tools' pp of the beatmap cut where they ended.
  *
  * The replays, beatmaps and osu-tools' values are local data (`pp/plays.manifest.json`).
  */

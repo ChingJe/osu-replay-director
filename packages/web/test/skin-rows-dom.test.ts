@@ -64,7 +64,10 @@ const clipsOf = (timeline: EditTimeline): (AudioClip | VideoClip)[] => [
   ...timeline.audio.flatMap((track) => track.clips),
 ];
 const skinOf = (state: StudioState, id: string) =>
-  clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!);
+  clipSkinOf(
+    clipsOf(state.timeline).find((clip) => clip.id === id)!,
+    'horizontal',
+  );
 
 /** A studio over the project with every kind of skin clip, whose play failed. */
 function studio() {
@@ -208,7 +211,10 @@ describe('the Ignore beatmap skin switch of a gameplay clip', () => {
     for (const id of [playfield.id, fail.id, element.id]) {
       expect(skinOf(state, id)?.ignoreBeatmapSkin, id).toBe(false);
       expect(skinOf(state, id)?.skinId, id).toBe(
-        clipSkinOf(before.find((clip) => clip.id === id)!)?.skinId,
+        clipSkinOf(
+          before.find((clip) => clip.id === id)!,
+          'horizontal',
+        )?.skinId,
       );
     }
     // The other values of the clips, and the clips outside the link, are as they were.

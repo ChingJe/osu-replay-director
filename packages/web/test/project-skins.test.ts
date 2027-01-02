@@ -230,7 +230,7 @@ async function exportJob(state: StudioState, without: ReadonlySet<string>): Prom
 }
 
 const skinsOf = (timeline: Parameters<typeof skinClipsOf>[0]) => [
-  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip)?.skinId)),
+  ...new Set(skinClipsOf(timeline).map((clip) => clipSkinOf(clip, 'horizontal')?.skinId)),
 ];
 
 let id: string;

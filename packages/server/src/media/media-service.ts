@@ -1,11 +1,5 @@
-/**
- * What the page asks about media files: what importing a file the user chose would do (`inspect`:
- * the file's structure read by the worker, judged against the user's ffmpeg and settings, with the
- * free space of the library's disk, whether the library already links the same file, and whether
- * another program is still writing it), and how the files of the library are now (`status`: a
- * linked file is where it was, is not there, or is not the file that was linked). Nothing here
- * writes anything: the files asked about are only read.
- */
+// What the page asks about media files: what importing one would do (`inspect`) and how the
+// library's files are now (`status`). Nothing here writes: the files asked about are only read.
 
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -47,20 +41,16 @@ export interface MediaServiceOptions {
   folder(): string;
   /** Whether the media index of `key` is made. */
   indexed(key: string): Promise<boolean>;
-  /** For tests: the free space of the disk of a folder, and the time now. */
   freeSpace?: (folder: string) => Promise<number | null>;
   now?: () => number;
-  /** For tests: where the search for a moved file looks. */
   host?: CandidateHost;
   /** The file an `ord://` URL names (null when there is none): how a beatmap set's file is found. */
   resolveFile?: (url: string) => Promise<string | null>;
   /** Notes a file that could not be read, with the detail (the log). */
   warn?: (message: string) => void;
-  /** For tests: runs ffmpeg when it is asked to read a file. */
   run?: RunProgram;
 }
 
-/** The computer as the search for a moved file sees it. */
 const SYSTEM_HOST: CandidateHost = {
   platform: process.platform,
   // A drive that does not answer (a mapped network drive that is gone) is waited for a moment, not for ever.
@@ -133,7 +123,10 @@ export class MediaService {
     return file;
   }
 
-  /** What importing the file at `file`, which `token` names, would do (see the module's notes). */
+  /**
+   * What importing `file` (`token` names it) would do: its judgement against the user's ffmpeg and
+   * settings, the disk's free space, a link of the same file, whether it is still being written.
+   */
   async inspect(file: string, token: string, prefs: MediaJudgePrefs): Promise<MediaInspection> {
     let info: Awaited<ReturnType<typeof stat>>;
     try {

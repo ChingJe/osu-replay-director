@@ -31,8 +31,8 @@ const clipFor = (type: ElementClip['type'], look: LookId, name: string): Element
 const rowsOf = (clip: ElementClip) =>
   themeRows({
     themes: [clip.theme],
-    used: themeItemsUsedByAny([clip], BUILTIN_STYLES),
-    letters: [letterFactsOfClip(clip, BUILTIN_STYLES)],
+    used: themeItemsUsedByAny([clip], BUILTIN_STYLES, 'horizontal'),
+    letters: [letterFactsOfClip(clip, BUILTIN_STYLES, 'horizontal')],
     owner: 'clips',
   });
 

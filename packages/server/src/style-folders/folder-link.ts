@@ -1,14 +1,5 @@
-/**
- * What a link does to its folder: the effects the watching machine asks for (list, read, keep,
- * read afresh, write back), done against the real folder and the store of drafts. Nothing outside
- * the folder is read or written; the files of the versions come from the drafts, which hold them
- * as they were written.
- *
- * A link is of one style (the folder holds `style.json`) or of a whole look (`layout.json` and a
- * folder for each style it uses). A version of a look is the drafts of its places and the bytes
- * of its `layout.json`; a place whose content did not change keeps its draft, so only what
- * changed is stored.
- */
+// What a link does to its real folder and the store of drafts. A version of a look is the drafts
+// of its places and the bytes of its `layout.json`; a place that did not change keeps its draft.
 
 import { STYLE_PACK_JSON_NAME } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
@@ -43,9 +34,7 @@ import type { LookFiles, Seen } from './write-version.ts';
 
 /** What a link keeps of the style of one place of a version, to write it back and to make files of it. */
 export interface KeptPlace {
-  /** The draft's id. */
   id: string;
-  /** The SHA-256 of the draft's `.ordstyle`. */
   sha256: string;
   /** The `style.json` as the person wrote it (the draft's has its id changed). */
   styleJson: Uint8Array;
@@ -54,7 +43,6 @@ export interface KeptPlace {
   needs: FolderStyle['needs'];
 }
 
-/** What a link keeps of a version. */
 interface KeptVersion {
   /** The place of each style (`''` for a folder of one style). */
   places: ReadonlyMap<string, KeptPlace>;
@@ -62,20 +50,17 @@ interface KeptVersion {
   layout: Buffer | null;
 }
 
-/** Whether two snapshots of a folder hold the same files with the same bytes. */
 function sameFiles(a: Seen, b: Seen): boolean {
   if (a.size !== b.size) return false;
   for (const [name, hash] of a) if (b.get(name) !== hash) return false;
   return true;
 }
 
-/** What a link does to its folder. */
 export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   readonly #root: string;
   readonly #drafts: DraftStore;
   readonly #look: boolean;
   readonly #refuseWrite: ((folder: string) => Promise<void>) | undefined;
-  /** What is kept of each version listed, by its id. */
   readonly #kept = new Map<string, KeptVersion>();
   /** What is kept of each place of the versions kept, by its draft id: a place that did not change is not kept again. */
   readonly #places = new Map<string, KeptPlace>();
@@ -233,10 +218,8 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   }
 
   /**
-   * Makes ready a version that has the places of the version `base` and `layout` for its
-   * `layout.json`, which is written over the folder's (and nothing else is): its id, and what it
-   * holds. It is not let go of until {@link forget} says its write is over. Whether a write
-   * puts only `layout.json` in the folder is said by the call that writes, not by the version.
+   * Makes ready a version with the places of `base` and `layout` as its `layout.json`: its id, and
+   * what it holds. It is not let go of until {@link forget} says its write is over.
    */
   prepareLayout(base: string, layout: Buffer): { id: string; content: VersionContent } {
     const kept = this.#keptVersion(base);

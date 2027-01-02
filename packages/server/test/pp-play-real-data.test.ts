@@ -43,7 +43,7 @@ const FINAL_TOLERANCE = 1e-9;
 /**
  * In the middle of a play (or at its fail) the helper takes the difficulty of the beatmap so far
  * from the whole beatmap's timed attributes, while osu-tools computes the cut beatmap on its own;
- * the two may differ slightly (by 0.053 % at most when this was written).
+ * the two differ slightly at the moments checked here, and may differ by up to 1.8 % at others.
  */
 const PARTIAL_TOLERANCE = 0.001;
 

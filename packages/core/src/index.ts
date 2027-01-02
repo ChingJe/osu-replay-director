@@ -424,6 +424,7 @@ export {
   createStyleRegistry,
   defaultStyleId,
   registryWithPacks,
+  registeredStyle,
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
@@ -490,6 +491,7 @@ export type {
   Value,
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
+export { builtinStyleFolder } from './style-packs/builtin-folder.ts';
 export { copiedStyleName } from './style-packs/copy-name.ts';
 export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
@@ -740,6 +742,7 @@ export {
   resolveThumbnailStyle,
   switchThumbnailStyle,
   themeItemsUsedByThumbnail,
+  thumbnailOwnerOf,
   withThumbnailSkin,
   withThumbnailSkinId,
   withThumbnailSkinName,

@@ -126,7 +126,11 @@ export function added(
 ): Added {
   const look = { type, styleId, options, theme };
   const plain = lookKey(look);
-  return { id, look: { ...look, key: `${plain}@0`, look: plain, track: 0 }, rect };
+  return {
+    id,
+    look: { ...look, key: `${plain}@0`, look: plain, track: 0, shape: 'horizontal' },
+    rect,
+  };
 }
 
 /** The look of a video whose time line has `clips` on from its start to its end, each in its own box. */

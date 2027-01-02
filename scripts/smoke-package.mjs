@@ -13,7 +13,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { hostPlatform } from './dist-config.mjs';
 import { drawFlag } from './smoke-flag.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
-import { compareBuiltinSkins } from './smoke-skins.mjs';
+import { compareBuiltinSkins, compareBuiltinStyles } from './smoke-skins.mjs';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -78,6 +78,7 @@ const expected = [
     'the style preview page (web/style-preview.html)',
   ],
   [path.join(resources, 'builtin-skins'), 'the built-in skins'],
+  [path.join(resources, 'builtin-styles'), 'the pictures of the built-in styles'],
   [helperExe, 'the helper'],
   [
     path.join(resources, 'icons', windows ? 'icon.ico' : path.join('png', 'icon-256.png')),
@@ -91,10 +92,16 @@ for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
 check(!existsSync(path.join(resources, 'default_app.asar')), 'has no default application');
 
 const skins = await compareBuiltinSkins(resources);
-check(
-  skins.count > 0 && skins.missing.length === 0,
-  `has every file of the repository's built-in skins (${skins.count - skins.missing.length} of ${skins.count}${skins.missing.length > 0 ? `; missing ${skins.missing.slice(0, 3).join(', ')}` : ''})`,
-);
+const styles = await compareBuiltinStyles(resources);
+for (const [{ count, missing }, what] of [
+  [skins, "the repository's built-in skins"],
+  [styles, 'the pictures built for the built-in styles'],
+]) {
+  check(
+    count > 0 && missing.length === 0,
+    `has every file of ${what} (${count - missing.length} of ${count}${missing.length > 0 ? `; missing ${missing.slice(0, 3).join(', ')}` : ''})`,
+  );
+}
 if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).

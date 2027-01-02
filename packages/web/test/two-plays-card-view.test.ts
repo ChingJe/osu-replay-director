@@ -87,6 +87,7 @@ const view = (
       second: { data: other, dataFor: () => other, avatarUrl: null },
     },
     {
+      shape: 'horizontal',
       kind: 'results',
       choice: { styleId: ID, options: { 'left-play': 'first', ...options }, theme: CLASSIC_THEME },
       own,

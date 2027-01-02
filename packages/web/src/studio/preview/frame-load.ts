@@ -11,6 +11,7 @@ import {
   factsOfPlays,
   playsOf,
   timelineEnd,
+  shapeOf,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayNumber } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -23,7 +24,12 @@ import { askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
-import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
+import {
+  currentStyles,
+  installedPacks,
+  packSourceOf,
+  packSourcesOf,
+} from '../../render/pack/installed-packs.ts';
 import { preparePacks } from '../../render/pack/pack-resources.ts';
 import { scenePlayOf } from '../../scenes/build-scene-data.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
@@ -71,9 +77,10 @@ function shownIn({ project, plays, video }: FrameParts, index: number): EditTime
 
 function showsFeed(shown: EditTimeline): boolean {
   if (needsSceneData(shown)) return true;
+  const shape = shapeOf(shown);
   return styledClipsOf(shown).some((clip) => {
     if (clip.kind === 'scene') return true;
-    const drawn = resolveHudStyle(clip);
+    const drawn = resolveHudStyle(clip, shape);
     if (!('id' in drawn)) return false;
     const pack = packSourceOf(drawn.id);
     return pack !== undefined && readsFeed(pack, drawn.options, clip.replay !== null);
@@ -218,14 +225,15 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
   const stylePacks = installed.filter((pack) =>
     clips.some((clip) => clip.styleId === pack.manifest.id),
   );
-  const packs = await preparePacks(stylePacks);
-  if (packs.missing.length > 0) {
-    throw new Error(
-      `The files of a style pack in this frame are no longer kept (${packs.missing.join(', ')}). Install the pack again.`,
-    );
-  }
+  const packs = await preparePacks(packSourcesOf(clips));
   const assets = layoutAssets({ clips }, knownAssets());
-  const ready = await waitFor(host, timeline, shown, assets, unchanged);
+  let ready: Ready | null = null;
+  try {
+    if (packs.missing !== null) throw new Error(packs.missing);
+    ready = await waitFor(host, timeline, shown, assets, unchanged);
+  } finally {
+    if (ready === null) packs.release();
+  }
   if (ready === null) return null;
 
   const { pictures, scenes, parts, lacks } = ready;
@@ -253,6 +261,9 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
       ...packs.problems,
       ...lacks,
     ],
-    release: pictures.release,
+    release: () => {
+      pictures.release();
+      packs.release();
+    },
   };
 }

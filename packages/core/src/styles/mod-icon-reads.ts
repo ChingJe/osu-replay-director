@@ -4,8 +4,7 @@
  */
 
 import { resolveStyle } from './registry.ts';
-import type { StyleDefinition, StyleRegistry } from './registry.ts';
-import type { StyledType } from './element-types.ts';
+import type { StyleDefinition, StyleRegistry, StyledOwner } from './registry.ts';
 
 /** The names of an item that read the icon of a mod. */
 const ICON_NAMES: ReadonlySet<string> = new Set(['item.icon', 'item.icon.aspect']);
@@ -18,10 +17,7 @@ function readsModIcons(style: Readonly<Pick<StyleDefinition, 'reads'>>): boolean
 }
 
 /** Whether a clip of `type` drawn in the style `styleId` (as it is drawn: a missing style is the type's default) draws mod icons. */
-export function clipReadsModIcons(
-  styles: StyleRegistry,
-  clip: Readonly<{ type: StyledType; styleId: string }>,
-): boolean {
-  const { style } = resolveStyle(styles, clip.type, clip.styleId);
+export function clipReadsModIcons(styles: StyleRegistry, clip: Readonly<StyledOwner>): boolean {
+  const { style } = resolveStyle(styles, clip.type, clip.styleId, clip);
   return style !== null && readsModIcons(style);
 }

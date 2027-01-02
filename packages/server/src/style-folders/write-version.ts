@@ -1,38 +1,5 @@
-/**
- * Putting a version of a style back into its folder, so that whoever edits the folder goes on
- * from it. The only place this feature writes in the person's folder, and it writes only names a
- * style pack may hold (`style.json`, `LICENSE.txt`, `preview.png`, files of `images/` and
- * `fonts/` named as a pack names them): any other file the folder has (the guide, the schemas,
- * what an editor or version control keeps) is left as it is, links are never followed, and
- * `images` and `fonts` must be plain folders.
- *
- * Nothing the person saved after the folder was last read is ever lost. The caller says what the
- * folder held when it was read ({@link Seen}: the SHA-256 of each file of a pack's names), and a
- * file is replaced, renamed or removed only while it still holds those very bytes (compared as
- * bytes, not by time, right before the change); a file that is there and was not seen, or whose
- * bytes differ, stops the write, changes nothing more and is answered as `changed`. Before the
- * first change every file that would be touched is compared once, so a folder that changed since
- * the read is left as it is.
- *
- * The order leaves the folder readable as far as it can: pictures and fonts first (a file that
- * the old `style.json` does not name is no worse than one it names that is gone), then
- * `style.json`, and last the files the version does not have. Each file is written to a
- * temporary file that takes the old one's place, and a file that already holds the very bytes is
- * not written at all. Names that differ only in case, on a disk that does not tell them apart,
- * are one name: the file is renamed to the version's spelling and never removed as surplus.
- * A failure names the file and stops; what is in the folder then is read like any other change.
- *
- * A whole look is written the same way, as one tree: every place of it (`styles/combo`,
- * `cards/results`, `thumbnail`) holds its files as a style folder does, `layout.json` stands at
- * the root. The order is the pictures and fonts of every place, then every `style.json`, then
- * `layout.json`, and last what the version does not have. A place the version does not have is
- * emptied file by file (only names a pack may hold; nothing is removed while a `layout.json`
- * saved since may use the place again) and its folder is removed only when nothing is left in it.
- * Saving only `layout.json` (the studio's changes to a look) touches that file alone.
- *
- * The one gap that stays is the moment between the comparison and the rename that follows it:
- * a save landing exactly there is replaced; no file system call can close it.
- */
+// Putting a version of a style or a look back into its folder. Only layout.json and the names a
+// pack may hold are written, each only while it holds the bytes that were read.
 
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, rm, rmdir } from 'node:fs/promises';
@@ -43,7 +10,6 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 
-/** The folders a style may hold files in. */
 const PACK_FOLDERS = ['images', 'fonts'] as const;
 
 /** The waits while another program holds a file open that has to be compared: about two seconds. */
@@ -96,7 +62,6 @@ function sha256Of(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** The kind of what is at `file`: a plain file, a plain folder, something else, or nothing. */
 async function kindAt(file: string): Promise<'file' | 'folder' | 'other' | 'nothing'> {
   try {
     const info = await lstat(file);
@@ -149,14 +114,12 @@ export async function snapshotPackFiles(
 /** The folders of a look folder that hold a style: `styles/combo`, `cards/results`, `thumbnail`. */
 const PLACES: readonly string[] = allRoles().map((role) => roleFolder(role));
 
-/** The words for a part of a path that is a link or a file where a folder has to be. */
 const NOT_PLAIN_FOLDER = 'is not a plain folder (a link or a file is there)';
 
 /**
- * Looks at each part of the folder `name` (`styles/combo/images`), from the one just below
- * `root` down, and says where the path ends: `'folder'` when every part is a plain folder,
- * `'nothing'` when a part is missing (the rest is then missing too), and the name of the first
- * part that is a link or a file. A junction counts as a link.
+ * Where the path of the folder `name` below `root` ends: `'folder'` when every part is a plain
+ * folder, `'nothing'` when a part is missing, else the first part that is a link or a file (a
+ * junction counts as a link).
  */
 async function walkFolders(
   root: string,
@@ -239,7 +202,6 @@ export async function snapshotLookFiles(
   return seen;
 }
 
-/** What to do with the names of a folder to make it hold the names of a version. */
 export interface NamePlan {
   /** Files that hold a version's name in another case: the disk's name, and the version's. */
   renames: { from: string; to: string }[];
@@ -288,7 +250,6 @@ export interface WriteOptions {
   shouldStop?: () => boolean;
 }
 
-/** What writing came to. */
 export type WriteOutcome =
   | { status: 'written' }
   /** `shouldStop` said so before anything was changed. */
@@ -338,10 +299,9 @@ async function checkFolders(root: string, place: string): Promise<void> {
 }
 
 /**
- * Writes `files` (by name inside the style, `style.json` among them) into the folder `root`, so
- * that the folder holds exactly those files of a style, unless that would lose what the folder
- * holds now beyond `seen` (see the top of this file). Throws a {@link WriteProblem} naming the
- * file that could not be written.
+ * Writes `files` (by name inside the style) into `root`, so that it holds exactly those files of
+ * a style, unless that loses what it holds beyond `seen`: a file is replaced or removed only while
+ * it holds the bytes seen. Throws a {@link WriteProblem} naming the file that could not be written.
  */
 export async function writeVersionInto(
   root: string,
@@ -362,8 +322,8 @@ export interface LookFiles {
 }
 
 /**
- * Writes a whole look into the folder `root` (see the top of this file for the order and for
- * what is never lost). `seen` is {@link snapshotLookFiles}.
+ * Writes a whole look into the folder `root`, as {@link writeVersionInto} does a style. `seen` is
+ * {@link snapshotLookFiles}.
  */
 export async function writeLookInto(
   root: string,
@@ -454,11 +414,9 @@ async function writeTree(
   };
 
   /**
-   * A write that did not end takes away the places it made, as long as no `layout.json` of the
-   * version names them: the files it put there that still hold the very bytes it put (compared
-   * right before each removal), then the folders it made, each only when it is empty. In a place
-   * that was there everything put stays, also in an `images` or `fonts` made for it: the
-   * `style.json` put after it names it.
+   * A write that did not end takes away the places it made while no `layout.json` of the version
+   * names them: the files that still hold the bytes it put, then its folders once empty. In a place
+   * that was there everything put stays: the `style.json` put after it names it.
    */
   const undoMade = async (): Promise<void> => {
     if (layoutStands) return;
@@ -525,6 +483,8 @@ async function writeTree(
       }
     }
     const plan = planNames(versionNames, diskNames, insensitive);
+    // Pictures and fonts before each `style.json`, then `layout.json`, then what the version does
+    // not have: the folder stays as readable as it can be if the write stops half way.
     const steps: Step[] = [
       ...plan.renames.map((move): Step => ({ kind: 'rename', ...move })),
       ...versionNames

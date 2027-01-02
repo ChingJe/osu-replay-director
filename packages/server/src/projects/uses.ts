@@ -1,12 +1,5 @@
-/**
- * Where in a project a file of the asset folder is used, in words the export dialog can show: an
- * element by its name ("My logo"), a clip of the time line by its track and start ("A2
- * Music · 0:10"), the thumbnail and the like by the part they are in. The main process does not
- * know the shape of a project, so this reads it as plain data: every place the hash is written is
- * named after the nearest enclosing object that has a name (or else an id), the file's own name
- * (an object naming the file, which has a `sha256`) not counting, so that the file's name is
- * never repeated as where it is used.
- */
+// Where in a project a file of the asset folder is used, in words the export dialog can show. The
+// project is read as plain data: a place is named after the nearest enclosing object with a name.
 
 import { formatClockTime } from '@ord/core';
 
@@ -36,7 +29,6 @@ interface Context {
   readonly label: string | null;
   /** The part of the project: a key of {@link PARTS} or the time line. */
   readonly part: string | null;
-  /** The name of the track a clip is on. */
   readonly track: string | null;
 }
 

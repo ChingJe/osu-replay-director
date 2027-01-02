@@ -40,6 +40,9 @@ import {
 import type { SkinEnvironment } from './playfield-look.ts';
 import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
+import { styledOwnerOf } from './styled-owner.ts';
+import { shapeOf } from './frame-shape.ts';
 
 /** A clip that has a `Skin` of its own. */
 export type SkinClip =
@@ -61,9 +64,10 @@ export interface ClipSkin {
 /** Whether `clip` has a `Skin` of its own, drawn in `styles`. */
 export function clipHasSkin(
   clip: Readonly<VideoClip | AudioClip>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): clip is SkinClip {
-  if (clip.kind === 'element') return clipDrawsSkin(styles, clip);
+  if (clip.kind === 'element') return clipDrawsSkin(styles, styledOwnerOf(clip, shape));
   // Only the clips of a storyboard that asks for the skin's pictures keep one.
   if (clip.kind === 'storyboard') return clip.skinId !== undefined;
   return clip.kind === 'playfield' || clip.kind === 'fail' || isSkinSound(clip);
@@ -75,9 +79,10 @@ export function clipHasSkin(
  */
 export function clipSkinOf(
   clip: Readonly<VideoClip | AudioClip>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): ClipSkin | null {
-  if (!clipHasSkin(clip, styles)) return null;
+  if (!clipHasSkin(clip, shape, styles)) return null;
   switch (clip.kind) {
     case 'playfield':
     case 'fail': {
@@ -103,10 +108,11 @@ export function clipSkinOf(
 export function clipSkinOrFallback(
   clip: Readonly<SkinClip>,
   fallback: Readonly<PlayfieldLook>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): ClipSkin {
   return (
-    clipSkinOf(clip, styles) ?? {
+    clipSkinOf(clip, shape, styles) ?? {
       skinId: fallback.skinId,
       ignoreBeatmapSkin: isSkinSound(clip) ? null : fallback.ignoreBeatmapSkin,
     }
@@ -115,13 +121,14 @@ export function clipSkinOrFallback(
 
 /** Every clip of `timeline` that has a `Skin`, video clips then sound clips, track by track. */
 export function skinClipsOf(
-  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  timeline: Pick<EditTimeline, 'video' | 'audio' | 'shape'>,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): SkinClip[] {
+  const shape = shapeOf(timeline);
   return [
     ...timeline.video.flatMap((track) =>
       track.clips.filter((clip): clip is PlayfieldClip | FailClip | ElementClip | StoryboardClip =>
-        clipHasSkin(clip, styles),
+        clipHasSkin(clip, shape, styles),
       ),
     ),
     ...timeline.audio.flatMap((track) => track.clips.filter(isSkinSound)),
@@ -214,7 +221,10 @@ export function withClipSkins(
       case 'gameplayAudio':
         return clip.skinId === undefined;
       case 'element':
-        return clip.ignoreBeatmapSkin === undefined && clipDrawsSkin(styles, clip);
+        return (
+          clip.ignoreBeatmapSkin === undefined &&
+          clipDrawsSkin(styles, styledOwnerOf(clip, shapeOf(timeline)))
+        );
       default:
         return false;
     }
@@ -290,9 +300,10 @@ export interface SkinEnvironments {
  * is counted is what is loaded.
  */
 export function skinEnvironmentsOf(
-  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  timeline: Pick<EditTimeline, 'video' | 'audio' | 'shape'>,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): SkinEnvironments {
+  const shape = shapeOf(timeline);
   const found = new Map<string, SkinEnvironment>();
   const add = (environment: SkinEnvironment): void => {
     const key = skinEnvironmentKey(environment);
@@ -323,7 +334,7 @@ export function skinEnvironmentsOf(
   }
   const drawing = [...found.values()];
   for (const clip of drawn) {
-    if (clip.kind !== 'element' || clip.skinId === undefined || !clipHasSkin(clip, styles)) {
+    if (clip.kind !== 'element' || clip.skinId === undefined || !clipHasSkin(clip, shape, styles)) {
       continue;
     }
     add(elementEnvironment(clip.skinId, clip.ignoreBeatmapSkin ?? false));
@@ -350,7 +361,7 @@ export function skinEnvironmentsOf(
     elementsOnly,
     sounds: [...soundSkins],
     of(clip) {
-      if (!clipHasSkin(clip, styles)) return null;
+      if (!clipHasSkin(clip, shape, styles)) return null;
       switch (clip.kind) {
         case 'playfield':
         case 'fail':
