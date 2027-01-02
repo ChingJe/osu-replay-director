@@ -24,7 +24,6 @@ interface Frame {
 
 const K1 = 5;
 const K2 = 10;
-const HIDDEN = 8;
 const STABLE_VERSION = 20_251_107;
 
 const window300 = (od: number): number => 80 - 6 * od;
@@ -129,7 +128,6 @@ function planResult(plan: ReplayPlan): ReplayResult {
   const drainSeconds = Math.trunc((objects.at(-1)!.time - first) / 1000);
   const density = Math.min(16, Math.max(0, (objects.length / drainSeconds) * 8));
   const stars = Math.round(((difficulty.hp + difficulty.cs + difficulty.od + density) / 38) * 5);
-  const multiplier = stars * ((plan.mods & HIDDEN) !== 0 ? 1.06 : 1);
   let combo = 0;
   let maxCombo = 0;
   let score = 0;
@@ -150,14 +148,14 @@ function planResult(plan: ReplayPlan): ReplayResult {
     if (object.slider !== null) {
       bump(30);
       bump(30);
-      score += 300 + Math.trunc(Math.max(0, combo - 1) * (12 * multiplier));
+      score += 300 + Math.trunc(Math.max(0, combo - 1) * (12 * stars));
       n300++;
       continue;
     }
     const value = plan.late.includes(index) ? 100 : 300;
     if (value === 300) n300++;
     else n100++;
-    score += Math.trunc(Math.max(0, combo - 1) * (Math.trunc(value / 25) * multiplier));
+    score += Math.trunc(Math.max(0, combo - 1) * (Math.trunc(value / 25) * stars));
     bump(value);
   }
   return { n300, n100, miss, maxCombo, score };
