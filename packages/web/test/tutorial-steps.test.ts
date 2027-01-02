@@ -5,6 +5,7 @@ import type { StudioFacts } from '../src/studio/studio-facts.ts';
 import type { Facts } from '../src/tutorial/tour.ts';
 import { TOURS } from '../src/tutorial/tours.ts';
 import { CHANGE_THE_LOOK } from '../src/tutorial/change-the-look.ts';
+import { TIMELINE_EDITING } from '../src/tutorial/timeline-editing.ts';
 import { PLAYER_INFO } from '../src/tutorial/player-info.ts';
 import { FIRST_VIDEO } from '../src/tutorial/first-video.ts';
 
@@ -40,6 +41,9 @@ const SHOWN: StudioFacts = {
   canStart: false,
   canEnd: false,
   play: { start: 0, end: 30_000, from: 0, length: 30_000 },
+  razor: false,
+  pieces: [],
+  cuts: 0,
   elements: [],
   selected: [],
 };
@@ -266,5 +270,54 @@ describe('what counts as done in the player information', () => {
     expect(done('frame', { elements: cards({ place: '0.5,0' }) })).toBe(1);
     expect(done('frame', { elements: cards({ zoom: 2 }) })).toBe(0);
     expect(done('zoom', { elements: cards({ zoom: 2 }) })).toBe(1);
+  });
+});
+
+describe('what counts as done in the timeline editing', () => {
+  const pieces = (...times: [start: number, end: number][]): StudioFacts['pieces'] =>
+    times.map(([start, end], i) => ({ id: `p${i}`, start, end }));
+  const ends = (end: number): Partial<StudioFacts> => ({
+    play: { start: 0, end, from: 0, length: 1 },
+  });
+  const CUT = pieces([0, 10_000], [10_000, 20_000], [20_000, 30_000]);
+  const then = studio({ pieces: CUT, cuts: 2 });
+  const done = (id: string, now: Partial<StudioFacts>): boolean =>
+    doneFrom(id, studio({ pieces: CUT, cuts: 2, ...now }), then, TIMELINE_EDITING) > 0;
+  const says = (id: string, now: Partial<StudioFacts>, menu = false): string =>
+    TIMELINE_EDITING.steps
+      .find((step) => step.id === id)!
+      .card(studio({ pieces: CUT, cuts: 2, ...now }), () => menu).text;
+
+  it('a cut through every track, not through one', () => {
+    expect(done('cut-end', { cuts: 3 })).toBe(true);
+    expect(done('cut-end', { pieces: [...CUT, ...CUT] })).toBe(false);
+    expect(says('cut-end', { razor: true, cuts: 1 })).toContain('one track only');
+    expect(says('cut-end', { razor: false })).toContain('Razor');
+  });
+
+  it('the middle part selected, not another', () => {
+    expect(done('middle', { selected: ['p1', 'sound'] })).toBe(true);
+    expect(done('middle', { selected: ['p0'] })).toBe(false);
+    expect(done('middle', { selected: ['p0', 'p1'] })).toBe(false);
+    expect(says('middle', { selected: ['p0'] })).toContain('another clip');
+  });
+
+  it('the part taken out with its gap, and had back', () => {
+    expect(done('ripple', ends(20_000))).toBe(true);
+    expect(done('ripple', ends(30_000))).toBe(false);
+    expect(says('ripple', { pieces: [CUT[0]!, CUT[2]!] })).toContain('left a gap');
+    expect(says('ripple', {}, true)).toContain('Ripple delete');
+    expect(done('undo', ends(40_000))).toBe(true);
+  });
+
+  it('two parts selected, and both trimmed', () => {
+    expect(done('two', { selected: ['p0'] })).toBe(false);
+    expect(done('two', { selected: ['p0', 'p1'] })).toBe(true);
+    expect(done('trim', { pieces: pieces([0, 9000], [10_000, 20_000], [20_000, 30_000]) })).toBe(
+      false,
+    );
+    expect(done('trim', { pieces: pieces([0, 9000], [10_000, 19_000], [20_000, 30_000]) })).toBe(
+      true,
+    );
   });
 });

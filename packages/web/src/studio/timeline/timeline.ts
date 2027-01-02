@@ -340,6 +340,7 @@ export class StudioTimeline {
       keys: this.keys,
       audio: this.audio,
       solo: this.solo,
+      tool: this,
       panel: this.tabs,
       width: () => this.width(),
       zoomLimits: () => this.zoomLimits(),

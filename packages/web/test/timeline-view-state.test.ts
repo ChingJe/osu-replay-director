@@ -12,7 +12,7 @@ const timeline = {
 function host(selected: string[], overrides: Partial<TimelineViewHost> = {}) {
   const calls: string[] = [];
   const scroller = { scrollLeft: 0, scrollTop: 0 } as HTMLElement;
-  const state = { zoom: 0.1, panel: 'timeline' as 'timeline' | 'mixer' };
+  const state = { zoom: 0.1, panel: 'timeline' as 'timeline' | 'mixer', razor: false };
   const made: TimelineViewHost = {
     state: { timeline, selected: { clips: selected } } as unknown as TimelineViewHost['state'],
     scroller,
@@ -29,6 +29,14 @@ function host(selected: string[], overrides: Partial<TimelineViewHost> = {}) {
     keys: { open: new Set<string>(), selection: null },
     audio: { selection: null },
     solo: new Set<string>(),
+    tool: {
+      get razorOn() {
+        return state.razor;
+      },
+      setRazor: (on) => {
+        state.razor = on;
+      },
+    },
     panel: {
       get view() {
         return state.panel;
@@ -57,6 +65,7 @@ const view = (change: Partial<TimelineViewState>): TimelineViewState => ({
   keys: null,
   point: null,
   solo: [],
+  razor: false,
   keep: null,
   ...change,
 });
@@ -74,6 +83,15 @@ describe('the timeline view put back', () => {
     expect(made.scroller.scrollLeft).toBe(300);
     expect(made.scroller.scrollTop).toBe(40);
     expect(state.panel).toBe('mixer');
+  });
+
+  it('keeps the razor as the tool', () => {
+    const { made } = host([]);
+    made.tool.setRazor(true);
+    const kept = captureTimelineView(made);
+    made.tool.setRazor(false);
+    restoreTimelineView(made, kept);
+    expect(made.tool.razorOn).toBe(true);
   });
 
   it('drops solo and open keyframe rows of tracks that are gone', () => {
