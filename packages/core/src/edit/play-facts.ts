@@ -61,6 +61,8 @@ export interface PlayFacts {
   previewTime: number | null;
   /** The length of the song, ms (> 0). */
   songLength: number;
+  /** The song's online offset as the library knows it now (`BeatmapSetManifest.songOffsetMs`). */
+  songOffsetMs?: number | undefined;
   /**
    * The beatmap time of the last judgement, or of the fail: from here on the result is the final
    * one. Absent: not known, and `playEnd` stands in.

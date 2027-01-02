@@ -50,6 +50,7 @@ describe('storyboardFactsOf', () => {
         data: {
           parsed,
           beatmap: processBeatmap(parsed, { mods: [] }),
+          manifest: {},
           ...dataOf(['Sprite,Pass,Centre,"a.png",0,0', ' F,0,0,1000,1']),
         },
         frames: [],

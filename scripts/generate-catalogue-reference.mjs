@@ -1,6 +1,7 @@
 // Writes docs/reference/style-pack-catalogue.md, the list of everything a style pack may read or
-// call, from the tables the program checks packs against (packages/core/src/style-packs/catalogue.ts, catalogue-lists.ts,
-// catalogue-functions.ts and limits.ts), so the reference cannot drift from the code:
+// call, from the tables the program checks packs against (packages/core/src/style-packs/catalogue.ts,
+// catalogue-values.ts, catalogue-lists.ts, catalogue-functions.ts and limits.ts), so the reference
+// cannot drift from the code:
 //
 //   node scripts/generate-catalogue-reference.mjs           # rewrite the file
 //   node scripts/generate-catalogue-reference.mjs --check   # fail when the file is out of date
@@ -32,6 +33,9 @@ const REFERENCE =
 
 const catalogue = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue.ts')).href
+);
+const { VALUES } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-values.ts')).href
 );
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
@@ -103,8 +107,8 @@ const unitOf = (info) => info.unit ?? '-';
 function valuesSection() {
   const general = [];
   const specific = [];
-  for (const name of Object.keys(catalogue.VALUES)) {
-    const info = catalogue.VALUES[name];
+  for (const name of Object.keys(VALUES)) {
+    const info = VALUES[name];
     // A value a later version added says so, as a field of a list does (the follow values come
     // with `follow` itself and say so there).
     const needsVersion =
@@ -192,7 +196,7 @@ function versionAdditions() {
     }
   }
   // The values a later version added (`play.hasModIcons`, `leaderboard.rowMods`).
-  const values = { ...catalogue.VALUES, ...SCENE_VALUE_INFO, ...THUMBNAIL_VALUE_INFO };
+  const values = { ...VALUES, ...SCENE_VALUE_INFO, ...THUMBNAIL_VALUE_INFO };
   for (const [name, { since }] of Object.entries(values)) {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
@@ -204,9 +208,7 @@ function versionAdditions() {
     if (since !== undefined) added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
   // The window a leaderboard pack's `follow` gives comes whole with the option itself.
-  const followValues = Object.keys(catalogue.VALUES).filter(
-    (name) => catalogue.VALUES[name].since === FOLLOW_SINCE,
-  );
+  const followValues = Object.keys(VALUES).filter((name) => VALUES[name].since === FOLLOW_SINCE);
   added.set(FOLLOW_SINCE, [
     ...(added.get(FOLLOW_SINCE) ?? []),
     `\`follow\` of a leaderboard pack with the values it opens (${followValues.map(code).join(', ')}) and the fields of \`follow.rows\``,

@@ -226,6 +226,7 @@ export async function exportAudio(
       offline: missing,
       sounds,
       media: mixed,
+      songOffsetMs: job.songOffsetMs,
       solo: { preview: false, tracks: new Set() },
       range: job.output.range,
     });

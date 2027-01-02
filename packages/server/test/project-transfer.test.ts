@@ -148,6 +148,23 @@ describe('a project taken to another computer', () => {
     expect(await b.projects.get(imported.id)).toMatchObject({ status: 'ok', project });
   });
 
+  it('arrives with the online offset of its song, which that computer may not know', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await create(a, key, META(play.md5), { ...PROJECT, songOffsetMs: 60 });
+    const { file } = await exportProject(a, key, true);
+    const b = await start('b');
+    const { sha256 } = await b.projects.previewImport(file);
+    const { id } = await b.projects.import(file, sha256);
+    const project = { ...PROJECT, songOffsetMs: 60 };
+    expect(await b.projects.get(id)).toMatchObject({ status: 'ok', project });
+    const copy = await b.projects.duplicate(id, 'Copy');
+    expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', project });
+    const [set] = await b.library.listBeatmapSets();
+    expect(await b.library.beatmapSetManifest(set!.id)).not.toHaveProperty('songOffsetMs');
+  });
+
   it('leaves the website data it keeps behind when that is not ticked, silently', async () => {
     const a = await start('a');
     const play = await withPlay(a, 'play-a');

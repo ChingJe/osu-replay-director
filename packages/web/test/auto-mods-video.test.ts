@@ -32,7 +32,11 @@ const MAP = osuFile({
 const PARSED = parseBeatmap(MAP, 'stable');
 
 function dataFor(mods: readonly AppliedMod[]): PlayData {
-  return { parsed: PARSED, beatmap: processBeatmap(PARSED, { mods }) } as unknown as PlayData;
+  return {
+    parsed: PARSED,
+    beatmap: processBeatmap(PARSED, { mods }),
+    manifest: {},
+  } as unknown as PlayData;
 }
 
 /** The project's time line for the play of `mods`, as the player makes it. */

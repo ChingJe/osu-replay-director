@@ -5,7 +5,7 @@ import { sampleTwoPlayJob } from '../../../test-support/two-play-job.ts';
 import { normalizeNaturalTuning } from '../src/auto/natural/tuning.ts';
 import { PerPlay } from '../src/edit/plays.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
-import { jobPlays, messageOfPlay, parseExportJob } from '../src/index.ts';
+import { checkExportJob, jobPlays, messageOfPlay, parseExportJob } from '../src/index.ts';
 import type { ExportJob } from '../src/index.ts';
 
 type Fields = Record<string, unknown>;
@@ -43,6 +43,25 @@ describe('an export job of two plays', () => {
     });
     const listed = { ...sampleReplayJob(), others: sampleTwoPlayJob().others };
     expect(parseExportJob(listed)).toHaveProperty('error');
+  });
+
+  it('is read with the online offset of its song, which a job of one play then has too', () => {
+    const both = { ...sampleTwoPlayJob(), songOffsetMs: 24 };
+    expect(parseExportJob(both)).toEqual({ job: both });
+    const one = { ...sampleReplayJob(), version: 3 as const, songOffsetMs: -10 };
+    expect(parseExportJob(one)).toEqual({ job: one });
+    const unnamed = { ...both, timeline: one.timeline };
+    expect(parseExportJob(unnamed)).toHaveProperty('error');
+    const { others: _others, ...missing } = both;
+    expect(parseExportJob(missing)).toHaveProperty('error');
+  });
+
+  it.each([0, 1001, -1001, 0.5, '24', null])('has no offset where it says %j', (songOffsetMs) => {
+    const both = sampleTwoPlayJob();
+    expect(parseExportJob({ ...both, songOffsetMs })).toEqual({ job: both });
+    const one = sampleReplayJob();
+    expect(parseExportJob({ ...one, version: 3, songOffsetMs })).toEqual({ job: one });
+    expect(checkExportJob({ ...one, version: 3, songOffsetMs })).toMatch(/^songOffsetMs must be/);
   });
 
   it('has exactly the plays of its timeline', () => {

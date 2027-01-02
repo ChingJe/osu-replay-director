@@ -24,7 +24,8 @@
         "star-colors.ts",
         "skin-name-length.ts",
         "same-data.ts",
-        "country-codes.ts"
+        "country-codes.ts",
+        "song-offset.ts"
       ]
     },
     { "name": "objects", "folders": ["objects"] },

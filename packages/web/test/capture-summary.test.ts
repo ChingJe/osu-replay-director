@@ -187,6 +187,19 @@ describe('CaptureRing', () => {
     expect([...kept.left.slice(4, 10)]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(kept.gaps).toEqual([{ frame: 10, frames: 6 }]);
   });
+
+  it('puts no silence in a sound that goes on while a frame is told twice', () => {
+    const ring = new CaptureRing(100);
+    const told = [0, 4, 4, 12, 16];
+    for (const [k, frame] of told.entries()) {
+      ring.push(frame, block(1 + 4 * k, 4), block(1 + 4 * k, 4));
+    }
+    ring.push(24, block(21, 4), block(21, 4));
+    const kept = ring.snapshot()!;
+    expect([...kept.left]).toEqual([...block(1, 20), 0, 0, 0, 0, ...block(21, 4)]);
+    expect(kept.startFrame).toBe(0);
+    expect(kept.gaps.map(({ frames }) => frames)).toEqual([-4, 4, 4]);
+  });
 });
 
 describe('encodeFloatWav', () => {

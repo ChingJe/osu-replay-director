@@ -13,6 +13,7 @@ import { jobStyles } from './job-packs.ts';
 import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportJob } from './job.ts';
 import { madeByNewer } from '../newer-version.ts';
+import { songOffsetOf } from '../song-offset.ts';
 import { checkExportJob } from './validate.ts';
 
 /**
@@ -31,6 +32,14 @@ function withAddedOptions(value: unknown): unknown {
   return video === value.timeline.video
     ? value
     : { ...value, timeline: { ...value.timeline, video } };
+}
+
+/** `value` without a song offset that is not a usable one, which counts as none. */
+function withoutBadOffset(value: unknown): unknown {
+  if (!isPlainObject(value) || value.songOffsetMs === undefined) return value;
+  if (songOffsetOf(value.songOffsetMs) !== 0) return value;
+  const { songOffsetMs: _, ...job } = value;
+  return job.others === undefined ? { ...job, version: EXPORT_JOB_VERSION } : job;
 }
 
 /**
@@ -55,7 +64,7 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
   }
   // A look that lacks an option its style gained since the job was made is drawn as it was then;
   // the check asks for every option, so the looks are completed first.
-  const complete = withAddedOptions(withoutFailureStyle(value));
+  const complete = withAddedOptions(withoutFailureStyle(withoutBadOffset(value)));
   const problem = checkExportJob(complete);
   if (problem !== null) return { error: problem };
   // Every list and text of a valid job is bounded, but their product is large: the whole is

@@ -336,6 +336,28 @@ describe('MusicPlayer', () => {
     expect(context.sources).toHaveLength(1);
   });
 
+  it.each([90, -15])('plays %d ms further in its file, and the clock is as without', (ms) => {
+    let fileOffset = 0;
+    const moved = new MusicPlayer(context, { now: context.now, fileOffset: () => fileOffset });
+    moved.setBuffer(buffer(10));
+    fileOffset = ms;
+    const startOf = (time: number) => {
+      const before = context.sources.length;
+      moved.start(time);
+      expect(moved.currentTime()).toBeCloseTo(time, 6);
+      return context.sources[before]!.started!;
+    };
+    expect(startOf(1500).offset).toBeCloseTo(1.5 + LEAD + ms / 1000, 9);
+    expect(moved.contextTimeAt(1600)).toBeCloseTo(context.currentTime + 0.1, 9);
+    expect(startOf(-2000)).toEqual({
+      when: expect.closeTo(context.currentTime + 2 - ms / 1000, 9) as number,
+      offset: 0,
+    });
+    moved.setRate(0.75);
+    const { offset } = startOf(3000);
+    expect(offset).toBeCloseTo(3 + LEAD * 0.75 + ms / 1000, 9);
+  });
+
   it('handles a lead-in shorter than the scheduling lead', () => {
     player.start(-5);
     const { when, offset } = context.sources[0]!.started!;

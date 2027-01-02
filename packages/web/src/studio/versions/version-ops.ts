@@ -108,6 +108,8 @@ export interface VersionOpsHost {
   startOver(opened: OpenedProject, file?: FileIdentity): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
+  /** The state is now what `file` was read as: what it has besides (found at opening) is written. */
+  madeFrom(file: OpenedProject['kept']): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
   seeListing(listed: readonly ProjectSummary[]): void;
   /** The version was found deleted elsewhere. */
@@ -336,9 +338,10 @@ export class VersionOps {
   async startHorizontal(asked?: Asked): Promise<boolean> {
     const state = this.ready();
     const goesOn = asked ?? this.ask();
+    const { songOffsetMs } = state.committed;
     const opened = await this.h.beginNew(this.besideOf(state.committed));
     if (!goesOn() || !(await this.writtenBefore(state, goesOn))) return false;
-    this.h.startOver(opened);
+    this.h.startOver({ ...opened, songOffsetMs });
     return true;
   }
 
@@ -444,6 +447,7 @@ export class VersionOps {
     this.h.asFitting(() => state.reset(project));
     Object.assign(ident, file, { unusable: origin === 'rebuilt' ? {} : null });
     this.h.changed(true);
+    this.h.madeFrom(opened.kept);
     if (ident.unusable !== null) tellMadeInstead('timeline');
     return true;
   }

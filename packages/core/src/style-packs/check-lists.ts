@@ -5,7 +5,7 @@
  * the fields of an item are the fields of that value (`LIST_FIELDS`).
  */
 
-import { VALUES } from './catalogue.ts';
+import { VALUES } from './catalogue-values.ts';
 import { LIST_FIELDS } from './catalogue-lists.ts';
 import { SCENE_VALUES } from './scene-names.ts';
 import { sidedName } from './sided-names.ts';

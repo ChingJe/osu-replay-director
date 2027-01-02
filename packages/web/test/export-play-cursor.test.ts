@@ -37,7 +37,7 @@ describe('exportPlayFacts', () => {
     const played = {
       extent: { start: 0, end: 10_000, failTime: null, clockRate: 1 },
       play: {
-        data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) },
+        data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }), manifest: {} },
         frames,
         startTime: 0,
       },
