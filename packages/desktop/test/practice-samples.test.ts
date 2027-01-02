@@ -46,6 +46,7 @@ test('each sample replay plays to the counts, combo and score of its header', ()
   for (const name of names) {
     const replay = parseOsr(new Uint8Array(readFileSync(path.join(folder, name))));
     expect(replay.playerName).toBe('Player');
+    expect(replay.onlineScoreId, name).toBeGreaterThanOrEqual(9_000_000_000_000);
     const text = maps.get(replay.beatmapMd5 ?? '');
     expect(text, name).toBeDefined();
     const played = playReplay(replay, text!);
