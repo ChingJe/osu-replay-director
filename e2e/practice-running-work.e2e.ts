@@ -61,6 +61,8 @@ describe('a practice while the user’s work is running', () => {
     }
     const { items } = await invoke(page, 'export.queue', {});
     expect(items.map((item) => item.state)).toEqual(['running']);
+    // With nothing running the app closes without its question.
+    await exportWorker(launched.app, 'exportWorker.fail', { id: job!.id, message: 'Stopped.' });
   }, 180_000);
 
   it('does not start during an import, which then ends in the project', async () => {
