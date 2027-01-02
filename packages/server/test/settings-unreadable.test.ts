@@ -16,6 +16,8 @@ const injected = vi.hoisted(() => ({
   loseRenames: false,
   /** Written over the settings file while a new one is being written, as a sync may. */
   meanwhile: null as Buffer | null,
+  /** Called in place of putting a new settings file there, which then never ends. */
+  heldRename: null as (() => void) | null,
   /** Called just before a new settings file replaces the old, as a page reload may read then. */
   beforeRename: null as (() => void) | null,
 }));
@@ -38,6 +40,10 @@ vi.mock('node:fs/promises', async (original) => {
     rename: (from: string, to: string) => {
       if (!/settings\.json$/.test(to)) return actual.rename(from, to);
       if (injected.failRenames) return Promise.reject(failure('rename'));
+      if (injected.heldRename !== null) {
+        injected.heldRename();
+        return new Promise<void>(() => {});
+      }
       injected.copyAtWrite.push(existsSync(`${to}.damaged`));
       injected.beforeRename?.();
       if (injected.loseRenames)
@@ -61,6 +67,7 @@ beforeEach(async () => {
   injected.copyAtWrite.length = 0;
   injected.failCopies = false;
   injected.failRenames = false;
+  injected.heldRename = null;
   injected.loseRenames = false;
   injected.meanwhile = null;
   injected.beforeRename = null;
@@ -143,6 +150,22 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     await during;
     await store.write(kind, { theme: 'dark' });
     expect((await read()).settings).toEqual({ theme: 'dark' });
+  });
+
+  it('are read though a write never ends', async () => {
+    const held = new Promise<void>((resolve) => {
+      injected.heldRename = resolve;
+    });
+    void store.write(kind, { theme: 'light' });
+    await held;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let notices: string[] | null = null;
+    void store.read().then((stored) => {
+      ({ notices } = stored);
+    });
+    await vi.advanceTimersByTimeAsync(3000);
+    vi.useRealTimers();
+    await expect.poll(() => notices).toHaveLength(1);
   });
 
   it('are written again after a write put them in place but was told as failed', async () => {
