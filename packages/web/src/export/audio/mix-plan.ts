@@ -13,8 +13,6 @@
  *   on the effects' level. A failure item (`kind: 'fail'`) plays the song only, winding down
  *   when the schedule says so.
  * - **songs** play the song from their `from` at rate 1 (`normal`) or the play's speed.
- * - the song's online offset (`songOffsetMs`) moves where in its file each of these plays it from,
- *   and nothing else: no other sound, no edge, no fade.
  * - **one-shots**: the failsound plays the skin's file; a storyboard's sample the file it names
  *   (`storyboardSample`), at the schedule's rate (its pitch moving with it).
  * - **media**: a file's sound from `inPoint`, ramping over 40 ms (`MEDIA_FADE_MS`) at its own

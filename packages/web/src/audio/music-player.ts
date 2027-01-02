@@ -28,10 +28,7 @@ const CROSSFADE = START_LEAD;
 export interface MusicPlayerOptions extends ContextClockOptions {
   /** Node the music is routed to. Defaults to the context's destination. */
   destination?: AudioNodeLike;
-  /**
-   * How much later in its file the music is heard than the beatmap time says, ms of the file;
-   * read at every start. Defaults to none.
-   */
+  /** How much further in its file the music is heard than the beatmap time says, ms; read at every start. */
   fileOffset?: () => number;
 }
 
@@ -47,8 +44,7 @@ export async function loadAudioBuffer(
 /**
  * Plays the music and is the game clock.
  *
- * Times are beatmap times: the position in the audio file in ms (but for `fileOffset`, which
- * moves the music and never the clock). It may be
+ * Times are beatmap times: the position in the audio file in ms (less `fileOffset`). It may be
  * negative (the audio has not started yet) or beyond the end of the file (the
  * audio is over); the clock runs on in both cases.
  *

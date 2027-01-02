@@ -34,6 +34,9 @@ The volume button has sliders for **Master**, **Music** and **Effects**, which a
 This is only the volume you hear. The volume of the video is set in the [Mixer](/guide/studio#mixer) of the
 studio.
 
+osu! plays the music of some beatmaps a few milliseconds earlier or later to put it in time with the circles.
+If osu! has set this for a beatmap on your computer, you hear it the same way here and in the exported video.
+
 ## Timeline markers
 
 The marks above the timeline show where the replay has a miss, a slider break, a 100 or a 50. Click one to go

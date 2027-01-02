@@ -47,7 +47,7 @@ interface Pending {
    * is left. Null when no change has come since a write was sent.
    */
   readonly keepTimeSinceSend: boolean | null;
-  /** A write that fails is given up and not told (see `saveProject`). */
+  /** A write that fails is given up and not told: the change is found again at the next opening. */
   readonly quiet: boolean;
 }
 
@@ -501,8 +501,7 @@ function keepTimeSinceSend(
  * nothing is written until it has been. It is an object of the caller's that stands for that one
  * replacing: the changes that follow are given the same one until it has been written, and the
  * file is set aside once for it. What was waiting when a new one is given is written first, and
- * is then what the file set aside holds. `quiet`: nothing is lost when the change is not written (it
- * is found again when the project is opened next), so a write of it alone that fails is not told.
+ * is then what the file set aside holds.
  */
 export function saveProject(
   id: string,
