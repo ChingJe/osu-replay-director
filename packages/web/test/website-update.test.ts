@@ -118,7 +118,10 @@ describe('Update now with many boards', () => {
   const WAYS_OUT: Record<string, (opened: Studio) => void> = {
     'Keep switched off': ({ keeper }) => keeper.setKeep(false),
     'another version opened': ({ state }) => state.reset(loadProject('b', builtinSceneLooks())),
-    'the studio left': ({ keeper }) => keeper.dispose(),
+    'the studio left': ({ keeper, state }) => {
+      keeper.dispose();
+      state.close();
+    },
   };
 
   it.each(Object.entries(WAYS_OUT))('sends nothing more once %s', async (_way, leave) => {

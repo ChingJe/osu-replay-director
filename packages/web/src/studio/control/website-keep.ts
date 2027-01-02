@@ -97,6 +97,7 @@ export class WebsiteKeep {
   private giveUp: (() => void) | null = null;
   private readonly stops: (() => void)[];
   private readonly listeners = new Set<() => void>();
+  private disposed = false;
 
   constructor(config: WebsiteKeepConfig) {
     this.config = config;
@@ -287,7 +288,7 @@ export class WebsiteKeep {
     };
     // Nothing waits for the answers: another version, the data given up or changed, no studio.
     let givenUp = false;
-    const over = (): boolean => givenUp;
+    const over = (): boolean => givenUp || state.closed;
     const giveUp = (): void => {
       givenUp = true;
       drop();
@@ -366,7 +367,8 @@ export class WebsiteKeep {
   private async grow(): Promise<void> {
     const { state } = this.config;
     const kept = state.committed.website;
-    if (this.work !== null || this.growing || state.closed || kept === undefined) return;
+    if (this.disposed || this.work !== null || this.growing || state.closed || kept === undefined)
+      return;
     const plays = this.asked();
     if (plays.length === 0) return;
     const { second } = this;
@@ -422,7 +424,11 @@ export class WebsiteKeep {
   }
 
   dispose(): void {
-    this.giveUp?.();
+    this.disposed = true;
+    const { giveUp } = this;
+    // A project that is left is closed right after its studio; an update goes on in one whose
+    // studio is opened again (a new opponent loaded), else it would end without a word.
+    if (giveUp !== null) queueMicrotask(() => this.config.state.closed && giveUp());
     for (const stop of this.stops) stop();
     this.listeners.clear();
   }
