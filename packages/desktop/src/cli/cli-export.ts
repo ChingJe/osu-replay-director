@@ -363,7 +363,11 @@ export class CliExport {
             this.layoutPresetAtJobRate(look.layoutPreset, made.job),
             look.skinId,
           );
-          const used = usedSkinEnvironments(job.timeline, jobStyles(job.look.stylePacks));
+          const used = usedSkinEnvironments(
+            job.timeline,
+            shapeOf(job.timeline),
+            jobStyles(job.look.stylePacks),
+          );
           if (used.length > MAX_SKIN_ENVIRONMENTS) {
             throw new RangeError(tooManySkins(used, await this.context.library.listSkins()));
           }

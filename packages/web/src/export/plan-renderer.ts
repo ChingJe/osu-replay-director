@@ -166,7 +166,7 @@ export class PlanRenderer {
     const lost = new Map<string, PartLook>();
     // The environment each skin element draws with: the one loaded for it among its play's.
     const environments = setup.plays.map((_, play) =>
-      skinEnvironmentsOf(clipsOfPlay(timeline, play), currentStyles()),
+      skinEnvironmentsOf(clipsOfPlay(timeline, play), shapeOf(timeline), currentStyles()),
     );
     for (const track of timeline.video) {
       for (const clip of track.clips) {
@@ -582,7 +582,11 @@ export function partsOf(
   const environments = new Map(
     playsOf(project.timeline).map((play) => [
       play,
-      skinEnvironmentsOf(clipsOfPlay(project.timeline, play), currentStyles()),
+      skinEnvironmentsOf(
+        clipsOfPlay(project.timeline, play),
+        shapeOf(project.timeline),
+        currentStyles(),
+      ),
     ]),
   );
   for (const track of project.timeline.video) {

@@ -1,6 +1,6 @@
 import { findByHash } from '@ord/core';
 import type { KeptWebsite, ReplayInfo } from '@ord/core';
-import { clipsOfPlay } from '@ord/core/edit';
+import { clipsOfPlay, shapeOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { exportPlayFacts, loadExportPlay } from '../export/export-play.ts';
 import { exportSourceOf } from '../export/export-source.ts';
@@ -82,7 +82,9 @@ async function loadOther(
     kept: () => keptFor(kept(), play),
     boards: () => {
       const shown = timeline();
-      return projectBoards(shown === null ? { video: [] } : clipsOfPlay(shown, play));
+      return shown === null
+        ? { clips: [], thumbnail: [] }
+        : projectBoards(clipsOfPlay(shown, play), shapeOf(shown));
     },
   });
   return {

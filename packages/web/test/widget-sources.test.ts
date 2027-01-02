@@ -437,30 +437,30 @@ describe('loadWidgetSources', () => {
   it('asks for the board of each clip that shows the play’s place, each board once', () => {
     const { timeline, board } = boards();
     // A new leaderboard ranks by pp, among every score, listing 100.
-    expect(projectBoardQueries(timeline)).toEqual([
+    expect(projectBoardQueries(timeline, 'horizontal')).toEqual([
       { ...query('pp'), scoresFrom: 'unset', leaderboard: true },
     ]);
     board.options = { ...board.options, order: 'score', modsMode: 'custom', modsCombos: 'DT' };
-    const [asked] = projectBoardQueries(timeline);
+    const [asked] = projectBoardQueries(timeline, 'horizontal');
     expect(asked!.order).toBe('score');
     expect(asked!.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
     // A disabled clip is not drawn: it asks for nothing.
     board.disabled = true;
-    expect(projectBoardQueries(timeline)).toEqual([]);
+    expect(projectBoardQueries(timeline, 'horizontal')).toEqual([]);
     // Nor does one on a track that is off.
     board.disabled = false;
     const track = timeline.video.find((entry) => entry.clips.includes(board))!;
     track.disabled = true;
-    expect(projectBoardQueries(timeline)).toEqual([]);
-    expect(projectBoardQueries({ video: [] })).toEqual([]);
+    expect(projectBoardQueries(timeline, 'horizontal')).toEqual([]);
+    expect(projectBoardQueries({ video: [] }, 'horizontal')).toEqual([]);
   });
 
   it('reads how many scores each leaderboard lists, 100 when the value is no size', () => {
     const { timeline, board } = boards();
     board.options = { ...board.options, boardSize: '50' };
-    expect(projectBoardQueries(timeline)[0]!.size).toBe(50);
+    expect(projectBoardQueries(timeline, 'horizontal')[0]!.size).toBe(50);
     board.options = { ...board.options, boardSize: '75' };
-    expect(projectBoardQueries(timeline)[0]!.size).toBe(100);
+    expect(projectBoardQueries(timeline, 'horizontal')[0]!.size).toBe(100);
   });
 
   it('gives each leaderboard its own board: two that disagree ask for two boards', () => {
@@ -468,7 +468,7 @@ describe('loadWidgetSources', () => {
     board.options = { ...board.options, order: 'score', boardSize: '50', modsMode: 'replay' };
     const other = withCopy(timeline, board, {});
     other.options = { ...other.options, order: 'pp', boardSize: '100', modsMode: 'global' };
-    const asked = projectBoardQueries(timeline);
+    const asked = projectBoardQueries(timeline, 'horizontal');
     // The default look has more clips that read the place: every distinct board once.
     expect(asked).toContainEqual(expect.objectContaining({ order: 'score', size: 50 }));
     expect(asked).toContainEqual(expect.objectContaining({ order: 'pp', size: 100 }));
@@ -481,12 +481,12 @@ describe('loadWidgetSources', () => {
     board.options = { ...board.options, modsMode: 'global', modsCombos: 'NM,DT', modsSd: false };
     const other = withCopy(timeline, board, {});
     other.options = { ...other.options, modsCombos: '', modsSd: true, modsHd: false };
-    expect(projectBoardQueries(timeline)).toHaveLength(1);
+    expect(projectBoardQueries(timeline, 'horizontal')).toHaveLength(1);
     // Custom ones do differ by their switches.
     for (const clip of [board, other]) {
       clip.options = { ...clip.options, modsMode: 'custom', modsCombos: 'DT' };
     }
-    expect(projectBoardQueries(timeline)).toHaveLength(2);
+    expect(projectBoardQueries(timeline, 'horizontal')).toHaveLength(2);
   });
 
   it('asks for the thumbnail’s board besides the clips’', () => {
@@ -495,7 +495,7 @@ describe('loadWidgetSources', () => {
       styleId: 'builtin:thumbnail.arc',
       options: { order: 'score', boardSize: '50' },
     };
-    const asked = projectBoardQueries(timeline, thumbnail);
+    const asked = projectBoardQueries(timeline, 'horizontal', thumbnail);
     expect(asked).toContainEqual(expect.objectContaining({ order: 'score', size: 50 }));
     expect(asked).toContainEqual(expect.objectContaining(query('pp')));
   });

@@ -361,7 +361,7 @@ export class PreviewRenderer {
    */
   private followSkins(timeline: Readonly<EditTimeline>): void {
     const wanted = this.games.map((_, play) =>
-      skinEnvironmentsOf(clipsOfPlay(timeline, play), currentStyles()),
+      skinEnvironmentsOf(clipsOfPlay(timeline, play), shapeOf(timeline), currentStyles()),
     );
     const key = JSON.stringify(
       wanted

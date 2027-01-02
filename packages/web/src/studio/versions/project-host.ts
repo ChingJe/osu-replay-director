@@ -473,6 +473,7 @@ export class ProjectHost {
     const thumbnail = this.current?.project.thumbnail ?? this.opening().thumbnail;
     return projectBoards(
       this.video.timeline ?? { video: [] },
+      this.shape,
       thumbnail,
       currentStyles(),
       drawsPlace,

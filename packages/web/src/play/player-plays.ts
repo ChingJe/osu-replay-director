@@ -9,7 +9,7 @@
  * moment (`GameRenderer.setPlayRouting`).
  */
 
-import { skinEnvironmentsOf } from '@ord/core/edit';
+import { shapeOf, skinEnvironmentsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -118,7 +118,11 @@ export class PlayerPlays {
   follow(): void {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
+    const { drawn, elementsOnly } = skinEnvironmentsOf(
+      timeline,
+      shapeOf(timeline),
+      currentStyles(),
+    );
     const key = JSON.stringify([drawn, elementsOnly]);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;

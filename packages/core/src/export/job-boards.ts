@@ -40,10 +40,10 @@ export const NO_CARD_PLACES: CardPlaceJudge = () => false;
  * board owners; a card `drawsPlace` says draws no place is left out.
  */
 export function drawnBoardOwners(
-  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   drawsPlace?: CardPlaceJudge,
 ): BoardOwner[] {
-  const shape = shapeOf(timeline);
   return timeline.video.flatMap((track) =>
     track.disabled
       ? []
@@ -75,11 +75,12 @@ export function placeCardIds(
  * `drawsPlace` leaves out excepted). The leaderboards of a job all name their source.
  */
 export function jobBoardQueries(
-  timeline: Readonly<Pick<EditTimeline, 'video' | 'shape'>>,
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   styles: StyleRegistry,
   drawsPlace?: CardPlaceJudge,
 ): Readonly<SourcedQuery>[] {
-  return boardQueriesOf(styles, drawnBoardOwners(timeline, drawsPlace)).map((query) =>
+  return boardQueriesOf(styles, drawnBoardOwners(timeline, shape, drawsPlace)).map((query) =>
     sourcedQuery(query, WEBSITE_SCORES),
   );
 }

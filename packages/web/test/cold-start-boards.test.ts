@@ -159,7 +159,7 @@ async function ask(
   const fed = new WidgetFeed();
   let judged = 0;
   const boardsFor = (drawsPlace?: CardPlaceJudge): ProjectBoards =>
-    projectBoards(timeline, null, BUILTIN_STYLES, drawsPlace);
+    projectBoards(timeline, 'horizontal', null, BUILTIN_STYLES, drawsPlace);
   feedWidgets(fed, [], {
     data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
     rules: createRules({ client: 'stable', mods: [] }),

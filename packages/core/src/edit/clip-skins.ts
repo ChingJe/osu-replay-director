@@ -300,10 +300,10 @@ export interface SkinEnvironments {
  * is counted is what is loaded.
  */
 export function skinEnvironmentsOf(
-  timeline: Pick<EditTimeline, 'video' | 'audio' | 'shape'>,
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): SkinEnvironments {
-  const shape = shapeOf(timeline);
   const found = new Map<string, SkinEnvironment>();
   const add = (environment: SkinEnvironment): void => {
     const key = skinEnvironmentKey(environment);
@@ -381,9 +381,10 @@ export function skinEnvironmentsOf(
 /** The distinct skin environments the clips of `timeline` use: `skinEnvironmentsOf(...).all`, what the limit counts. */
 export function usedSkinEnvironments(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): SkinEnvironment[] {
-  return [...skinEnvironmentsOf(timeline, styles).all];
+  return [...skinEnvironmentsOf(timeline, shape, styles).all];
 }
 
 /**
@@ -394,7 +395,8 @@ export function usedSkinEnvironments(
  */
 export function gameSoundSkinIds(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  shape: FrameShape,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): string[] {
-  return [...skinEnvironmentsOf(timeline, styles).sounds];
+  return [...skinEnvironmentsOf(timeline, shape, styles).sounds];
 }

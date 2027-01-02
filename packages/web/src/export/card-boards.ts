@@ -13,7 +13,14 @@ import {
   jobBoardQueries,
   websiteQueries,
 } from '@ord/core';
-import type { BoardQuery, ExportLocal, ExportOnline, SceneData, StyleRegistry } from '@ord/core';
+import type {
+  BoardQuery,
+  ExportLocal,
+  ExportOnline,
+  FrameShape,
+  SceneData,
+  StyleRegistry,
+} from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 /**
@@ -23,13 +30,14 @@ import type { EditTimeline } from '@ord/core/edit';
  */
 export function missingCardBoards(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   online: Readonly<Pick<ExportOnline, 'beatmap' | 'boards'>>,
   data: SceneData,
   styles: StyleRegistry,
 ): BoardQuery[] {
   if (online.beatmap === null) return [];
   const kept = new Set(online.boards.map(keptBoardId));
-  return websiteQueries(jobBoardQueries(timeline, styles, cardPlaceJudge(data))).filter(
+  return websiteQueries(jobBoardQueries(timeline, shape, styles, cardPlaceJudge(data))).filter(
     (query) => !kept.has(exportBoardId(query)),
   );
 }
@@ -40,12 +48,13 @@ export function missingCardBoards(
  */
 export function lacksCardRows(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   local: Readonly<ExportLocal> | null | undefined,
   data: SceneData,
   styles: StyleRegistry,
 ): boolean {
   return (
     (local === undefined || local === null) &&
-    needsLocalRows(jobBoardQueries(timeline, styles, cardPlaceJudge(data)))
+    needsLocalRows(jobBoardQueries(timeline, shape, styles, cardPlaceJudge(data)))
   );
 }
