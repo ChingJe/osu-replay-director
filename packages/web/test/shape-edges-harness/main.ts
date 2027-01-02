@@ -34,6 +34,7 @@ import {
   drawRect,
 } from '../../src/render/pack/pack-shapes.ts';
 import { StillPack } from '../../src/render/pack/still-pack.ts';
+import { straightCanvas } from '../../src/render/straight-canvas.ts';
 import type { StillRequest } from '../../src/render/pack/still-pack.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
 import { cutOf, liftSmoothCut } from '../cut-of.ts';
@@ -57,7 +58,7 @@ export interface EdgeShot {
   comparison?: boolean;
 }
 
-/** RGBA pixels, straight (not premultiplied) as a canvas reads them, as base64. */
+/** RGBA pixels, premultiplied as the renderer's own are read back, as base64. */
 export interface Picture {
   width: number;
   height: number;
@@ -247,6 +248,11 @@ function encode(canvas: HTMLCanvasElement, crop: EdgeShot['crop'], density: numb
   const height = Math.round(crop.height * density);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const { data } = context.getImageData(x, y, width, height);
+  for (let at = 0; at < data.length; at += 4) {
+    for (let channel = at; channel < at + 3; channel++) {
+      data[channel] = Math.round((data[channel]! * data[at + 3]!) / 255);
+    }
+  }
   // Given back at once: the browser caps the memory of canvases and then draws nothing in any
   // new one, which a long run of 4K frames would reach.
   canvas.width = 0;
@@ -314,13 +320,7 @@ async function paint(
   });
   try {
     gl.render({ container: holder, target: texture, clear: true });
-    const canvas = gl.extract.canvas({ target: texture }) as HTMLCanvasElement;
-    // Copied: the extracted canvas is the renderer's to reuse.
-    const copy = document.createElement('canvas');
-    copy.width = canvas.width;
-    copy.height = canvas.height;
-    copy.getContext('2d', { willReadFrequently: true })!.drawImage(canvas, 0, 0);
-    return copy;
+    return straightCanvas(gl, texture);
   } finally {
     holder.removeChild(display);
     holder.destroy();
