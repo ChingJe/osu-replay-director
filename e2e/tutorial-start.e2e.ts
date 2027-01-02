@@ -88,6 +88,41 @@ it('offers the first tutorial at a first start, until that is answered', async (
   expect(await page.locator(OFFER).count()).toBe(0);
 }, 180_000);
 
+it('gives the welcome the whole page, and its four ways to start room beside the card', async () => {
+  use(await launchApp(undefined, undefined, [], { firstStart: true }));
+  await page.waitForSelector(OFFER);
+  for (const theme of ['a', 'b', 'c']) {
+    for (const width of [1280, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      const seen = await page.evaluate(
+        ([value, offer]) => {
+          document.documentElement.dataset.theme = value;
+          const card = document.querySelector(offer!)!;
+          const ways = [...document.querySelectorAll('#onboarding [data-card]')];
+          return {
+            rest: innerWidth - document.querySelector('.list-col')!.getBoundingClientRect().width,
+            pressed: ways.map((way) => {
+              way.scrollIntoView({ block: 'nearest' });
+              const { left, right, top, bottom } = way.getBoundingClientRect();
+              const ends = [
+                [left + 8, top + 8],
+                [right - 8, bottom - 8],
+              ] as const;
+              return ends.every(([x, y]) => {
+                const at = document.elementFromPoint(x, y);
+                return at !== null && way.contains(at) && !card.contains(at);
+              });
+            }),
+          };
+        },
+        [theme, OFFER],
+      );
+      expect(seen.rest, `${theme} ${width}`).toBeLessThan(40);
+      expect(seen.pressed, `${theme} ${width}`).toEqual([true, true, true, true]);
+    }
+  }
+}, 120_000);
+
 it.each([
   [
     'settings',
