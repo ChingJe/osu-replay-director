@@ -128,9 +128,22 @@ describe("the player's top bar and window", () => {
       .locator('[data-select="player-skin"] [role="option"][data-value^="builtin:"]')
       .filter({ hasNotText: current ?? '' })
       .first();
+    // Pressed from the page as the load starts: a key sent from outside may come once it is done.
+    const pressed = await page.evaluateHandle(() => ({
+      state: new Promise<string | undefined>((resolve) => {
+        const watch = new MutationObserver(() => {
+          const playback = document.querySelector<HTMLElement>('.playback');
+          if (playback?.dataset.state !== 'loading') return;
+          watch.disconnect();
+          const press = { code: 'KeyE', key: 'e', ctrlKey: true, bubbles: true };
+          document.body.dispatchEvent(new KeyboardEvent('keydown', press));
+          resolve(playback.dataset.state);
+        });
+        watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+      }),
+    }));
     await other.click();
-    await page.waitForSelector('.playback[data-state="loading"]');
-    await page.keyboard.press('Control+KeyE');
+    expect(await pressed.evaluate((handle) => handle.state)).toBe('loading');
     await page.waitForSelector('dialog[data-dialog="export"][open]', { timeout: 60_000 });
     expect(await page.getAttribute('.playback', 'data-state')).toBe('ready');
     await page.keyboard.press('Escape');
