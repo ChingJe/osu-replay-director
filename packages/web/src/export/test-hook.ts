@@ -205,8 +205,8 @@ function testAsksFor(key: string, index: number): boolean {
 
 /**
  * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas`, and its picture, when
- * a test asked for them (the page keeps the lists in its storage, which the render window shares).
- * Does nothing outside test builds.
+ * a test asked for them (the lists are in the render window's storage). Does nothing outside test
+ * builds.
  */
 export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasElement): void {
   if (!__ORD_TEST_HOOKS__) return;
@@ -234,9 +234,9 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
 }
 
 /**
- * Keeps the mix plan of job `id` when the test asked for it (`ordTestKeepMixPlan` in the storage
- * the two windows share); a copy: the plan is plain data, so a test can store it as JSON. Does
- * nothing outside test builds.
+ * Keeps the mix plan of job `id` when the test asked for it (`ordTestKeepMixPlan` in the render
+ * window's storage); a copy: the plan is plain data, so a test can store it as JSON. Does nothing
+ * outside test builds.
  */
 export function recordMixPlan(id: string, plan: MixPlan): void {
   if (!__ORD_TEST_HOOKS__ || localStorage.getItem(KEEP_MIX_PLAN_KEY) !== '1') return;
@@ -247,8 +247,8 @@ export function recordMixPlan(id: string, plan: MixPlan): void {
 /**
  * Keeps a fingerprint of a sound of job `id` under the name `stage`, which arrives in blocks
  * (`add`) and is finished by `finish`: the hash of every channel's samples, and the samples
- * themselves when the test asked for them (`ordTestKeepAudio` in the storage the two windows
- * share; a sound that would take the kept samples past their limit is only hashed). The stages
+ * themselves when the test asked for them (`ordTestKeepAudio` in the render window's
+ * storage; a sound that would take the kept samples past their limit is only hashed). The stages
  * are `mix`, the finished mix before it is encoded, and `media:<hash>` for the sound each media
  * file hands to the mixer: the tests compare the sound, which a lossy encoder would not show
  * exactly. Does nothing outside test builds.

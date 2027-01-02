@@ -11,6 +11,7 @@ import {
   runExport,
 } from './export-run.ts';
 import type { ExportedItem } from './export-run.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 /** The level a stem is silent at, dB. */
 const SILENT_DB = -60;
@@ -95,7 +96,7 @@ export async function expectOnlySongMoved(
   const job = asMixed(asked);
   const { songOffsetMs } = job;
   if (songOffsetMs === undefined) throw new Error('The job has no offset');
-  await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+  await setRenderSwitches(page, { ordTestKeepAudio: '1' });
   await hashDrawnFrames(page);
   const moved = await done(page, job);
   const still = await done(page, withoutOffset(job));
