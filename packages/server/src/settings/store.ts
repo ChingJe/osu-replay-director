@@ -1,6 +1,7 @@
 // The settings in two files, the portable ones in the library folder and this computer's own. One
 // that cannot be read, or that a newer version made, is left as it is when it is read.
 
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT, isLaterVersion, madeByNewer } from '@ord/core';
@@ -82,6 +83,10 @@ async function readSettingsFile(file: string, kind: SettingsKind): Promise<ReadF
   return 'settings' in read ? { ...read, text } : read;
 }
 
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
 /** `settings` as text within the limit; BAD_REQUEST when it is larger. */
 function checkedText(kind: SettingsKind, settings: SettingsObject): string {
   const text = settingsFileText(kind, settings);
@@ -94,15 +99,15 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
   readonly #writes = new WriteTracker();
-  /** The files the page was given the defaults for, since they were missing or could not be read. */
-  readonly #unread = new Set<string>();
-  /** The files a write was refused for, until a read finds their settings. */
-  readonly #refused = new Set<string>();
+  /** The settings the page was given the defaults for, until a read finds them. */
+  readonly #unread = new Set<SettingsKind>();
+  /** The file a write was refused for, until a read finds its settings or reads another file. */
+  readonly #refused = new Map<SettingsKind, string>();
   /**
-   * The text each file was last about to be replaced with; a write told as failed may still have
-   * put it there.
+   * The SHA-256 of each text this run was about to put in the file since it was last read; a
+   * write told as failed may still have put it there.
    */
-  readonly #tried = new Map<string, string>();
+  readonly #written = new Map<SettingsKind, Set<string>>();
   readonly #listeners = new Set<(settings: SettingsObject) => void>();
   readonly #guarded: Guarded;
 
@@ -136,12 +141,13 @@ export class SettingsStore {
       return null;
     }
     if (!peek) {
-      this.#tried.delete(file);
+      this.#written.delete(kind);
+      if (this.#refused.get(kind) !== file) this.#refused.delete(kind);
       if (read === null || 'problem' in read) {
-        this.#unread.add(file);
+        this.#unread.add(kind);
       } else {
-        this.#unread.delete(file);
-        this.#refused.delete(file);
+        this.#unread.delete(kind);
+        this.#refused.delete(kind);
       }
     }
     if (read === null) return null;
@@ -182,11 +188,9 @@ export class SettingsStore {
         await writeFileAtomic(file, text, {
           beforeRename: async () => {
             await this.#requireWritable(file, kind);
-            this.#tried.set(file, text);
+            this.#written.set(kind, (this.#written.get(kind) ?? new Set()).add(sha256(text)));
           },
         });
-        this.#unread.delete(file);
-        this.#tried.delete(file);
         this.#options.onWritten?.();
       } catch (error) {
         if (error instanceof OrdError) throw error;
@@ -197,22 +201,21 @@ export class SettingsStore {
 
   /**
    * NEWER_VERSION when a newer version made `file`; CHANGED_ELSEWHERE when the page got the
-   * defaults for it and it can be read now, or a write was refused for it since it was read. A
-   * file that cannot be read is kept as a copy first.
+   * defaults and `file` holds settings this run did not write, or a write was refused and no
+   * read has found the settings since. A file that cannot be read is kept as a copy first.
    */
   async #requireWritable(file: string, kind: SettingsKind): Promise<void> {
     const read = await readSettingsFile(file, kind);
     if (read !== null && 'newer' in read) {
-      this.#refused.add(file);
+      this.#refused.set(kind, file);
       throw new OrdError('NEWER_VERSION', NEWER_SETTINGS);
     }
     const readable = read !== null && 'settings' in read;
-    if (this.#refused.has(file)) {
+    if (this.#refused.has(kind)) {
       throw new OrdError('CHANGED_ELSEWHERE', readable ? READABLE_NOW : CHANGED_SINCE);
     }
-    if (readable && read.text === this.#tried.get(file)) this.#unread.delete(file);
-    if (this.#unread.has(file) && readable) {
-      this.#refused.add(file);
+    if (readable && this.#unread.has(kind) && !this.#written.get(kind)?.has(sha256(read.text))) {
+      this.#refused.set(kind, file);
       throw new OrdError('CHANGED_ELSEWHERE', READABLE_NOW);
     }
     if (read !== null && 'problem' in read) await keepCopy(file);

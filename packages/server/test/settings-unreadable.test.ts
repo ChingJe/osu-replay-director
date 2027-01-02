@@ -1,5 +1,5 @@
 /** A settings file that cannot be read, as one still being synced is, is left as it is until a write. */
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -177,6 +177,16 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     expect((await read()).settings).toEqual({ theme: 'light' });
   });
 
+  it('are not written over settings that arrive after the defaults were written', async () => {
+    expect((await read()).settings).toBeNull();
+    await store.write(kind, { theme: 'light' });
+    writeFileSync(fileOf(kind), whole);
+    await expect(store.write(kind, { theme: 'dark' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(fileOf(kind)).equals(whole)).toBe(true);
+  });
+
   it('are not written once refused for a newer version, though the file cannot be read then', async () => {
     writeFileSync(fileOf(kind), whole);
     expect((await read()).settings).not.toBeNull();
@@ -250,5 +260,44 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     await expect(store.write(kind, { theme: 'light' })).rejects.toThrow();
     expect(injected.copyAtWrite).toEqual([]);
     expect(readFileSync(fileOf(kind)).equals(half)).toBe(true);
+  });
+});
+
+describe('the portable settings in a library moved to another folder', () => {
+  let folder: string;
+  const file = (): string => path.join(root, folder, 'portable-settings.json');
+  const whole = `${JSON.stringify({ format: 'osu-replay-director/settings', version: 1, kind: 'portable', settings: { theme: 'dark' } })}\n`;
+  const move = async (to: string): Promise<void> => {
+    await mkdir(path.join(root, to));
+    if (existsSync(file())) renameSync(file(), path.join(root, to, 'portable-settings.json'));
+    folder = to;
+  };
+
+  beforeEach(() => {
+    folder = 'library';
+    store = new SettingsStore({ portableFile: file, machineFile: fileOf('machine'), warn: () => {} });
+  });
+
+  it('are not written over settings that arrived before the move', async () => {
+    expect((await store.read()).portable).toBeNull();
+    writeFileSync(file(), whole);
+    await move('moved');
+    await expect(store.write('portable', { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    expect(readFileSync(file(), 'utf-8')).toBe(whole);
+  });
+
+  it('are written once the other folder is read, though a write was refused in the old one', async () => {
+    expect((await store.read()).portable).toBeNull();
+    writeFileSync(file(), whole);
+    await expect(store.write('portable', { theme: 'light' })).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+    });
+    folder = 'moved';
+    await mkdir(path.join(root, folder));
+    expect((await store.read()).portable).toBeNull();
+    await store.write('portable', { theme: 'light' });
+    expect((await store.read()).portable).toEqual({ theme: 'light' });
   });
 });
