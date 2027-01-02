@@ -33,7 +33,10 @@ import type { ExportLocal } from '../widgets/local-rows.ts';
  */
 export const EXPORT_JOB_VERSION = 2;
 
-/** The version of a job whose time line holds more than one play (`others`), and of no other. */
+/**
+ * The version of a job with what 0.4 does not read: more than one play (`others`) or a
+ * `songOffsetMs`; and of no other.
+ */
 export const NEWEST_EXPORT_JOB_VERSION = 3;
 
 // ---------------------------------------------------------------------------
@@ -409,6 +412,8 @@ export interface ExportJob {
   placeCards?: string[];
   /** What the preview measured of the whole video's loudness; absent or null when it has not. */
   loudness?: ExportLoudness | null;
+  /** The online offset of the song, whole milliseconds (`songOffsetOf`); absent: none. */
+  songOffsetMs?: number;
 }
 
 export type JobPlay = Pick<ExportJob, 'source' | 'online' | 'local'>;

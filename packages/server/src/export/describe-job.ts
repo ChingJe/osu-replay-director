@@ -11,7 +11,13 @@ import {
   rangeToken,
 } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
-import { clipsOfPlay, playfieldClipsOf, playsOf, skinEnvironmentsOf } from '@ord/core/edit';
+import {
+  clipsOfPlay,
+  playfieldClipsOf,
+  playsOf,
+  shapeOf,
+  skinEnvironmentsOf,
+} from '@ord/core/edit';
 import type { PlayNumber } from '@ord/core/edit';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
@@ -34,7 +40,11 @@ export class NotInLibraryError extends OrdError {
  */
 function loadedSkins(job: ExportJob, play: PlayNumber): string[] {
   const clips = clipsOfPlay(job.timeline, play);
-  const { drawn, elementsOnly, sounds } = skinEnvironmentsOf(clips, jobStyles(job.look.stylePacks));
+  const { drawn, elementsOnly, sounds } = skinEnvironmentsOf(
+    clips,
+    shapeOf(job.timeline),
+    jobStyles(job.look.stylePacks),
+  );
   return [
     ...playfieldClipsOf(clips).map((clip) => clip.look.skinId),
     ...[...drawn, ...elementsOnly].map((environment) => environment.skinId),

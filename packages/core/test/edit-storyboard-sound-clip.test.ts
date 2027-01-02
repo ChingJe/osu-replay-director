@@ -302,8 +302,8 @@ describe('the storyboard sound clip', () => {
 
   it('counts its skin among the skins sounds are taken from, and takes another', () => {
     const value = timeline({ audio: [audioTrack('t', [sound('s', 0, 5000, 0)])] });
-    expect(gameSoundSkinIds(value)).toEqual(['builtin:a']);
-    expect([...skinEnvironmentsOf(value).sounds]).toEqual(['builtin:a']);
+    expect(gameSoundSkinIds(value, 'horizontal')).toEqual(['builtin:a']);
+    expect([...skinEnvironmentsOf(value, 'horizontal').sounds]).toEqual(['builtin:a']);
     const changed = ok(value, { op: 'setClipSkin', clips: ['s'], skinId: 'builtin:b' }).timeline;
     expect(clipOf(changed, 's')).toMatchObject({ skinId: 'builtin:b' });
   });

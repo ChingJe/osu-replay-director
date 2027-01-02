@@ -8,6 +8,7 @@ import type {
   BoardOwner,
   BoardQuery,
   CardPlaceJudge,
+  FrameShape,
   StyleRegistry,
   ThumbnailDesign,
 } from '@ord/core';
@@ -39,12 +40,13 @@ export function everyBoard(wanted: ProjectBoards): BoardQuery[] {
  */
 export function projectBoards(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   thumbnail: Pick<ThumbnailDesign, 'styleId' | 'options'> | null = null,
   styles: StyleRegistry = currentStyles(),
   drawsPlace?: CardPlaceJudge,
 ): ProjectBoards {
   // The leaderboards first: what a tool reads as "the" board of the video is theirs.
-  const owners = drawnBoardOwners(timeline, drawsPlace).sort(
+  const owners = drawnBoardOwners(timeline, shape, drawsPlace).sort(
     (a, b) => Number(b.type === 'leaderboard') - Number(a.type === 'leaderboard'),
   );
   const thumbnailOwners: BoardOwner[] = thumbnail === null ? [] : [thumbnailOwnerOf(thumbnail)];
@@ -57,9 +59,10 @@ export function projectBoards(
 /** Every board of {@link projectBoards}, each once, the clips' first. */
 export function projectBoardQueries(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  shape: FrameShape,
   thumbnail: Pick<ThumbnailDesign, 'styleId' | 'options'> | null = null,
   styles: StyleRegistry = currentStyles(),
   drawsPlace?: CardPlaceJudge,
 ): BoardQuery[] {
-  return everyBoard(projectBoards(timeline, thumbnail, styles, drawsPlace));
+  return everyBoard(projectBoards(timeline, shape, thumbnail, styles, drawsPlace));
 }

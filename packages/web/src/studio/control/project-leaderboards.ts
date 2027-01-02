@@ -1,5 +1,5 @@
 import type { CardPlaceJudge } from '@ord/core';
-import { clipsOfPlay } from '@ord/core/edit';
+import { clipsOfPlay, shapeOf } from '@ord/core/edit';
 import type { PlayNumber } from '@ord/core/edit';
 import { projectBoards } from '../../playback/project-boards.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
@@ -22,6 +22,7 @@ export function projectLeaderboards(
       boards: (drawsPlace) =>
         projectBoards(
           clipsOfPlay(state.timeline, play),
+          shapeOf(state.timeline),
           play === 1 ? state.project.thumbnail : null,
           currentStyles(),
           drawsPlace ?? cardPlaces(),

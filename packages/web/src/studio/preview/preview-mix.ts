@@ -72,6 +72,8 @@ export interface MixProject {
   readonly timeline: Readonly<EditTimeline>;
   readonly facts: PerPlay<Readonly<PlayFacts>>;
   readonly frameMs: number;
+  /** `StudioProject.songOffsetMs`. */
+  readonly songOffsetMs?: number | undefined;
   /** The hashes of the files the library lacks. */
   readonly offline: ReadonlySet<string>;
   /** The audio tracks soloed in the timeline. */
@@ -483,6 +485,7 @@ export class PreviewMix {
         offline: project.offline,
         sounds,
         media,
+        songOffsetMs: project.songOffsetMs,
         solo: { preview: true, tracks: project.solo },
         // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
         range: from > 0 ? { start: from, end: total } : null,
@@ -586,6 +589,7 @@ export class PreviewMix {
       offline: project.offline,
       sounds,
       media,
+      songOffsetMs: project.songOffsetMs,
       solo: { preview: false, tracks: new Set() },
       range: null,
     });

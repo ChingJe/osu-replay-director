@@ -46,11 +46,11 @@ internal static class SyntheticLazerRealm
             Property.Primitive("DateAdded", RealmValueType.Date),
             Property.Primitive("DeletePending", RealmValueType.Bool),
             Property.Primitive("Protected", RealmValueType.Bool),
+            Property.Primitive("OnlineOffset", RealmValueType.Int),
             Property.ObjectList("Files", "RealmNamedFileUsage"),
             Property.ObjectList("Beatmaps", "Beatmap"),
             // Not read by the helper: reported as unknown.
             Property.Primitive("Status", RealmValueType.Int),
-            Property.Primitive("OnlineOffset", RealmValueType.Int),
         ]),
         ["Beatmap"] = (ObjectSchema.ObjectType.RealmObject,
         [
@@ -231,6 +231,7 @@ internal static class SyntheticLazerRealm
             Set(setA, "BeatmapSet", "OnlineID", 1001);
             Set(setA, "BeatmapSet", "DateAdded", SetADateAdded);
             Set(setA, "BeatmapSet", "Status", 1);
+            Set(setA, "BeatmapSet", "OnlineOffset", -24);
             AddFiles(setA, "BeatmapSet",
                 ("audio.mp3", "audio"),
                 ("bg.jpg", "background"),

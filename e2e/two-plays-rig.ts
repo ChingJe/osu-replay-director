@@ -10,6 +10,7 @@ import type { Page } from 'playwright';
 import { expect } from 'vitest';
 import type { AudioClip, EditTimeline, VideoClip } from '../packages/core/src/edit/index.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
+import { shapeOf } from '../packages/core/src/edit/frame-shape.ts';
 import { exportBoardKey, websiteQueries } from '../packages/core/src/export/job-boards.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { sampleOnline, sampleScore } from '../test-support/scene-data.ts';
@@ -68,14 +69,16 @@ function boardsOf(timeline: EditTimeline, rivals: readonly string[]): ExportOnli
     ...online,
     avatars: [],
     pictures: [],
-    boards: websiteQueries(jobBoardQueries(timeline, BUILTIN_STYLES)).map((query) => ({
-      ...exportBoardKey(query),
-      scores: rivals.map((username, i) =>
-        sampleScore(900 - i * 100, { userId: 4_200_000_000 + i, username }),
-      ),
-      incomplete: false,
-      limits: [],
-    })) as ExportOnline['boards'],
+    boards: websiteQueries(jobBoardQueries(timeline, shapeOf(timeline), BUILTIN_STYLES)).map(
+      (query) => ({
+        ...exportBoardKey(query),
+        scores: rivals.map((username, i) =>
+          sampleScore(900 - i * 100, { userId: 4_200_000_000 + i, username }),
+        ),
+        incomplete: false,
+        limits: [],
+      }),
+    ) as ExportOnline['boards'],
   };
 }
 

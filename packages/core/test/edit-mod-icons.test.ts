@@ -51,9 +51,9 @@ describe('setModIcons', () => {
   });
 
   it('adds no skin environment to the time line: the icons are not the playfield’s skin', () => {
-    const before = skinEnvironmentsOf(scenario()).all.length;
+    const before = skinEnvironmentsOf(scenario(), 'horizontal').all.length;
     const after = ok(scenario(), { op: 'setModIcons', clips: ['a', 'b', 'card'], skinId: SKIN });
-    expect(skinEnvironmentsOf(after.timeline).all).toHaveLength(before);
+    expect(skinEnvironmentsOf(after.timeline, 'horizontal').all).toHaveLength(before);
   });
 
   it('keeps the other half of a split clip as it was, and the two halves apart afterwards', () => {

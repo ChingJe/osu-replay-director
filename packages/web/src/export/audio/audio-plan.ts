@@ -159,6 +159,8 @@ export interface MixPlanInput {
   readonly offline: ReadonlySet<string>;
   readonly sounds: PerPlay<PlaySounds>;
   readonly media: Pick<MixedMedia, 'files'>;
+  /** `StudioProject.songOffsetMs`. */
+  readonly songOffsetMs?: number | undefined;
   /** Preview: the user's solo applies. The export never has it. */
   readonly solo: { readonly preview: boolean; readonly tracks: ReadonlySet<string> };
   /** Only video ms `[start, end)`, as time 0 on; null for the whole video. */
@@ -178,5 +180,6 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
       frameMs: input.frameMs,
     },
   );
-  return planMix({ schedule, plays: input.sounds, files: input.media.files });
+  const { sounds: plays, songOffsetMs } = input;
+  return planMix({ schedule, plays, songOffsetMs, files: input.media.files });
 }

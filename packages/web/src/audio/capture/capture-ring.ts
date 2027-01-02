@@ -27,6 +27,8 @@ export class CaptureRing {
   /** The context frame the next block should begin at; null before the first. */
   private next: number | null = null;
   private gaps: CaptureGap[] = [];
+  /** Frames written beyond the context's: blocks that began before the expected frame. */
+  private ahead = 0;
 
   readonly capacity: number;
 
@@ -41,9 +43,13 @@ export class CaptureRing {
     if (this.next !== null && frame !== this.next) {
       const missing = frame - this.next;
       // A stream that jumps forward is silent over the hole; one that goes back just goes on.
+      // Chromium under load tells one block's frame twice and then jumps to the right one, with
+      // no sound lost between them: that jump is no hole.
       this.gaps.push({ frame, frames: missing });
       if (this.gaps.length > 1000) this.gaps.shift();
-      if (missing > 0) this.write(new Float32Array(Math.min(missing, this.capacity)), null);
+      const silent = Math.max(0, missing - this.ahead);
+      this.ahead = Math.max(0, this.ahead - missing);
+      if (silent > 0) this.write(new Float32Array(Math.min(silent, this.capacity)), null);
     }
     this.write(left, right);
     this.next = frame + left.length;

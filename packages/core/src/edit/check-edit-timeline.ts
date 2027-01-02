@@ -42,6 +42,7 @@ import type { EditCheckContext, Unique } from './check-refs.ts';
 import { comparesPlays, playOf, rangeRead, sidesOf } from './plays.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { usedSkinEnvironments } from './clip-skins.ts';
+import { shapeOf } from './frame-shape.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
 import { trackTransitions } from './transition-windows.ts';
 
@@ -152,6 +153,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   );
   const environments = usedSkinEnvironments(
     timeline,
+    shapeOf(timeline),
     context.looks === 'resolved' ? context.styles : BUILTIN_STYLES,
   ).length;
   if (environments > MAX_SKIN_ENVIRONMENTS) {

@@ -26,13 +26,16 @@ export function keptPart(
   return { x, y, width, height };
 }
 
+const NOTHING: PixelBounds = { x: 0, y: 0, width: 0, height: 0 };
+
 function boundsOf(bitmap: ImageBitmap): PixelBounds | null {
   const { width, height } = bitmap;
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (context === null) return null;
   context.drawImage(bitmap, 0, 0);
-  return trimBounds(context.getImageData(0, 0, width, height).data, width, height, 0);
+  const { data } = context.getImageData(0, 0, width, height);
+  return trimBounds(data, width, height, 0) ?? NOTHING;
 }
 
 function sourceOf(bitmap: ImageBitmap, mipmaps: boolean): ImageSource {

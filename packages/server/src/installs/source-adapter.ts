@@ -54,6 +54,10 @@ export interface SourceItems {
   listReplays(beatmapMd5?: string): ReplayInfo[];
   /** `id` is the part of the library id after the source; null when there is no such set. */
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest | null>;
+  /** The MD5 of every difficulty of the set `id`; none for an unknown set. */
+  difficultyMd5s(id: string): string[];
+  /** The online offsets, ms, by difficulty MD5; a difficulty without one is not in it. */
+  readonly onlineOffsets: ReadonlyMap<string, number>;
   /** Like {@link beatmapSetManifest}, for a skin. */
   skinManifest(id: string): Promise<SkinManifest | null>;
   /** Whether the skin `id` is listed and its files can be reached now. */

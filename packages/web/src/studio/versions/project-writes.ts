@@ -42,9 +42,9 @@ export class ProjectWrites {
     this.h = host;
   }
 
-  /** `state` was made from what the file has. */
-  begin(state: StudioState): void {
-    this.written = new WrittenParts(state.committed);
+  /** `state` was made from `file`, what the file has (null: there is none). */
+  begin(state: StudioState, file: Pick<StudioProject, 'songOffsetMs'> | null): void {
+    this.written = new WrittenParts(state.committed, file ?? undefined);
   }
 
   clear(): void {
@@ -91,8 +91,8 @@ export class ProjectWrites {
     const part = this.written!.unwritten(state.committed);
     if (part === 'edited') this.write(state, false);
     // A measure must not make a file, nor replace one that could not be used: the next edit takes it.
-    else if (part === 'measured' && ident.hasFile && ident.unusable === null) {
-      this.write(state, true);
+    else if (part !== null && ident.hasFile && ident.unusable === null) {
+      this.write(state, true, part === 'found');
     }
   }
 
@@ -110,8 +110,8 @@ export class ProjectWrites {
   }
 
   /** Writes the project, a moment from now, unless a Save as is under way (what is unwritten is written after it). */
-  private write(state: StudioState, keepTime: boolean): void {
-    if (!this.h.busy()) this.queueWrite(state, keepTime);
+  private write(state: StudioState, keepTime: boolean, quiet = false): void {
+    if (!this.h.busy()) this.queueWrite(state, keepTime, quiet);
   }
 
   /** The time line made again sets the held edit aside, as when nothing was held back. */
@@ -125,11 +125,16 @@ export class ProjectWrites {
     ident.unusable = {};
   }
 
-  queueWrite(state: StudioState, keepTime = false): void {
-    this.queueProject(state.committed, this.h.ident.unusable, keepTime);
+  queueWrite(state: StudioState, keepTime = false, quiet = false): void {
+    this.queueProject(state.committed, this.h.ident.unusable, keepTime, quiet);
   }
 
-  private queueProject(project: StudioProject, setAside: object | null, keepTime = false): void {
+  private queueProject(
+    project: StudioProject,
+    setAside: object | null,
+    keepTime = false,
+    quiet = false,
+  ): void {
     const { ident } = this.h;
     // The first write makes the version: its id, name and time are fixed from here on.
     ident.id ??= newProjectId();
@@ -138,6 +143,7 @@ export class ProjectWrites {
     ident.name = meta.name;
     ident.createdAt = meta.createdAt;
     this.written!.wrote(project);
-    saveProject(ident.id, meta, project, !ident.hasFile || setAside !== null, keepTime, setAside);
+    const create = !ident.hasFile || setAside !== null;
+    saveProject(ident.id, meta, project, create, keepTime, setAside, quiet);
   }
 }

@@ -91,6 +91,17 @@ describe('buildExportJob', () => {
     expect(JSON.stringify(wide.video)).toBe(JSON.stringify(DEFAULT_PREFS.export.video));
   });
 
+  it('carries the online offset of the song, as a job earlier versions leave alone', () => {
+    const input = { source: replay, prefs: DEFAULT_PREFS };
+    const without = buildExportJob({ ...input, project: project() });
+    const withOffset = buildExportJob({ ...input, project: { ...project(), songOffsetMs: -10 } });
+    expect(checkExportJob(withOffset)).toBeNull();
+    expect(withOffset).toEqual({ ...without, version: 3, songOffsetMs: -10 });
+    expect(without.version).toBe(2);
+    const none = buildExportJob({ ...input, project: { ...project(), songOffsetMs: undefined } });
+    expect(JSON.stringify(none)).toBe(JSON.stringify(without));
+  });
+
   it('carries the loudness the preview measured of the whole video’s mix, and nothing when there is none', () => {
     const loudness = { key: 'cd'.repeat(32), lufs: -16.5, peak: 0.7 };
     const measured = buildExportJob({
