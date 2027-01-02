@@ -60,3 +60,5 @@ export const STANCE_VARS: Record<string, string> = {
 export const BLINK_VARS: Record<string, string> = {
   blinkAt: `500 + hash(fixed(floor(time / 2700), 0)) / 4294967296 * 1500`,
 };
+/** Whether the eyes are shut on a frame: once every 2.7 s, for 120 ms. */
+export const EYES_SHUT = `mod(time, 2700) >= ${v('blinkAt')} and mod(time, 2700) < ${v('blinkAt')} + 120`;

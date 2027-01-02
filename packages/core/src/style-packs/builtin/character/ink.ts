@@ -3,7 +3,7 @@
  * the pieces filled, so that head, trunk and front legs show one outline with no seams.
  */
 
-import type { StyleNode, StyleParam } from '../../types.ts';
+import type { StyleNode } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
 import { DESK_VARS, backEdgeLine, deskNodes, hitMarks } from './desk.ts';
 import {
@@ -22,7 +22,9 @@ import { INK_VARS, PEN_HOLD } from './ink-motion.ts';
 import { PAW_HALF, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
 import type { Point } from './projection.ts';
 import { written } from './projection.ts';
+import { DESK_ROWS, colourRow } from './params.ts';
 import { penNode, placed } from './pen.ts';
+import { EYES_SHUT } from './stance.ts';
 import { apart, contrast, shade } from './tones.ts';
 
 /** The part of the drawing the element shows, in drawing units. */
@@ -162,7 +164,6 @@ function eye(side: 'left' | 'right'): StyleNode {
     [width * 0.5, -height * 0.7],
     [-width * 0.5, -height * 0.7],
   ];
-  const shut = `mod(time, 2700) >= ${v('blinkAt')} and mod(time, 2700) < ${v('blinkAt')} + 120`;
   return {
     type: 'group',
     id: `${side}-eye`,
@@ -174,7 +175,7 @@ function eye(side: 'left' | 'right'): StyleNode {
       {
         type: 'group',
         id: `${side}-eye-open`,
-        visible: `not (${shut})`,
+        visible: `not (${EYES_SHUT})`,
         children: [
           placed(`${side}-eye-white`, outline, EYE),
           placed(`${side}-eye-lid`, lidBand(width, height), shade(EYE, 0.28)),
@@ -202,7 +203,7 @@ function eye(side: 'left' | 'right'): StyleNode {
       {
         type: 'polygon',
         id: `${side}-eye-shut`,
-        visible: shut,
+        visible: EYES_SHUT,
         x: -width / 2 - 10,
         y: -10,
         points: written(shutLine(width), [-width / 2 - 10, -10]),
@@ -242,14 +243,6 @@ function drawing(): StyleNode[] {
   ];
 }
 
-const colour = (key: string, label: string, fallback: string, group: string): StyleParam => ({
-  key,
-  kind: 'colour',
-  label,
-  default: fallback,
-  group,
-});
-
 export const CHARACTER_INK = builtinManifest({
   styleId: 'character.ink',
   type: 'character',
@@ -258,15 +251,11 @@ export const CHARACTER_INK = builtinManifest({
   box: BOX,
   place: { x: 1520, y: 520 },
   params: [
-    colour('body', 'Body', '#16171c', 'Cat'),
-    colour('outline', 'Outline', '#a9b6c4', 'Cat'),
-    colour('eyes', 'Eyes', '#f5c542', 'Cat'),
-    colour('paws', 'Paws', '#dfe6ee', 'Cat'),
-    colour('desk', 'Desk', '#465163', 'Desk'),
-    colour('tablet', 'Tablet', '#222833', 'Desk'),
-    colour('keys', 'Keys', '#c4ced9', 'Desk'),
-    colour('pressed', 'Pressed key', '#ff7a3d', 'Desk'),
-    colour('pen', 'Pen', '#ff7a3d', 'Desk'),
+    colourRow('body', 'Body', '#16171c', 'Cat'),
+    colourRow('outline', 'Outline', '#a9b6c4', 'Cat'),
+    colourRow('eyes', 'Eyes', '#f5c542', 'Cat'),
+    colourRow('paws', 'Paws', '#dfe6ee', 'Cat'),
+    ...DESK_ROWS,
   ],
   vars: {
     ...INK_VARS,

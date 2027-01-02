@@ -5,6 +5,7 @@ import type { Map2 } from '../src/style-folders/frame-affine.ts';
 import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
 import { INK_DESK } from '../src/style-packs/builtin/character/ink-desk.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { PackEvent, PackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
@@ -28,9 +29,10 @@ export interface Stance {
   params?: Record<string, string>;
 }
 
-export const DEFAULTS = Object.fromEntries(
-  (CHARACTER_INK.params ?? []).map((param) => [param.key, String(param.default)]),
-);
+export const defaultsOf = (pack: StylePackManifest): Record<string, string> =>
+  Object.fromEntries((pack.params ?? []).map((param) => [param.key, String(param.default)]));
+
+export const DEFAULTS = defaultsOf(CHARACTER_INK);
 
 export function playOf(presses: readonly Press[], clockRate = 1): PackPlayData {
   const events: Record<string, PackEvent[]> = {};
@@ -48,7 +50,11 @@ export function playOf(presses: readonly Press[], clockRate = 1): PackPlayData {
   return playData(events, {}, clockRate);
 }
 
-export function inputOf(stance: Stance, play?: PackPlayData | null): FrameInput {
+export function inputOf(
+  stance: Stance,
+  play?: PackPlayData | null,
+  pack: StylePackManifest = CHARACTER_INK,
+): FrameInput {
   const time = stance.time ?? 0;
   const values: Record<string, Value> = { time };
   const cursor = stance.cursor === undefined ? ([0, 0] as const) : stance.cursor;
@@ -74,7 +80,10 @@ export function inputOf(stance: Stance, play?: PackPlayData | null): FrameInput 
     }
   }
   const params = Object.fromEntries(
-    Object.entries({ ...DEFAULTS, ...stance.params }).map(([key, hex]) => [key, colourOfHex(hex)!]),
+    Object.entries({ ...defaultsOf(pack), ...stance.params }).map(([key, hex]) => [
+      key,
+      colourOfHex(hex)!,
+    ]),
   );
   return {
     time,
@@ -85,7 +94,8 @@ export function inputOf(stance: Stance, play?: PackPlayData | null): FrameInput 
   };
 }
 
-export const frame = (stance: Stance = {}): FrameNode[] => frameOf(CHARACTER_INK, inputOf(stance));
+export const frame = (stance: Stance = {}, pack = CHARACTER_INK): FrameNode[] =>
+  frameOf(pack, inputOf(stance, undefined, pack));
 
 export function byId(nodes: readonly FrameNode[]): Map<string, FrameNode> {
   const found = new Map<string, FrameNode>();
@@ -157,10 +167,10 @@ export function legOf(nodes: readonly FrameNode[], leg: 'pen' | 'key') {
   return { reach: a[0] / share, elbow: Math.abs((a[1] + b[1]) / 4 / (share * (1 - share))) };
 }
 
-/** Where the pen's tip belongs for the playfield point (`u`, `v`): the tablet faces the cat. */
-export const tipOf = (u: number, v: number): [number, number] => [
-  PEN_PLANE.origin[0] + (1 - u) * PEN_PLANE.across[0] + (1 - v) * PEN_PLANE.down[0],
-  PEN_PLANE.origin[1] + (1 - u) * PEN_PLANE.across[1] + (1 - v) * PEN_PLANE.down[1],
+/** Where the pen's tip belongs for the playfield point (`u`, `v`): the tablet faces who holds it. */
+export const tipOf = (u: number, v: number, plane = PEN_PLANE): [number, number] => [
+  plane.origin[0] + (1 - u) * plane.across[0] + (1 - v) * plane.down[0],
+  plane.origin[1] + (1 - u) * plane.across[1] + (1 - v) * plane.down[1],
 ];
 
 function luminance(colour: Colour): number {
