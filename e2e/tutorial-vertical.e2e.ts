@@ -63,6 +63,19 @@ describe.each([
   }, 180_000);
 });
 
+it('points at the tools a narrow window has in its menu, above the menu', async () => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await toTheSafeAreas();
+  await choosePlatform(page, () => onStep(3, 'Pick where you will post'));
+  await onStep(4, 'Click the ruler where the video should start.');
+  await atRuler(page, 0.25);
+  await onStep(5, '');
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.waitForSelector('[data-studio="end-here"]', { state: 'hidden' });
+  await pressTool(page, 'start-here', 'Start here');
+  await page.waitForSelector('.tour-card:has-text("6 / 9")');
+}, 120_000);
+
 it('goes back to each step with the project and the areas it had', async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await toTheSafeAreas();

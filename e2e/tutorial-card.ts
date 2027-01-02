@@ -12,6 +12,10 @@ interface CardShown {
   overTarget: boolean;
   overPicture: boolean;
   rings: number;
+  /** Whether an open menu is over the card, which is under it. */
+  underMenu: boolean;
+  /** How many of the rings have nothing over them, a menu for one. */
+  ringsOnTop: number;
 }
 
 export function cardShown(page: Page): Promise<CardShown> {
@@ -28,6 +32,16 @@ export function cardShown(page: Page): Promise<CardShown> {
     const seen = (wanted: string): Element[] =>
       [...document.querySelectorAll(wanted)].filter((one) => one.checkVisibility());
     const rings = seen('.tour-ring');
+    const onTop = (ring: Element): boolean => {
+      const { left, top, width, height } = ring.getBoundingClientRect();
+      (ring as HTMLElement).style.pointerEvents = 'auto';
+      const found = [
+        document.elementFromPoint(left + 1, top + height / 2),
+        document.elementFromPoint(left + width / 2, top + 1),
+      ];
+      (ring as HTMLElement).style.pointerEvents = '';
+      return found.includes(ring);
+    };
     const inDialog = card.closest('dialog') !== null;
     return {
       heading: card.querySelector('.tour-card__head')!.textContent!,
@@ -35,7 +49,9 @@ export function cardShown(page: Page): Promise<CardShown> {
       outside: box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight,
       overTarget: rings.some(over),
       overPicture: !inDialog && seen('[data-tour="picture"], [data-studio="monitor"]').some(over),
+      underMenu: seen('[role="menu"]').some(over),
       rings: rings.length,
+      ringsOnTop: rings.filter(onTop).length,
     };
   }, CARD);
 }
@@ -72,6 +88,8 @@ export async function onStepOf(
     outside: false,
     overTarget: false,
     overPicture: false,
+    underMenu: false,
+    ringsOnTop: rings,
   });
 }
 

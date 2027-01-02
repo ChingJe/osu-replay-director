@@ -43,7 +43,13 @@ export async function pressTool(page: Page, tool: string, name: string): Promise
   const button = page.locator(`[data-studio="${tool}"]`);
   const says = async (text: string): Promise<void> => {
     await page.waitForSelector(`.tour-card:has-text("${text}")`);
-    expect(await cardShown(page)).toMatchObject({ outside: false, overTarget: false, rings: 1 });
+    expect(await cardShown(page)).toMatchObject({
+      outside: false,
+      overTarget: false,
+      underMenu: false,
+      rings: 1,
+      ringsOnTop: 1,
+    });
   };
   if (await button.isVisible()) {
     await says(`Press ${name}`);

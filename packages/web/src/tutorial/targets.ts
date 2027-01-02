@@ -111,6 +111,13 @@ export function boxOf(name: TargetName): Box | null {
   };
 }
 
+/** The open menu or list `name` stands for something in; null when it is in none. */
+export function menuBoxOf(name: TargetName): Box | null {
+  const menu = elementsOf(name)[0]?.closest('[role="menu"], [role="listbox"]') ?? null;
+  // A list that is part of the page is not over it.
+  return menu !== null && getComputedStyle(menu).position === 'fixed' ? visibleBox(menu) : null;
+}
+
 function boxes(root: ParentNode, selector: string): Box[] {
   return [...root.querySelectorAll<HTMLElement>(selector)]
     .filter((element) => element.checkVisibility())

@@ -11,6 +11,7 @@ import {
   boxOfElement,
   controlBoxes,
   elementsOf,
+  menuBoxOf,
   pictureBoxes,
   reveal,
   wordBoxes,
@@ -241,7 +242,8 @@ export class Coach {
 
   #place(view: CoachView, box: Box | null, other: Box | null): void {
     const dialog = this.#layer.parentElement === document.body ? null : this.#layer.parentElement;
-    const keep = dialog === null ? pictureBoxes() : [];
+    const menu = view.target === null ? null : menuBoxOf(view.target);
+    const keep = [...(dialog === null ? pictureBoxes() : []), ...(menu === null ? [] : [menu])];
     const where = JSON.stringify([
       view.place,
       view.side,
@@ -253,6 +255,7 @@ export class Coach {
     ]);
     if (where === this.#placed) return;
     this.#placed = where;
+    this.#ring.classList.toggle('is-in-menu', menu !== null);
     this.#ring.hidden = box === null;
     this.#otherRing.hidden = other === null;
     if (box !== null) put(this.#ring, box, 3);
