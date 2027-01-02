@@ -14,6 +14,7 @@ import { mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
 import { settleBeside } from './fit-room.ts';
 import { placeInStep } from './fit-two-plays.ts';
+import { sourceRate } from './ops/geometry.ts';
 import { goesOnIn } from './plan/card-timing.ts';
 import { momentOfClip } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
@@ -90,9 +91,9 @@ function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, star
 
 type Piece = SceneClip | SongClip;
 
-/** Ms of its card or of the song `clip` plays at `rate`: a song at the play's rate plays it faster. */
+/** Ms of its card or of the song `clip` plays at `rate`. */
 const playedOf = (clip: Readonly<Piece>, rate: number): number =>
-  clip.kind === 'song' && clip.speed === 'play' ? clip.duration * rate : clip.duration;
+  clip.duration * sourceRate(clip, rate);
 
 /** Whether `later` goes on from where `earlier` stops, in time and in its card or song, at `rate`. */
 function goesOn(earlier: Readonly<Piece>, later: Readonly<Piece>, rate: number): boolean {
