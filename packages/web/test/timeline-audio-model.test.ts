@@ -14,6 +14,7 @@ import {
   pointLevelAt,
   pointTimeAt,
   relOfPoint,
+  fileTimeAt,
   sourceRate,
 } from '../src/studio/timeline/audio-model.ts';
 
@@ -64,6 +65,18 @@ describe('the time of a volume point', () => {
     for (const clip of [game(), media, fail]) {
       expect(relOfPoint(clip, pointTimeAt(clip, 777, 1.5), 1.5)).toBeCloseTo(777, 9);
     }
+  });
+
+  it('is further in the file of the song, and of no other, by the song’s online offset', () => {
+    const song = { ...game(), kind: 'song' } as unknown as AudioClip;
+    const before = (clip: AudioClip) => pointTimeAt(clip, 1000, 1.5);
+    expect(fileTimeAt(game(), 1000, 1.5, 60)).toBe(before(game()) + 90);
+    expect(fileTimeAt({ ...song, speed: 'play' } as AudioClip, 1000, 1.5, -10)).toBe(
+      before(game()) - 15,
+    );
+    const normal = { ...song, speed: 'normal' } as AudioClip;
+    expect(fileTimeAt(normal, 1000, 1.5, 60)).toBe(before(normal) + 60);
+    expect(fileTimeAt(media, 1000, 1.5, 60)).toBe(before(media));
   });
 });
 

@@ -221,7 +221,11 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     timeAt: (x) => hooks.timeAt(x),
     render: () => hooks.render(),
   });
-  const waves = new WaveLayer(waveStore, { songUrl: config.songUrl }, () => hooks.drawWaves());
+  const waves = new WaveLayer(
+    waveStore,
+    { songUrl: config.songUrl, songOffsetMs: () => state.project.songOffsetMs ?? 0 },
+    () => hooks.drawWaves(),
+  );
   const status = el('div', {
     class: 'tl-status',
     attrs: { 'data-studio': 'status-line', role: 'status' },

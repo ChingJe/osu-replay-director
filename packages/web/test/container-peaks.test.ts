@@ -160,7 +160,7 @@ describe('the waveforms of a container’s sound', () => {
   it('are forgotten when their clips leave the timeline, but not in the middle of a drag', () => {
     const store = new WaveformStore(() => null);
     const keepOnly = vi.spyOn(store, 'keepOnly');
-    const layer = new WaveLayer(store, { songUrl: null }, () => {});
+    const layer = new WaveLayer(store, { songUrl: null, songOffsetMs: () => 0 }, () => {});
     const grid = { querySelectorAll: () => [] } as unknown as HTMLElement;
     const line = (clips: AudioClip[]) => ({ audio: [{ clips }] }) as unknown as EditTimeline;
     const span = { start: 0, end: 1000 };
