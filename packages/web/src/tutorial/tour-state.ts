@@ -88,14 +88,31 @@ export function openable(tour: Tour, starts: readonly StepStart[]): readonly Ste
   return starts.slice(0, last + 1);
 }
 
-/** The most a project kept in the settings takes, as JSON: the settings have little room. */
-const MAX_KEPT_CHARS = 64 * 1024;
+/** The most the step kept with its project takes, as JSON text in UTF-8: the settings have little room. */
+const MAX_KEPT_BYTES = 64 * 1024;
 
-/** What the settings keep of `starts`: with a project in it, only the step stopped at; null when that is too large. */
-export function toKeep(tour: Tour, starts: readonly StepStart[]): readonly StepStart[] | null {
+const fits = (text: string): boolean => new TextEncoder().encode(text).length <= MAX_KEPT_BYTES;
+
+/**
+ * What the settings keep of `starts`; null when that is too large. Of a tutorial in the studio it is
+ * the step stopped at alone, with its project, as one text: the settings' file is indented, which
+ * makes a project take almost four times the room.
+ */
+export function toKeep(tour: Tour, starts: readonly StepStart[]): readonly unknown[] | null {
   if (tour.opens === 'library') return starts;
-  const last = openable(tour, starts).slice(-1);
-  return JSON.stringify(last).length > MAX_KEPT_CHARS ? null : last;
+  const last = openable(tour, starts)
+    .slice(-1)
+    .map((start) => JSON.stringify(start));
+  return last.every(fits) ? last : null;
+}
+
+function parseKept(text: unknown): unknown {
+  if (typeof text !== 'string' || !fits(text)) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 function hasStudio({ place }: StepStart): boolean {
@@ -114,12 +131,12 @@ export function stoppedAt(
   progress: TutorialProgress | undefined,
 ): readonly StepStart[] {
   if (progress === undefined || progress === 'done') return [];
-  const starts = progress.starts.filter(isStart);
+  const inStudio = tour.opens !== 'library';
+  const kept = inStudio ? progress.starts.map(parseKept) : progress.starts;
+  const starts = kept.filter(isStart);
   const steps = new Set(tour.steps.map(({ id }) => id));
   const whole =
-    starts.length === progress.starts.length &&
-    starts.every((one) => steps.has(one.step)) &&
-    (tour.opens === 'library' ||
-      (starts.every(hasStudio) && JSON.stringify(starts).length <= MAX_KEPT_CHARS));
+    starts.length === kept.length &&
+    starts.every((one) => steps.has(one.step) && (!inStudio || hasStudio(one)));
   return whole ? starts : [];
 }

@@ -278,10 +278,12 @@ it('goes on in the studio with the project it was left with, or starts anew when
   const settings = path.join(launched.tempDir, 'user-data', 'machine-settings.json');
   const damaged = launched.restart(async () => {
     const stored = JSON.parse(await readFile(settings, 'utf8')) as {
-      settings: { tutorials: { tours: { vertical: { starts: StudioStart[] } } } };
+      settings: { tutorials: { tours: { vertical: { starts: string[] } } } };
     };
-    const [start] = stored.settings.tutorials.tours.vertical.starts;
-    start!.place.studio.project = { timeline: 'of another kind' };
+    const { vertical } = stored.settings.tutorials.tours;
+    const start = JSON.parse(vertical.starts[0]!) as StudioStart;
+    start.place.studio.project = { timeline: 'of another kind' };
+    vertical.starts = [JSON.stringify(start)];
     await writeFile(settings, JSON.stringify(stored));
   });
   use(await damaged);

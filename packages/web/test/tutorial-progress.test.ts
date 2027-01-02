@@ -6,6 +6,7 @@ import { FIRST_VIDEO } from '../src/tutorial/first-video.ts';
 import { openable, stoppedAt, toKeep } from '../src/tutorial/tour-state.ts';
 import type { StepStart } from '../src/tutorial/tour-state.ts';
 import type { Tour } from '../src/tutorial/tour.ts';
+import { TOURS } from '../src/tutorial/tours.ts';
 import { VERTICAL_SHORT } from '../src/tutorial/vertical-short.ts';
 
 const PLAYBACK = {
@@ -78,15 +79,39 @@ describe('a tutorial that opens in the studio', () => {
   it('keeps the step it stopped at alone, with its project', () => {
     const last = inStudio('platform');
     const kept = toKeep(VERTICAL_SHORT, [inStudio('shape'), inStudio('areas'), last])!;
-    expect(kept).toEqual([last]);
+    expect(kept).toEqual([JSON.stringify(last)]);
     expect(stoppedAt(VERTICAL_SHORT, { starts: kept })).toEqual([last]);
     expect(toKeep(FIRST_VIDEO, [PICK, STUDIO] as StepStart[])).toEqual([PICK, STUDIO]);
   });
 
   it('keeps nothing of a project that is too large, nor reads one', () => {
-    const large = [inStudio('platform', 64 * 1024)];
-    expect(toKeep(VERTICAL_SHORT, large)).toBeNull();
-    expect(stoppedAt(VERTICAL_SHORT, { starts: large })).toEqual([]);
+    const large = inStudio('platform', 64 * 1024);
+    expect(toKeep(VERTICAL_SHORT, [large])).toBeNull();
+    expect(stoppedAt(VERTICAL_SHORT, { starts: [JSON.stringify(large)] })).toEqual([]);
+    // Three bytes each in the file.
+    expect(
+      toKeep(VERTICAL_SHORT, [inStudio('platform', 10, { meta: { name: '譜'.repeat(22_000) } })]),
+    ).toBeNull();
+  });
+
+  it('leaves half of the room of the settings with every one of them stopped close to its limit', () => {
+    const clips = Array.from({ length: 1120 }, (_, i) => ({
+      id: `clip-${i}`,
+      start: i,
+      end: i + 1,
+      props: { x: 0 },
+    }));
+    const tours = TOURS.filter(({ opens }) => opens !== 'library').map((tour) => {
+      const starts = toKeep(tour, [inStudio(tour.steps[1]!.id, 0, { project: { clips } })])!;
+      expect((starts[0] as string).length).toBeGreaterThan(60 * 1024);
+      return [tour.id, { starts }] as const;
+    });
+    expect(tours).toHaveLength(4);
+    const { machine } = changedHalves({
+      ...DEFAULT_PREFS,
+      tutorials: { offer: false, tours: Object.fromEntries(tours) },
+    });
+    expect(Buffer.byteLength(JSON.stringify(machine, null, 2))).toBeLessThan(512 * 1024);
   });
 
   it('starts from the beginning when the project cannot be read, and loses no other setting', () => {
@@ -96,7 +121,8 @@ describe('a tutorial that opens in the studio', () => {
       inStudio('platform', 10, { format: 3 }),
       inStudio('platform', 10, { project: 'text' }),
       inStudio('platform', 10, { meta: null }),
-    ]) {
+      'not JSON',
+    ].map((one) => (typeof one === 'string' ? one : JSON.stringify(one)))) {
       expect(stoppedAt(VERTICAL_SHORT, { starts: [broken] })).toEqual([]);
       const volume = { ...DEFAULT_PREFS.volume, master: 25 };
       const { portable, machine } = changedHalves({
