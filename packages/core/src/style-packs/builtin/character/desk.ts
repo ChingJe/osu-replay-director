@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { KEY_DOWN, KEY_UP, deskOutline, onEdge, project, slab, written } from './projection.ts';
 import type { DeskLayout, DeskPlace, DeskRect, Point } from './projection.ts';
-import { apart, contrast, lift, lip, shade } from './tones.ts';
+import { apart, contrast, lift, line, lip, shade } from './tones.ts';
 
 const DESK_COLOURS = {
   desk: 'var(--desk)',
@@ -41,6 +41,9 @@ function outlineOf(
   };
 }
 
+/** A light rim inside the top, in mm, or a dark line round the whole slab, in drawing units. */
+type SlabEdge = { readonly rim: number } | { readonly line: number };
+
 function slabNodes(
   place: DeskPlace,
   id: string,
@@ -48,13 +51,22 @@ function slabNodes(
   bottom: number,
   top: number,
   colour: string,
-  rim: number,
+  edge: SlabEdge,
 ): StyleNode[] {
   const parts = slab(place, rect, bottom, top);
-  return [
+  const faces = [
     shape(`${id}-side`, parts.side, shade(colour, 0.42)),
     shape(`${id}-top`, parts.top, colour),
-    outlineOf(`${id}-rim`, deskOutline(place, rect, top, rim / 2), lip(colour), rim * 2.6),
+  ];
+  if ('rim' in edge) {
+    const { rim } = edge;
+    const inner = deskOutline(place, rect, top, rim / 2);
+    return [...faces, outlineOf(`${id}-rim`, inner, lip(colour), rim * 2.6)];
+  }
+  return [
+    outlineOf(`${id}-line`, parts.side, line(colour), edge.line * 2),
+    ...faces,
+    outlineOf(`${id}-edge`, parts.top, line(colour), edge.line * 0.62),
   ];
 }
 
@@ -109,7 +121,7 @@ function buttons(layout: DeskLayout): StyleNode[] {
   });
 }
 
-function key(layout: DeskLayout, index: 1 | 2, pressed: boolean): StyleNode {
+function key(layout: DeskLayout, index: 1 | 2, pressed: boolean, edge: SlabEdge): StyleNode {
   const rect = layout.keys[index === 1 ? 0 : 1];
   const top = pressed ? KEY_DOWN : KEY_UP;
   const colour = pressed ? DESK_COLOURS.pressed : DESK_COLOURS.keys;
@@ -120,7 +132,7 @@ function key(layout: DeskLayout, index: 1 | 2, pressed: boolean): StyleNode {
     visible: pressed ? `k${index}.pressed == true` : `k${index}.pressed != true`,
     children: [
       castShadow(layout, `${id}-shadow`, rect, pressed ? 2 : 6),
-      ...slabNodes(layout, id, rect, 0, top, colour, 1.2),
+      ...slabNodes(layout, id, rect, 0, top, colour, edge),
       shape(
         `${id}-dish`,
         deskOutline(layout, { ...rect, r: 7 }, top, 4.5),
@@ -130,20 +142,24 @@ function key(layout: DeskLayout, index: 1 | 2, pressed: boolean): StyleNode {
   };
 }
 
-export function deskNodes(layout: DeskLayout): StyleNode[] {
+/** `line`: how wide a dark line goes round everything, in drawing units; none gives light rims. */
+export function deskNodes(layout: DeskLayout, { line: width = 0 } = {}): StyleNode[] {
   const { desk, tablet, area } = layout;
+  const edge = (rim: number, share = 1): SlabEdge =>
+    width > 0 ? { line: width * share } : { rim };
+  const keyEdge = edge(1.2);
   return [
-    ...slabNodes(layout, 'desk', desk, desk.bottom, 0, DESK_COLOURS.desk, DESK_LIP),
+    ...slabNodes(layout, 'desk', desk, desk.bottom, 0, DESK_COLOURS.desk, edge(DESK_LIP)),
     castShadow(layout, 'tablet-shadow', tablet, 5),
-    ...slabNodes(layout, 'tablet', tablet, 0, tablet.top, DESK_COLOURS.tablet, 1.2),
+    ...slabNodes(layout, 'tablet', tablet, 0, tablet.top, DESK_COLOURS.tablet, edge(1.2, 0.9)),
     shape('area', deskOutline(layout, area, tablet.top), AREA_COLOUR),
     ...cornerMarks(layout),
     ...buttons(layout),
     // From left to right: the shadow of a key falls to its right, under the next one.
-    key(layout, 2, false),
-    key(layout, 2, true),
-    key(layout, 1, false),
-    key(layout, 1, true),
+    key(layout, 2, false, keyEdge),
+    key(layout, 2, true, keyEdge),
+    key(layout, 1, false, keyEdge),
+    key(layout, 1, true, keyEdge),
   ];
 }
 
