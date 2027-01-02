@@ -1,4 +1,4 @@
-/** The characters over whole real plays (local data): the pen, the keys, the hands and both arms. */
+/** The characters over whole real plays (local data): the pen or the mouse, the keys, the hands and both arms. */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -44,6 +44,8 @@ const DRAWN_MS = 5_000;
 /** The farthest a hand may move on a frame on which no key goes down (see the tests of the motion). */
 const FARTHEST = 18;
 
+const DEVICES = ['tablet', 'mouse'] as const;
+type Device = (typeof DEVICES)[number];
 type Arm = 'p' | 'k';
 type Read = (variable: string) => number;
 
@@ -117,11 +119,12 @@ function historyOf(play: Play, keys: KeyRecord, clockRate: number): PackPlayData
   });
 }
 
-/** The place on the tablet of the cursor at `time`, from a plain walk over the recorded frames. */
+/** The place on the desk of the cursor at `time`, from a plain walk over the recorded frames. */
 function walkedTip(
   frames: readonly GameFrame[],
   time: number,
   desk: DeskLayout,
+  device: Device,
 ): readonly [number, number] {
   let before = frames[0]!;
   let after = before;
@@ -139,7 +142,7 @@ function walkedTip(
     );
     return a! + (b! - a!) * part;
   };
-  return tipOf(on('x', 512), on('y', 384), devicePlane(desk, 'tablet'));
+  return tipOf(on('x', 512), on('y', 384), devicePlane(desk, device));
 }
 
 /** What the frames of `play` are drawn from, 60 a second of the video. */
@@ -149,7 +152,7 @@ function framesOfPlay(play: Play, clockRate: number) {
   const [start, end] = [placed[0]!.time, placed.at(-1)!.time];
   const keys = recordKeys(play.keyFrames, play.beatmap, { client: play.client, endTime: end });
   const history = historyOf(play, keys, clockRate);
-  const inputAt = (time: number, pack: StylePackManifest): FrameInput => {
+  const inputAt = (time: number, pack: StylePackManifest, device: Device): FrameInput => {
     const cursor = pathCursorAt(cursorPath, time)!;
     const { down } = keyStateAt(keys, time);
     const values = Object.fromEntries(
@@ -159,7 +162,8 @@ function framesOfPlay(play: Play, clockRate: number) {
         [`k${key}.sinceUp`, history.since(`k${key}.up`, time)],
       ]),
     );
-    const input = inputOf({ time, cursor: [cursor.x, cursor.y] }, history, pack);
+    const stance = { time, cursor: [cursor.x, cursor.y], params: { device } } as const;
+    const input = inputOf({ ...stance, labels: keys.labels }, history, pack);
     return { ...input, cursor, values: { ...input.values, ...values, time: time / clockRate } };
   };
   const times: number[] = [];
@@ -168,20 +172,28 @@ function framesOfPlay(play: Play, clockRate: number) {
   return { placed, keys, history, inputAt, times, shown };
 }
 
-function check(character: Character, play: ReturnType<typeof framesOfPlay>, name: string): void {
+function check(
+  character: Character,
+  device: Device,
+  play: ReturnType<typeof framesOfPlay>,
+  name: string,
+): void {
   const { pack, desk, bones, armOf } = character;
   const { placed, keys, history, inputAt, times, shown } = play;
-  const at = (what: string) => `${what} of ${character.name}, ${name}`;
-  const inputs = shown.map((time) => inputAt(time, pack));
+  const at = (what: string) => `${what} of ${character.name} with the ${device}, ${name}`;
+  const inputs = shown.map((time) => inputAt(time, pack, device));
+  const clicks = device === 'mouse' && keys.labels[0] === 'M1';
   framesOf(pack, inputs).forEach((nodes, i) => {
     const time = shown[i]!;
-    const pen = node(nodes, 'pen');
-    const [x, y] = walkedTip(placed, time, desk);
-    expect(Math.hypot(pen.x - x, pen.y - y), at(`the pen at ${time}`)).toBeLessThan(0.05);
+    const held = node(nodes, device === 'mouse' ? 'mouse' : 'pen');
+    const [x, y] = walkedTip(placed, time, desk, device);
+    expect(Math.hypot(held.x - x, held.y - y), at(`the place at ${time}`)).toBeLessThan(0.05);
     const ids = byId(nodes);
     const { down } = keyStateAt(keys, time);
-    const drawn = [ids.has('key-1-down'), ids.has('key-2-down')];
-    expect(drawn, at(`the keys at ${time}`)).toEqual([...down]);
+    const drawn = (what: string) => [1, 2].map((key) => ids.has(`${what}-${key}-down`));
+    const none = [false, false];
+    expect(drawn('key'), at(`the keys at ${time}`)).toEqual(clicks ? none : [...down]);
+    expect(drawn('mouse-button'), at(`the buttons at ${time}`)).toEqual(clicks ? [...down] : none);
   });
 
   const scope = new FrameScope(programOf(pack).vars);
@@ -191,7 +203,7 @@ function check(character: Character, play: ReturnType<typeof framesOfPlay>, name
   let stretched = 0;
   const elbows = { p: [Infinity, -Infinity], k: [Infinity, -Infinity] };
   for (const time of times) {
-    const input = inputAt(time, pack);
+    const input = inputAt(time, pack, device);
     scope.values = new Map(Object.entries(input.values!));
     scope.params = new Map(Object.entries(input.params!));
     scope.time = time;
@@ -228,7 +240,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.replaySetR1],
   () => {
     it(
-      'holds the pen at the cursor and the keys the play holds, with no jump, no stretched arm and no elbow that changes sides',
+      'holds the pen or the mouse at the cursor and the keys the play holds, with no jump, no stretched arm and no elbow that changes sides',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const folder = localPath(LOCAL_FILES.replaySetR1);
@@ -257,13 +269,20 @@ describeWithLocalData(
         const frames = framesFromInputs(generateAutoInputs(beatmap));
         const keyFrames = autoKeyFrames(frames);
         plays.push({ name: 'Auto', client: 'stable', frames, keyFrames, beatmap });
+        const typed = plays.find(({ client }) => client === 'stable')!;
+        const clicked = typed.keyFrames.map(({ time, k1, k2, m1, m2 }): KeyFrame => {
+          return { time, k1: false, k2: false, m1: k1 || m1, m2: k2 || m2 };
+        });
+        plays.push({ ...typed, name: 'stable play of clicks', keyFrames: clicked });
         for (const play of plays) {
           for (const rate of RATES) {
             const frames = framesOfPlay(play, rate);
-            const { presses } = frames.keys;
+            const { presses, labels } = frames.keys;
+            expect(labels[0] === 'M1', play.name).toBe(play.name.endsWith('clicks'));
             expect(presses[0].length + presses[1].length, play.name).toBeGreaterThan(50);
             for (const character of [INK, HORNS])
-              check(character, frames, `${play.name}, ${rate}x`);
+              for (const device of DEVICES)
+                check(character, device, frames, `${play.name}, ${rate}x`);
           }
         }
       },
