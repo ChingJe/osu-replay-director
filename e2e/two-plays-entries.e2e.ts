@@ -264,7 +264,7 @@ describe('the header of a project of one play', () => {
 
 describe('a comparison made from an entry', () => {
   it(
-    'turns vertical, swaps the sides, takes another opponent, and undoes and redoes them',
+    'turns vertical, swaps the sides, takes another opponent with its name, and undoes and redoes them',
     async () => {
       await inLibrary();
       await localRow(plays.stable).locator('[data-action="replay-menu"]').click();
@@ -290,15 +290,23 @@ describe('a comparison made from an entry', () => {
       await page.click('[data-studio="change-opponent"]');
       await page.waitForSelector(`${DIALOG} .replay-row[data-replay]`);
       await takeFromDialog('Fake Lazer');
+      const end = / \(vs Fake Rock\)(?: \d+)? \(Vertical\)$/u;
+      expect(tall.meta.name).toMatch(end);
+      const stem = tall.meta.name.replace(end, '');
+      const named = (name: string): boolean =>
+        /^ \(vs Fake Lazer\)(?: \d+)? \(Vertical\)$/u.test(name.slice(stem.length)) &&
+        name.startsWith(stem);
       const changed = await savedProjectWhen(
         page,
-        ({ project }) => secondOf(project.timeline) === hashOf(plays.lazer),
+        ({ project, meta }) =>
+          secondOf(project.timeline) === hashOf(plays.lazer) && named(meta.name),
       );
       expect(changed.project.timeline.shape).toBe('vertical');
       await page.click('[data-studio="undo"]');
       const back = await savedProjectWhen(
         page,
-        ({ project }) => secondOf(project.timeline) === hashOf(plays.hardRock),
+        ({ project, meta }) =>
+          secondOf(project.timeline) === hashOf(plays.hardRock) && meta.name === tall.meta.name,
       );
       await inStudio();
       expect(back.project.timeline).toEqual(swapped.project.timeline);
@@ -316,7 +324,8 @@ describe('a comparison made from an entry', () => {
       await page.click('[data-studio="redo"]');
       const again = await savedProjectWhen(
         page,
-        ({ project }) => secondOf(project.timeline) === hashOf(plays.lazer),
+        ({ project, meta }) =>
+          secondOf(project.timeline) === hashOf(plays.lazer) && meta.name === changed.meta.name,
       );
       await inStudio();
       expect(again.project.timeline).toEqual(changed.project.timeline);

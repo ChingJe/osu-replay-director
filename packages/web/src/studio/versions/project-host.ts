@@ -62,6 +62,7 @@ import { showToast } from '../../ui/toast.ts';
 import type { Beside, OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { TimelineOrigin } from '../../project/project-of.ts';
 import type { ProjectFile } from './file-host.ts';
+import { OpponentName } from './opponent-name.ts';
 import { projectMetaOf } from './project-meta.ts';
 import type { PlayDescription } from './project-meta.ts';
 import { ProjectWrites } from './project-writes.ts';
@@ -556,7 +557,15 @@ export class ProjectHost {
       );
       const state = new StudioState(project, edit);
       this.writes.begin(state);
-      this.stopState = state.subscribe(() => {
+      const named = new OpponentName({
+        id: () => this.ident.id,
+        name: () => this.name,
+        opponent: () => this.playersOf(state.committed.timeline)?.[1],
+        versions: () => this.ops.versions(),
+        rename: (name) => this.ops.rename(name, 'keep'),
+      });
+      this.stopState = state.subscribe((change) => {
+        if (change === 'project') named.follow();
         this.noteShown(state);
         this.writes.writeUnwritten(state);
       });

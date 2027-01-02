@@ -211,12 +211,12 @@ export class VersionOps {
 
   /**
    * Gives the version the name `name` (the user's choice, checked like Save as's). A draft has
-   * no file to rename: it is made, with that name.
+   * no file to rename: it is made, with that name. `asked`: a switch asked for before goes on.
    */
-  async rename(name: string): Promise<void> {
+  async rename(name: string, asked: 'keep' | 'drop' = 'drop'): Promise<void> {
     const wanted = name.trim();
     const { ident } = this.h;
-    this.stay();
+    if (asked === 'drop') this.stay();
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is
     // renamed. So is what waits for the file of a project that could not be used: edits of the one

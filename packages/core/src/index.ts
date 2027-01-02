@@ -57,6 +57,7 @@ export {
   savedByNewer,
   shapeOfVersion,
   comparisonVersionName,
+  opponentChangedName,
   verticalVersionName,
   namesOf,
   nextVersionName,
