@@ -42,7 +42,7 @@ import { AutoCommit } from './auto-commit.ts';
 import { historyMessage } from '../studio/control/actions.ts';
 import { followHistoryKeys } from './history-keys.ts';
 import { createPlayContext } from './playback-context.ts';
-import { exportVideoOf } from './export-video.ts';
+import { ExportOnLoad, exportVideoOf } from './export-video.ts';
 import { buildChrome } from './playback-chrome.ts';
 import { listenToWindow } from './playback-events.ts';
 import { loadPlayback, releasePlayback, showLoadedPlayback } from './playback-loader.ts';
@@ -106,6 +106,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   /** The look a playback is loaded with: the project's, as it is (no round trip through the settings). */
   const wantedLook = (): LoadLook => lookOfOptions(wanted());
   const skins = new ProjectSkins({ state: () => project.state, projectId: () => project.id });
+  const exportOnLoad = new ExportOnLoad(() => project.state?.lineage);
   const reload = (resume: Resume): void => {
     mounted.dispose();
     mounted = mountOnce(root, wanted(), resume, looks);
@@ -144,6 +145,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       return () => showToast(historyMessage('undo', autoCommit.undoStep(step)), 'info');
     },
     loadedWith: (mods) => autoCommit.loaded(mods),
+    exportOnLoad,
   };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const inStudio: Resume = { time: 0, playing: false, speed: 1, hudHidden: false, studio: true };
@@ -153,6 +155,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   let mounted = mountOnce(root, tracked(), first, looks);
   return {
     dispose() {
+      exportOnLoad.dispose();
       mounted.dispose();
       skins.dispose();
       project.dispose();
@@ -202,6 +205,8 @@ interface Looks {
   modsUndo(): (() => void) | null;
   /** A playback loaded with `mods`. */
   loadedWith(mods: readonly AppliedMod[]): void;
+  /** An export asked while the playback was mounted again, for the one that loads next. */
+  readonly exportOnLoad: ExportOnLoad;
 }
 
 /** Mounts the playback once; a reload (another skin, other settings) mounts it again. */
@@ -306,7 +311,12 @@ function mountOnce(
     if (resume.hudHidden) controller.toggleHud();
   }
   let stopFollowing: (() => void) | undefined;
-  const exportVideo = exportVideoOf(ctx);
+  const exportVideo = exportVideoOf(ctx, {
+    ask: (lineage) => {
+      if (!failed) looks.exportOnLoad.ask(lineage);
+    },
+  });
+  const exportOnLoad = (): void => void exportVideo();
   const stopListening = listenToWindow(ctx, exportVideo);
   const watchContext = contextRecovery({
     signal: lifetime.signal,
@@ -417,10 +427,12 @@ function mountOnce(
       skinMenu?.refresh();
       // A change that came while this mount was loading is not lost.
       syncLook();
+      if (!ctx.disposed) looks.exportOnLoad.loaded(exportOnLoad);
     },
     (error: unknown) => {
       if (ctx.disposed) return;
       failed = true;
+      looks.exportOnLoad.failed();
       follow();
       ctx.fail(error);
     },
@@ -436,6 +448,7 @@ function mountOnce(
   function dispose(): void {
     if (ctx.disposed) return;
     ctx.disposed = true;
+    looks.exportOnLoad.unloaded(exportOnLoad);
     looks.skins.shown(null);
     const live = controller.current;
     controller.dispose();

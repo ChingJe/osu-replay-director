@@ -6,7 +6,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164 translate -24,0 opacity 0
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -291,7 +291,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164 translate -3,0 opacity 0.88
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -576,7 +576,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -861,7 +861,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -1146,7 +1146,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -1432,7 +1432,7 @@ group#card 0,0 1920x1080
         image#banner-image 0,0 1320x212 picture:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc cover
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -1726,7 +1726,7 @@ group#card 0,0 1920x1080
         image#banner-image 0,0 1320x212 picture:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc cover
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -2019,7 +2019,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164 translate -3,0 opacity 0.88
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -2064,7 +2064,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -2109,7 +2109,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -2154,7 +2154,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -2197,7 +2197,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -2275,7 +2275,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -2329,7 +2329,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -2389,7 +2389,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -2674,7 +2674,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -2959,7 +2959,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -3244,7 +3244,7 @@ group#card 0,0 1920x1080
         rect#banner-offline-base 0,0 1320x236 fill #111111
         rect#banner-offline-tint 0,0 1320x236 fill #000000@0.5
         rect#banner-offline-rule 0,228 1320x8 fill #c6f432
-      polygon#banner-offline-corner 300,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-offline-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar-offline 328,416 164x164
       ellipse#avatar-offline-shadow 0,0 172x172 fill #000000
       ellipse#avatar-offline-ring -4,-4 172x172 fill #c6f432
@@ -3289,7 +3289,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432
@@ -3318,7 +3318,7 @@ group#card 0,0 1920x1080
         rect#banner-base 0,0 1320x212 fill #111111
         rect#banner-tint 0,0 1320x212 fill #000000@0.5
         rect#banner-rule 0,204 1320x8 fill #c6f432
-      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+        polygon#banner-corner 0,0 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
     group#avatar 328,252 164x164
       ellipse#avatar-shadow 0,0 172x172 fill #000000
       ellipse#avatar-ring -4,-4 172x172 fill #c6f432

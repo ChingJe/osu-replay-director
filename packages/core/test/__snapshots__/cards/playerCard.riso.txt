@@ -1,7 +1,7 @@
 ## online, 0 (0 ms)
 group#card 0,0 1920x1080
   group#online 0,-2 1920x1080
-    group#banner-frame 0,0 0x0
+    group#banner-frame 0,0 0x0 opacity 0
       rect#banner-frame-ink 306,224 1340x232 fill #2a55e6
       rect#banner-frame-paper 290,218 1340x232 fill #e0e4e8
     group#banner 300,228 0x212 clip

@@ -7,15 +7,8 @@ import {
   STYLE_PACK_LIMITS,
   themeValues,
 } from '@ord/core';
-import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
-import type {
-  HitWindows,
-  PackPlayData,
-  StylePackManifest,
-  Value,
-  WidgetFrame,
-  WidgetSources,
-} from '@ord/core';
+import { PackBeatmap, PackPlayData, parseBeatmap, processBeatmap } from '@ord/core';
+import type { HitWindows, StylePackManifest, Value, WidgetFrame, WidgetSources } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -238,6 +231,23 @@ describe('the values a style pack reads of a frame', () => {
     });
     readPackValues(into, names, STATE, WINDOWS, 1000, null);
     expect([...into.values()]).toEqual([null, null, null, null]);
+  });
+
+  it('counts how long ago a key moved on past the end of the play, as the numbers glide', () => {
+    const names = ['k1.sinceDown', 'k1.sinceUp'];
+    const moved = [{ time: 900, data: {} }];
+    const play = new PackPlayData(
+      1,
+      new Map([
+        ['k1.down', moved],
+        ['k1.up', [{ time: 950, data: {} }]],
+      ]),
+      new Map(),
+      1000,
+    );
+    const into = new Map<string, Value>();
+    readPackValues(into, names, { ...STATE, glideTime: 1400 }, WINDOWS, 1000, play);
+    expect(Object.fromEntries(into)).toEqual({ 'k1.sinceDown': 500, 'k1.sinceUp': 450 });
   });
 
   it('lists at most the newest 400 presses, oldest first', () => {

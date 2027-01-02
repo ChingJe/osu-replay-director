@@ -30,9 +30,10 @@ export interface BannerSpec {
   readonly shade?: string;
   /** A frame round the picture stands as far from it over it as under it. */
   readonly even?: true;
-  /** A cut corner comes in with the picture; without this it is there from the first frame. */
-  readonly cornerWiped?: true;
 }
+
+/** How the frame of paper round a banner comes in, as the sheet under the banner of two plays does. */
+const FRAME_FADE: Timing = { delay: 0, duration: 320 };
 
 /** A triangle in the colour of the background, laid over a corner of a plate to cut it. */
 function cornerCut(
@@ -151,17 +152,15 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
         children: [...picture, ...rule],
       };
       if (style.kind === 'plate') return fill ? around([node]) : node;
+      // The corner is cut in the wiped group, so it comes in with the picture.
       const corner = cornerCut(context, {
         id: `${id}-corner`,
-        ...(spec.cornerWiped === true ? { x: 0, y: 0 } : { x: spec.x, y: spec.y }),
+        x: 0,
+        y: 0,
         size: style.cut,
         corner: 'top-left',
       });
-      if (spec.cornerWiped === true) {
-        return around([{ ...node, children: [...picture, ...rule, corner] }]);
-      }
-      // The corner is cut after the wipe: a group that holds both.
-      return around([node, corner]);
+      return around([{ ...node, children: [...picture, ...rule, corner] }]);
     }
     case 'frame': {
       const { reach, arm, stroke } = style.frame;
@@ -178,7 +177,10 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
             ...motions.wipe(width, spec.wipe),
             children: picture,
           },
-          ...cornerBrackets(`${id}-frame`, { arm, stroke }),
+          ...cornerBrackets(`${id}-frame`, { arm, stroke }).map((bracket) => ({
+            ...bracket,
+            opacity: motions.progress(spec.wipe),
+          })),
         ]);
       }
       // The group reaches above the picture, as the line style's does, and the brackets stand
@@ -307,6 +309,7 @@ export function playerBannerFrame(
   return {
     type: 'group',
     id,
+    opacity: context.motions.progress(FRAME_FADE),
     children: [
       inkRect(
         `${id}-ink`,
@@ -358,6 +361,7 @@ export function beatmapBannerFrame(context: PartContext, width: number): StyleNo
     y: 0,
     width: '100%',
     height: '100%',
+    opacity: context.motions.progress(FRAME_FADE),
     children: [
       ...piece('banner-frame-ink', ink.x, paper.secondInk),
       ...piece('banner-frame-paper', -reach, 'theme.surfaceSolid'),

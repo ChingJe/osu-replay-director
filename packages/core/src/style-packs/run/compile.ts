@@ -599,7 +599,7 @@ function compileRadialGradient(args: readonly Expr[]): Evaluator {
 function compileSince(event: Expr): Evaluator {
   const name = event.kind === 'name' ? event.name : '';
   if (EVENTS[name] === undefined) throw new Error('since() needs the name of an event.');
-  return (scope) => scope.play?.since(name, scope.time) ?? null;
+  return (scope) => scope.play?.since(name, scope.time, glideTimeOf(scope)) ?? null;
 }
 
 /** The easing an expression gives: a name or a call of one (`cubic-bezier(…)`, `steps(…)`, `out-back(s)`); linear when it fails. */
