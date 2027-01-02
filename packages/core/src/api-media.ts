@@ -8,7 +8,7 @@
  */
 
 import type { AssetInfo, BeatmapVideoOrigin } from './api-assets.ts';
-import type { EmptyRequest, IpcError } from './api.ts';
+import type { IpcError } from './api.ts';
 import type { ConvertQuality, LinkMode, MediaInspection, SoundChoice } from './media/inspection.ts';
 
 /** Where an import job is: waiting for its turn, copying, converting with ffmpeg, or building the index of the file. */

@@ -8,7 +8,7 @@ import {
 } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn, isPath } from './request-shapes.ts';
+import { hasExactKeys, isAssetKey, isIntegerIn, isPath } from './request-shapes.ts';
 
 const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
 
