@@ -1,9 +1,11 @@
 /** The still shapes of Ink, the black cat, in drawing units. */
 
-import { EDGE_AT, EDGE_X, EDGE_Y, above, onEdge, smooth, turned } from './projection.ts';
+import { INK_DESK } from './ink-desk.ts';
+import { EDGE_X, EDGE_Y, above, onEdge, smooth, turned } from './projection.ts';
 import type { Point } from './projection.ts';
 
 const TILT = 13;
+const { at: EDGE_AT } = INK_DESK;
 const PIVOT: Point = [1000, 900];
 
 const BODY_POINTS: readonly Point[] = [
@@ -61,7 +63,7 @@ export const HEAD = fewest(
   64,
 );
 
-const BODY_ON_EDGE = BODY.map(onEdge);
+const BODY_ON_EDGE = BODY.map((point) => onEdge(EDGE_AT, point));
 
 /**
  * Where the outline of the still body, left (-1) or right (1), is `row` away from the desk's back

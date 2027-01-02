@@ -17,6 +17,7 @@ import {
   pupilShape,
   shutLine,
 } from './ink-shapes.ts';
+import { INK_DESK } from './ink-desk.ts';
 import { INK_VARS, PEN_HOLD } from './ink-motion.ts';
 import { PAW_HALF, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
 import type { Point } from './projection.ts';
@@ -300,14 +301,16 @@ function drawing(): StyleNode[] {
     head('head-rim', RIMMED),
     trunk('trunk-rim', true, RIMMED),
     head('head', FILLED),
-    ...deskNodes(),
+    ...deskNodes(INK_DESK),
     leg('p', 'shadow'),
     leg('k', 'shadow'),
-    hitMarks(),
+    hitMarks(INK_DESK),
     leg('p', 'rim'),
     leg('k', 'rim'),
     trunk('trunk', false, FILLED),
-    onDeskEdge('desk-edge', [backEdgeLine('desk-edge-line', legAtEdge('p'), legAtEdge('k'))]),
+    onDeskEdge('desk-edge', [
+      backEdgeLine(INK_DESK, 'desk-edge-line', legAtEdge('p'), legAtEdge('k')),
+    ]),
     leg('p', 'fill'),
     leg('k', 'fill'),
     leg('k', 'sock'),

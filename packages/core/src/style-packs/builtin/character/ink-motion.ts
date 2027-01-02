@@ -1,6 +1,7 @@
 /** How Ink moves, from the frame alone: each front leg is two bones of fixed length. */
 
-import { PEN_PLANE, keyTop } from './desk.ts';
+import { keyTop, penPlane } from './desk.ts';
+import { INK_DESK } from './ink-desk.ts';
 import { legEdgeVars } from './ink-outline.ts';
 import { LEAN_CENTRE } from './ink-shapes.ts';
 import type { Point } from './projection.ts';
@@ -58,8 +59,8 @@ function legVars(leg: 'p' | 'k', line: readonly [Point, Point]): Record<string, 
 
 const smoothstep = (t: string) => `ease(${t}, ease-in-out)`;
 
-const KEY_FIRST = keyTop(0, 4);
-const KEY_SECOND = keyTop(1, 4);
+const KEY_FIRST = keyTop(INK_DESK, 0, 4);
+const KEY_SECOND = keyTop(INK_DESK, 1, 4);
 const KEY_MIDDLE: Point = [(KEY_FIRST[0] + KEY_SECOND[0]) / 2, (KEY_FIRST[1] + KEY_SECOND[1]) / 2];
 const KEY_REST: Point = [KEY_MIDDLE[0] + 44, KEY_MIDDLE[1] - 84];
 
@@ -82,6 +83,7 @@ const AT_FIRST = `k1.pressed == true or k2.pressed != true and ${since(1, 'Up')}
 /** The cat faces us: the playfield lies on the tablet turned by 180°, as its paw would move. */
 const turnedAbout = (value: string, rest: number) => `(1 - (${value} ?? ${n(1 - rest * 2)})) / 2`;
 
+const PEN_PLANE = penPlane(INK_DESK);
 const onTablet = (axis: 0 | 1) =>
   `${n(PEN_PLANE.origin[axis] - PEN_HOLD)} + ${turnedAbout('cursor.x', REST.u)} * ${n(PEN_PLANE.across[axis])} + ${turnedAbout('cursor.y', REST.v)} * ${n(PEN_PLANE.down[axis])}`;
 

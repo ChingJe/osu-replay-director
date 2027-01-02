@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
 import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
 import type { Map2 } from '../src/style-folders/frame-affine.ts';
-import { PEN_PLANE } from '../src/style-packs/builtin/character/desk.ts';
+import { penPlane } from '../src/style-packs/builtin/character/desk.ts';
+import { INK_DESK } from '../src/style-packs/builtin/character/ink-desk.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { PackEvent, PackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
@@ -10,6 +11,8 @@ import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour, Value } from '../src/style-packs/run/values.ts';
 import { frameOf, playData } from './style-pack-run-fixtures.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
+
+const PEN_PLANE = penPlane(INK_DESK);
 
 export interface Press {
   key: 1 | 2;
