@@ -50,6 +50,7 @@ export function playFactsOf(
     previewTime: data.parsed.general.previewTime,
     // Without audio the song is as long as the play: only a new time line's music reads it.
     songLength: Math.max(1, source.songLength ?? play.end),
+    songOffsetMs: data.manifest.songOffsetMs,
     // Seen from where the attempt begins, whether or not the playback then skips the intro.
     appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
     ...decidedAtOf(record),

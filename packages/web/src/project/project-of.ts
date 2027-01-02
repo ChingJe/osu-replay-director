@@ -127,6 +127,8 @@ export function projectOf(
   map?: (t: number) => number;
 } {
   const { look, kept, tracks: laidTracks, auto, beside } = opened;
+  const songOffsetMs = kept?.songOffsetMs ?? opened.songOffsetMs ?? facts.songOffsetMs;
+  const songOffset = songOffsetMs === undefined ? {} : { songOffsetMs };
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (side: Beside | undefined, scenes: ProjectLook['scenes']): StudioProject => {
     const shape = storedShapeOf(kept?.timeline);
@@ -189,6 +191,7 @@ export function projectOf(
         ...(kept?.website === undefined
           ? {}
           : { website: side === undefined ? withoutOthers(kept.website) : kept.website }),
+        ...songOffset,
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -231,6 +234,7 @@ export function projectOf(
         media: kept.media,
         ...(kept.madeChanges && { madeChanges: kept.madeChanges }),
         ...(kept.website === undefined ? {} : { website: kept.website }),
+        ...songOffset,
       },
       origin: same ? 'kept' : 'fitted',
       notes,

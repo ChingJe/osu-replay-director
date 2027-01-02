@@ -128,6 +128,18 @@ it('gives each replay the length and the end of its own play', async () => {
   expect(failures).toMatchObject([{ play: 2 }]);
 });
 
+it('has the online offset of the project it is made beside, else the one the library has', async () => {
+  const played = { play: { data: {} } };
+  read.mockImplementation(async () => ({ played, facts: { ...FACTS, songOffsetMs: 24 } }));
+  const offsetOf = async (songOffsetMs?: number) => {
+    const made = await createTwoPlays({ ...FIRST, songOffsetMs }, SECOND, closed.signal);
+    const text = await readFile(path.join(folder, `${made!.id}.json`), 'utf8');
+    return (JSON.parse(text) as { project: { songOffsetMs?: number } }).project.songOffsetMs;
+  };
+  expect(await offsetOf(60)).toBe(60);
+  expect(await offsetOf()).toBe(24);
+});
+
 it('writes nothing when the dialog is closed while a replay is read', async () => {
   read.mockImplementationOnce(async () => {
     closed.abort();

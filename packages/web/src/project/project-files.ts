@@ -47,6 +47,8 @@ interface Pending {
    * is left. Null when no change has come since a write was sent.
    */
   readonly keepTimeSinceSend: boolean | null;
+  /** A write that fails is given up and not told (see `saveProject`). */
+  readonly quiet: boolean;
 }
 
 // More than one entry only when the project was made again in place of one that could not be used:
@@ -260,6 +262,13 @@ async function writePending(): Promise<void> {
       }
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
+      if (entry.quiet) {
+        // What came while it was sent is not part of it, and has its own turn.
+        const left = pending.get(id)!.filter((waiting) => waiting !== entry);
+        if (left.length > 0) pending.set(id, left);
+        else pending.delete(id);
+        continue;
+      }
       const code = error instanceof IpcCallError ? error.code : null;
       // A new file too may be found written elsewhere: one to set aside, or one that a try told as
       // failed had made.
@@ -492,7 +501,8 @@ function keepTimeSinceSend(
  * nothing is written until it has been. It is an object of the caller's that stands for that one
  * replacing: the changes that follow are given the same one until it has been written, and the
  * file is set aside once for it. What was waiting when a new one is given is written first, and
- * is then what the file set aside holds.
+ * is then what the file set aside holds. `quiet`: nothing is lost when the change is not written (it
+ * is found again when the project is opened next), so a write of it alone that fails is not told.
  */
 export function saveProject(
   id: string,
@@ -501,6 +511,7 @@ export function saveProject(
   create: boolean,
   keepTime = false,
   setAside: object | null = null,
+  quiet = false,
 ): void {
   if (!hasBridge()) return;
   queued++;
@@ -515,6 +526,7 @@ export function saveProject(
     setAside: setAside ?? waiting?.setAside ?? null,
     keepTime: keepTime && (waiting?.keepTime ?? true),
     keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
+    quiet: quiet && (waiting?.quiet ?? true),
   };
   pending.set(id, [...(waiting === undefined ? before : before.slice(0, -1)), entry]);
   if (listeningOn !== window) {

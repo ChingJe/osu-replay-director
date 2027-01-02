@@ -34,6 +34,7 @@ import {
   newCardBehind,
   sceneStyleTiming,
   newThumbnailDesign,
+  songOffsetOf,
 } from '@ord/core';
 import type {
   AssetRef,
@@ -122,6 +123,12 @@ export interface StudioProject {
   youtube: YoutubeTemplates;
   /** The website's data the preview and every export use; absent: they follow the website. */
   website?: KeptWebsite | undefined;
+  /**
+   * The online offset of the beatmap's song (`BeatmapSetManifest.songOffsetMs`) as it was when one
+   * was first found, so that the video sounds the same on a computer that has none; absent: none
+   * was found yet. Not a step of the undo history.
+   */
+  songOffsetMs?: number | undefined;
 }
 
 /**
@@ -225,6 +232,7 @@ interface KeptProject {
   readonly media: AssetRef[];
   readonly madeChanges: MadeChanges | null;
   readonly website?: KeptWebsite | undefined;
+  readonly songOffsetMs?: number | undefined;
 }
 
 /** The marks stored as `value`; unset when they do not pass. */
@@ -274,7 +282,7 @@ function readWebsite(value: unknown): { website?: KeptWebsite; notice: string | 
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
   const read = withoutFailureStyle(value) as Record<string, unknown>;
-  const { timeline, inOut, loudness, media, madeChanges } = read;
+  const { timeline, inOut, loudness, media, madeChanges, songOffsetMs } = read;
   const list = readMedia(media);
   if (list === null) return null;
   return {
@@ -283,6 +291,7 @@ function readKept(value: unknown): KeptProject | null {
     inOut: readInOut(inOut),
     loudness: readExportLoudness(loudness),
     madeChanges: readMadeChanges(madeChanges),
+    songOffsetMs: songOffsetOf(songOffsetMs) || undefined,
   };
 }
 
@@ -363,6 +372,8 @@ export interface OpenedProject {
   /** What the second play's playfield clips start with, where the layout preset's skin part says. */
   readonly secondSeed?: PlayfieldSeed;
   readonly beside?: Beside;
+  /** Of a new project, that of the project of the same beatmap it is made from; absent: none. */
+  readonly songOffsetMs?: number | undefined;
 }
 
 /**
