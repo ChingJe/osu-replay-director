@@ -106,7 +106,6 @@ export function hostsOf(bodies: readonly Body[]): Body[] {
   return ordered;
 }
 
-/** A part of a block: of a body in it whose clips have the least rank in the block. */
 interface Piece {
   block: Body;
   body: Body;
@@ -162,11 +161,7 @@ function firstLeft({ body }: Piece): number | null {
   return starts.length === 0 ? null : Math.min(...starts);
 }
 
-/**
- * Of `piece` and the pieces of `own` beside it that have something left, the one whose first moment
- * left was shown soonest: as the earliest moment left of the clips of a part is, across the plays.
- */
-function leadOf(piece: Piece, own: readonly Piece[], rate: number): Piece {
+function shownSoonestBeside(piece: Piece, own: readonly Piece[], rate: number): Piece {
   const soonest = (one: Piece): number => firstLeft(one)! - originOf(one.from, rate);
   const beside = own.filter(
     ({ from, left }) =>
@@ -177,10 +172,7 @@ function leadOf(piece: Piece, own: readonly Piece[], rate: number): Piece {
   return beside.reduce((best, one) => (soonest(one) < soonest(best) ? one : best), piece);
 }
 
-/**
- * Moves the blocks one after another, each piece as far from the latest end before it as it was
- * before, so that the first moment left of a block is shown where the block began.
- */
+/** Moves the blocks in time order, the first moment left of each shown where it began. */
 export function moveBlocks(
   bodies: readonly Body[],
   blocks: ReadonlyMap<Reader, Body>,
@@ -199,7 +191,7 @@ export function moveBlocks(
     const own = pieces.filter((one) => one.block === block);
     if (block.move === null && (left !== null || piece === own.at(-1))) {
       // A block of which no piece is left keeps the moment its last piece ended at.
-      const lead = left === null ? piece : leadOf(piece, own, rates.from);
+      const lead = left === null ? piece : shownSoonestBeside(piece, own, rates.from);
       const first = left === null ? from.out : firstLeft(lead)!;
       block.move = first - start * rates.to - originOf(lead.from, rates.from);
       const push = pushOf(block, start, own, readers, rates);
