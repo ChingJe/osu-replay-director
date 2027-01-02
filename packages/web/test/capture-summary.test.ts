@@ -191,7 +191,9 @@ describe('CaptureRing', () => {
   it('puts no silence in a sound that goes on while a frame is told twice', () => {
     const ring = new CaptureRing(100);
     const told = [0, 4, 4, 12, 16];
-    told.forEach((frame, k) => ring.push(frame, block(1 + 4 * k, 4), block(1 + 4 * k, 4)));
+    for (const [k, frame] of told.entries()) {
+      ring.push(frame, block(1 + 4 * k, 4), block(1 + 4 * k, 4));
+    }
     ring.push(24, block(21, 4), block(21, 4));
     const kept = ring.snapshot()!;
     expect([...kept.left]).toEqual([...block(1, 20), 0, 0, 0, 0, ...block(21, 4)]);
