@@ -29,6 +29,36 @@ const MAX_TOKEN_LENGTH = 100;
 
 const DROP_ONLY: ReadonlySet<unknown> = new Set(DROP_CHANNELS);
 
+const CHANGES_SERVICES: ReadonlySet<unknown> = new Set(['practice.start', 'practice.leave']);
+
+/**
+ * From the call that starts or leaves a practice on, other services answer: what the page calls
+ * after it waits, and goes with the page that loads anew, or is sent when the call was refused.
+ * The window's own calls are the same for both.
+ */
+function holdingCalls(ipc: RendererIpc): RendererIpc['invoke'] {
+  let changing: Promise<void> | null = null;
+  const send: RendererIpc['invoke'] = (by, channel, request) => {
+    if (changing !== null && !String(channel).startsWith('window.')) {
+      return changing.then(() => send(by, channel, request));
+    }
+    const answer = ipc.invoke(by, channel, request);
+    if (CHANGES_SERVICES.has(channel)) {
+      changing = new Promise((resolve) => {
+        const release = (): void => {
+          changing = null;
+          resolve();
+        };
+        answer.then((result) => {
+          if (!(result as IpcResult<unknown>).ok) release();
+        }, release);
+      });
+    }
+    return answer;
+  };
+  return send;
+}
+
 function refused(code: ApiErrorCode, message: string): Promise<IpcResult<never>> {
   return Promise.resolve({ ok: false, error: { code, message } });
 }
@@ -45,6 +75,7 @@ export function createBridge(
   pathForFile: (file: DomFile) => string,
   ports: FramePorts,
 ): OrdBridge {
+  const send = holdingCalls(ipc);
   const pathOf = (file: DomFile): string => {
     try {
       return pathForFile(file);
@@ -57,13 +88,13 @@ export function createBridge(
       // Paths of dropped files come only from the `drop…` functions below.
       DROP_ONLY.has(channel)
         ? refused('INVALID_CALL', `${channel} is only called for dropped files.`)
-        : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
+        : (send(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
     dropFiles(files) {
       if (!Array.isArray(files))
         return refused('INVALID_CALL', 'The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
-      return ipc.invoke(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
+      return send(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
         OrdBridge['dropFiles']
       >;
     },
@@ -72,21 +103,21 @@ export function createBridge(
         return refused('INVALID_CALL', 'The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
-      return ipc.invoke(DROP_CHANNEL, 'media.dropFiles', { paths, prefs }) as ReturnType<
+      return send(DROP_CHANNEL, 'media.dropFiles', { paths, prefs }) as ReturnType<
         OrdBridge['dropMediaFiles']
       >;
     },
     dropLayoutPresetFile(file) {
       const path = pathOf(file);
       if (path === '') return notALocalFile();
-      return ipc.invoke(DROP_CHANNEL, 'layoutPresets.dropFile', { path }) as ReturnType<
+      return send(DROP_CHANNEL, 'layoutPresets.dropFile', { path }) as ReturnType<
         OrdBridge['dropLayoutPresetFile']
       >;
     },
     dropProjectFile(file) {
       const path = pathOf(file);
       if (path === '') return notALocalFile();
-      return ipc.invoke(DROP_CHANNEL, 'projects.dropFile', { path }) as ReturnType<
+      return send(DROP_CHANNEL, 'projects.dropFile', { path }) as ReturnType<
         OrdBridge['dropProjectFile']
       >;
     },
