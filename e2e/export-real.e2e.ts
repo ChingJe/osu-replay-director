@@ -31,6 +31,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 import type { TimelinePlan } from '../test-support/timeline-plan.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
 const TIMEOUT = 900_000;
@@ -235,12 +236,9 @@ describeWithLocalData(
                 longPlayFacts(copy.timeline.clockRate),
               );
             });
-          // The page keeps this where the render window reads it (see `testWantsRgbaFrames`).
+          // See `testWantsRgbaFrames`.
           const forceRgba = (on: boolean) =>
-            page.evaluate(
-              (value) => localStorage.setItem('ordTestRgbaFrames', value),
-              on ? '1' : '0',
-            );
+            setRenderSwitches(page, { ordTestRgbaFrames: on ? '1' : '0' });
           render.log.splice(0);
           await forceRgba(true);
           const viaRgba = await runExport(page, short('route-rgba'));

@@ -24,6 +24,7 @@ import { PANEL, confirmImportPanel, openImportPanel, putRowOnTimeline } from './
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const ITEM = '[role="menu"] [data-item="video-sound"]';
@@ -178,9 +179,9 @@ describeWithLocalData('adding the sound of a video', [LOCAL_FILES.mediaSampleMan
         clips: [{ ...clip, id: `sound-${n}`, start: 0, duration: 1500 }],
       });
     }
-    await page.evaluate(() => localStorage.setItem('ordTestKeepMixPlan', '1'));
+    await setRenderSwitches(page, { ordTestKeepMixPlan: '1' });
     const item = await runExport(page, job);
-    await page.evaluate(() => localStorage.removeItem('ordTestKeepMixPlan'));
+    await setRenderSwitches(page, { ordTestKeepMixPlan: null });
     expect(item.error).toBeNull();
     const plan = await renderWindowOf(page).evaluate(
       (jobId) => window.__ordTestExports?.exports[jobId]?.mixPlan,

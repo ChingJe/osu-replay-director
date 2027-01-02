@@ -27,6 +27,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -77,10 +78,7 @@ beforeAll(async () => {
   job.timeline = editTimelineOf(PROGRAM, job);
   job.output = { folder: videos, fileNameTemplate: 'video', range: null };
   // The hardware encoder of the render window stalls, and 1.5 s of quiet are enough to say so.
-  await page.evaluate(
-    (ms) => localStorage.setItem('ordTestStallHardwareEncoder', String(ms)),
-    QUIET_MS,
-  );
+  await setRenderSwitches(page, { ordTestStallHardwareEncoder: String(QUIET_MS) });
 });
 
 afterAll(async () => {

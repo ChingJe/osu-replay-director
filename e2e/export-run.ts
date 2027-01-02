@@ -19,6 +19,7 @@ import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 /**
  * The folder an export test writes its sample frames to: `ORD_EXPORT_FRAMES_DIR` when set, else
@@ -250,8 +251,8 @@ export async function runExport(
   timeoutMs = 600_000,
 ): Promise<ExportedItem> {
   if (process.env.ORD_FINGERPRINT_DIR) {
-    // The sound is kept as samples too, for the comparison (the storage the two windows share).
-    await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+    // The sound is kept as samples too, for the comparison.
+    await setRenderSwitches(page, { ordTestKeepAudio: '1' });
   }
   const queued = await invoke(page, 'export.enqueue', { job });
   return { ...(await exportEnd(page, queued.id, timeoutMs)), job };
@@ -471,15 +472,14 @@ export async function hashDrawnFrames(
   which: 'all' | readonly number[] = 'all',
 ): Promise<void> {
   const wanted = process.env.ORD_FINGERPRINT_DIR ? 'all' : which;
-  await page.evaluate(
-    (asked) => localStorage.setItem('ordTestHashFrames', asked),
-    wanted === 'all' ? wanted : JSON.stringify(wanted),
-  );
+  await setRenderSwitches(page, {
+    ordTestHashFrames: wanted === 'all' ? wanted : JSON.stringify(wanted),
+  });
 }
 
 /**
  * `hashes` (by frame) once every frame of `which` has one, out of the `frameCount` an export drew.
- * The list `hashDrawnFrames` made stays in the page's storage: an export that a test did not ask
+ * The list `hashDrawnFrames` made stays in the render window's storage: an export that a test did not ask
  * anything for has the hashes of the last list only, and two such exports would compare equal.
  */
 export function everyHash(
@@ -588,12 +588,10 @@ async function keepFingerprint(page: Page, item: ExportQueueItem): Promise<void>
 
 /**
  * Has the render window keep the pictures of the frames `indexes` (places among those the next
- * jobs draw): the list goes in the storage the two windows share.
+ * jobs draw).
  */
 export async function keepExportFrames(page: Page, indexes: readonly number[]): Promise<void> {
-  await page.evaluate((list) => {
-    localStorage.setItem('ordTestKeepFrames', JSON.stringify(list));
-  }, indexes);
+  await setRenderSwitches(page, { ordTestKeepFrames: JSON.stringify(indexes) });
 }
 
 /** The picture of frame `index` of the export `item`, as PNG bytes (see `keepExportFrames`). */

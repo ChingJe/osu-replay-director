@@ -10,6 +10,7 @@ import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { closeOrKill } from './close-app.ts';
 import { displaySwitches, hostGpuEnvironment } from '../test-support/e2e-display.ts';
 import { desktopDir, electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
+import { setRenderSwitches } from './render-switches.ts';
 
 export const screenshotDir = path.join(repoRoot, 'test-results', 'e2e');
 
@@ -283,7 +284,7 @@ async function start(
   });
   if (process.env.ORD_FINGERPRINT_DIR) {
     // A fingerprint holds the hash of every drawn frame, of the exports of every test.
-    await page.evaluate(() => localStorage.setItem('ordTestHashFrames', 'all'));
+    await setRenderSwitches(page, { ordTestHashFrames: 'all' });
   }
   // The window shows its loading page while the services are built; a test starts when the app is
   // ready for it, as it was when the window was shown only after the page had drawn.
