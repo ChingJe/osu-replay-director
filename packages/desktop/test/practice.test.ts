@@ -131,6 +131,38 @@ describe('Practice', () => {
     expect(await readdir(path.join(root, 'practices'))).toEqual([]);
   });
 
+  test('started again is a new practice, and the one before is gone', async () => {
+    const switched = practice();
+    switched.setUser(await userServices());
+    await switched.start();
+    const first = opened.at(-1)!;
+    const [folder] = await readdir(path.join(root, 'practices'));
+    await writeFile(path.join(root, 'practices', folder!, 'library', 'left.txt'), 'x');
+    await switched.start();
+    expect(close).toHaveBeenCalledExactlyOnceWith(first);
+    const now = await readdir(path.join(root, 'practices'));
+    expect(now).toHaveLength(1);
+    expect(now).not.toEqual([folder]);
+    const answer = await switched.dispatchFor('main')!('app.info', {});
+    expect((answer as { value: string }).value).toContain(now[0]!);
+  });
+
+  test('one that cannot be started again goes on as it was', async () => {
+    let refuse = false;
+    const switched = practice({
+      build: (folders) =>
+        refuse ? Promise.reject(new Error('The disk is full.')) : services(folders),
+    });
+    switched.setUser(await userServices());
+    await switched.start();
+    const [folder] = await readdir(path.join(root, 'practices'));
+    refuse = true;
+    await expect(switched.start()).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(close).not.toHaveBeenCalled();
+    expect(switched.practising()).toBe(true);
+    expect(await readdir(path.join(root, 'practices'))).toEqual([folder]);
+  });
+
   test('leaves for the user’s services even when its own cannot be closed', async () => {
     const switched = practice();
     switched.setUser(await userServices());
