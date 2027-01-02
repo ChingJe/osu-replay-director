@@ -56,6 +56,15 @@ it('counts since() to where the glides are once the play has stopped', () => {
   expect(at(STOP, LATER)).not.toBe(at(STOP));
 });
 
+it('keeps since() finite and in order on a result, whose glides are all over', () => {
+  const play = playData({ ...AFTER_BREAK.events, miss: [{ time: STOP - 300, data: {} }] });
+  const miss = play.since('miss', STOP, Number.POSITIVE_INFINITY)!;
+  const broken = play.since('combo.break', STOP, Number.POSITIVE_INFINITY)!;
+  expect(Number.isFinite(miss)).toBe(true);
+  expect(broken).toBeGreaterThan(LATER - STOP);
+  expect(miss - broken).toBeCloseTo(200);
+});
+
 describe.each(started.map((pack) => [pack.manifest.id, pack] as const))('%s', (_, pack) => {
   it('ends the animations of the last miss once the play has stopped', () => {
     const { manifest, theme } = pack;
