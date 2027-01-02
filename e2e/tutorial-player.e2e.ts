@@ -82,10 +82,16 @@ async function choosePicture(answer: (files: string[]) => Promise<unknown>): Pro
 }
 
 async function dragPicture(): Promise<void> {
-  await page.waitForFunction(
-    (frame) => document.querySelector<HTMLImageElement>(`${frame} img`)?.naturalWidth,
-    FRAME,
-  );
+  // The panel is drawn again once more shortly after the picture was added, which would end a drag.
+  await page.evaluate(async (frame) => {
+    let shown: Element | null = null;
+    for (let still = 0; still < 40; still++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const now = document.querySelector<HTMLImageElement>(`${frame} img`);
+      if (now === null || now !== shown || now.naturalWidth === 0) still = 0;
+      shown = now;
+    }
+  }, FRAME);
   const box = await stillBox(page.locator(FRAME));
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
