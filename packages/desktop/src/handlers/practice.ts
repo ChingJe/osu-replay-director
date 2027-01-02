@@ -40,6 +40,7 @@ export interface PracticeOptions {
   samples: string;
   build(
     folders: PracticeFolders,
+    user: AppServices,
     emit: Emit,
     onServices: (started: AppServices) => void,
   ): Promise<BuiltServices>;
@@ -98,21 +99,23 @@ const noInstallsHost = (homedir: string): DetectHost => ({
 });
 
 /**
- * The environment of a practice's services: `user`'s, on `folders`, with no connection, no osu!
- * folder, no keychain, no render window, and deletes that never reach the system's trash. The
+ * The environment of a practice's services: `env`, the user's, on `folders`, with no connection, no
+ * osu! folder, no keychain, no render window, and deletes that never reach the system's trash. The
  * helper is the user's, started for the practice alone, and only reads the practice's files.
  */
 export function practiceEnvironment(
-  user: ServicesEnvironment,
+  env: ServicesEnvironment,
   folders: PracticeFolders,
+  user: AppServices,
   emit: Emit,
   showBackground: (color: string) => void,
   onServices: (started: AppServices) => void,
 ): ServicesEnvironment {
-  const { askLinks: _askLinks, ...rest } = user;
+  const { askLinks: _askLinks, ...rest } = env;
   return {
     ...rest,
     ...folders,
+    user,
     commandLine: false,
     hold: false,
     fixedFolders: true,
@@ -221,6 +224,7 @@ export class Practice implements PracticeControls {
           cacheDir: path.join(folder, 'cache'),
           settingsDir: path.join(folder, 'settings'),
         },
+        user.started,
         emit,
         (started) => {
           made.started = started;
@@ -265,7 +269,11 @@ export class Practice implements PracticeControls {
     const began = performance.now();
     this.#running = null;
     running.live.on = false;
-    await this.#options.close(running.built.started);
+    await this.#options
+      .close(running.built.started)
+      .catch((error: unknown) =>
+        this.#options.log.warn('The practice services could not be closed.', error),
+      );
     await rm(running.folder, { recursive: true, force: true, maxRetries: 3 }).catch(
       (error: unknown) =>
         this.#options.log.warn('The practice folder could not be removed.', error),

@@ -43,6 +43,8 @@ export interface ServicesEnvironment extends Pick<
   fixedFolders?: boolean;
   /** Where the osu! installations are looked for; the computer's own when absent. */
   detectHost?: DetectHost;
+  /** The user's services, for a practice's: nothing is saved into their osu! folders either. */
+  user?: Pick<AppServices, 'local'>;
   settingsDir: string;
   logsFolder: string;
   workerFolder: string;
@@ -108,6 +110,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     // The test overrides of the osu! folders are for development builds only.
     pathOverrides: !env.packaged,
     ...(env.detectHost === undefined ? {} : { detectHost: env.detectHost }),
+    ...(env.user === undefined ? {} : { osuFolders: env.user.local.osuFolders }),
     appVersion: env.appVersion,
     encryption: env.encryption,
     defaultVideoFolder: env.defaultVideoFolder,
@@ -143,7 +146,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
       : {}),
   };
 
-  const { osuFolders } = started.local;
+  const { osuFolders } = (env.user ?? started).local;
   const fileDialogs = rememberingDialogs(
     createDialogFolders(
       path.join(env.settingsDir, DIALOG_FOLDERS_FILE),

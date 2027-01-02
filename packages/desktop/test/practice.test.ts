@@ -123,6 +123,16 @@ describe('Practice', () => {
     expect(await readdir(path.join(root, 'practices'))).toEqual([]);
   });
 
+  test('leaves for the user’s services even when its own cannot be closed', async () => {
+    const switched = practice();
+    switched.setUser(await userServices());
+    await switched.start();
+    close.mockRejectedValueOnce(new Error('The helper does not end.'));
+    await switched.leave();
+    expect(switched.practising()).toBe(false);
+    expect(await readdir(path.join(root, 'practices'))).toEqual([]);
+  });
+
   test('a practice that cannot be made leaves nothing behind and says why', async () => {
     const switched = practice({ samples: path.join(root, 'no-samples') });
     switched.setUser(await userServices());
@@ -134,7 +144,7 @@ describe('Practice', () => {
 
   test('services that started before the build failed are closed', async () => {
     const switched = practice({
-      build: async (folders, _emit, onServices) => {
+      build: async (folders, _user, _emit, onServices) => {
         onServices((await services(folders)).started);
         throw new Error('The render window could not be made.');
       },
@@ -212,14 +222,17 @@ test('the services of a practice connect nowhere, read no osu! folder and have t
   };
   const shown: string[] = [];
   const onServices = vi.fn();
+  const started = {} as AppServices;
   const env = practiceEnvironment(
     user,
     folders,
+    started,
     () => {},
     (color) => shown.push(color),
     onServices,
   );
   expect(env.onServices).toBe(onServices);
+  expect(env.user).toBe(started);
   expect(env).toMatchObject({ ...folders, fixedFolders: true, renderWindow: null });
   expect(env.updateFetch).toBeNull();
   expect('askLinks' in env).toBe(false);

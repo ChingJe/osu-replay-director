@@ -360,11 +360,12 @@ function sendTo<E extends IpcEventName>(
 const practice = new Practice({
   root: path.join(cacheDir, 'practice'),
   samples: appPaths.samples,
-  build: (folders, emit, onServices) =>
+  build: (folders, user, emit, onServices) =>
     buildServices(
       practiceEnvironment(
         servicesEnvironment(),
         folders,
+        user,
         emit,
         (color) => mainWindow?.setBackgroundColor(color),
         onServices,
