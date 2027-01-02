@@ -46,7 +46,8 @@ export const PLAYER_INFO: Tour = {
       line: 'Select everything that shows the player',
       done: (now) => allSelected(now, ({ player }) => player !== null),
       card: withPlayer('player-select', () => ({
-        text: 'Press the pointer next to `Player` to select every clip that shows the player.',
+        icon: 'mouse-pointer',
+        text: 'Press the `pointer` icon next to `Player` to select every clip that shows the player.',
       })),
     },
     {
@@ -55,7 +56,8 @@ export const PLAYER_INFO: Tour = {
       line: 'Open the players looked up before',
       done: (now) => now.list === 'player-fill',
       card: withPlayer('player-fill', () => ({
-        text: 'Press the person next to `Player` to see who you looked up before.',
+        icon: 'user',
+        text: 'Press the `person` icon next to `Player` to see who you looked up before.',
       })),
     },
     {
@@ -67,7 +69,8 @@ export const PLAYER_INFO: Tour = {
         now.list === 'player-fill'
           ? { text: 'Pick `Sample Player`.', target: 'known-players' }
           : withPlayer('player-fill', () => ({
-              text: 'Press the person next to `Player` again.',
+              icon: 'user',
+              text: 'Press the `person` icon next to `Player` again.',
             }))(now, shown),
     },
     {

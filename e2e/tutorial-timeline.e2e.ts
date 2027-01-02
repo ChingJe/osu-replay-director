@@ -98,7 +98,7 @@ describe.each([
     await onStep(5, 'That is another clip.');
     await rippleDelete();
     await page.keyboard.press('Control+z');
-    await onStep(8, 'Press in the empty space');
+    await onStep(8, 'Drag from the empty space');
     await selectTwo();
     await trimTwo();
     await page.waitForSelector('.tour-card [data-action="tour-done"]');
@@ -135,14 +135,14 @@ it('goes back to each step with its project', async () => {
   const cut = await studioProject(page);
   await rippleDelete();
   await page.keyboard.press('Control+z');
-  await onStep(8, 'Press in the empty space');
+  await onStep(8, 'Drag from the empty space');
   await selectTwo();
 
   const back = async (step: number, text: string): Promise<void> => {
     await pressAnew(page, 'tour-back');
     await onStep(step, text);
   };
-  await back(8, 'Press in the empty space');
+  await back(8, 'Drag from the empty space');
   await back(6, 'Right-click the middle part.');
   expect(await studioProject(page)).toEqual(cut);
   await back(5, 'Click the middle part');

@@ -56,7 +56,7 @@ function lengthsChanged(now: Facts, then: Facts): number {
   ).length;
 }
 
-const SELECT_TWO = 'Press in the empty space before `Playfield` and drag over its first two parts.';
+const SELECT_TWO = 'Drag from the empty space left of `Playfield` over its first two parts.';
 
 export const TIMELINE_EDITING: Tour = {
   id: 'timeline',
