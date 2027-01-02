@@ -75,6 +75,19 @@ describe('the textures of a pack', () => {
     expect(bitmaps.map(({ closed }) => closed)).toEqual([true, true]);
   });
 
+  it('are a corner of a picture of a character that is transparent all over', async () => {
+    servePictures({ empty: true });
+    const { resources, ...picture } = await pictureOf(pack('character'));
+    expect(picture).toEqual({
+      size: [400, 300],
+      frame: [0, 0, 16, 16],
+      trim: [0, 0],
+      pixels: [16, 16],
+      mipmaps: true,
+    });
+    resources.dispose();
+  });
+
   it('are whole for a picture of a character that is drawn in nine parts', async () => {
     const { resources, ...picture } = await pictureOf(pack('character', { slice: [8, 8, 8, 8] }));
     expect(picture).toEqual({ ...WHOLE, mipmaps: false });
