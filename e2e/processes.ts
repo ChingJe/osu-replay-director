@@ -7,9 +7,10 @@ import { execFile } from 'node:child_process';
 import { readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 
-/** A running process: its id, the name of its program and its command line. */
+/** A running process: its id, its parent's, the name of its program and its command line. */
 export interface ProcessInfo {
   readonly pid: number;
+  readonly parent: number;
   readonly name: string;
   readonly commandLine: string;
 }
@@ -59,6 +60,7 @@ export async function listWithRetry(
 /** The shape PowerShell's `ConvertTo-Json` gives one process in. */
 interface WindowsEntry {
   ProcessId: number;
+  ParentProcessId: number;
   Name: string;
   CommandLine: string | null;
 }
@@ -72,7 +74,7 @@ interface WindowsEntry {
 export function windowsListCommand(program: string): string {
   if (!/^[\w.-]+$/.test(program)) throw new Error(`Not a program name: ${JSON.stringify(program)}`);
   const query = `Name='${program.replace(/\.exe$/i, '')}.exe'`;
-  return `Get-CimInstance Win32_Process -Filter "${query}" | Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress`;
+  return `Get-CimInstance Win32_Process -Filter "${query}" | Select-Object ProcessId, ParentProcessId, Name, CommandLine | ConvertTo-Json -Compress`;
 }
 
 /** Reads PowerShell's output: nothing for no process, an object for one, an array for several. */
@@ -82,6 +84,7 @@ export function parseWindowsList(output: string): ProcessInfo[] {
   const parsed = JSON.parse(text) as WindowsEntry | WindowsEntry[];
   return (Array.isArray(parsed) ? parsed : [parsed]).map((entry) => ({
     pid: entry.ProcessId,
+    parent: entry.ParentProcessId,
     name: entry.Name,
     commandLine: entry.CommandLine ?? '',
   }));
@@ -142,13 +145,16 @@ export async function runningProcesses(program: string): Promise<ProcessInfo[]> 
     try {
       const argv = (await readFile(`/proc/${entry}/cmdline`, 'utf8')).split('\0').filter(Boolean);
       if (argv.length === 0) continue;
+      const status = await readFile(`/proc/${entry}/status`, 'utf8');
+      const parent = Number(/^PPid:\s+(\d+)/m.exec(status)![1]);
       let exe = argv[0]!;
       try {
         exe = await readlink(`/proc/${entry}/exe`);
       } catch {
         // Not ours to look into: the first word of its command line stands in.
       }
-      found.push({ pid: Number(entry), name: path.basename(exe), commandLine: argv.join(' ') });
+      const name = path.basename(exe);
+      found.push({ pid: Number(entry), parent, name, commandLine: argv.join(' ') });
     } catch {
       // The process ended meanwhile.
     }

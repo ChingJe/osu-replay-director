@@ -16,9 +16,14 @@ let launched: LaunchedApp;
 let page: Page;
 const measured: string[] = [];
 
+/** The helpers this app started: those of the tests that run beside it are the same program. */
 async function helpers(): Promise<number[]> {
+  const app = launched.app.process().pid;
   const found = await programProcesses(path.basename(helperExecutable()), helperExecutable());
-  return found.map((entry) => entry.pid).sort((a, b) => a - b);
+  return found
+    .filter((entry) => entry.parent === app)
+    .map((entry) => entry.pid)
+    .sort((a, b) => a - b);
 }
 
 async function residentMb(pid: number): Promise<string> {

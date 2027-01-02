@@ -50,17 +50,17 @@ describe('windowsListCommand', () => {
 
 describe('parseWindowsList', () => {
   it('reads no process, one process (an object) and several (an array)', () => {
-    const one = { ProcessId: 4, Name: 'node.exe', CommandLine: 'node a' };
+    const one = { ProcessId: 4, ParentProcessId: 2, Name: 'node.exe', CommandLine: 'node a' };
     expect(parseWindowsList('')).toEqual([]);
     expect(parseWindowsList(' \r\n')).toEqual([]);
     expect(parseWindowsList(JSON.stringify(one))).toEqual([
-      { pid: 4, name: 'node.exe', commandLine: 'node a' },
+      { pid: 4, parent: 2, name: 'node.exe', commandLine: 'node a' },
     ]);
     expect(
       parseWindowsList(JSON.stringify([one, { ...one, ProcessId: 5, CommandLine: null }])),
     ).toEqual([
-      { pid: 4, name: 'node.exe', commandLine: 'node a' },
-      { pid: 5, name: 'node.exe', commandLine: '' },
+      { pid: 4, parent: 2, name: 'node.exe', commandLine: 'node a' },
+      { pid: 5, parent: 2, name: 'node.exe', commandLine: '' },
     ]);
   });
 });
@@ -138,7 +138,7 @@ describe('programProcesses', () => {
           (list) => list.length > 0,
           { timeoutMs: WAIT_MS, intervalMs: POLL_MS },
         );
-        expect(found.map((entry) => entry.pid)).toEqual([child.pid]);
+        expect(found.map(({ pid, parent }) => [pid, parent])).toEqual([[child.pid, process.pid]]);
         // One listing answers the rest: the bare name finds it too, and neither another
         // program's name nor another word does.
         const listed = await runningProcesses('node');
