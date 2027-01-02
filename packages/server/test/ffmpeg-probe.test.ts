@@ -5,10 +5,11 @@ import { NO_FFMPEG_MEDIA } from '@ord/core';
 import {
   factsFromRead,
   parseProbe,
+  parseLengthStart,
   parseStart,
   probeArguments,
   probeWithFfmpeg,
-  startWithFfmpeg,
+  clockWithFfmpeg,
 } from '../src/ffmpeg/probe.ts';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import {
@@ -292,15 +293,37 @@ describe('the earliest time ffmpeg reads in a file', () => {
       seen = [program, ...args];
       return { code: 1, stdout: '', stderr: READS.replace('start: 0.000000', 'start: -0.006500') };
     };
-    expect(await startWithFfmpeg(found(), FILE, spy)).toBe(-0.0065);
+    expect(await clockWithFfmpeg(found(), FILE, spy)).toEqual({ start: -0.0065, lengthFrom: null });
     expect(seen).toEqual(['/usr/bin/ffmpeg', ...probeArguments(FILE)]);
-    expect(await startWithFfmpeg(found(null), FILE, run(READS))).toBeNull();
+    expect((await clockWithFfmpeg(found(null), FILE, run(READS))).start).toBeNull();
     const failing: RunProgram = async () => {
       throw new Error('spawn ENOENT');
     };
-    expect(await startWithFfmpeg(found(), FILE, failing)).toBeNull();
+    expect((await clockWithFfmpeg(found(), FILE, failing)).start).toBeNull();
     const slow: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
-    expect(await startWithFfmpeg(found(), FILE, slow)).toBeNull();
+    expect((await clockWithFfmpeg(found(), FILE, slow)).start).toBeNull();
+  });
+
+  it('tells where the length a Matroska file prints starts by the program that wrote it', () => {
+    const matroska = (encoder: string, length: string) =>
+      `Input #0, matroska,webm, from 'clip.mkv':\n  Metadata:\n    ${encoder}\n  Duration: ${length}, start: 20.000000, bitrate: 11 kb/s\n  Stream #0:0: Video: h264, yuv420p, 64x36, 10 fps\n    Metadata:\n      ENCODER         : Lavc60.31.102 libx264\n`;
+    expect(parseLengthStart(matroska('ENCODER         : Lavf60.16.100', '00:01:20.00'))).toBe(
+      'zero',
+    );
+    expect(parseLengthStart(matroska('encoder         : Lavf', '00:01:20.00'))).toBe('zero');
+    const mkvmerge = matroska(
+      'encoder         : libebml v1.4.5 + libmatroska v1.7.1',
+      '00:01:00.00',
+    );
+    expect(parseLengthStart(mkvmerge)).toBe('start');
+    expect(parseLengthStart(matroska('encoder         : SomeMuxer 1.0', '00:01:00.00'))).toBeNull();
+    expect(parseLengthStart(READS)).toBeNull();
+    // Only the file's own metadata counts, not a stream's nor a title that reads like it.
+    const streamOnly = mkvmerge.replace(
+      '    encoder         : libebml',
+      '    title           : libebml',
+    );
+    expect(parseLengthStart(streamOnly)).toBeNull();
   });
 
   it('stops ffmpeg when it is no longer wanted', async () => {
@@ -309,9 +332,9 @@ describe('the earliest time ffmpeg reads in a file', () => {
       new Promise((resolve) => {
         signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
       });
-    const asked = startWithFfmpeg(found(), FILE, waiting, stop.signal);
+    const asked = clockWithFfmpeg(found(), FILE, waiting, stop.signal);
     stop.abort();
-    expect(await asked).toBeNull();
+    expect((await asked).start).toBeNull();
   });
 });
 
