@@ -146,13 +146,13 @@ Open the **Elements** tab and drag **Character** onto the picture. No built-in l
 apply one, the character is removed. A layout you save yourself keeps it. Exports take longer with the
 character in the video.
 
-::: details Why the pen goes the other way, and plays without keys
+::: details Why the pen or the mouse goes the other way, and plays without keys
 
-- The character faces you, so its right is your left. When the cursor goes right, the pen goes to the left
-  of the picture, and when the cursor goes up, the pen comes toward you.
+- The character faces you, so its right is your left. When the cursor goes right, the pen or the
+  mouse goes to the left of the picture, and when the cursor goes up, it comes toward you.
 - In fast alternating presses the hand stays near the middle and leans toward the key that is down.
 - A stable play with Relax has no keys, so that hand rests.
-- If the cursor leaves the playfield, the pen waits at the edge of the tablet.
+- If the cursor leaves the playfield, the pen or the mouse waits at the edge of its area.
 
 :::
 
@@ -167,7 +167,7 @@ change are below the list.
 | Horns | A girl with horns | Hair, the inside of the hair, eyes, jacket and horns |
 
 Both also have the colours of the desk, the keys, a pressed key, the tablet with its pen and the mouse with
-its pad. If you change to the other style, all colours go back to the defaults of that style.
+its pad. If you change to the other style, all colours and **Device** go back to the defaults of that style.
 
 ### Tablet or mouse
 
@@ -263,11 +263,11 @@ sleeve.
 
 Count these places in pixels from the top left corner of a picture:
 
-| Place                             | Across | Down |
-| --------------------------------- | ------ | ---- |
-| Neck, which the head turns around | 789    | 1074 |
-| Shoulder of the arm with the pen  | 662    | 1196 |
-| Shoulder of the arm on the keys   | 891    | 1241 |
+| Place                                         | Across | Down |
+| --------------------------------------------- | ------ | ---- |
+| Neck, which the head turns around             | 789    | 1074 |
+| Shoulder of the arm with the pen or the mouse | 662    | 1196 |
+| Shoulder of the arm on the keys               | 891    | 1241 |
 
 The head can be larger or smaller than the one of Horns if its chin covers the neck. In the video the head
 is about 65 pixels lower than in the pictures, so there is a gap when you lay them on top of each other.
