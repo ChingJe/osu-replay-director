@@ -79,7 +79,7 @@ export interface ProjectSummary {
 /** A project as `projects.get` answers. */
 export type StoredProject =
   | { status: 'missing' }
-  /** The file could not be read; it was set aside, and the project starts afresh. */
+  /** The file could not be read; it is left as it is, and the project starts afresh. */
   | { status: 'damaged' }
   /** A newer version of the application made the file; it stays as it is. */
   | { status: 'newer' }

@@ -42,7 +42,7 @@ export class ProjectService {
     return this.#store.list();
   }
 
-  /** The project `id`; `peek` leaves a file that cannot be read where it is. */
+  /** The project `id`; `peek`: a window that changes nothing reads it, and saves do not go by it. */
   get(id: string, peek = false): Promise<StoredProject> {
     return this.#store.get(checkedId(id), peek);
   }
