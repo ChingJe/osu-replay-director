@@ -79,7 +79,7 @@ export interface ProjectSummary {
 /** A project as `projects.get` answers. */
 export type StoredProject =
   | { status: 'missing' }
-  /** The file could not be read; it was set aside, and the project starts afresh. */
+  /** The file could not be read; it is left as it is, and the project starts afresh. */
   | { status: 'damaged' }
   /** A newer version of the application made the file; it stays as it is. */
   | { status: 'newer' }
@@ -100,10 +100,9 @@ export interface ProjectChannels {
   /** The library's projects, the most recently saved first. */
   'projects.list': { request: EmptyRequest; response: ProjectSummary[] };
   /**
-   * The project `id`. A file that cannot be read is set aside (kept as `.damaged`) and
-   * answered as damaged, so that it affects no other project; with `peek` (the render window,
-   * which changes nothing) it is only answered as damaged and left where it is. A file a newer
-   * version made is always left where it is.
+   * The project `id`. A file that cannot be read is answered as damaged and left as it is (it
+   * may be one still being synced), and so is a file a newer version made. `peek`: the render
+   * window reads it, which edits nothing.
    */
   'projects.get': { request: { id: string; peek?: boolean }; response: StoredProject };
   /**
@@ -139,10 +138,14 @@ export interface ProjectChannels {
    */
   'projects.rename': { request: { id: string; name: string }; response: ProjectSummary };
   /**
-   * Copies the project `id` as a new project called `name`: a new id and creation time, the same
-   * project. Resolves to the copy as listed. The errors of `projects.rename`.
+   * Copies the project `id` as the new project `copyId` called `name`: a new creation time, the
+   * same project. Resolves to the copy as listed. The errors of `projects.rename`, and CONFLICT
+   * when `copyId` is taken, unless by a copy under it that was told as failed, which is made again.
    */
-  'projects.duplicate': { request: { id: string; name: string }; response: ProjectSummary };
+  'projects.duplicate': {
+    request: { id: string; name: string; copyId: string };
+    response: ProjectSummary;
+  };
   /**
    * Copies the website picture at each of `urls` (at most `MAX_PICTURES_PER_REQUEST`) into the
    * library, for the projects that keep them; answered as `osuApi.pictures`. WRITE_FAILED (or

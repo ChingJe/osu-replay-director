@@ -10,7 +10,6 @@ import {
   MAX_PROJECT_BYTES,
   foldName,
   madeByNewer,
-  newProjectId,
   playsOfProject,
   projectIdOfFile,
   samePlays,
@@ -68,6 +67,25 @@ async function refuseNewer(file: string): Promise<void> {
   }
 }
 
+function projectOfText(text: string, id: string): { header: Header; project: unknown } | string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return 'it is not JSON';
+  }
+  const header = headerOf(parsed);
+  if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
+    return 'it is not the project it is named for';
+  }
+  const plays = playsOfProject(header.meta.plays[0]!, parsed.project);
+  if ('problem' in plays) return `its plays are wrong (${plays.problem})`;
+  if (!samePlays(plays, header.meta.plays)) {
+    return 'its time line is made for other plays than its first line says';
+  }
+  return { header, project: parsed.project };
+}
+
 /** The write that gives the new file the time `ms` (whole milliseconds, as listed). */
 function atTime(ms: number): { modifiedAt: number } {
   // Half a millisecond over: as seconds the number may fall 0.1 µs short, and a drive that keeps
@@ -111,21 +129,15 @@ function trashError(error: unknown): unknown {
 export class ProjectStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
-  readonly #refuseWrites: () => Promise<void>;
   readonly #writes = new WriteTracker();
   readonly #seen = new SeenFiles();
   /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
   #lastSave: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
-  constructor(
-    folder: () => string,
-    warn: (message: string, error?: unknown) => void,
-    refuseWrites: () => Promise<void> = async () => {},
-  ) {
+  constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
     this.#folder = folder;
     this.#warn = warn;
-    this.#refuseWrites = refuseWrites;
   }
 
   #file(id: string): string {
@@ -219,59 +231,28 @@ export class ProjectStore {
       await this.#requireLibrary(NOT_READ);
       return { status: 'missing' };
     }
-    const modifiedAt = Math.floor(info.mtimeMs);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(bytes.toString('utf-8'));
-    } catch {
-      return 'it is not JSON';
-    }
-    const header = headerOf(parsed);
-    if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
-      return 'it is not the project it is named for';
-    }
-    const plays = playsOfProject(header.meta.plays[0]!, parsed.project);
-    if ('problem' in plays) return `its plays are wrong (${plays.problem})`;
-    if (!samePlays(plays, header.meta.plays)) {
-      return 'its time line is made for other plays than its first line says';
-    }
+    const read = projectOfText(bytes.toString('utf-8'), id);
+    if (typeof read === 'string') return read;
     // Only what the studio opens to edit is what its later saves must find there.
     if (toEdit) keep({ size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) });
     return {
       status: 'ok',
-      project: parsed.project,
-      meta: header.meta,
-      modifiedAt,
-      version: header.version,
+      project: read.project,
+      meta: read.header.meta,
+      modifiedAt: Math.floor(info.mtimeMs),
+      version: read.header.version,
     };
   }
 
   /**
-   * The project `id`; a file that cannot be read is set aside and answered as damaged, unless the
-   * reader only peeks (a window that must change nothing). The file of a newer version stays.
+   * The project `id`; a file that cannot be read is answered as damaged and left as it is (the
+   * file of a newer version too). `peek`: a window that must change nothing reads it.
    */
   async get(id: string, peek = false): Promise<StoredProject> {
-    const first = await this.#read(id, !peek);
-    if (typeof first !== 'string') return first;
-    if (peek) return { status: 'damaged' };
-    // Moving a file is a change like a write: in order with them. A change made meanwhile may have
-    // mended the file, so only a file that is still unreadable is set aside.
-    return this.#serial(async () => {
-      const again = await this.#read(id, true);
-      if (typeof again !== 'string') return again;
-      const file = this.#file(id);
-      try {
-        await this.#refuseWrites();
-        const aside = await setAside(file);
-        this.#seen.gone(id);
-        this.#warn(
-          `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
-        );
-      } catch (error) {
-        this.#warn(`The project file ${path.basename(file)} cannot be read (${again}).`, error);
-      }
-      return { status: 'damaged' };
-    });
+    const read = await this.#read(id, !peek);
+    if (typeof read !== 'string') return read;
+    if (!peek) this.#warn(`The project file ${id}.json cannot be read (${read}).`);
+    return { status: 'damaged' };
   }
 
   /**
@@ -291,15 +272,6 @@ export class ProjectStore {
         return null;
       }
     });
-  }
-
-  async #exists(id: string): Promise<boolean> {
-    try {
-      return (await stat(this.#file(id))).isFile();
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
-      throw error;
-    }
   }
 
   /**
@@ -508,7 +480,7 @@ export class ProjectStore {
     }
     const end = text.indexOf('\n');
     const header = end < 0 ? null : parseHeaderLine(text.slice(0, end));
-    if (header === null || header.id !== id) {
+    if (header === null || header.id !== id || typeof projectOfText(text, id) === 'string') {
       await refuseNewer(file);
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
     }
@@ -564,24 +536,35 @@ export class ProjectStore {
   }
 
   /**
-   * Copies the project `id` as a new project called `name`, made now (its id, name and creation
-   * time are new; the project itself is the same bytes). The errors of {@link rename}.
+   * Copies the project `id` as the new project `copyId` called `name`, made now (the same bytes of
+   * project). `copyId` is checked as a new project's in {@link save}; the errors of {@link rename}.
    */
-  async duplicate(id: string, name: string): Promise<ProjectSummary> {
+  async duplicate(id: string, name: string, copyId: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
-    const copy = await this.#serial(async () => {
+    if (copyId === id) throw new OrdError('BAD_REQUEST', 'A copy needs an id of its own.');
+    const written = await this.#serial(async () => {
       const { meta, version, shape, rest } = await this.#readForCopy(id);
-      await this.#requireFreeName(meta.plays[0]!, wanted, null);
-      let copyId = newProjectId();
-      while (await this.#exists(copyId)) copyId = newProjectId();
-      const written = await this.#write(
+      const opened = await this.#openUnchanged(copyId);
+      this.#requireNoOther(copyId, opened);
+      await this.#requireFreeName(meta.plays[0]!, wanted, copyId);
+      const copy = await this.#write(
         copyId,
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
+        {
+          lastLook: async (next) => {
+            await this.#requireStill(copyId, opened?.found ?? null);
+            this.#seen.tries(copyId, next.bodyHash);
+          },
+        },
       );
-      this.#seen.written(copyId, written);
-      return copyId;
+      this.#seen.written(copyId, copy);
+      return copy;
     });
-    return this.#summaryOf(copy);
+    return this.#summaryOf(copyId).catch((error: unknown) => {
+      // Told as failed: the same copy asked for again goes on it, as after a lost reply.
+      this.#seen.tries(copyId, written.bodyHash);
+      throw error;
+    });
   }
 
   /**

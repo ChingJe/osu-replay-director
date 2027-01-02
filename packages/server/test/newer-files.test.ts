@@ -154,7 +154,9 @@ describe('a project of the library that a newer version wrote', () => {
     });
     await expect(projects.setAside(ID)).rejects.toMatchObject({ message });
     await expect(projects.rename(ID, 'Other')).rejects.toMatchObject({ message });
-    await expect(projects.duplicate(ID, 'Other')).rejects.toMatchObject({ message });
+    await expect(projects.duplicate(ID, 'Other', 'cccccccccccc')).rejects.toMatchObject({
+      message,
+    });
     await untouched();
   });
 
@@ -163,7 +165,7 @@ describe('a project of the library that a newer version wrote', () => {
     const projects = store();
     expect((await projects.list())[0]).not.toHaveProperty('newer');
     expect(await projects.get(ID)).toEqual({ status: 'damaged' });
-    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json.damaged`]);
+    expect(await readdir(path.join(root, 'projects'))).toEqual([`${ID}.json`]);
   });
 });
 

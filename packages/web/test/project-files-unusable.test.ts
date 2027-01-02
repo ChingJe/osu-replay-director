@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import {
   flushProjects,
@@ -447,7 +447,7 @@ describe('edits made before a play their time line cannot be fitted to', () => {
       if (then === 'edit') state.commit({ layoutPresetId: 'later' }, 'Edit');
       else if (then.startsWith('undo')) state.undo();
       if (then === 'undo and redo') state.redo();
-      if (then === 'save as') await projects.file.saveAs('Another');
+      if (then === 'save as') await projects.file.saveAs('Another', newProjectId());
       if (then === 'switch') await projects.file.switchTo(ID_B);
       if (then === 'rename') await projects.file.rename('Renamed');
     };

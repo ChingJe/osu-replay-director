@@ -55,8 +55,11 @@ export type Asked = () => boolean;
 export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
   /** The play's versions in the library now, the one saved last first. */
   versions(): Promise<ProjectSummary[]>;
-  /** Saves the project as a new version called `name` and goes on in it; rejects when refused. */
-  saveAs(name: string): Promise<void>;
+  /**
+   * Saves the project as the new version `id` called `name` and goes on in it; rejects when
+   * refused. A try told as failed is tried again under the same `id`.
+   */
+  saveAs(name: string, id: string): Promise<void>;
   /** Gives the version the name `name`; rejects when refused. */
   rename(name: string): Promise<void>;
   /** Asks something of the versions, in place of what was asked before: a switch, a vertical version. */

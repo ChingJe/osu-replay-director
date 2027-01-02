@@ -330,10 +330,10 @@ describe('an open library', () => {
     await settings.write('portable', {});
     const added = [...(await contents()).keys()].filter((name) => !before.has(name));
     expect(added.map((name) => path.basename(name)).sort()).toEqual([
-      expect.stringMatching(/^111111111111/),
       'mine.json.v1-backup',
       expect.stringMatching(/^settings/),
     ]);
+    expect(await readFile(path.join(folders.projects, '111111111111.json'), 'utf-8')).toBe('{');
   });
 });
 

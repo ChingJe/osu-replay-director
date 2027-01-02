@@ -60,7 +60,10 @@ export const PROJECT_VALIDATORS: {
   'projects.rename': (value) =>
     hasExactKeys(value, ['id', 'name']) && isProjectId(value.id) && isName(value.name),
   'projects.duplicate': (value) =>
-    hasExactKeys(value, ['id', 'name']) && isProjectId(value.id) && isName(value.name),
+    hasExactKeys(value, ['id', 'name', 'copyId']) &&
+    isProjectId(value.id) &&
+    isName(value.name) &&
+    isProjectId(value.copyId),
   'projects.delete': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.keepPictures': (value) => hasExactKeys(value, ['urls']) && isPictureUrls(value.urls),
   'projects.exportPlan': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),

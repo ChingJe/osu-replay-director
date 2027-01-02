@@ -537,10 +537,9 @@ export function saveProject(
 }
 
 /**
- * The project `id` (`peek`: a damaged file is left where it is, for the window that changes
- * nothing): what is waiting to be written when there is such a change (a failed write
- * included), else what the main process has, upgraded to the current format when an earlier
- * version wrote it.
+ * The project `id` (`peek`: for the window that changes nothing): what is waiting to be written
+ * when there is such a change (a failed write included), else what the main process has,
+ * upgraded to the current format when an earlier version wrote it.
  */
 export async function loadStoredProject(
   id: string,

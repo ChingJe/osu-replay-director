@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, newProjectId } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { flushProjects } from '../src/project/project-files.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -175,7 +175,7 @@ describe('a loudness measured for a draft that is saved as a version', () => {
   it('is in the file made, and not written again', async () => {
     const { fake, projects, state } = await opened('no file');
     state.setLoudness(LOUDNESS);
-    await projects.file.saveAs('Mine');
+    await projects.file.saveAs('Mine', newProjectId());
     state.say('Saved');
     await flushProjects();
     expect(written(fake.calls)).toBe(1);
@@ -186,7 +186,7 @@ describe('a loudness measured for a draft that is saved as a version', () => {
     const { fake, projects, state } = await opened('no file');
     let open = (): void => {};
     fake.state.saveGate = new Promise((resolve) => (open = resolve));
-    const saving = projects.file.saveAs('Mine');
+    const saving = projects.file.saveAs('Mine', newProjectId());
     await vi.waitFor(() => expect(written(fake.calls)).toBe(1));
     state.setLoudness(LOUDNESS);
     fake.state.saveGate = null;
@@ -204,7 +204,7 @@ describe('the website data of a project saved as another version', () => {
     const website = { boards: [], avatars: [], pictures: [] };
     state.commit({ website }, 'Keep website data');
     await flushProjects();
-    await projects.file.saveAs('Second');
+    await projects.file.saveAs('Second', newProjectId());
     const second = projects.id!;
     expect(second).not.toBe(ID_A);
     const newer = { ...website, avatars: [{ userId: 1, sha256: 'a'.repeat(64) }] };

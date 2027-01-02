@@ -81,7 +81,7 @@ export function createProjectHandlers(
       return null;
     },
     'projects.rename': ({ id, name }) => projects.rename(id, name),
-    'projects.duplicate': ({ id, name }) => projects.duplicate(id, name),
+    'projects.duplicate': ({ id, name, copyId }) => projects.duplicate(id, name, copyId),
     'projects.keepPictures': ({ urls }) => context.websitePictures.keep(urls),
     'projects.delete': async ({ id }) => {
       await projects.delete(id, context.trashItem);

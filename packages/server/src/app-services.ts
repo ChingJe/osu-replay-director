@@ -443,7 +443,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
-    refuseWrites: () => libraryLocation.refuseWrites(['root']),
     machineFile: settingsFile('machineSettings'),
     onWritten: () => usesChanged++,
     warn: (message, error) => log.warn(message, error),
@@ -451,7 +450,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const updates = createUpdateService({
     file: settingsFile('updateCheck'),
     currentVersion: options.appVersion,
-    // The switch is a setting of this computer; `peek` leaves a damaged file where it is.
+    // The switch is a setting of this computer; `peek`: the page's writes do not go by this read.
     enabled: async () => updateCheckEnabled((await settings.read(true)).machine),
     fetch: options.updateFetch === undefined ? options.fetch : options.updateFetch,
     log: (message, error) => log.warn(message, error),
@@ -532,7 +531,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     );
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
-    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
     websitePictures,
     library,
