@@ -43,6 +43,9 @@ beforeAll(async () => {
   const builtin = path.join(base, 'builtin');
   await mkdir(path.join(builtin, 'clean'), { recursive: true });
   await writeFile(path.join(builtin, 'clean', 'hitcircle.png'), 'circle');
+  await mkdir(path.join(base, 'styles', 'made.up', 'images'), { recursive: true });
+  await writeFile(path.join(base, 'styles', 'made.up', 'images', 'face.png'), 'face');
+  await writeFile(path.join(base, 'styles', 'made.up', 'style.json'), '{}');
 
   const app = path.join(base, 'app');
   await mkdir(path.join(app, 'assets'), { recursive: true });
@@ -76,6 +79,7 @@ beforeAll(async () => {
     assets: path.join(library, 'assets'),
     pictures: path.join(library, 'pictures'),
     builtinSkins: builtin,
+    builtinStyles: path.join(base, 'styles'),
     app,
     local: null,
   };
@@ -150,7 +154,7 @@ describe('resolveOrdUrl: valid URLs', () => {
     );
   });
 
-  it('serves skins, built-in skins and app files', async () => {
+  it('serves skins, built-in skins, pictures of built-in styles and app files', async () => {
     expectFile(
       await resolveOrdUrl('ord://imported/skins/myskin/SKIN.INI', roots),
       'library',
@@ -163,6 +167,13 @@ describe('resolveOrdUrl: valid URLs', () => {
       'builtin',
       'clean',
       'hitcircle.png',
+    );
+    expectFile(
+      await resolveOrdUrl('ord://builtin/styles/made.up/images/face.png', roots),
+      'styles',
+      'made.up',
+      'images',
+      'face.png',
     );
     expectFile(await resolveOrdUrl('ord://app/assets/main.js', roots), 'app', 'assets', 'main.js');
     expectFile(await resolveOrdUrl('ord://app/', roots), 'app', 'index.html');
@@ -285,6 +296,10 @@ describe('resolveOrdUrl: not found', () => {
       'ord://imported/replays/123%20Artist%20-%20Title/Audio.MP3',
       'ord://imported/skins/MySkin',
       'ord://builtin/skins',
+      'ord://builtin/styles/made.up/style.json',
+      'ord://builtin/styles/made.up/images',
+      'ord://builtin/styles/made.up/images/none.png',
+      'ord://builtin/styles/other/images/face.png',
       'ord://imported',
       // The hosts used before URLs named the item's source.
       'ord://library/songs/123%20Artist%20-%20Title/Audio.MP3',

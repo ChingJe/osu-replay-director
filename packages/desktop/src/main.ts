@@ -585,6 +585,7 @@ async function startServices(): Promise<AppServices> {
     workerFolder: here,
     helperExecutable: appPaths.helper,
     builtinSkins: appPaths.builtinSkins,
+    builtinStyles: appPaths.builtinStyles,
     webDist: devServer ? null : appPaths.webDist,
     appVersion: app.getVersion(),
     platform: process.platform,
@@ -680,6 +681,7 @@ app
       await commands.runStyleCommand(styleCommand, {
         packaged,
         webDist: devServer ? null : appPaths.webDist,
+        builtinStyles: appPaths.builtinStyles,
         devServer,
         appVersion: app.getVersion(),
         settingsDir,

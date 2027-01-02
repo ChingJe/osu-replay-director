@@ -56,12 +56,15 @@ function styleResponse(plan: PreviewPlan, url: URL): Response {
   return new Response(new Uint8Array(file), { status: 200, headers });
 }
 
-function installProtocol(plan: PreviewPlan, webDist: string | null): void {
-  const pages = pageOnlyOptions(webDist);
+function installProtocol(plan: PreviewPlan, host: StyleHost): void {
+  const { roots } = pageOnlyOptions(host.webDist);
+  const files = { roots: { ...roots, builtinStyles: host.builtinStyles } };
   protocol.handle('ord', (request) => {
     const url = new URL(request.url);
     if (url.hostname === 'style') return styleResponse(plan, url);
-    if (url.hostname === 'app') return handleOrdRequest(request, pages);
+    if (url.hostname === 'app' || url.hostname === 'builtin') {
+      return handleOrdRequest(request, files);
+    }
     return new Response(null, { status: 404 });
   });
 }
@@ -159,7 +162,7 @@ export async function runStylePreview(
     );
     return CLI_EXIT_CODES.usage;
   }
-  installProtocol(plan, host.webDist);
+  installProtocol(plan, host);
   const answer = await draw(plan, host);
   const pictures: Picture[] = answer.pictures.map((picture) => {
     const name =

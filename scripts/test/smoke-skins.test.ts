@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { compareBuiltinSkins } from '../smoke-skins.mjs';
+import { compareBuiltinSkins, compareBuiltinStyles } from '../smoke-skins.mjs';
 
 const folders: string[] = [];
 afterEach(async () => {
@@ -45,5 +45,24 @@ describe("the comparison of a package's built-in skins with the repository's", (
   it('names each file of a skin the package lacks', async () => {
     const skins = await compareBuiltinSkins(await resources([SKINS[0]!]), await repository());
     expect(skins.missing).toEqual(['made-up/hitcircle.png', 'no-ini/cursor.png']);
+  });
+});
+
+describe("the comparison of a package's pictures of built-in styles with the ones built", () => {
+  const FILES = ['made.up/images/one.png', 'made.up/images/two.png'];
+  const built = () =>
+    tree(FILES.map((file) => path.join('packages', 'builtin-skin', 'dist', 'styles', file)));
+  const packaged = (files: readonly string[]) =>
+    tree(files.map((file) => path.join('builtin-styles', file)));
+
+  it('names each picture the package lacks', async () => {
+    expect(await compareBuiltinStyles(await packaged(FILES), await built())).toEqual({
+      count: 2,
+      missing: [],
+    });
+    expect(await compareBuiltinStyles(await packaged(FILES.slice(1)), await built())).toEqual({
+      count: 2,
+      missing: ['made.up/images/one.png'],
+    });
   });
 });

@@ -84,6 +84,7 @@ describe('a style command whose scratch folder cannot be removed', () => {
       {
         packaged: false,
         webDist: null,
+        builtinStyles: '',
         devServer: null,
         appVersion: 'test',
         settingsDir: path.join(root, 'settings'),
@@ -110,6 +111,7 @@ describe('a style command that ends', () => {
       {
         packaged: true,
         webDist: null,
+        builtinStyles: '',
         devServer: null,
         appVersion: 'test',
         settingsDir: path.join(root, 'settings'),
