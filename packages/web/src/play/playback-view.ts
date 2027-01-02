@@ -9,6 +9,7 @@
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
+import { dialogHasKeys } from '../keys/control-keys.ts';
 import { DEFAULT_SKIN_ID, shapeOfSize } from '@ord/core';
 import type { AppliedMod } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
@@ -106,7 +107,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   /** The look a playback is loaded with: the project's, as it is (no round trip through the settings). */
   const wantedLook = (): LoadLook => lookOfOptions(wanted());
   const skins = new ProjectSkins({ state: () => project.state, projectId: () => project.id });
-  const exportOnLoad = new ExportOnLoad(() => project.state?.lineage);
+  const exportOnLoad = new ExportOnLoad(
+    () => project.state?.lineage,
+    () => dialogHasKeys(document.activeElement),
+  );
   const reload = (resume: Resume): void => {
     mounted.dispose();
     mounted = mountOnce(root, wanted(), resume, looks);
@@ -312,8 +316,9 @@ function mountOnce(
   }
   let stopFollowing: (() => void) | undefined;
   const exportVideo = exportVideoOf(ctx, {
-    ask: (lineage) => {
-      if (!failed) looks.exportOnLoad.ask(lineage);
+    pressed: () => looks.exportOnLoad.pressed(),
+    ask: (lineage, press) => {
+      if (!failed) looks.exportOnLoad.ask(lineage, press);
     },
   });
   const exportOnLoad = (): void => void exportVideo();

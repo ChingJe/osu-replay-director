@@ -87,3 +87,24 @@ describe('the pieces of a song that do not go on from one another', () => {
     expect(piecesOf(fitted)[1]!.inPoint).toBe(piecesOf(apart)[1]!.inPoint);
   });
 });
+
+describe('songs side by side that are not one song cut', () => {
+  const side = (earlier: SongClip, later: SongClip): EditTimeline => {
+    const value = project(earlier);
+    const music = value.audio.find((track) => track.id === 'music')!;
+    (music.clips as SongClip[]).push(later);
+    return value;
+  };
+
+  it('keep where in the song the later starts when its start in the song was changed', () => {
+    const apart = side(song('a', 9000, 20_000, 4000), song('b', 13_000, 24_500, 8000));
+    const fitted = atRate(apart, 1.5);
+    expect(piecesOf(fitted)[1]!.inPoint).toBe(24_500);
+  });
+
+  it('keep where in the song the later starts when the two play at different speeds', () => {
+    const apart = side(song('a', 9000, 20_000, 4000), song('b', 13_000, 24_000, 8000, 'play'));
+    const fitted = atRate(apart, 1.5);
+    expect(piecesOf(fitted)[1]!.inPoint).toBe(24_000);
+  });
+});

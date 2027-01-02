@@ -106,64 +106,111 @@ export function hostsOf(bodies: readonly Body[]): Body[] {
   return ordered;
 }
 
+interface Piece {
+  block: Body;
+  body: Body;
+  from: Stretch;
+  left: Readonly<Pick<NewRange, 'in' | 'out'>> | null;
+}
+
+function piecesOf(bodies: readonly Body[]): Piece[] {
+  const pieces = bodies.flatMap((body) => {
+    const block = blockOf(body);
+    if (body.rank !== block.rank) return [];
+    return body.parts.map((part) => ({ block, body, from: part.from, left: leftOf(part) }));
+  });
+  return pieces.sort((a, b) => a.from.start - b.from.start);
+}
+
 /**
- * How much later `body` has to come, video ms, so that no clip of the `placed` ones that ended
- * before one of its own now lies on that one: on the same track, or the song on the song. Where
- * nothing is left of its parts, no clip of it comes further before `begin` than it did before them.
+ * How much later `block` has to come, video ms, so that no clip placed before it that ended before
+ * one of its own now lies on that one: on the same track, or the song on the song. Where nothing is
+ * left of its pieces, no clip of it comes further before `begin` than it did before them.
  */
-function pushOf(body: Body, begin: number, placed: readonly Body[], rates: Rates): number {
+function pushOf(
+  block: Body,
+  begin: number,
+  own: readonly Piece[],
+  readers: ReadonlyMap<Body, readonly Reader[]>,
+  rates: Rates,
+): number {
   const endOf = ({ from, range }: Reader, move: number): number =>
     startOf(from, range.in, move, rates) + (range.out - range.in) / rates.to;
   const fits = ({ range }: Reader): boolean => range.fits;
-  const nothingLeft = body.parts.every((part) => leftOf(part) === null);
+  const nothingLeft = own.every(({ left }) => left === null);
   let push = 0;
-  for (const own of body.readers.filter(fits)) {
-    const start = startOf(own.from, own.range.in, body.move!, rates);
-    const ahead = Math.max(0, body.parts[0]!.from.start - own.from.start);
+  for (const reader of readers.get(block)!.filter(fits)) {
+    const start = startOf(reader.from, reader.range.in, block.move!, rates);
+    const ahead = Math.max(0, own[0]!.from.start - reader.from.start);
     if (nothingLeft) push = Math.max(push, begin - ahead - start);
-    for (const { readers, move } of placed) {
-      for (const other of readers.filter(fits)) {
-        if (other.from.end > own.from.start + TIME_EPSILON) continue;
-        if (other.track !== own.track && !(isSong(other.clip) && isSong(own.clip))) continue;
-        push = Math.max(push, endOf(other, move!) - start);
+    for (const [other, theirs] of readers) {
+      if (other === block || other.move === null) continue;
+      for (const one of theirs.filter(fits)) {
+        if (one.from.end > reader.from.start + TIME_EPSILON) continue;
+        if (one.track !== reader.track && !(isSong(one.clip) && isSong(reader.clip))) continue;
+        push = Math.max(push, endOf(one, other.move) - start);
       }
     }
   }
   return push > TIME_EPSILON ? push : 0;
 }
 
-/**
- * Moves the bodies one after another, each as far from the latest end before it as it was from the
- * end of the one before it, so that the first moment left of a body is shown where the body began.
- */
-export function moveBodies(leading: readonly Body[], rates: Rates): TimeMap {
-  const parts = leading.flatMap((body) =>
-    body.parts.map((part) => ({ body, from: part.from, left: leftOf(part) })),
+/** The first moment left of `piece`'s body, beatmap ms; null when nothing is. */
+function firstLeft({ body }: Piece): number | null {
+  const starts = body.parts.flatMap((part) => leftOf(part)?.in ?? []);
+  return starts.length === 0 ? null : Math.min(...starts);
+}
+
+function shownSoonestBeside(piece: Piece, own: readonly Piece[], rate: number): Piece {
+  const soonest = (one: Piece): number => firstLeft(one)! - originOf(one.from, rate);
+  const beside = own.filter(
+    ({ from, left }) =>
+      left !== null &&
+      from.start <= piece.from.end + TIME_EPSILON &&
+      from.end >= piece.from.start - TIME_EPSILON,
   );
-  parts.sort((a, b) => a.from.start - b.from.start);
-  let shift = 0;
-  let latest = Number.NEGATIVE_INFINITY;
-  const refits = parts.map(({ body, from, left }): Refit => {
-    let start = from.start + shift;
-    const last = from === body.parts.at(-1)!.from;
-    if (body.move === null && (left !== null || last)) {
-      const placed = leading.filter(({ move }) => move !== null);
-      const starts = body.parts.flatMap((part) => leftOf(part)?.in ?? []);
-      // A body of which no part is left keeps the moment its last part ended at.
-      const first = left === null ? from.out : Math.min(...starts);
-      body.move = first - start * rates.to - originOf(from, rates.from);
-      const push = pushOf(body, start, placed, rates);
-      body.move -= push * rates.to;
+  return beside.reduce((best, one) => (soonest(one) < soonest(best) ? one : best), piece);
+}
+
+/** Moves the blocks in time order, the first moment left of each shown where it began. */
+export function moveBlocks(
+  bodies: readonly Body[],
+  blocks: ReadonlyMap<Reader, Body>,
+  rates: Rates,
+): TimeMap {
+  const pieces = piecesOf(bodies);
+  const readers = new Map<Body, Reader[]>(pieces.map(({ block }) => [block, []]));
+  for (const [reader, block] of blocks) readers.get(block)?.push(reader);
+  const refits: Refit[] = [];
+  const hosts: Refit[] = [];
+  const placed = (at: number): number => {
+    const before = refits.filter((one) => one.from.end <= at + TIME_EPSILON);
+    const latest = Math.max(...before.map(({ to }) => to.end));
+    const reached = Math.max(...before.map((one) => one.from.end));
+    return at + (before.length === 0 ? 0 : latest - reached);
+  };
+  for (const piece of pieces) {
+    const { block, from, left } = piece;
+    let start = placed(from.start);
+    const own = pieces.filter((one) => one.block === block);
+    if (block.move === null && (left !== null || piece === own.at(-1))) {
+      const host = own.find((one) => one.body === block && one.left !== null);
+      // A block of which no piece is left keeps the moment its last piece ended at.
+      const lead = left === null ? piece : (host ?? shownSoonestBeside(piece, own, rates.from));
+      const first = left === null ? from.out : firstLeft(lead)!;
+      const at = lead === host ? placed(lead.from.start) : start;
+      block.move = first - at * rates.to - originOf(lead.from, rates.from);
+      const push = pushOf(block, start, own, readers, rates);
+      block.move -= push * rates.to;
       start += push;
     }
-    if (left !== null) start = startOf(from, left.in, body.move!, rates);
+    if (left !== null) start = startOf(from, left.in, block.move!, rates);
     const range = left ?? { in: from.in, out: from.in };
     const end = start + (range.out - range.in) / rates.to;
-    latest = Math.max(latest, end);
-    shift = latest - from.end;
-    return { from, to: { start, end, ...range } };
-  });
-  return new TimeMap(refits, rates);
+    refits.push({ from, to: { start, end, ...range } });
+    if (piece.body === block) hosts.push(refits.at(-1)!);
+  }
+  return new TimeMap(hosts, rates);
 }
 
 function blockOf(body: Body): Body {

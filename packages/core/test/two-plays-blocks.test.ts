@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { soundExtentOf } from '../src/edit/plays.ts';
+import { random } from '../../../test-support/random.ts';
 import { audioTrack, element, gameplay, playAudio, scene, videoTrack } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import { fields, ofSecond, said, to } from './two-plays-fixtures.ts';
-import { playfieldsInStep, problemWithPlays, shown } from './two-plays-random.ts';
+import {
+  fieldsOnOthers,
+  playfieldsInStep,
+  problemWithPlays,
+  randomRound,
+  shown,
+  songOffItsPlay,
+} from './two-plays-random.ts';
 
 const LONG = [1000, 50_000] as const;
 
@@ -125,6 +134,20 @@ describe('a block of two plays', () => {
     expect(['card', 'text'].map((id) => clipOf(fitted, id)!.start)).toEqual([49_000, 56_000]);
   });
 
+  it('keeps what comes after it as far from the end of the play that ended last', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [[100, 1000, 15_000]],
+      [
+        [1000, 20_000],
+        [1000, 15_000],
+      ],
+    );
+    value.video.push(videoTrack('over', [element('text', 'text', 22_000, 2000)]));
+    const fitted = fitTimelineToPlay(value, to([1000, 18_000], [1000, 15_000]));
+    expect(clipOf(fitted, 'text')!.start).toBe(20_000);
+  });
+
   it('starts under a sound that ran past its start before, on a track of its own', () => {
     const value = soundRunsOn(4000);
     value.audio = [
@@ -148,6 +171,112 @@ describe('a block of two plays', () => {
     value.audio = [audioTrack('sound', [ofSecond(playAudio('s', 18_000, 29_000, 50_000))])];
     const fitted = fitTimelineToPlay(value, to([1000, 30_000], LONG));
     expect(heard(fitted)).toEqual(['s 18000: 29000-50000']);
+  });
+
+  describe('of plays set 100 ms apart', () => {
+    it('keeps the pictures of one play that lie on those of the other of which nothing is left', () => {
+      const value = fields(
+        [
+          [0, 1000, 20_000],
+          [21_000, 30_000, 40_000],
+        ],
+        [
+          [100, 1000, 20_000],
+          [21_100, 30_000, 45_000],
+        ],
+        [
+          [1000, 40_000],
+          [1000, 45_000],
+        ],
+      );
+      value.audio = [
+        audioTrack('song', [
+          playAudio('s', 0, 1000, 20_000),
+          playAudio('t', 21_000, 30_000, 40_000),
+        ]),
+      ];
+      const fitted = fitTimelineToPlay(value, to([1000, 40_000], [1000, 25_000]));
+      expect(said(fitted)).toEqual([
+        'a1 0: 1000-20000',
+        'b1 21000: 30000-40000',
+        'a2 100: 1000-20000',
+        'b2 19100: 24500-25000 off',
+      ]);
+      expect(heard(fitted)).toEqual(['s 0: 1000-20000', 't 21000: 30000-40000']);
+    });
+
+    it('comes after the pictures of either, where the other ends sooner', () => {
+      const value = fields(
+        [
+          [0, 1000, 20_000],
+          [21_000, 30_000, 36_000],
+          [31_200, 41_000, 50_000],
+        ],
+        [
+          [100, 1000, 20_000],
+          [21_100, 30_000, 40_000],
+          [31_300, 41_000, 50_000],
+        ],
+        [
+          [1000, 50_000],
+          [1000, 50_000],
+        ],
+      );
+      const fitted = fitTimelineToPlay(value, to([1000, 50_000], [1000, 33_000]));
+      expect(said(fitted).slice(0, 3)).toEqual([
+        'a1 0: 1000-20000',
+        'b1 21000: 30000-36000',
+        'c1 27100: 41000-50000',
+      ]);
+    });
+
+    it('comes after the song of the block before, where the song outlasts its pictures', () => {
+      const value = fields(
+        [
+          [100, 1000, 15_000],
+          [21_100, 30_000, 45_000],
+        ],
+        [
+          [0, 1000, 20_000],
+          [21_000, 30_000, 50_000],
+        ],
+        [
+          [1000, 45_000],
+          [1000, 50_000],
+        ],
+      );
+      value.audio = [
+        audioTrack('song', [
+          playAudio('s', 100, 1000, 20_000),
+          playAudio('t', 21_100, 30_000, 45_000),
+        ]),
+      ];
+      const fitted = fitTimelineToPlay(value, to([1000, 45_000], [25_000, 50_000]));
+      expect(said(fitted)).toEqual([
+        'a1 100: 1000-15000',
+        'b1 19100: 30000-45000',
+        'a2 18500: 25000-25500 off',
+        'b2 19000: 30000-50000',
+      ]);
+      expect(heard(fitted)).toEqual(['s 100: 1000-20000', 't 19100: 30000-45000']);
+    });
+
+    it('lies on no block before it and keeps its song, through random cuts', () => {
+      const problems: string[] = [];
+      const next = random(4);
+      for (let round = 0; round < 600; round++) {
+        const { value, now } = randomRound(next, [100, 200, 300][round % 3]);
+        const fitted = fitTimelineToPlay(value, now);
+        const [before, after] = [shown(value), shown(fitted)];
+        const rates = { from: value.clockRate, to: fitted.clockRate };
+        const found = [
+          ...songOffItsPlay(before, after, rates, soundExtentOf(fitted, 1)),
+          ...fieldsOnOthers(before, after),
+        ];
+        problems.push(...found.map((problem) => `round ${round}: ${problem}`));
+      }
+      expect(problems).toEqual([]);
+    });
   });
 
   it('starts with the earliest moment left, of whichever play', () => {
