@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LIST_FIELDS } from '../src/style-packs/catalogue-lists.ts';
-import { VALUES } from '../src/style-packs/catalogue.ts';
+import { VALUES } from '../src/style-packs/catalogue-values.ts';
 import { boardRowFieldsRead } from '../src/style-packs/row-reads.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StyleReads } from '../src/styles/registry.ts';

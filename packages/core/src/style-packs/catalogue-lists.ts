@@ -1,7 +1,7 @@
 /**
  * The fields of the items of each list value a pack reads (`item.<field>`, with their types and
  * notes), the format version that added a field, and which lists a `repeat` may move. Part of the
- * catalogue (`catalogue.ts`), which has the values, the events and the theme's names.
+ * catalogue (`catalogue.ts`), which has the events and the theme's names.
  */
 
 import { dict, field, fields, typesOf } from './catalogue.ts';

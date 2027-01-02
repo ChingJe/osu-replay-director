@@ -1,6 +1,6 @@
 /** What a card of two plays reads of each of them: `left.` or `right.` before a value of a card. */
 
-import { VALUES } from './catalogue.ts';
+import { VALUES } from './catalogue-values.ts';
 import {
   SCENE_FIELD_TYPES,
   SCENE_GENERAL_VALUES,
