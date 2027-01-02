@@ -102,7 +102,8 @@ export class Tutorials {
     this.#host.setPrefs({ ...this.#host.prefs(), tutorials: before });
     const library = this.#host.library();
     if (library !== null) this.offerIn(library);
-    showToast(refused, 'error');
+    // The settings, where it may have been started, cover the slot of a top bar.
+    showToast(refused, 'error', { inPage: true });
   }
 
   #progressOf(tour: Tour): TutorialEntry['progress'] {

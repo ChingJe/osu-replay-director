@@ -81,6 +81,10 @@ async function choosePicture(answer: (files: string[]) => Promise<unknown>): Pro
 }
 
 async function dragPicture(): Promise<void> {
+  await page.waitForFunction(
+    (frame) => document.querySelector<HTMLImageElement>(`${frame} img`)?.naturalWidth,
+    FRAME,
+  );
   const box = await stillBox(page.locator(FRAME));
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
