@@ -163,6 +163,8 @@ export class SettingsStore {
    * newer version made one, unless `peek`.
    */
   async read(peek = false): Promise<StoredSettings> {
+    // A write still under way would land after this read forgot what this run wrote.
+    if (!peek) await this.#writes.idle();
     const notices: string[] = [];
     const portable = await this.#read('portable', notices, peek);
     const machine = await this.#read('machine', notices, peek);
@@ -188,7 +190,9 @@ export class SettingsStore {
         await writeFileAtomic(file, text, {
           beforeRename: async () => {
             await this.#requireWritable(file, kind);
-            this.#written.set(kind, (this.#written.get(kind) ?? new Set()).add(sha256(text)));
+            if (this.#unread.has(kind)) {
+              this.#written.set(kind, (this.#written.get(kind) ?? new Set()).add(sha256(text)));
+            }
           },
         });
         this.#options.onWritten?.();

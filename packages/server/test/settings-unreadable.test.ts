@@ -16,6 +16,8 @@ const injected = vi.hoisted(() => ({
   loseRenames: false,
   /** Written over the settings file while a new one is being written, as a sync may. */
   meanwhile: null as Buffer | null,
+  /** Called just before a new settings file replaces the old, as a page reload may read then. */
+  beforeRename: null as (() => void) | null,
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -37,6 +39,7 @@ vi.mock('node:fs/promises', async (original) => {
       if (!/settings\.json$/.test(to)) return actual.rename(from, to);
       if (injected.failRenames) return Promise.reject(failure('rename'));
       injected.copyAtWrite.push(existsSync(`${to}.damaged`));
+      injected.beforeRename?.();
       if (injected.loseRenames)
         return actual.rename(from, to).then(() => Promise.reject(failure('rename')));
       return actual.rename(from, to);
@@ -60,6 +63,7 @@ beforeEach(async () => {
   injected.failRenames = false;
   injected.loseRenames = false;
   injected.meanwhile = null;
+  injected.beforeRename = null;
   store = new SettingsStore({
     portableFile: () => fileOf('portable'),
     machineFile: fileOf('machine'),
@@ -125,6 +129,20 @@ describe.each(['portable', 'machine'] as const)('the %s settings', (kind) => {
     await store.write(kind, { theme: 'light' });
     expect((await read()).settings).toEqual({ theme: 'light' });
     expect(filesBeside(kind)).toEqual([name()]);
+  });
+
+  it('are written again after a read that ran while this run wrote them', async () => {
+    rmSync(fileOf(kind));
+    await read();
+    let during: Promise<unknown> | null = null;
+    injected.beforeRename = () => {
+      injected.beforeRename = null;
+      during = store.read();
+    };
+    await store.write(kind, { theme: 'light' });
+    await during;
+    await store.write(kind, { theme: 'dark' });
+    expect((await read()).settings).toEqual({ theme: 'dark' });
   });
 
   it('are written again after a write put them in place but was told as failed', async () => {
